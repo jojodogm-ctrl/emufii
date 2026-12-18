@@ -8,15 +8,16 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.URI
+import javax.net.ssl.HttpsURLConnection
 
 class ReleaseUpgradeTest {
     private val channel = AndroidUpdateChannel.Release
-    private val installed = ApkIdentity(channel.packageName, 168, "a".repeat(64))
-    private val updated = installed.copy(versionCode = 169)
-    private val apk = "Emufii-3.0.1-169.apk"
+    private val installed = ApkIdentity(channel.packageName, 169, "a".repeat(64))
+    private val updated = installed.copy(versionCode = 170)
+    private val apk = "Emufii-3.0.2-170.apk"
     private val manifest = JSONObject()
         .put("package_name", installed.packageName)
-        .put("version_name", "3.0.1")
+        .put("version_name", "3.0.2")
         .put("version_code", updated.versionCode)
         .put("signer_sha256", installed.signerSha256)
         .put("asset", apk)
@@ -29,20 +30,44 @@ class ReleaseUpgradeTest {
 
     private val assets = JSONArray()
         .put(asset(apk, 12, 4096).put("digest", "sha256:" + "b".repeat(64)))
-        .put(asset("emufii-android-release.json", 13, manifest.toString().length))
     private val feed = JSONObject()
-        .put("id", 1).put("url", "${channel.releases}/1").put("tag_name", "v3.0.1")
+        .put("id", 1).put("url", "${channel.releases}/1").put("tag_name", "v3.0.2")
         .put("prerelease", false).put("draft", false).put("assets", assets)
 
-    @Test fun installedClientFindsTheAttachedManifestAndUpgradesOnce() {
-        val release = requireNotNull(channel.latest(feed.toString()))
-        assertEquals(URI("${channel.releases}/assets/13"), release.manifest()?.uri)
-        val offer = requireNotNull(release.offer(manifest, installed, "fr"))
+    private val repository = URI(
+        "https://raw.githubusercontent.com/jojodogm-ctrl/emufii/main/releases/v3.0.2/emufii-android-release.json"
+    )
+
+    private fun updates(status: Int = 200) = GitHubUpdates(channel, { error("Unexpected token request") }) { uri ->
+        val body = when (uri) {
+            channel.feed -> feed
+            repository -> manifest
+            else -> error("Unexpected request to $uri")
+        }
+        object : HttpsURLConnection(uri.toURL()) {
+            override fun getResponseCode() = if (uri == repository) status else 200
+            override fun getInputStream() = body.toString().byteInputStream()
+            override fun getCipherSuite() = "TLS"
+            override fun getLocalCertificates() = null
+            override fun getServerCertificates() = null
+            override fun connect() = Unit
+            override fun disconnect() = Unit
+            override fun usingProxy() = false
+        }
+    }
+
+    @Test fun build169ChecksMainWhenTheReleaseOnlyHasAnApk() {
+        val client = updates()
+        val offer = requireNotNull(client.findRelease(installed, "fr"))
         assertEquals(URI("${channel.releases}/assets/12"), offer.apkUri)
         assertTrue(offer.acceptsArchive(installed, updated))
         assertFalse(offer.acceptsArchive(installed, updated.copy(signerSha256 = "c".repeat(64))))
         assertFalse(offer.acceptsArchive(installed, updated.copy(packageName = "eu.emufii.app.preview")))
-        assertNull(release.offer(manifest, updated, "fr"))
+        assertNull(client.findRelease(updated, "fr"))
+    }
+
+    @Test fun missingRepositoryManifestNeverOffersAnUnverifiedApk() {
+        assertNull(updates(404).findRelease(installed, "fr"))
     }
 
     @Test fun mismatchedReleaseFilesAreRejected() {

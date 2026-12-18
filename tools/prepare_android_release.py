@@ -1,4 +1,4 @@
-"""Prepare or verify the Android update manifest next to the signed release APK."""
+"""Prepare or verify the versioned Android update manifest in the repository."""
 
 import argparse
 import hashlib
@@ -47,23 +47,25 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("apk", type=Path)
     parser.add_argument("--build-tools", type=Path, required=True)
-    parser.add_argument("--check", action="store_true", help="Verify both manifest copies without writing")
+    parser.add_argument("--check", action="store_true", help="Verify the repository manifest without writing")
     args = parser.parse_args()
     try:
         data = inspect_apk(args.apk, args.build_tools)
-        attached = args.apk.with_name(MANIFEST)
         public = RELEASES / ("v" + data["version_name"]) / MANIFEST
         if args.check:
-            if attached.read_bytes() != public.read_bytes() or json.loads(public.read_bytes()) != data:
-                raise ValueError("Both manifests must be identical and match the signed APK")
-        else:
-            latest = max(json.loads(p.read_bytes())["version_code"] for p in RELEASES.glob("v*/" + MANIFEST))
-            if public.exists() or data["version_code"] <= latest:
-                raise ValueError("Use a new release version and a higher version code")
-            with attached.open("x", encoding="utf-8", newline="\n") as output:
-                json.dump(data, output, indent=2)
-                output.write("\n")
-        print(f"GitHub release assets for v{data['version_name']}\n{args.apk}\n{attached}")
+            if json.loads(public.read_bytes()) != data:
+                raise ValueError("The repository manifest must match the signed APK")
+            print(f"Verified {public} against {args.apk}")
+            return
+        latest = max(json.loads(p.read_bytes())["version_code"] for p in RELEASES.glob("v*/" + MANIFEST))
+        if public.exists() or data["version_code"] <= latest:
+            raise ValueError("Use a new release version and a higher version code")
+        public.parent.mkdir(parents=True, exist_ok=True)
+        with public.open("x", encoding="utf-8", newline="\n") as output:
+            json.dump(data, output, indent=2)
+            output.write("\n")
+        print(f"Commit on main\n{public}")
+        print(f"Only upload this file to v{data['version_name']}\n{args.apk}")
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         parser.error(str(error))
 
