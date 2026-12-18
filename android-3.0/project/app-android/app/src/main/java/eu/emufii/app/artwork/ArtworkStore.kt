@@ -29,11 +29,12 @@ class ArtworkStore(context: Context) {
         if (iconsRedone) return
         synchronized(Companion) {
             if (iconsRedone) return
-            if (!prefs.getBoolean(ICON_RULES, false)) prefs.edit(commit = true) {
-                prefs.all.keys.filter { it.startsWith(MISS_PREFIX) || it.startsWith(URL_PREFIX) }.forEach { remove(it) }
-                putBoolean(ICON_RULES, true)
+            val revision = PhysicalMediaCatalogue.revision(app)
+            if (prefs.getString(CATALOGUE_REVISION, null) != revision) prefs.edit {
+                for ((key, value) in coverCacheChanges(prefs.all, revision)) {
+                    if (value == null) remove(key) else putString(key, value)
+                }
             }
-            retryOldArtworkMisses(prefs)
             iconsRedone = true
         }
     }
@@ -46,13 +47,21 @@ class ArtworkStore(context: Context) {
         // The box the shelf prints: the bundled catalogue's release, on the device, ahead of every search.
         withContext(Dispatchers.IO) {
             artworkResult {
-                PhysicalMediaArtwork.catalogueFronts(app, rom).firstOrNull { url ->
-                    CoverThumbs.prepare(app, rom, url) || !MissingArtwork.contains(app, url)
-                }
+                firstAvailableCover(PhysicalMediaArtwork.catalogueFronts(app, rom),
+                    prepare = { CoverThumbs.prepare(app, rom, it) },
+                    missing = { MissingArtwork.contains(app, it) },
+                    fallback = {
+                        val previous = knownTileArt(rom.uri)?.remote?.takeIf(::usableProviderCover)
+                        previous?.takeIf { CoverThumbs.saved(app, it) } ?: cachedFor(rom)
+                    })
             }.getOrNull()
         }?.let { return it }
 
-        return providerCover(rom, apiKey)
+        return try {
+            providerCover(rom, apiKey) ?: cachedFor(rom)
+        } catch (error: IOException) {
+            cachedFor(rom) ?: throw error
+        }
     }
 
     internal suspend fun providerCover(rom: Rom, apiKey: String): String? {
@@ -128,14 +137,20 @@ class ArtworkStore(context: Context) {
 
     fun chosenFor(rom: Rom): String? = chosen(key(rom))
 
-    internal fun cachedFor(rom: Rom): String? = cached(key(rom))?.takeIf { it.isNotBlank() }
+    internal fun cachedFor(rom: Rom): String? {
+        val key = key(rom)
+        return cached(key)?.takeIf { it.isNotBlank() }
+            ?: prefs.getString(FALLBACK_PREFIX + key, null)?.takeIf(::usableProviderCover)
+    }
+
+    private fun usableProviderCover(url: String): Boolean =
+        physicalHttpsUrl(url) && !MissingArtwork.contains(app, url) &&
+            (settings.steamGridDbKey.value.isNotBlank() || !SteamGridDb.isArtworkUrl(url))
 
     /** URL, "" for searched-and-missed, null for never searched. */
     private fun cached(key: String): String? {
         val url = prefs.getString(URL_PREFIX + key, null) ?: return null
-        if (url.isNotBlank()) return url.takeIf {
-            physicalHttpsUrl(it) && !MissingArtwork.contains(app, it) && (settings.steamGridDbKey.value.isNotBlank() || !SteamGridDb.isArtworkUrl(it))
-        }
+        if (url.isNotBlank()) return url.takeIf(::usableProviderCover)
         val at = prefs.getLong(MISS_PREFIX + key, 0L)
         if (System.currentTimeMillis() - at > MISS_TTL_MS) return null
         return ""
@@ -145,6 +160,7 @@ class ArtworkStore(context: Context) {
         prefs.edit {
             putString(URL_PREFIX + key, url ?: "")
             if (url == null) putLong(MISS_PREFIX + key, System.currentTimeMillis())
+            else remove(FALLBACK_PREFIX + key)
         }
     }
 
@@ -164,7 +180,8 @@ class ArtworkStore(context: Context) {
     fun forget(rom: Rom? = null) {
         prefs.edit {
             prefs.all.keys.filter { k ->
-                (k.startsWith(URL_PREFIX) || k.startsWith(MISS_PREFIX)) && (rom == null || k.endsWith(":" + key(rom)))
+                (k.startsWith(URL_PREFIX) || k.startsWith(MISS_PREFIX) || k.startsWith(FALLBACK_PREFIX)) &&
+                    (rom == null || k.endsWith(":" + key(rom)))
             }.forEach { remove(it) }
         }
         bumpRevision()
@@ -197,10 +214,35 @@ class ArtworkStore(context: Context) {
         const val MISS_PREFIX = "miss:"
         const val PICK_PREFIX = "pick:"
         const val MISS_TTL_MS = 7L * 24 * 60 * 60 * 1000 // one week
-        private const val ICON_RULES = "icons_provider_v3"
         @Volatile
         private var iconsRedone = false
     }
+}
+
+internal const val CATALOGUE_REVISION = "catalogue_revision"
+private const val FALLBACK_PREFIX = "fallback:"
+
+internal fun coverCacheChanges(entries: Map<String, *>, revision: String): Map<String, String?> = buildMap {
+    if (entries[CATALOGUE_REVISION] == revision) return@buildMap
+    put(CATALOGUE_REVISION, revision)
+    val oldProviders = entries["icons_provider_v2"] == true && entries["icons_provider_v3"] != true &&
+        CATALOGUE_REVISION !in entries
+    for ((key, value) in entries) {
+        if (key.startsWith(ArtworkStore.MISS_PREFIX)) put(key, null)
+        if (!key.startsWith(ArtworkStore.URL_PREFIX) || value !is String) continue
+        if (value.isBlank() || oldProviders) put(key, null)
+        if (oldProviders && value.isNotBlank()) put(FALLBACK_PREFIX + key.removePrefix(ArtworkStore.URL_PREFIX), value)
+    }
+}
+
+internal suspend fun firstAvailableCover(
+    urls: Sequence<String>, prepare: suspend (String) -> Boolean, missing: (String) -> Boolean, fallback: () -> String?,
+): String? {
+    for (url in urls) {
+        if (prepare(url)) return url
+        if (!missing(url)) return fallback() ?: url
+    }
+    return null
 }
 
 internal fun retryOldArtworkMisses(prefs: android.content.SharedPreferences) {

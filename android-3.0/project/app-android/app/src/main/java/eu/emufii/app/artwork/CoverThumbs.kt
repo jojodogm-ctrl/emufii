@@ -30,6 +30,8 @@ internal object CoverThumbs {
 
     fun of(rom: Rom): Bitmap? = thumbs.get(rom.uri.toString())?.bitmap
 
+    fun saved(app: Context, url: String): Boolean = file(app, url)?.isFile == true
+
     suspend fun prepare(app: Context, rom: Rom, model: Any): Boolean {
         val key = rom.uri.toString()
         if (thumbs.get(key)?.model == model) return true
