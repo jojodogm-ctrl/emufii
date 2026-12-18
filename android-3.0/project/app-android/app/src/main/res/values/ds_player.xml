@@ -8,6 +8,12 @@
     <string name="ds_player_close_confirm">Closing the room disconnects all players.</string>
     <string name="ds_player_leave_confirm">You’ll disconnect from the other players in this room.</string>
     <string name="ds_player_menu">Menu</string>
+    <string name="ds_player_menu_mic">Menu · Mic on</string>
+    <string name="ds_player_microphone">DS microphone</string>
+    <string name="ds_player_mic_starting">Starting microphone…</string>
+    <string name="ds_player_mic_active">DS microphone on</string>
+    <string name="ds_player_mic_denied">Allow microphone access</string>
+    <string name="ds_player_mic_unavailable">Microphone unavailable · Retry</string>
     <string name="ds_player_start">Start the game</string>
     <string name="ds_player_back_room">Return to the room</string>
     <string name="ds_player_members">%1$d of %2$d players</string>

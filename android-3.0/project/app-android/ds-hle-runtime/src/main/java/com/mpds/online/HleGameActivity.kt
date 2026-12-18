@@ -1,6 +1,8 @@
 package com.mpds.online
 
+import android.Manifest
 import android.app.Activity
+import android.content.pm.PackageManager
 import android.content.pm.ActivityInfo
 import android.hardware.display.DisplayManager
 import android.view.Display
@@ -17,12 +19,16 @@ import android.view.MotionEvent
 import android.view.View
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.io.File
 import java.io.InputStream
 import java.nio.file.Files
 import eu.emufii.dshle.DsHleRuntime
+import eu.emufii.dshle.DsMicState
 import eu.emufii.dshle.GuestRequest
 import eu.emufii.dshle.DsCartridgeSave
 import eu.emufii.dshle.DsRuntimeAction
@@ -41,6 +47,14 @@ class HleGameActivity : ComponentActivity() {
 
     private lateinit var dsView: DsView
     private val gameUi = DsRuntimeUiStore()
+    private var micJob: Job? = null
+    private var micRequested = false
+    private var micResumed = false
+    private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (micRequested) {
+            if (granted) startMicrophone() else stopMicrophone(DsMicState.Denied)
+        }
+    }
     private lateinit var controls: DsRuntimeControls
     private var playerName = ""
     private var roomCode = ""
@@ -122,6 +136,13 @@ class HleGameActivity : ComponentActivity() {
             navigationBack = { onBackPressedDispatcher.onBackPressed() }, stylus = GameLink::setTouch)
         GameLink.runtimeUi = controls
         lifecycleScope.launch {
+            gameUi.state.collect { state ->
+                if ((state.lobbyVisible || state.awaitingFrame) && (micRequested || micJob != null)) {
+                    stopMicrophone()
+                }
+            }
+        }
+        lifecycleScope.launch {
             controls.lobbyPanel.collect { panel ->
                 dsView.dualMode = panel != null
                 gameUi.update { it.copy(dualScreen = panel != null) }
@@ -180,8 +201,22 @@ class HleGameActivity : ComponentActivity() {
         GameLink.releaseControls()
         applyDisplayMode()
     }
-    override fun onPause()   { super.onPause();   android.util.Log.i("MPDS-life", "onPause") }
+    override fun onResume() {
+        super.onResume()
+        micResumed = true
+        if (micRequested && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            startMicrophone()
+        }
+    }
+
+    override fun onPause() {
+        micResumed = false
+        if (micJob != null) stopMicrophone()
+        super.onPause()
+    }
+
     override fun onStop()    {
+        stopMicrophone()
         GameLink.releaseControls()
         super.onStop();getSystemService(DisplayManager::class.java)?.unregisterDisplayListener(displayListener);android.util.Log.i("MPDS-life", "onStop")
     }
@@ -578,6 +613,52 @@ class HleGameActivity : ComponentActivity() {
         gameUi.message = msg
     }
 
+    private fun toggleMicrophone() {
+        if (micRequested || micJob != null) return stopMicrophone()
+        val state = gameUi.state.value
+        if (state.lobbyVisible || state.awaitingFrame || !state.menuOpen) return
+        micRequested = true
+        gameUi.update { it.copy(microphone = DsMicState.Starting) }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            startMicrophone()
+        } else {
+            micPermission.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    private fun startMicrophone() {
+        if (!micResumed) return
+        val state = gameUi.state.value
+        if (state.lobbyVisible || state.awaitingFrame || isFinishing) return stopMicrophone()
+        micRequested = false
+        val frames = MicFrames()
+        micJob = lifecycleScope.launch {
+            val owner = coroutineContext[Job]
+            try {
+                recordDsMicrophone(this@HleGameActivity, frames) {
+                    if (micJob === owner) {
+                        dsView.microphone = frames
+                        gameUi.update { it.copy(microphone = DsMicState.Active) }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                if (micJob === owner) {
+                    stopMicrophone(if (failure is SecurityException) DsMicState.Denied else DsMicState.Unavailable)
+                }
+            }
+        }
+    }
+
+    private fun stopMicrophone(state: DsMicState = DsMicState.Off) {
+        micRequested = false
+        if (::dsView.isInitialized) dsView.microphone = null
+        micJob?.cancel()
+        micJob = null
+        gameUi.update { it.copy(microphone = state) }
+    }
+
     private fun performAction(action: DsRuntimeAction) {
         when (action) {
             DsRuntimeAction.Main -> {
@@ -594,6 +675,7 @@ class HleGameActivity : ComponentActivity() {
                 GameLink.releaseTouchControls()
                 gameUi.update { it.copy(menuOpen = !it.menuOpen) }
             }
+            DsRuntimeAction.Microphone -> toggleMicrophone()
             DsRuntimeAction.SavedGames -> refreshSavedCartridges()
             is DsRuntimeAction.ExportSave -> exportSave(action)
             DsRuntimeAction.ChooseSave -> selectSave(fromFile = true)

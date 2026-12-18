@@ -60,6 +60,7 @@ import eu.emufii.app.ui.theme.Teal
 import eu.emufii.app.ui.theme.accentUi
 import eu.emufii.app.ui.theme.onAccentUi
 import eu.emufii.app.ui.theme.socialUi
+import eu.emufii.dshle.DsMicState
 import eu.emufii.dshle.DsRuntimeAction
 import eu.emufii.dshle.DsRuntimeControls
 import eu.emufii.dshle.DsRuntimeUiState
@@ -70,13 +71,17 @@ import kotlin.math.roundToInt
 internal enum class DockPage { Home, Controls, Placement, Saves, Room }
 
 @Composable
-internal fun DsDockTab(modifier: Modifier, tryingLayout: Boolean, open: () -> Unit) {
+internal fun DsDockTab(modifier: Modifier, tryingLayout: Boolean, microphoneActive: Boolean, open: () -> Unit) {
     Box(modifier.heightIn(min = 48.dp).testTag("ds-player-menu").then(touchOnly(open)), contentAlignment = Alignment.Center) {
         Row(Modifier.shadow(3.dp, CircleShape).background(Night.label, CircleShape)
             .border(1.dp, Color.White.copy(alpha = .17f), CircleShape).padding(start = 7.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Image(painterResource(R.drawable.emufii_logo_v3), null, Modifier.size(19.dp))
-            Text(stringResource(if (tryingLayout) R.string.themes_part_layout else R.string.ds_player_menu),
+            Text(stringResource(when {
+                tryingLayout -> R.string.themes_part_layout
+                microphoneActive -> R.string.ds_player_menu_mic
+                else -> R.string.ds_player_menu
+            }),
                 color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
         }
     }
@@ -102,12 +107,12 @@ internal fun DsPlayerDock(state: DsRuntimeUiState, controls: DsRuntimeControls, 
                     Row(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         DockGameHeader(Modifier.weight(1f), state, resume)
-                        DockShortcuts(Modifier.weight(1.08f), next)
+                        DockShortcuts(Modifier.weight(1.08f), state, controls, next)
                     }
                 } else {
                     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         DockGameHeader(Modifier.fillMaxWidth(), state, resume)
-                        DockShortcuts(Modifier.fillMaxWidth(), next)
+                        DockShortcuts(Modifier.fillMaxWidth(), state, controls, next)
                     }
                 }
             } else {
@@ -190,11 +195,22 @@ private fun DockButton(label: String, onClick: () -> Unit, tag: String, play: Bo
 }
 
 @Composable
-private fun DockShortcuts(modifier: Modifier, onPage: (DockPage) -> Unit) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        DockShortcut(Modifier.weight(1f), SettingGlyph.Gamepad, R.string.ds_player_touch_controls, "ds-dock-controls") { onPage(DockPage.Controls) }
-        DockShortcut(Modifier.weight(1f), SettingGlyph.Folder, R.string.ds_player_saves, "ds-player-saves") { onPage(DockPage.Saves) }
-        DockShortcut(Modifier.weight(1f), SettingGlyph.Chat, R.string.fp_party, "ds-dock-room") { onPage(DockPage.Room) }
+private fun DockShortcuts(modifier: Modifier, state: DsRuntimeUiState, controls: DsRuntimeControls, onPage: (DockPage) -> Unit) {
+    Column(modifier) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            DockShortcut(Modifier.weight(1f), SettingGlyph.Gamepad, R.string.ds_player_touch_controls, "ds-dock-controls") { onPage(DockPage.Controls) }
+            DockShortcut(Modifier.weight(1f), SettingGlyph.Folder, R.string.ds_player_saves, "ds-player-saves") { onPage(DockPage.Saves) }
+            DockShortcut(Modifier.weight(1f), SettingGlyph.Chat, R.string.fp_party, "ds-dock-room") { onPage(DockPage.Room) }
+        }
+        val label = when (state.microphone) {
+            DsMicState.Off -> R.string.ds_player_microphone
+            DsMicState.Starting -> R.string.ds_player_mic_starting
+            DsMicState.Active -> R.string.ds_player_mic_active
+            DsMicState.Denied -> R.string.ds_player_mic_denied
+            DsMicState.Unavailable -> R.string.ds_player_mic_unavailable
+        }
+        DockSwitch(stringResource(label), state.microphone == DsMicState.Active, "ds-dock-microphone",
+            enabled = state.microphone != DsMicState.Starting) { controls.action(DsRuntimeAction.Microphone) }
     }
 }
 

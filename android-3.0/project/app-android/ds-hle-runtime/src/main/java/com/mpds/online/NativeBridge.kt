@@ -133,6 +133,12 @@ object NativeBridge {
 
     /** Run exactly one emulated frame on the calling thread. */
     external fun nativeRunFrame()
+    private external fun nativeRunFrameWithMic(microphone: ByteArray)
+
+    internal fun runFrame(microphone: ByteArray?) {
+        if (microphone == null) nativeRunFrame() else nativeRunFrameWithMic(microphone)
+    }
+
     external fun nativeReadCampaignFrame(counters: LongArray): Boolean
     external fun nativeCampaignUnionPair(): Int
 

@@ -39,6 +39,7 @@ import eu.emufii.app.ui.notify.NoticeHost
 import eu.emufii.app.ui.sky.ProvideSkyLayout
 import eu.emufii.app.ui.theme.EmufiiTheme
 import eu.emufii.dshle.DsHleRuntime
+import eu.emufii.dshle.DsMicState
 import eu.emufii.dshle.DsRuntimeAction
 import eu.emufii.dshle.DsRuntimeControls
 import eu.emufii.dshle.DsRuntimeUiState
@@ -179,7 +180,7 @@ internal fun DsPlayerScene(state: DsRuntimeUiState, controls: DsRuntimeControls)
                 if (editing) Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = .33f)))
                 if (ownsTouch && !state.awaitingFrame && (!state.menuOpen || editing)) {
                     DsTouchOverlay(Modifier.matchParentSize(), layout, DpSize(padWidth, padHeight), margin,
-                        editor, tryingLayout, controls.button) {
+                        editor, tryingLayout, state.microphone == DsMicState.Active, controls.button) {
                         if (!editing) {
                             page = if (tryingLayout) DockPage.Controls else DockPage.Home
                             tryingLayout = false

@@ -200,7 +200,8 @@ internal fun DsStylus(modifier: Modifier, stylus: (Int, Int, Boolean) -> Unit) {
 
 @Composable
 internal fun DsTouchOverlay(modifier: Modifier, store: DsTouchLayoutStore, pad: DpSize, margin: Dp,
-    editor: DsPlacementEditor?, tryingLayout: Boolean, button: (Int, Boolean) -> Unit, openMenu: () -> Unit) {
+    editor: DsPlacementEditor?, tryingLayout: Boolean, microphoneActive: Boolean,
+    button: (Int, Boolean) -> Unit, openMenu: () -> Unit) {
     BoxWithConstraints(modifier, contentAlignment = AbsoluteAlignment.TopLeft) {
         val layout = store.value
         val screen = DpSize(maxWidth, maxHeight)
@@ -265,7 +266,7 @@ internal fun DsTouchOverlay(modifier: Modifier, store: DsTouchLayoutStore, pad: 
                 }
             }
             OverlayItem(DsControl.Menu, store, editor, screen, tab, DpOffset((maxWidth - tab.width) / 2, maxHeight - tab.height)) {
-                DsDockTab(Modifier.onSizeChanged { measuredTab = it }, tryingLayout && editor == null, openMenu)
+                DsDockTab(Modifier.onSizeChanged { measuredTab = it }, tryingLayout && editor == null, microphoneActive, openMenu)
             }
             if (editor != null) {
                 Box(Modifier.matchParentSize().zIndex(5f).pointerInput(editor, screen, LocalDensity.current) {

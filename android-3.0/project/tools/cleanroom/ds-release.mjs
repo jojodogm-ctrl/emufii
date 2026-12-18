@@ -4,7 +4,7 @@ import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateRegistry } from '../../coordinator/ds-sessions.js';
 
-const reviewed = 'a7c1b0468e0ead08510c164837f7f520bbec843dcf51c9e501f31f8faa4b1e6e';
+const reviewed = 'f4b05fc7d9a9c84af58bc0ca2ce07cec38a86b82d4bca55510e8d7e0359ec0b7';
 const filename = 'ds-runtime-profiles.json';
 
 export function releaseRegistry(bytes) {

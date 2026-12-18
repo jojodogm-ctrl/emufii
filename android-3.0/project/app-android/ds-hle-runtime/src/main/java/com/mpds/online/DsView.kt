@@ -37,6 +37,7 @@ class DsView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = 
     private val ownFrameLock = Any()
     private val presentationLock = Any()
     private var ownFrameReady = false
+    @Volatile internal var microphone: MicFrames? = null
     @Volatile private var firstFrame: (() -> Unit)? = null
     private var ownFrameSeq = 0L // ownFrameLock
     // presentationLock: what the surface already shows, so a presenter tick never re-posts the same pair.
@@ -250,17 +251,18 @@ class DsView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = 
                     else if (mapped != null) {
                         frameSource = mapped
                         mapped.run(GameLink.buttonMask(), GameLink.touchX, GameLink.touchY,
-                            GameLink.touchDown, topPx, btmPx, if (driver != null) counters else null)
+                            GameLink.touchDown, topPx, btmPx, if (driver != null) counters else null,
+                            microphone?.take())
                     }
                     else if ((if(BuildConfig.SINGLE_OWNER)RoomEngine.nativeIsBooted() else NativeBridge.nativeIsBooted()) != 1) false
                     else {
                         if(BuildConfig.SINGLE_OWNER) {
                             RoomEngine.nativeSetInput(GameLink.buttonMask(),GameLink.touchX,GameLink.touchY,GameLink.touchDown)
-                            RoomEngine.nativeRunFrame()
+                            RoomEngine.nativeRunFrame(microphone?.take())
                             check(RoomEngine.nativeIsBooted()==1) { "native-frame-stopped" }
                         } else {
                             NativeBridge.nativeSetInput(GameLink.buttonMask(), GameLink.touchX, GameLink.touchY, GameLink.touchDown)
-                            NativeBridge.nativeRunFrame()
+                            NativeBridge.runFrame(microphone?.take())
                         }
                         if (!emuActive || !running || generation != renderGeneration) false
                         else {

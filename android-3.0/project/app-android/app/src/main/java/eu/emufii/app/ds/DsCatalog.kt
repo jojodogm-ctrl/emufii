@@ -167,8 +167,8 @@ object DsCatalog {
     }
     private const val SILVER_RUNTIME = "android-nemul-16e8287b2e4908e9"
     private const val SILVER_SHA = "16e8287b2e4908e99f7dbb673a483cf391a07097687427baffe3f81e51a2e9cc"
-    private const val GOLD_RUNTIME = "android-hle-95c0a501d9557b8a"
-    private const val GOLD_SHA = "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337"
+    private const val GOLD_RUNTIME = "android-hle-50e890af9d196b9e"
+    private const val GOLD_SHA = "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1"
     @Volatile private var loaded: Registry? = null
     private val hashes = ConcurrentHashMap<FileStamp, String>()
     private const val MAX_ROM_BYTES = 512L * 1024 * 1024
