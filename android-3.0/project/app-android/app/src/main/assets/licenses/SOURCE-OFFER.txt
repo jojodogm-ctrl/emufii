@@ -6,8 +6,10 @@ General Public License, versions 2 and 3, the GNU Lesser General Public
 License, versions 2.1 and 3, and the Mozilla Public License 2.0. The notices
 in this package identify the components.
 
-Official public Android releases provide the matching source archive
-alongside the APK. In Settings > About, use Android app source code for
+Find the source archive for each public Android version at
+https://github.com/jojodogm-ctrl/emufii/tree/main/releases
+
+In Settings > About, use Android app source code for
 the installed version and Online services source code for the service
 running on the coordinator. Private builds can use the offer below.
 
@@ -33,8 +35,10 @@ GNU General Public License versions 2 et 3, GNU Lesser General Public License
 versions 2.1 et 3, et Mozilla Public License 2.0. Les notices de cette
 application identifient les composants.
 
-Pour les versions publiques d’Emufii sur Android, l’archive des sources
-correspondantes accompagne l’APK. Dans Réglages > À propos, choisis
+Pour les versions publiques d’Emufii sur Android
+https://github.com/jojodogm-ctrl/emufii/tree/main/releases
+
+Dans Réglages > À propos, choisis
 « Code source de l’application Android » pour la version installée ou
 « Code source des services en ligne » pour le service du coordinateur.
 Les versions privées bénéficient de l’offre ci-dessous.
