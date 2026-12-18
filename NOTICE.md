@@ -1,16 +1,16 @@
-# Emufii Android 3.0.0 distribution notices
+# Emufii Android 3.0.1 distribution notices
 
 Copyright © 2026 Emufii contributors
 
 The Emufii application and service code use the [GNU Affero General Public License, version 3](https://github.com/jojodogm-ctrl/emufii/blob/HEAD/LICENSE). Versions through 1.10.8 retain the Apache License, version 2.0. The software is provided without warranty to the extent allowed by law. Third-party components retain the terms in their respective notices. The in-app copy of the project licence is `Emufii-AGPL-3.0.txt`.
 
-This guide covers the Android ARM64 distribution, build 168. Open **Settings → About → Credits → Licences and source code** for the 51 notices and the written offer (`SOURCE-OFFER.txt`). The APK stores the texts under `assets/licenses/`, `assets/physical-media/`, `assets/dolphin-sys/` and `assets/FIGTREE-OFL.txt`. File names below refer to these directories.
+This guide covers the Android ARM64 distribution, build 169. Open **Settings → About → Credits → Licences and source code** for the 51 notices and the written offer (`SOURCE-OFFER.txt`). The APK stores the texts under `assets/licenses/`, `assets/physical-media/`, `assets/dolphin-sys/` and `assets/FIGTREE-OFL.txt`. File names below refer to these directories.
 
 The release APK excludes the WiiDS companion. Embedded Dolphin reads Wii banners and generates GC audio previews. See `GPL-3.0.txt` for the GPLv3 licence text.
 
 ## Source and redistribution
 
-Download the [complete source ZIP for Android 3.0.0 build 168](https://raw.githubusercontent.com/jojodogm-ctrl/emufii/main/releases/v3.0.0/Emufii-3.0.0-168-sources.zip). Use the ZIP's `README.md`, `SOURCE-INDEX.md` and `prepare.py` to verify and unpack it. The Android project contains `docs/third-party-licenses.md`, which maps each native library to its sources and notices. The ZIP lists the digests of the 26 native files in `android-3.0-arm64.sha256`.
+Download the [complete source ZIP for Android 3.0.1 build 169](https://raw.githubusercontent.com/jojodogm-ctrl/emufii/main/releases/v3.0.1/Emufii-3.0.1-169-sources.zip). Use the ZIP's `README.md`, `SOURCE-INDEX.md` and `prepare.py` to verify and unpack it. The Android project contains `docs/third-party-licenses.md`, which maps each native library to its sources and notices. The ZIP lists the digests of the 26 native files in `android-3.0-arm64.sha256`.
 
 Keep the applicable copyright notices, licence texts, change records and source materials with a redistribution. The kit includes build recipes for the modified components and instructions for rebuilding the app with replacement libraries. Use your own certificate to sign a personal build.
 

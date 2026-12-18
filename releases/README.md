@@ -2,7 +2,7 @@
 
 To install Emufii, download the APK from [Releases](https://github.com/jojodogm-ctrl/emufii/releases/latest).
 
-For the complete sources, match the version and build number in **Settings → About** to the archive in the corresponding version folder. For [3.0.0 build 168](v3.0.0/Emufii-3.0.0-168-sources.zip), see the [build instructions and checksums](../android-3.0/README.md).
+For the complete sources, match the version and build number in **Settings → About** to the archive in the corresponding version folder. See the [build instructions](../android-3.0/README.md) for [3.0.1 build 169](v3.0.1/Emufii-3.0.1-169-sources.zip) and [3.0.0 build 168](v3.0.0/Emufii-3.0.0-168-sources.zip).
 
 ## Publishing a build
 
