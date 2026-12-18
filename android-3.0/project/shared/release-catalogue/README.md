@@ -1,10 +1,14 @@
 # Android game catalogue
 
-The Android release APK embeds the compatibility list, 11 regional title indexes for locally selected music and 37 empty case indexes that keep the file format compatible with the viewer. Android Gradle Plugin expands the case files from `.json.gz` to `.json` while merging assets. The release includes no remote image or manual list. Its build can run offline with the locked tools and dependencies available.
+The Android APK embeds the compatibility list, 11 regional title indexes for locally selected music and 37 case indexes. Android Gradle Plugin expands the case files from `.json.gz` to `.json` while merging assets. The build can run offline with the locked tools and dependencies available.
 
 ## Covers and manuals
 
-Emufii draws missing covers using the game title. Use the image picker in the artwork editor to select a personal image. Optional iiDB and SteamGridDB lookups require your own keys. Check [iiSU's terms](https://iisu.network/terms) and [SteamGridDB's terms](https://www.steamgriddb.com/terms) before using these services. Artwork remains separate from the metadata licences below. Keep downloaded images in the personal app cache.
+The case indexes contain scan links for DS, 3DS, GameCube, Wii, NES, SNES, Nintendo 64, PS2 and PSP. GameCube families in the combined Wii disc index use the `gc:` prefix here to match the library. Each entry keeps the original provider and release information. Emufii downloads the images on the device and splits a full sleeve into the front, spine and back.
+
+With multiple sources enabled, Emufii also requests covers from [GameTDB](https://www.gametdb.com/) by product code. Download the optional [LaunchBox](https://gamesdb.launchbox-app.com/) database in artwork settings for additional scans, including Switch covers. LaunchBox matches titles locally. Neither provider's image URLs are bundled. The APK contains no game scans or remote manual list.
+
+Use the image picker in the artwork editor to select a personal image. Optional iiDB and SteamGridDB lookups require your own keys. Check [iiSU's terms](https://iisu.network/terms) and [SteamGridDB's terms](https://www.steamgriddb.com/terms) before using these services. Artwork remains separate from the metadata licences below. Keep downloaded images in the personal app cache.
 
 To read a PDF you are entitled to use, open the case viewer and import it through the system document picker. Keep the original file available for reopening after cache eviction. For publisher information, see Nintendo's [DS](https://en-americas-support.nintendo.com/app/answers/detail/a_id/16905/), [Wii](https://en-americas-support.nintendo.com/app/answers/detail/a_id/16890/) and [GameCube and Game Boy Advance](https://en-americas-support.nintendo.com/app/answers/detail/a_id/16961/) support pages. Those are ordinary documentation links. The app neither contacts those pages nor imports their contents.
 
@@ -43,4 +47,4 @@ An unavailable or older service leaves local game names, bundled compatibility, 
 
 Emufii matches existing verdicts by independently sourced identifier. A negative verdict also requires a title match. DS ratings start as untested. The client and engine still check files, regions, profiles and admission independently of display names. An unlisted regional variant retains its local fallback title.
 
-The Android release omits the optional LaunchBox catalogue, direct GameTDB cover lookups and automatic filename-based thumbnail requests. It uses 16-digit Switch title IDs and omits the five-character aliases. Credits for earlier test builds remain in the packaged notice.
+The Android release uses 16-digit Switch title IDs and omits the five-character aliases. Credits for the scan indexes and earlier test builds are in the packaged notice.

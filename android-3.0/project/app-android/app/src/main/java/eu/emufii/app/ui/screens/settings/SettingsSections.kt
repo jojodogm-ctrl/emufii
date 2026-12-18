@@ -273,7 +273,7 @@ private fun HomeFace(host: SettingsHost) {
         label = stringResource(R.string.settings_page_artwork),
         glyph = SettingGlyph.Image,
         opens = SettingsFace.Artwork,
-        value = if (appCatalogue.release) "EmufiiDB" else stringResource(sources.labelRes),
+        value = stringResource(sources.labelRes),
         body = stringResource(R.string.settings_sub_artwork),
     )
     SettingLine(
@@ -929,7 +929,7 @@ private fun ArtworkFace(host: SettingsHost, back: () -> Unit) {
         onClick = editRepo,
     )
     Caption(stringResource(R.string.settings_group_sources))
-    if (!appCatalogue.release) SettingLine(
+    SettingLine(
         id = "sources",
         label = stringResource(R.string.settings_sources),
         glyph = SettingGlyph.List,
@@ -938,13 +938,7 @@ private fun ArtworkFace(host: SettingsHost, back: () -> Unit) {
         options = ArtSourceOrder.entries.map { stringResource(it.labelRes) },
         body = stringResource(R.string.set_sub_sources) + "\n" + stringResource(R.string.settings_sources_body),
     )
-    if (appCatalogue.release) SettingLine(
-        id = "physical-credits",
-        label = stringResource(R.string.settings_physical_credits),
-        glyph = SettingGlyph.Image,
-        body = stringResource(R.string.release_artwork_sources),
-        opens = SettingsFace.CreditsData,
-    ) else SettingLine(
+    SettingLine(
         id = "physical-credits",
         label = stringResource(R.string.settings_physical_credits),
         glyph = SettingGlyph.Image,
@@ -952,7 +946,7 @@ private fun ArtworkFace(host: SettingsHost, back: () -> Unit) {
         body = stringResource(R.string.settings_physical_credits_body),
         onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(GAMETDB_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
     )
-    if (!appCatalogue.release && sources != ArtSourceOrder.SGDB_ONLY) {
+    if (sources != ArtSourceOrder.SGDB_ONLY) {
         val lb = launchBox
         SettingLine(
             id = "launchbox",
@@ -976,7 +970,7 @@ private fun ArtworkFace(host: SettingsHost, back: () -> Unit) {
             onClick = { LaunchBoxDb.update(context) },
         )
     }
-    if (appCatalogue.release || sources != ArtSourceOrder.LAUNCHBOX_ONLY) {
+    if (sources != ArtSourceOrder.LAUNCHBOX_ONLY) {
         SettingLine(
             id = "key",
             label = keyTitle,

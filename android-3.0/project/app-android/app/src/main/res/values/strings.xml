@@ -283,9 +283,9 @@
     <string name="settings_playtime_body">Emufii counts the time spent in the emulator after a launch from the library or a session, and shows it under the game.</string>
     <string name="settings_group_images">Game artwork</string>
     <string name="settings_sources">Image sources</string>
-    <string name="settings_sources_body">Where icons, banners and logos are looked for, first to last. Game information comes from LaunchBox.</string>
+    <string name="settings_sources_body">Where icons, banners and logos are looked for, first to last.</string>
     <string name="settings_physical_credits">Boxes and manuals</string>
-    <string name="settings_physical_credits_body">Emufii looks up supported game covers directly from GameTDB (https://www.gametdb.com) when multiple sources are allowed. The optional LaunchBox catalogue is downloaded to this device and its images come directly from LaunchBox. The bundled catalogue indexes other packaging scans and manuals. Images are cached on this device.</string>
+    <string name="settings_physical_credits_body">Emufii looks up supported game covers directly from GameTDB (https://www.gametdb.com) when multiple sources are allowed. The optional LaunchBox catalogue is downloaded to this device and its images come directly from LaunchBox. The bundled catalogue indexes other packaging scans. Images are cached on this device.</string>
     <string name="src_sgdb_then_lb">SteamGridDB, then LaunchBox</string>
     <string name="src_lb_then_sgdb">LaunchBox, then SteamGridDB</string>
     <string name="src_sgdb_only">SteamGridDB only</string>

@@ -25,7 +25,6 @@ class ArtworkStore(context: Context) {
         redoSearchedIcons()
     }
 
-    /** Refresh automatic answers recorded before provider failures were retryable. */
     private fun redoSearchedIcons() {
         if (iconsRedone) return
         synchronized(Companion) {
@@ -198,7 +197,7 @@ class ArtworkStore(context: Context) {
         const val MISS_PREFIX = "miss:"
         const val PICK_PREFIX = "pick:"
         const val MISS_TTL_MS = 7L * 24 * 60 * 60 * 1000 // one week
-        private const val ICON_RULES = "icons_provider_v2"
+        private const val ICON_RULES = "icons_provider_v3"
         @Volatile
         private var iconsRedone = false
     }

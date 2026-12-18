@@ -397,7 +397,7 @@ private fun PickTab(rom: Rom, tab: StudioTab, enabled: Boolean, live: Boolean, s
         problem != null -> problem
         // Its cells shimmer while the search runs: a line saying so as well took the card to the screen's edges.
         list == null && source != null -> null
-        items.isEmpty() && sources.isEmpty() -> if (eu.emufii.app.appCatalogue.release) R.string.release_studio_no_source else R.string.studio_no_source
+        items.isEmpty() && sources.isEmpty() -> R.string.studio_no_source
         items.isEmpty() -> R.string.studio_nothing
         else -> null
     }

@@ -342,9 +342,6 @@ class SettingsStore private constructor(context: Context) {
     @Synchronized
     fun setSteamGridDbKey(key: String) {
         val cleaned = key.trim()
-        if (eu.emufii.app.appCatalogue.release && cleaned.isNotBlank() && _artSources.value == ArtSourceOrder.LAUNCHBOX_ONLY) {
-            setArtSources(ArtSourceOrder.SGDB_ONLY)
-        }
         if (_steamGridDbKey.value == cleaned) return
         prefs.edit { putString(KEY_SGDB, cleaned) }
         steamGridDbVersion++

@@ -277,9 +277,9 @@
     <string name="settings_playtime_body">Emufii compte le temps passé dans l\'émulateur après un lancement depuis la bibliothèque ou une session, et l\'affiche sous le jeu.</string>
     <string name="settings_group_images">Images des jeux</string>
     <string name="settings_sources">Sources des images</string>
-    <string name="settings_sources_body">Où sont cherchés les icônes, bannières et logos, du premier au dernier. Les infos des jeux viennent de LaunchBox.</string>
+    <string name="settings_sources_body">Où sont cherchés les icônes, bannières et logos, du premier au dernier.</string>
     <string name="settings_physical_credits">Boîtes et notices</string>
-    <string name="settings_physical_credits_body">Emufii recherche les jaquettes compatibles directement chez GameTDB (https://www.gametdb.com) quand plusieurs sources sont autorisées. La base LaunchBox facultative est téléchargée sur cet appareil et ses images viennent directement de LaunchBox. Le catalogue embarqué indexe d’autres scans de boîtes et notices. Les images sont gardées sur cet appareil.</string>
+    <string name="settings_physical_credits_body">Emufii recherche les jaquettes compatibles directement chez GameTDB (https://www.gametdb.com) quand plusieurs sources sont autorisées. La base LaunchBox facultative est téléchargée sur cet appareil et ses images viennent directement de LaunchBox. Le catalogue embarqué indexe d’autres scans de boîtes. Les images sont gardées sur cet appareil.</string>
     <string name="src_sgdb_then_lb">SteamGridDB, puis LaunchBox</string>
     <string name="src_lb_then_sgdb">LaunchBox, puis SteamGridDB</string>
     <string name="src_sgdb_only">SteamGridDB seul</string>

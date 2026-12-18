@@ -1,7 +1,5 @@
 package eu.emufii.app.artwork
 
-import eu.emufii.app.appCatalogue
-
 import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
@@ -59,7 +57,7 @@ object LaunchBoxDb {
     val state: StateFlow<LaunchBoxState> = _state.asStateFlow()
 
     fun init(context: Context) {
-        if (appCatalogue.release || db != null || job?.isActive == true) return
+        if (db != null || job?.isActive == true) return
         val file = dbFile(context)
         if (!file.exists()) return
         runCatching { open(file) }.onSuccess {
@@ -73,7 +71,7 @@ object LaunchBoxDb {
 
     /** Downloads and indexes, or refreshes; a second call while one runs does nothing. */
     fun update(context: Context) {
-        if (appCatalogue.release || job?.isActive == true) return
+        if (job?.isActive == true) return
         val app = context.applicationContext
         _state.value = LaunchBoxState.Downloading(0, 0)
         job = scope.launch {
@@ -93,10 +91,10 @@ object LaunchBoxDb {
                 File(fresh.path + "-journal").delete()
                 val opened = open(file)
                 db = opened
-                _state.value = LaunchBoxState.Ready(games, file.lastModified())
                 // What the old index did not have is asked again.
                 ArtworkStore.forgetMisses(app)
                 GameArt.forgetMisses(app)
+                _state.value = LaunchBoxState.Ready(games, file.lastModified())
             } catch (e: Exception) {
                 fresh.delete()
                 _state.value = db?.let { LaunchBoxState.Ready(count(it), dbFile(app).lastModified()) }

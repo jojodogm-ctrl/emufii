@@ -1,6 +1,4 @@
 <resources>
-    <string name="onb_artwork_body">Emufii dessine une jaquette avec le titre de chaque jeu. Tu peux choisir *tes propres images* ou ajouter une source en ligne ci-dessous.</string>
-    <string name="onb_artwork_without">Sans source en ligne, tes jeux gardent leur jaquette avec le titre.</string>
     <string name="onb_jingle_busy">Une autre analyse est en cours. Relance la préparation des jingles à la fin de cette analyse.</string>
     <string name="jingle_pack_hint">Laisse vide pour garder uniquement les sons locaux. Si tu indiques un dépôt GitHub que tu as le droit d’utiliser, Emufii télécharge automatiquement son index et les pistes de tes jeux.</string>
     <string name="jingle_pack_default">Sons locaux uniquement</string>
@@ -8,7 +6,7 @@
     <string name="jingle_scrape_body">Enregistre le son des jeux compatibles pour l’écouter hors ligne. Si tu choisis un pack de jingles, Emufii télécharge aussi les pistes de tes jeux.</string>
     <string name="online_switch_body_off">Joue en solo sans compte ni serveur de jeu. Les fiches de jeux et les sources multimédias en ligne que tu as configurées peuvent toujours utiliser le réseau.</string>
     <string name="set_sub_fields">Images et jingles</string>
-    <string name="settings_scrape_fields_body">Choisis les médias à récupérer. Les captures nécessitent une clé iiDB. Le mode Tout refaire ignore cette sélection.</string>
+    <string name="settings_scrape_fields_body">Choisis les médias à récupérer. Le mode Tout refaire ignore cette sélection.</string>
     <string name="set_sub_scrape">Images et jingles de tes jeux</string>
     <string name="scrape_fetching">Récupération des médias</string>
     <string name="settings_sub_artwork">Jaquettes, logos et jingles</string>

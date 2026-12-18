@@ -45,9 +45,18 @@ Game descriptions, genres, release dates, Wii and GameCube disc identifiers
   The licence text is in GPL-2.0.txt.
 
 Artwork and manuals
-  Emufii draws missing covers and can open personal images and PDF manuals.
-  Optional artwork services use the player's account. Their images are
-  separate from the metadata licences above.
+  The case indexes link to scans from Libretro thumbnails, Internet Archive,
+  ImageEvent, PSX DataCenter and xlenore's PS2 covers. The app can also
+  retrieve images directly from GameTDB and the optional LaunchBox database.
+  Artwork rights remain with their holders, separate from the metadata
+  licences above. Emufii can open personal images and PDF manuals.
+  https://thumbnails.libretro.com/
+  https://archive.org/
+  https://imageevent.com/gamescans
+  https://psxdatacenter.com/
+  https://github.com/xlenore/ps2-covers
+  https://www.gametdb.com/
+  https://gamesdb.launchbox-app.com/
   https://iisu.network/terms
   https://www.steamgriddb.com/terms
 

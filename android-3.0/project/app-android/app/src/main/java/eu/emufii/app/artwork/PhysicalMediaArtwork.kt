@@ -37,8 +37,8 @@ internal object PhysicalMediaArtwork {
         val language = physicalLanguage(context)
         val catalogued = PhysicalMediaCatalogue.forRom(context, rom)?.candidates.orEmpty()
         val order = SettingsStore.get(context).artSources.value
-        val launchbox = if (!appCatalogue.release && order != ArtSourceOrder.SGDB_ONLY) runCatching { LaunchBoxDb.physicalCandidates(rom) }.getOrDefault(emptyMap()) else emptyMap()
-        val direct = if (appCatalogue.release || order == ArtSourceOrder.LAUNCHBOX_ONLY || order == ArtSourceOrder.SGDB_ONLY) emptyMap()
+        val launchbox = if (order != ArtSourceOrder.SGDB_ONLY) runCatching { LaunchBoxDb.physicalCandidates(rom) }.getOrDefault(emptyMap()) else emptyMap()
+        val direct = if (order == ArtSourceOrder.LAUNCHBOX_ONLY || order == ArtSourceOrder.SGDB_ONLY) emptyMap()
             else GameTdbArtwork.candidates(rom.console, rom.productCode, region, language)
         val candidates = (catalogued.keys + launchbox.keys + direct.keys.filter { it == "front" }).associateWith { slot ->
             (catalogued[slot].orEmpty() + launchbox[slot].orEmpty() + if (slot == "front") direct[slot].orEmpty() else emptyList())

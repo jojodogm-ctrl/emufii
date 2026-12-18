@@ -1,6 +1,4 @@
 <resources>
-    <string name="release_artwork_sources">Emufii dessine une jaquette avec le titre du jeu. Tu peux choisir tes images, importer une notice PDF depuis le boîtier ou connecter iiDB ou SteamGridDB avec ta clé.</string>
-    <string name="release_studio_no_source">Pour chercher des images, ajoute une clé SteamGridDB dans les réglages.</string>
     <string name="release_wikidata">Fournit les descriptions, les genres, les dates de sortie et les identifiants de disques.</string>
     <string name="release_disc_ids">Certains identifiants de disques et titres Wii et GameCube viennent des réglages des jeux.</string>
     <string name="release_online_ps2">Emufii utilise la liste des serveurs alternatifs pour associer les jeux PS2 aux services en ligne.</string>

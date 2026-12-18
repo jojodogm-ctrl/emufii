@@ -250,7 +250,7 @@ internal class PhysicalHostGate : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         val host = request.url.host
-        if (appCatalogue.blocked(host, request.url.pathSegments.firstOrNull().orEmpty())) throw java.io.IOException("Unavailable artwork source")
+        if (appCatalogue.blocked(host, request.url.encodedPath)) throw java.io.IOException("Unavailable artwork source")
         val gate = if (physicalArtHost(host)) gates.getOrPut(host) { Semaphore(perHost(host)) } else null
         val progress = ScanTransfers.progress(request.url)
         if (gate == null && progress == null) return chain.proceed(request)

@@ -1,7 +1,5 @@
 package eu.emufii.app.artwork
 
-import eu.emufii.app.appCatalogue
-
 import android.content.Context
 import coil3.SingletonImageLoader
 import coil3.network.HttpException
@@ -46,7 +44,7 @@ internal object GameTdbArtwork {
         return code.takeIf { it[3] in countries }
     }
 
-    fun supports(rom: Rom): Boolean = !appCatalogue.release && printCode(rom.console, rom.productCode, physicalRomRegion(rom)) != null
+    fun supports(rom: Rom): Boolean = printCode(rom.console, rom.productCode, physicalRomRegion(rom)) != null
 
     internal fun candidates(console: Console, productCode: String?, region: String?, language: String): Map<String, List<PhysicalAsset>> {
         val code = printCode(console, productCode, region) ?: return emptyMap()
@@ -72,7 +70,6 @@ internal object GameTdbArtwork {
     }
 
     suspend fun front(context: Context, rom: Rom): String? = withContext(Dispatchers.IO) {
-        if (appCatalogue.release) return@withContext null
         val fronts = candidates(rom.console, rom.productCode, physicalRomRegion(rom), physicalLanguage(context))["front"].orEmpty()
         for (front in fronts) {
             if (MissingArtwork.contains(context, front.url)) continue
@@ -83,7 +80,6 @@ internal object GameTdbArtwork {
     }
 
     suspend fun availableFront(context: Context, fronts: List<PhysicalAsset>): PhysicalAsset? {
-        if (appCatalogue.release) return null
         val loader = SingletonImageLoader.get(context)
         for (front in fronts) {
             if (MissingArtwork.contains(context, front.url)) continue

@@ -17,14 +17,15 @@ internal class CataloguePolicy(val release: Boolean) {
         if (!release) return false
         val domain = host.lowercase().trimEnd('.')
         if (domain == "raw.githubusercontent.com") {
-            return path.trimStart('/').substringBefore('/').lowercase() in legacyArchives
+            val resource = path.trimStart('/').lowercase()
+            return resource.substringBefore('/') in legacyArchives && !resource.startsWith("xlenore/ps2-covers/")
         }
+        if (domain == "art.gametdb.com" || domain == "images.launchbox-app.com" || domain == "photos.imageevent.com") return false
         return oldMedia.any { domain == it || domain.endsWith(".$it") }
     }
 
     private val legacyArchives = setOf("johaknigiu", "xlenore", "libretro-thumbnails")
-    private val oldMedia = setOf("gametdb.com", "launchbox-app.com", "videogamemanual.com", "archive.org",
-        "psxdatacenter.com", "imageevent.com", "thumbnails.libretro.com")
+    private val oldMedia = setOf("gametdb.com", "launchbox-app.com", "videogamemanual.com", "imageevent.com")
 }
 
 internal val appCatalogue = CataloguePolicy(BuildConfig.BUILD_TYPE == "release")

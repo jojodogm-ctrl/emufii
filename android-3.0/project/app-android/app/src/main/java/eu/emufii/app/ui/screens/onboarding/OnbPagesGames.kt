@@ -47,7 +47,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.emufii.app.R
 import eu.emufii.app.artwork.IiDb
 import eu.emufii.app.artwork.LaunchBoxDb
-import eu.emufii.app.appCatalogue
 import eu.emufii.app.artwork.LaunchBoxState
 import eu.emufii.app.artwork.LibraryScrape
 import eu.emufii.app.artwork.ScrapeTarget
@@ -339,7 +338,7 @@ internal fun ArtworkPage(s: OnbState, pages: List<OnbPage>, nav: OnbNav) {
         },
     ) {
         val sheen = rememberSkeletonSheen()
-        if (!appCatalogue.release) OnbLine(
+        OnbLine(
             label = stringResource(R.string.onb_artwork_lb),
             mark = Mark.of(SettingGlyph.Database),
             sub = stringResource(R.string.onb_artwork_lb_sub),
@@ -371,7 +370,7 @@ internal fun ArtworkPage(s: OnbState, pages: List<OnbPage>, nav: OnbNav) {
             sub = stringResource(R.string.onb_artwork_key_sub),
             value = if (key.isBlank()) stringResource(R.string.onb_artwork_key_enter) else "••••" + key.takeLast(4),
             valueInk = if (key.isBlank()) accentInk() else goodInk(),
-            preferred = s.prefer("key", appCatalogue.release),
+            preferred = s.prefer("key", false),
             loading = false,
             sheen = sheen,
             onClick = {
