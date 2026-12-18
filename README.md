@@ -51,9 +51,9 @@ Choose **Box** on the game card to turn the case over, take out the game or [rea
 </p>
 
 <p align="center">
-  NES &nbsp;·&nbsp; SNES &nbsp;·&nbsp; N64 &nbsp;·&nbsp; GC &nbsp;·&nbsp; RVL<br>
+  NES &nbsp;·&nbsp; SNES &nbsp;·&nbsp; N64 &nbsp;·&nbsp; GC &nbsp;·&nbsp; Wii<br>
   GB &nbsp;·&nbsp; GB&nbsp;Color &nbsp;·&nbsp; GBA &nbsp;·&nbsp; DS &nbsp;·&nbsp; 3DS<br>
-  WUP &nbsp;·&nbsp; Sw &nbsp;·&nbsp; PSP &nbsp;·&nbsp; PS2 &nbsp;·&nbsp; PS3
+  Wii&nbsp;U &nbsp;·&nbsp; Sw &nbsp;·&nbsp; PSP &nbsp;·&nbsp; PS2 &nbsp;·&nbsp; PS3
 </p>
 
 <p align="center">
@@ -92,7 +92,7 @@ Choose a system for its setup guide. Check that your game edition, region, updat
 
 ### <img src=".github/readme/plug.svg" align="absmiddle" alt=""> With a separate emulator
 
-> **[GC, RVL](https://github.com/jojodogm-ctrl/emufii/wiki/GC-and-RVL)** · Dolphin NetPlay<br>
+> **[GC, Wii](https://github.com/jojodogm-ctrl/emufii/wiki/GC-and-RVL)** · Dolphin NetPlay<br>
 > **[3DS](https://github.com/jojodogm-ctrl/emufii/wiki/3DS-and-NS#3ds)** · Local wireless with Azahar<br>
 > **[SW](https://github.com/jojodogm-ctrl/emufii/wiki/3DS-and-NS#ns)** · Local wireless (LDN) with Eden<br>
 > **[PSP](https://github.com/jojodogm-ctrl/emufii/wiki/PSP-and-PS2#psp)** · Ad hoc with PPSSPP<br>

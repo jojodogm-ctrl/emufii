@@ -65,7 +65,7 @@ Emufii Desktop directly configures and launches desktop emulators across Windows
    - Writes `inis/gamesettings/<SERIAL>_<ELF_CRC>.ini` with `[DEV9/Eth]` Local Link settings and assigns slot 1 memory card.
    - Launches PCSX2 with `-batch` and the ROM path.
 
-3. **GC / RVL (Dolphin)**:
+3. **GameCube / Wii (Dolphin)**:
    - Auto-detects `Dolphin.exe`, `dolphin-emu`, or `/Applications/Dolphin.app`.
    - Displays Netplay room connection details and copyable parameters.
 

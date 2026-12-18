@@ -1695,7 +1695,7 @@
     <string name="credits_data_body">Emufii uses [[GameTDB]], [[SteamGridDB]] and the [[LaunchBox Games Database]] directly for game artwork. [[RetroAchievements]] supplies achievements.</string>
     <string name="credits_cases">3D cases and discs</string>
     <string name="credits_cases_body">[[Three.js]] ((MIT)). CD case and discs from [[Grab3D]]\'s Cozy Electronics Kit ((CC0)). DS cartridge after [[satchii_]] ((CC BY 4.0)). European DS case after [[Multicherry]]\'s photographs ((CC BY-SA 4.0)).</string>
-    <string name="credits_companion">RVL and DS companion</string>
+    <string name="credits_companion">Wii and DS companion</string>
     <string name="credits_companion_body">Adapted from [[WiiDS]] by [[Maddex712]] and its contributors ((GPL 3.0)), with [[dorPXP]] (DriftDroid), [[patchzyy]] (WiiCompiled), [[WitherBlitz]] (NSMB Wii), [[LagoLunatic]] (gclib), [[Jasper St. Pierre]] and the noclip.website contributors, and Pillow.</string>
     <string name="credits_type">Typeface</string>
     <string name="credits_type_body">[[Figtree]], by [[Erik Kennedy]] ((SIL Open Font License 1.1)).</string>

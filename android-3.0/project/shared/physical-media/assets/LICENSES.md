@@ -123,7 +123,7 @@ Source/package searches of MyVLibrary, LibretroWebXR, RetroVR and TheRetroRoom
 did not identify a reusable detailed DS/3DS case. The MIT `ugc-to-gltf` converter
 contains no models; no unlicensed EmuVR bundle was extracted.
 
-## RVL, WUP, PSP and Sw retail models
+## Wii, Wii U, PSP and Sw retail models
 
 * **Sw case and card** by Emufii contributors — the folding case, clips, card shell, label surface and contacts are generated from dimensions by [build-switch.mjs](../tools/build-switch.mjs). No external 3D model or game artwork is included in these two assets.
 * **PSP UMD** by **Cutlass Digital** — [original](https://sketchfab.com/3d-models/psp-umd-c7948faaa2f14d65a0c701cebbf93729), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Rescaled, reoriented and rematerialized; includes replaceable disc print. The PSP retail case and the RVL case are separate Emufii reference reconstructions. The RVL optical disc reuses the credited CD disc geometry above.
@@ -131,7 +131,7 @@ contains no models; no unlicensed EmuVR bundle was extracted.
 * The WUP case reuses Emufii's RVL geometry with a cyan-blue resin sampled from the manufacturer's replacement case photograph.
 * The Android caddy overlay uses the adapted Cutlass Digital model credited above.
 
-## GC
+## GameCube
 
 Emufii reconstructed the Western single-disc case and designed the tray relief using concentric rings and raised ribs. The mini-disc adapts the Grab3D CC0 mesh credited above. The console manufacturer retains ownership of the name. [Photo references and rebuild instructions](models/gc-retail.md).
 
@@ -144,7 +144,7 @@ The booklet shown in the lid of eight North American titles has a plain cover dr
 * The PAL SNES cartridge, the three folding cartons and their cardboard inserts are Emufii reference reconstructions. The manufacturer retains the console marks. Game scans and illustrations remain the property of their respective rights holders.
 * [References, dimensions, source checksums and rebuild instructions](models/nes-snes-n64-cardboard.md).
 
-## GB and GBA
+## Game Boy and Game Boy Advance
 
 Emufii reconstructed the PAL cartons, inserts and cartridges from physical
 references. The box and label surfaces use replaceable artwork. The manufacturer owns
