@@ -6,11 +6,11 @@
 
 | What you want | Where to find it |
 | --- | --- |
-| The app installed on your device | **Settings → About**, then the app source code link |
+| Android 3.0.0 build 168 | [Complete source ZIP](https://raw.githubusercontent.com/jojodogm-ctrl/emufii/main/releases/v3.0.0/Emufii-3.0.0-168-sources.zip) |
 | The coordinator and relay you connect to | **Settings → About → Online services source code** |
 | The 51 notices and the written offer | **Settings → About → Credits → Licences and source code** |
 
-On [Releases](https://github.com/jojodogm-ctrl/emufii/releases), match the version and build in **Settings → About**. For example, the companion archive for version 3.0.0 build 168 is `Emufii-3.0.0-168-sources.zip`. Select the named ZIP beside the APK. The automatically generated archives can contain a different selection of files.
+Check the version and build in **Settings → About**. Find the matching ZIP in the [versioned source archives](https://github.com/jojodogm-ctrl/emufii/tree/main/releases). The source link in build 168 points to the old location. Use the complete ZIP above to get the native engines and build instructions.
 
 ## Build from source
 

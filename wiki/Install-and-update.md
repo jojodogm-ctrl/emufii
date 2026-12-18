@@ -6,7 +6,7 @@ Use a 64-bit phone or handheld that can install APKs. Emufii requires **system v
 
 ## First installation
 
-1. Open [Emufii Releases](https://github.com/jojodogm-ctrl/emufii/releases/latest). Under **Assets**, download the file ending in `.apk`. The ZIP files contain source code.
+1. [Download the Android 3.0.0 APK](https://github.com/jojodogm-ctrl/emufii/releases/download/v3.0.0/Emufii-3.0.0-168.apk). This is the only file you need to install Emufii.
 2. Open the APK and choose **Install**. If your device asks for permission, check that the download came from the Emufii release page before allowing your browser or file manager to install it.
 3. Open Emufii and select **With Emufii Online** to play with friends. **Continue as a guest** works for your first room. You can also choose **Offline** and turn on **Settings → Emufii Online** later.
 4. Choose **Pick the folder** and select a folder containing your games. Keep the consoles you use selected. The scan continues while you finish setup.
@@ -17,8 +17,7 @@ Use a 64-bit phone or handheld that can install APKs. Emufii requires **system v
 
 Back up any saves you care about. Keep the existing app installed.
 
-- **2.0.2 or 2.0.3** requires a manual update. Download the latest APK from [Releases](https://github.com/jojodogm-ctrl/emufii/releases/latest) and open it on the device.
-- **2.0.4 or later** can use the in-app update when offered. You can also open the official APK manually.
+To update from 2.0.x, [download the 3.0.0 APK](https://github.com/jojodogm-ctrl/emufii/releases/download/v3.0.0/Emufii-3.0.0-168.apk) and open it on the device. This release requires a manual update.
 
 Choose **Update** when prompted. Afterwards, check **Settings → About → Version** and open your library.
 

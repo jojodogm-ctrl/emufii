@@ -10,7 +10,7 @@ The release APK excludes the WiiDS companion. Embedded Dolphin reads Wii banners
 
 ## Source and redistribution
 
-Get the matching `Emufii-3.0.0-168-sources.zip` from the [Android releases](https://github.com/jojodogm-ctrl/emufii/releases). Use the ZIP's `README.md`, `SOURCE-INDEX.md` and `prepare.py` to verify and unpack it. The Android project contains `docs/third-party-licenses.md`, which maps each native library to its sources and notices. The ZIP lists the digests of the 26 native files in `android-3.0-arm64.sha256`.
+Download the [complete source ZIP for Android 3.0.0 build 168](https://raw.githubusercontent.com/jojodogm-ctrl/emufii/main/releases/v3.0.0/Emufii-3.0.0-168-sources.zip). Use the ZIP's `README.md`, `SOURCE-INDEX.md` and `prepare.py` to verify and unpack it. The Android project contains `docs/third-party-licenses.md`, which maps each native library to its sources and notices. The ZIP lists the digests of the 26 native files in `android-3.0-arm64.sha256`.
 
 Keep the applicable copyright notices, licence texts, change records and source materials with a redistribution. The kit includes build recipes for the modified components and instructions for rebuilding the app with replacement libraries. Use your own certificate to sign a personal build.
 

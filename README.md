@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/jojodogm-ctrl/emufii/releases/latest"><img src=".github/readme/download.svg" alt="Download the latest Android APK"></a>
+  <a href="https://github.com/jojodogm-ctrl/emufii/releases/download/v3.0.0/Emufii-3.0.0-168.apk"><img src=".github/readme/download.svg" alt="Download the Android 3.0.0 APK"></a>
   <a href="wiki/Home.md"><img src=".github/readme/wiki.svg" alt="Player wiki"></a>
   <a href="https://discord.gg/emufii"><img src=".github/readme/discord.svg" alt="Join the Emufii Discord"></a>
   <a href="https://ko-fi.com/emufii"><img src=".github/readme/ko-fi.svg" alt="Support Emufii on Ko-fi"></a><br>
@@ -100,7 +100,7 @@ Choose a system for its setup guide. Check that your game edition, region, updat
 
 ## Install
 
-<img src=".github/readme/apk.svg" align="absmiddle" alt=""> **[Get the APK](https://github.com/jojodogm-ctrl/emufii/releases/latest)** · Android&nbsp;12+ · ARM64
+<img src=".github/readme/apk.svg" align="absmiddle" alt=""> **[Get the APK](https://github.com/jojodogm-ctrl/emufii/releases/download/v3.0.0/Emufii-3.0.0-168.apk)** · Android&nbsp;12+ · ARM64
 
 1. **Install Emufii.** Open the APK and add [a separate emulator](wiki/Consoles.md#what-do-i-need-to-install) if your system needs one.
 2. **Choose a mode.** Pick **With Emufii Online** or **Offline**. You can play online as a guest.
@@ -124,7 +124,7 @@ Choose a system for its setup guide. Check that your game edition, region, updat
 
 <a href="LICENSE"><img src=".github/readme/license.svg" align="absmiddle" alt="GNU AGPL-3.0 license"></a> &nbsp; [Notices](docs/android-distribution-notices.md) · [Sources](wiki/Sources-and-licenses.md)
 
-[Browse the Android 3.0 project](android-3.0/README.md) or find the source ZIP for your build beside the APK in [Releases](https://github.com/jojodogm-ctrl/emufii/releases). In the app, **Settings → About** links to the source for both Emufii and its online services.
+[Browse the Android 3.0 project](android-3.0/README.md) or download the [complete build 168 sources](https://raw.githubusercontent.com/jojodogm-ctrl/emufii/main/releases/v3.0.0/Emufii-3.0.0-168-sources.zip). The [online service sources](https://coord.emufii.xyz/source) are also available in **Settings → About**.
 
 ## Credits
 
