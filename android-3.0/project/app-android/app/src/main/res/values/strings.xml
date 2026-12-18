@@ -365,7 +365,7 @@
         <item quantity="other">%1$d games checked</item>
     </plurals>
     <string name="settings_library_rescan">Rescan now</string>
-    <string name="settings_about_body">Emufii brings your games and online multiplayer into one library. It is free software under the GNU AGPL 3.0. You supply your games and any required original BIOS files. Music reads Wii keys from your own files. To play Wii or GameCube games, install a compatible emulator.</string>
+    <string name="settings_about_body">Emufii brings your games and online multiplayer into one library. It is free software under the GNU AGPL 3.0. You supply your games and any required original BIOS files. Music reads RVL keys from your own files. To play RVL or GC games, install a compatible emulator.</string>
     <!-- Settings screen sections and rows -->
     <string name="settings_row_identity">Name and photo</string>
     <string name="settings_row_folder">ROM folders</string>
@@ -555,8 +555,8 @@
     <string name="finder_no_match">No session matches that</string>
     <string name="hint_dolphin_host">Open the room, then *pick the game* inside it.</string>
     <string name="dolphin_host_title">Before hosting in Dolphin</string>
-    <string name="dolphin_host_gamecube">Dolphin can send guests the entire GameCube memory card or saves for this game, plus active cheat codes.</string>
-    <string name="dolphin_host_wii">Dolphin can send guests Wii saves, the Mii database and active cheat codes.</string>
+    <string name="dolphin_host_gamecube">Dolphin can send guests the entire GC memory card or saves for this game, plus active cheat codes.</string>
+    <string name="dolphin_host_wii">Dolphin can send guests RVL saves, the Mii database and active cheat codes.</string>
     <string name="dolphin_host_check">To limit sharing, close Dolphin and check [NetPlay] in Config/Dolphin.ini.\nSyncSaves = False\nSyncCodes = False\nDolphin can still share settings and IDs from the emulated console.</string>
     <string name="dolphin_host_continue">Continue</string>
     <string name="hint_dolphin_guest">Join the room and *wait for the host* to pick the game.</string>
@@ -893,7 +893,7 @@
         <item quantity="other">%d tracks</item>
     </plurals>
     <string name="music_scanning">reading %1$d games</string>
-    <string name="music_empty">No music found yet. Supported games include GameCube, Wii, Wii U, GBA, DS, 3DS, PSP, PS1 and PS2 titles.</string>
+    <string name="music_empty">No music found yet. Supported games include GC, RVL, WUP, GBA, DS, 3DS, PSP, PS1 and PS2 titles.</string>
     <string name="music_nothing">Nothing playing</string>
     <string name="music_previous">Previous track</string>
     <string name="music_next">Next track</string>
@@ -1710,12 +1710,12 @@
     <string name="credits_emulators">Emulators</string>
     <string name="credits_emulators_body">[[Azahar]], [[Eden]], [[PPSSPP]], [[melonDS]], [[Dolphin]] and [[ARMSX2]] remain the work of their authors: Emufii starts and sets them up, it does not replace them. Dolphin is also included as a component ((GPL 2.0 or later)).</string>
     <string name="credits_network">Network</string>
-    <string name="credits_network_body">Sessions travel through [[WireGuard]] ((Apache 2.0, MIT, GPL 2.0)). Nintendo DS online play goes through [[Kaeru WFC]].</string>
+    <string name="credits_network_body">Sessions travel through [[WireGuard]] ((Apache 2.0, MIT, GPL 2.0)). DS online play goes through [[Kaeru WFC]].</string>
     <string name="credits_data">Artwork and game data</string>
     <string name="credits_data_body">Emufii uses [[GameTDB]], [[SteamGridDB]] and the [[LaunchBox Games Database]] directly for game artwork. [[RetroAchievements]] supplies achievements.</string>
     <string name="credits_cases">3D cases and discs</string>
-    <string name="credits_cases_body">[[Three.js]] ((MIT)). CD case and discs from [[Grab3D]]\'s Cozy Electronics Kit ((CC0)). Nintendo DS cartridge after [[satchii_]] ((CC BY 4.0)). European DS case after [[Multicherry]]\'s photographs ((CC BY-SA 4.0)).</string>
-    <string name="credits_companion">Wii and DS companion</string>
+    <string name="credits_cases_body">[[Three.js]] ((MIT)). CD case and discs from [[Grab3D]]\'s Cozy Electronics Kit ((CC0)). DS cartridge after [[satchii_]] ((CC BY 4.0)). European DS case after [[Multicherry]]\'s photographs ((CC BY-SA 4.0)).</string>
+    <string name="credits_companion">RVL and DS companion</string>
     <string name="credits_companion_body">Adapted from [[WiiDS]] by [[Maddex712]] and its contributors ((GPL 3.0)), with [[dorPXP]] (DriftDroid), [[patchzyy]] (WiiCompiled), [[WitherBlitz]] (NSMB Wii), [[LagoLunatic]] (gclib), [[Jasper St. Pierre]] and the noclip.website contributors, and Pillow.</string>
     <string name="credits_type">Typeface</string>
     <string name="credits_type_body">[[Figtree]], by [[Erik Kennedy]] ((SIL Open Font License 1.1)).</string>
@@ -1732,5 +1732,5 @@
     <string name="ds_hle_room_cartridge">Every player needs this exact copy of the game: same region, same revision, unmodified.</string>
     <string name="ds_hle_room_download">Only you need the game: the others download it from you.</string>
     <string name="credits_team">Contributors</string>
-    <string name="credits_team_body">[[Jow]]  founder. The Android app and its look, the servers of Emufii Online.\n[[WTHex25]]  the PC and iPhone apps, the built-in consoles, Nintendo DS wireless play and the Emufii Editions, the 3D boxes.\n[[Brian Jr]]  portrait mode, crash logger, ES-DE artwork folder, clean-up of the library and session screens.\n[[Noobiez]]  the first PC app.\n[[22sh]]  PSP and PS2 network settings written by Emufii.</string>
+    <string name="credits_team_body">[[Jow]]  founder. The Android app and its look, the servers of Emufii Online.\n[[WTHex25]]  the PC and iPhone apps, the built-in consoles, DS wireless play and the Emufii Editions, the 3D boxes.\n[[Brian Jr]]  portrait mode, crash logger, ES-DE artwork folder, clean-up of the library and session screens.\n[[Noobiez]]  the first PC app.\n[[22sh]]  PSP and PS2 network settings written by Emufii.</string>
 </resources>

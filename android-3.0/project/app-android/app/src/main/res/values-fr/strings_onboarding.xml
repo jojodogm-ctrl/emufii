@@ -31,9 +31,9 @@
     <string name="onb_welcome_label">Bienvenue</string>
     <string name="onb_welcome_title">Bienvenue dans Emufii</string>
     <string name="onb_welcome_body">Tous tes jeux dans *une seule bibliothèque*, et le multijoueur à distance si tu en as envie.</string>
-    <string name="onb_welcome_inside">NES, Super Nintendo et Nintendo 64 tournent *dans Emufii*.</string>
-    <string name="onb_welcome_inside_ds">NES, Super Nintendo, Nintendo 64 et DS (%1$s) tournent *dans Emufii*.</string>
-    <string name="onb_welcome_outside">GameCube, Wii, 3DS, Switch, PSP et PS2 s\'ouvrent dans *tes propres émulateurs*.</string>
+    <string name="onb_welcome_inside">NES, SNES et N64 tournent *dans Emufii*.</string>
+    <string name="onb_welcome_inside_ds">NES, SNES, N64 et DS (%1$s) tournent *dans Emufii*.</string>
+    <string name="onb_welcome_outside">GC, RVL, 3DS, Sw, PSP et PS2 s\'ouvrent dans *tes propres émulateurs*.</string>
     <string name="onb_lang_system">Système</string>
     <string name="onb_welcome_language">Langue</string>
     <string name="onb_welcome_note">Ce que tu passes ici t\'attend dans les Réglages.</string>

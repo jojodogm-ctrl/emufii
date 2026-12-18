@@ -1,4 +1,4 @@
-# European Nintendo DS case
+# European DS case
 
 [Multicherry's photographs](../LICENSES.md) of 15 August 2021 show the NTR-006
 case empty, loaded and closed. Emufii reconstructed the tray, DS and expansion

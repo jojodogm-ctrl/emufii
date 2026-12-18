@@ -24,10 +24,10 @@ These lists cover the multiplayer modes below. Some regional releases have diffe
 | --- | --- | ---: |
 | [Sw](#sw) | Eden | 231 |
 | [3DS](#3ds) | Azahar | 212 |
-| [Wii](#wii) | Dolphin | 1314 |
-| [GameCube](#gamecube) | Dolphin | 433 |
+| [RVL](#rvl) | Dolphin | 1314 |
+| [GC](#gc) | Dolphin | 433 |
 | [PSP](#psp) | PPSSPP | 239 |
-| [PlayStation 2](#playstation-2) | ARMSX2 | 64 |
+| [PS2](#ps2) | ARMSX2 | 64 |
 | [DS](#ds) | melonDS · Kaeru WFC | 1000 |
 
 ## Leap
@@ -1845,7 +1845,7 @@ Games with local play or download play.
 
 </details>
 
-## Wii
+## RVL
 
 Any game with same-console multiplayer, played through Dolphin netplay.
 
@@ -3169,9 +3169,9 @@ Any game with same-console multiplayer, played through Dolphin netplay.
 
 </details>
 
-## GameCube
+## GC
 
-Any game with same-console multiplayer, played through Dolphin netplay. Games that need a Game Boy Advance as a controller are left out.
+Any game with same-console multiplayer, played through Dolphin netplay. Games that need a GBA as a controller are left out.
 
 <details>
 <summary><b>Show the 433 games</b></summary>
@@ -3861,7 +3861,7 @@ Games with ad hoc multiplayer.
 
 </details>
 
-## PlayStation 2
+## PS2
 
 Games with System Link / LAN play.
 

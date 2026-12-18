@@ -230,7 +230,7 @@
     <string name="settings_library_fact_folder">Folder</string>
     <string name="settings_library_note">Subfolders are scanned too, whichever console they hold.</string>
     <string name="settings_library_rescan">Rescan now</string>
-    <string name="settings_about_body">Emufii sets up remote multiplayer between emulators: it shares a network, it doesn\'t reimplement any game. Distributed under the AGPL 3.0 licence, it never routes to Nintendo\'s official servers and ships no ROMs, no BIOS and no keys.</string>
+    <string name="settings_about_body">Emufii sets up remote multiplayer between emulators: it shares a network, it doesn\'t reimplement any game. Distributed under the AGPL 3.0 licence, it never routes to the official servers and ships no ROMs, no BIOS and no keys.</string>
     <!-- Settings screen sections and rows -->
     <string name="settings_row_identity">Name and photo</string>
     <string name="settings_row_folder">ROM folders</string>
@@ -274,7 +274,7 @@
     <!-- DS online (Kaeru WFC) -->
     <string name="wfc_title">DS online play</string>
     <string name="wfc_card_title">Kaeru WFC</string>
-    <string name="wfc_card_body">Nintendo\'s servers have been off since 2014. Kaeru WFC is a third-party reimplementation that replays the original protocol. Emufii points melonDS\'s lookups at it, and nothing else on the device is affected.</string>
+    <string name="wfc_card_body">The official servers have been offline since 2014. Kaeru WFC is a third-party reimplementation that replays the original protocol. Emufii points melonDS\'s lookups at it, and nothing else on the device is affected.</string>
     <string name="wfc_state_idle">Redirection off</string>
     <string name="wfc_state_active">Redirection on · %1$s</string>
     <string name="wfc_state_unreachable">Kaeru isn\'t answering, the game won\'t be able to connect</string>
@@ -284,7 +284,7 @@
     <string name="wfc_launched">melonDS started</string>
     <string name="wfc_stop">Stop and go back</string>
     <string name="wfc_not_installed">melonDS isn\'t installed</string>
-    <string name="wfc_no_vpn">Without the VPN the console will go to Nintendo\'s dead servers</string>
+    <string name="wfc_no_vpn">Without the VPN the console will go to the retired official servers</string>
 
     <!-- Service notifications and errors -->
     <string name="svc_wg_channel">Emufii · tunnel</string>
@@ -693,13 +693,13 @@
     <string name="console_mode_3ds">Local wireless</string>
     <string name="console_mode_switch">Local wireless (LDN)</string>
     <string name="console_mode_psp">Ad hoc</string>
-    <string name="console_mode_ds">Local wireless · Nintendo WFC</string>
+    <string name="console_mode_ds">Local wireless · WFC</string>
     <string name="console_mode_ps2">LAN (Local Link)</string>
     <string name="console_mode_dolphin">Dolphin Netplay</string>
     <string name="console_games_3ds">Games with *local wireless* play: Mario Kart 7, Monster Hunter 4 Ultimate…</string>
     <string name="console_games_switch">Games with *local wireless* play: Mario Kart 8 Deluxe, Smash Bros. Ultimate…</string>
     <string name="console_games_psp">Games with an *ad hoc* mode: Monster Hunter, Tekken…</string>
-    <string name="console_games_ds">Games with *local wireless* play, now remote, and games with *Nintendo Wi-Fi Connection*</string>
+    <string name="console_games_ds">Games with *local wireless* play, now remote, and games with *WFC*</string>
     <string name="console_games_ps2">The *60 or so* games with a LAN mode</string>
     <string name="console_games_dolphin">Every game with *local multiplayer*: Smash Bros. Brawl, Mario Kart…</string>
     <string name="psp_server_label">Server</string>

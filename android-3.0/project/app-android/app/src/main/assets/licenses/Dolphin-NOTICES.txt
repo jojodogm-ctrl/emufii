@@ -1,4 +1,4 @@
-Dolphin Emulator (GameCube and Wii), embedded as libemufii_dolphin.so
+Dolphin Emulator (GC and RVL), embedded as libemufii_dolphin.so
 
 Copyright the Dolphin Emulator Project and its contributors.
 Most of Dolphin's own code is under the GNU General Public License, version
@@ -14,7 +14,7 @@ Android release also adjusts key handling and save import/export, and
 selects system resources and active settings with android-system.mjs.
 For the matching sources see Settings > About and SOURCE-OFFER.txt.
 
-The Wii save code credits tachtig/twintig by Segher Boessenkool.
+The RVL save code credits tachtig/twintig by Segher Boessenkool.
 Copyright 2007,2008  Segher Boessenkool  <segher@kernel.crashing.org>
 Copyright 2010, 2018 Dolphin Emulator Project
 WiiSave.cpp and WiiSaveStructs.h identify GPL-2.0-or-later.
@@ -23,7 +23,7 @@ System resources include Dolphin's free GC/Wii DSP replacement (v0.4)
 by LM, delroth, stgn, ligfx, Tilka and Pokechu22. See docs/DSP/free_dsp_rom
 in Dolphin's sources for the assembly, coefficient generator and history.
 
-The GameCube fonts use Droid Sans, Copyright 2006-2014 Google Corporation,
+The GC fonts use Droid Sans, Copyright 2006-2014 Google Corporation,
 under Apache-2.0. See dolphin-sys/GC/font-licenses.txt.
 The on-screen display font uses Bitstream Vera Mono. See
 dolphin-sys/Resources/OSD_Font_VeraMono_Copyright.txt for its full terms.

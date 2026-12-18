@@ -1,6 +1,6 @@
 <resources>
     <string name="release_wikidata">Fournit les descriptions, les genres, les dates de sortie et les identifiants de disques.</string>
-    <string name="release_disc_ids">Certains identifiants de disques et titres Wii et GameCube viennent des réglages des jeux.</string>
+    <string name="release_disc_ids">Certains identifiants de disques et titres RVL et GC viennent des réglages des jeux.</string>
     <string name="release_online_ps2">Emufii utilise la liste des serveurs alternatifs pour associer les jeux PS2 aux services en ligne.</string>
     <string name="release_handheld_ids">Fournit les identifiants des cartouches et des jeux sur consoles portables via libretro-database.</string>
 </resources>

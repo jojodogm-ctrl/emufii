@@ -1,4 +1,4 @@
-Nintendo DS engines built from melonDS
+DS engines built from melonDS
 
 Libraries in this package:
   libmelonjni.so             wireless play engine

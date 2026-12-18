@@ -205,7 +205,7 @@
     <string name="hint_eden_host">Dans Eden : ⚙ Paramètres → Multijoueur → *Créer*, avant ou pendant la partie.</string>
     <string name="hint_eden_guest">Dans Eden : ⚙ Paramètres → Multijoueur → *Rejoindre*, avant ou pendant la partie.</string>
     <string name="hint_wfc_title">DS en ligne</string>
-    <string name="hint_wfc_body">Le jeu en ligne DS ne se joue pas par session : chaque console appelle le serveur communautaire qui a remplacé celui de Nintendo, il n\'y a pas de réseau à partager. Reviens à la bibliothèque et lance le jeu depuis là.</string>
+    <string name="hint_wfc_body">Le jeu en ligne DS ne se joue pas par session : chaque console appelle le serveur communautaire qui a remplacé le serveur officiel. Il n\'y a pas de réseau à partager. Reviens à la bibliothèque et lance le jeu depuis là.</string>
     <string name="hint_azahar_blame">Salon refusé ? Vérifie d\'abord ton *nom* : Azahar accuse l\'adresse même quand c\'est le nom.</string>
     <string name="hint_eden_nickname">*Un pseudo différent* par joueur : Eden refuse deux pseudos identiques dans un salon.</string>
     <string name="hint_eden_server">Le salon tourne sur *le serveur d\'Emufii* : personne n\'héberge sur son téléphone.</string>
@@ -360,7 +360,7 @@
         <item quantity="other">%1$d jeux vérifiés</item>
     </plurals>
     <string name="settings_library_rescan">Relancer le scan</string>
-    <string name="settings_about_body">Emufii réunit tes jeux et le multijoueur en ligne dans une seule bibliothèque. C’est un logiciel libre sous licence GNU AGPL 3.0. Tu fournis tes jeux et les éventuels BIOS d’origine nécessaires. Musique lit les clés Wii dans tes fichiers. Pour jouer aux jeux Wii ou GameCube, installe un émulateur compatible.</string>
+    <string name="settings_about_body">Emufii réunit tes jeux et le multijoueur en ligne dans une seule bibliothèque. C’est un logiciel libre sous licence GNU AGPL 3.0. Tu fournis tes jeux et les éventuels BIOS d’origine nécessaires. Musique lit les clés RVL dans tes fichiers. Pour jouer aux jeux RVL ou GC, installe un émulateur compatible.</string>
     <!-- Settings: the hub and its seven pages -->
     <string name="settings_page_profile">Profil</string>
     <string name="settings_page_library">Bibliothèque</string>
@@ -574,8 +574,8 @@
     <!-- Dolphin: one step only, the game is picked in the lobby -->
     <string name="hint_dolphin_host">Ouvre le salon, puis *choisis le jeu* dedans.</string>
     <string name="dolphin_host_title">Avant d’inviter sur Dolphin</string>
-    <string name="dolphin_host_gamecube">Dolphin peut envoyer aux invités la carte mémoire GameCube entière ou les sauvegardes de ce jeu, ainsi que les codes de triche actifs.</string>
-    <string name="dolphin_host_wii">Dolphin peut envoyer aux invités les sauvegardes Wii, la base de données Mii et les codes de triche actifs.</string>
+    <string name="dolphin_host_gamecube">Dolphin peut envoyer aux invités la carte mémoire GC entière ou les sauvegardes de ce jeu, ainsi que les codes de triche actifs.</string>
+    <string name="dolphin_host_wii">Dolphin peut envoyer aux invités les sauvegardes RVL, la base de données Mii et les codes de triche actifs.</string>
     <string name="dolphin_host_check">Pour limiter le partage, ferme Dolphin et vérifie la section [NetPlay] de Config/Dolphin.ini.\nSyncSaves = False\nSyncCodes = False\nDolphin peut encore partager des réglages et des identifiants de la console émulée.</string>
     <string name="dolphin_host_continue">Continuer</string>
     <string name="hint_dolphin_guest">Rejoins le salon et *attends que l\'hôte* choisisse le jeu.</string>
@@ -887,7 +887,7 @@
         <item quantity="other">%d pistes</item>
     </plurals>
     <string name="music_scanning">lecture de %1$d jeux</string>
-    <string name="music_empty">Aucune musique trouvée pour le moment. Certains jeux GameCube, Wii, Wii U, GBA, DS, 3DS, PSP, PS1 et PS2 sont compatibles.</string>
+    <string name="music_empty">Aucune musique trouvée pour le moment. Certains jeux GC, RVL, WUP, GBA, DS, 3DS, PSP, PS1 et PS2 sont compatibles.</string>
     <string name="music_nothing">Rien en lecture</string>
     <string name="music_previous">Piste précédente</string>
     <string name="music_next">Piste suivante</string>
@@ -1709,12 +1709,12 @@
     <string name="credits_emulators">Émulateurs</string>
     <string name="credits_emulators_body">[[Azahar]], [[Eden]], [[PPSSPP]], [[melonDS]], [[Dolphin]] et [[ARMSX2]] restent l\'œuvre de leurs auteurs : Emufii les lance et les règle, elle ne les remplace pas. Dolphin est aussi inclus comme composant ((GPL 2.0 ou ultérieure)).</string>
     <string name="credits_network">Réseau</string>
-    <string name="credits_network_body">Les sessions passent par [[WireGuard]] ((Apache 2.0, MIT, GPL 2.0)). Le jeu en ligne Nintendo DS passe par [[Kaeru WFC]].</string>
+    <string name="credits_network_body">Les sessions passent par [[WireGuard]] ((Apache 2.0, MIT, GPL 2.0)). Le jeu en ligne DS passe par [[Kaeru WFC]].</string>
     <string name="credits_data">Images et données des jeux</string>
     <string name="credits_data_body">Emufii recherche les visuels des jeux directement chez [[GameTDB]], [[SteamGridDB]] et [[LaunchBox Games Database]]. [[RetroAchievements]] fournit les succès.</string>
     <string name="credits_cases">Boîtiers et disques 3D</string>
-    <string name="credits_cases_body">[[Three.js]] ((MIT)). Boîtier CD et disques tirés du Cozy Electronics Kit de [[Grab3D]] ((CC0)). Cartouche Nintendo DS d\'après [[satchii_]] ((CC BY 4.0)). Boîtier DS européen d\'après les photos de [[Multicherry]] ((CC BY-SA 4.0)).</string>
-    <string name="credits_companion">Compagnon Wii et DS</string>
+    <string name="credits_cases_body">[[Three.js]] ((MIT)). Boîtier CD et disques tirés du Cozy Electronics Kit de [[Grab3D]] ((CC0)). Cartouche DS d\'après [[satchii_]] ((CC BY 4.0)). Boîtier DS européen d\'après les photos de [[Multicherry]] ((CC BY-SA 4.0)).</string>
+    <string name="credits_companion">Compagnon RVL et DS</string>
     <string name="credits_companion_body">Adapté de [[WiiDS]], de [[Maddex712]] et ses contributeurs ((GPL 3.0)), avec [[dorPXP]] (DriftDroid), [[patchzyy]] (WiiCompiled), [[WitherBlitz]] (NSMB Wii), [[LagoLunatic]] (gclib), [[Jasper St. Pierre]] et les contributeurs de noclip.website, et Pillow.</string>
     <string name="credits_type">Police</string>
     <string name="credits_type_body">[[Figtree]], d\'[[Erik Kennedy]] ((SIL Open Font License 1.1)).</string>
@@ -1731,5 +1731,5 @@
     <string name="ds_hle_room_cartridge">Chaque joueur doit avoir cette copie exacte du jeu : même région, même révision, non modifiée.</string>
     <string name="ds_hle_room_download">Toi seul as besoin du jeu : les autres le téléchargent depuis ta console.</string>
     <string name="credits_team">Contributeurs</string>
-    <string name="credits_team_body">[[Jow]]  fondateur. L\'app Android et son apparence, les serveurs d\'Emufii Online.\n[[WTHex25]]  les apps PC et iPhone, les consoles intégrées, le jeu sans fil Nintendo DS et les Emufii Edition, les boîtes en 3D.\n[[Brian Jr]]  mode portrait, journal de plantage, dossier d\'images ES-DE, nettoyage des écrans bibliothèque et session.\n[[Noobiez]]  la première app PC.\n[[22sh]]  les réglages réseau PSP et PS2 écrits par Emufii.</string>
+    <string name="credits_team_body">[[Jow]]  fondateur. L\'app Android et son apparence, les serveurs d\'Emufii Online.\n[[WTHex25]]  les apps PC et iPhone, les consoles intégrées, le jeu sans fil DS et les Emufii Edition, les boîtes en 3D.\n[[Brian Jr]]  mode portrait, journal de plantage, dossier d\'images ES-DE, nettoyage des écrans bibliothèque et session.\n[[Noobiez]]  la première app PC.\n[[22sh]]  les réglages réseau PSP et PS2 écrits par Emufii.</string>
 </resources>

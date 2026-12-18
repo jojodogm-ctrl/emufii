@@ -34,14 +34,14 @@ logos are included in these models. The deterministic conversion is in
 
 See `models/README.md` for the coordinate and animation contract.
 
-## Included: European Nintendo DS case reference reconstruction
+## Included: European DS case reference reconstruction
 
 `models/ds-eu.glb` and `../tools/build-ds-eu.mjs` reconstruct the visible mechanical
 features of the clear European NTR-006 case from Multicherry's photographs:
 
-- [Inside empty](https://commons.wikimedia.org/wiki/File:Nintendo_DS_game_case_(Euro_type)_(inside_empty).jpg)
-- [Inside filled](https://commons.wikimedia.org/wiki/File:Nintendo_DS_game_case_(Euro_type)_(inside_filled).jpg)
-- [Outside closed](https://commons.wikimedia.org/wiki/File:Nintendo_DS_game_case_(Euro_type)_(outside_closed).jpg)
+- [Inside empty](https://commons.wikimedia.org/?curid=108649554)
+- [Inside filled](https://commons.wikimedia.org/?curid=108649553)
+- [Outside closed](https://commons.wikimedia.org/?curid=108649563)
 
 Photo author: **Multicherry**, 15 August 2021. License:
 [Creative Commons Attribution-ShareAlike 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
@@ -82,7 +82,7 @@ models of the visible mechanisms, not manufacturer CAD or metrology scans.
 The following documents record the exact references, observed features,
 nominal dimensions, estimates and articulation contracts:
 
-- `models/ps2-pal.md`: blue PAL case, original Sony-case photographs,
+- `models/ps2-pal.md`: blue PAL case, photographs of the original case,
   off-centre disc recess, slotted hub, memory-card holder, manual clips,
   double living hinge, closure and sleeve.
 - `models/3ds-reference.md`: perforated white OEM case, Panmer and eStarland
@@ -123,31 +123,31 @@ Source/package searches of MyVLibrary, LibretroWebXR, RetroVR and TheRetroRoom
 did not identify a reusable detailed DS/3DS case. The MIT `ugc-to-gltf` converter
 contains no models; no unlicensed EmuVR bundle was extracted.
 
-## Wii, Wii U, PSP and Switch retail models
+## RVL, WUP, PSP and Sw retail models
 
-* **Switch case and card** by Emufii contributors — the folding case, clips, card shell, label surface and contacts are generated from dimensions by [build-switch.mjs](../tools/build-switch.mjs). No external 3D model or game artwork is included in these two assets.
-* **PSP UMD** by **Cutlass Digital** — [original](https://sketchfab.com/3d-models/psp-umd-c7948faaa2f14d65a0c701cebbf93729), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Rescaled, reoriented and rematerialized; includes replaceable disc print. The PSP retail case and the Wii case are separate Emufii reference reconstructions. The Wii optical disc reuses the credited CD disc geometry above.
-* [Reconstruction references, original checksums and adaptation details](models/retail-wii-psp-switch.md).
-* The Wii U case reuses Emufii's Wii geometry with a cyan-blue resin sampled from Nintendo's replacement case photograph.
+* **Sw case and card** by Emufii contributors — the folding case, clips, card shell, label surface and contacts are generated from dimensions by [build-switch.mjs](../tools/build-switch.mjs). No external 3D model or game artwork is included in these two assets.
+* **PSP UMD** by **Cutlass Digital** — [original](https://sketchfab.com/3d-models/psp-umd-c7948faaa2f14d65a0c701cebbf93729), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Rescaled, reoriented and rematerialized; includes replaceable disc print. The PSP retail case and the RVL case are separate Emufii reference reconstructions. The RVL optical disc reuses the credited CD disc geometry above.
+* [Reconstruction references, original checksums and adaptation details](models/retail-rvl-psp-sw.md).
+* The WUP case reuses Emufii's RVL geometry with a cyan-blue resin sampled from the manufacturer's replacement case photograph.
 * The Android caddy overlay uses the adapted Cutlass Digital model credited above.
 
-## Nintendo GameCube
+## GC
 
-Emufii reconstructed the Western single-disc case and designed the tray relief using concentric rings and raised ribs. The mini-disc adapts the Grab3D CC0 mesh credited above. Nintendo owns the GameCube name. [Photo references and rebuild instructions](models/gamecube-retail.md).
+Emufii reconstructed the Western single-disc case and designed the tray relief using concentric rings and raised ribs. The mini-disc adapts the Grab3D CC0 mesh credited above. The console manufacturer retains ownership of the name. [Photo references and rebuild instructions](models/gc-retail.md).
 
 The booklet shown in the lid of eight North American titles has a plain cover drawn at run time (`src/gc-booklets.js`): paper, a frame and the game's title. No booklet scan or publisher illustration is bundled.
 
-## NES, Super Nintendo and Nintendo 64
+## NES, SNES and N64
 
 * **NES Cartridge** by **HippoStance** — [original](https://sketchfab.com/3d-models/nes-cartridge-e3c8de99be1740ae8fa551aa9b2596d2), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adapted scale and material, removed game-specific print, reduced texture resolution and added a replaceable label and contacts.
 * **N64 cartridge shell redux** by **jmsaltzman** — [original](https://www.thingiverse.com/thing:5153622), [author's download mirror](https://gamepayne.com/3D-Prints/), CC0 / Public Domain Dedication, as supplied in the archive's LICENSE.txt. Adapted front and rear STL shells, dissolved coplanar faces, assigned ABS material and added label, screw heads and contacts. The source is a printable reproduction, including its modified internal fasteners.
-* The PAL Super Nintendo cartridge, the three folding cartons and their cardboard inserts are Emufii reference reconstructions. Nintendo owns the console marks; game scans and illustrations remain the property of their respective rights holders.
-* [References, dimensions, source checksums and rebuild instructions](models/nintendo-cardboard.md).
+* The PAL SNES cartridge, the three folding cartons and their cardboard inserts are Emufii reference reconstructions. The manufacturer retains the console marks. Game scans and illustrations remain the property of their respective rights holders.
+* [References, dimensions, source checksums and rebuild instructions](models/nes-snes-n64-cardboard.md).
 
-## Game Boy and Game Boy Advance
+## GB and GBA
 
 Emufii reconstructed the PAL cartons, inserts and cartridges from physical
-references. The box and label surfaces use replaceable artwork. Nintendo owns
+references. The box and label surfaces use replaceable artwork. The manufacturer owns
 the moulded identifying marks. [References, dimensions and rebuild instructions](models/handheld-cardboard.md).
 
 ## Viewer references and embedded profiles

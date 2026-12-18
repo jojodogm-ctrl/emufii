@@ -145,7 +145,7 @@
     <string name="hint_eden_host">Dans Eden : ⚙ Paramètres → Multijoueur → *Créer*, avant ou pendant la partie.</string>
     <string name="hint_eden_guest">Dans Eden : ⚙ Paramètres → Multijoueur → *Rejoindre*, avant ou pendant la partie.</string>
     <string name="hint_wfc_title">DS en ligne</string>
-    <string name="hint_wfc_body">Le jeu en ligne DS ne se joue pas par session : chaque console appelle le serveur communautaire qui a remplacé celui de Nintendo, il n\'y a pas de réseau à partager. Reviens à la bibliothèque et lance le jeu depuis là.</string>
+    <string name="hint_wfc_body">Le jeu en ligne DS ne se joue pas par session : chaque console appelle le serveur communautaire qui a remplacé le serveur officiel. Il n\'y a pas de réseau à partager. Reviens à la bibliothèque et lance le jeu depuis là.</string>
     <string name="hint_azahar_blame">Salon refusé ? Vérifie d\'abord ton *nom* : Azahar accuse l\'adresse même quand c\'est le nom.</string>
     <string name="hint_eden_nickname">*Un pseudo différent* par joueur : Eden refuse deux pseudos identiques dans un salon.</string>
     <string name="hint_eden_server">Le salon tourne sur *le serveur d\'Emufii* : personne n\'héberge sur son téléphone.</string>
@@ -223,7 +223,7 @@
     <string name="settings_library_fact_folder">Dossier</string>
     <string name="settings_library_note">Les sous-dossiers sont explorés aussi, quelle que soit la console.</string>
     <string name="settings_library_rescan">Relancer le scan</string>
-    <string name="settings_about_body">Emufii monte le multijoueur distant entre émulateurs : elle partage un réseau, elle ne réimplémente aucun jeu. Distribuée sous licence AGPL 3.0, elle ne route jamais vers les serveurs officiels de Nintendo et ne distribue ni ROM, ni BIOS, ni clés.</string>
+    <string name="settings_about_body">Emufii monte le multijoueur distant entre émulateurs : elle partage un réseau, elle ne réimplémente aucun jeu. Distribuée sous licence AGPL 3.0, elle ne route jamais vers les serveurs officiels et ne distribue ni ROM, ni BIOS, ni clés.</string>
     <!-- Settings: the hub and its seven pages -->
     <string name="settings_page_profile">Profil</string>
     <string name="settings_page_library">Bibliothèque</string>
@@ -288,7 +288,7 @@
     <!-- DS online (Kaeru WFC) -->
     <string name="wfc_title">Jeu en ligne DS</string>
     <string name="wfc_card_title">Kaeru WFC</string>
-    <string name="wfc_card_body">Les serveurs de Nintendo sont éteints depuis 2014. Kaeru WFC est une réimplémentation indépendante du protocole d\'origine. Emufii y dirige les requêtes de melonDS, et rien d\'autre sur l\'appareil n\'est touché.</string>
+    <string name="wfc_card_body">Les serveurs officiels sont éteints depuis 2014. Kaeru WFC est une réimplémentation indépendante du protocole d\'origine. Emufii y dirige les requêtes de melonDS, et rien d\'autre sur l\'appareil n\'est touché.</string>
     <string name="wfc_state_idle">Redirection inactive</string>
     <string name="wfc_state_active">Redirection active · %1$s</string>
     <string name="wfc_state_unreachable">Kaeru ne répond pas, le jeu ne pourra pas se connecter</string>
@@ -298,7 +298,7 @@
     <string name="wfc_launched">melonDS lancé</string>
     <string name="wfc_stop">Couper et revenir</string>
     <string name="wfc_not_installed">melonDS n\'est pas installé</string>
-    <string name="wfc_no_vpn">Sans le VPN, la console ira sur les serveurs éteints de Nintendo</string>
+    <string name="wfc_no_vpn">Sans le VPN, la console ira sur les anciens serveurs officiels</string>
 
     <!-- Service notifications and errors -->
     <string name="svc_wg_channel">Emufii · tunnel</string>
@@ -695,13 +695,13 @@
     <string name="console_mode_3ds">Sans fil local</string>
     <string name="console_mode_switch">Sans fil local (LDN)</string>
     <string name="console_mode_psp">Ad hoc</string>
-    <string name="console_mode_ds">Sans fil local · Nintendo WFC</string>
+    <string name="console_mode_ds">Sans fil local · WFC</string>
     <string name="console_mode_ps2">LAN (Local Link)</string>
     <string name="console_mode_dolphin">Netplay Dolphin</string>
     <string name="console_games_3ds">Les jeux au mode *sans fil local* : Mario Kart 7, Monster Hunter 4 Ultimate…</string>
     <string name="console_games_switch">Les jeux au mode *sans fil local* : Mario Kart 8 Deluxe, Smash Bros. Ultimate…</string>
     <string name="console_games_psp">Les jeux au mode *ad hoc* : Monster Hunter, Tekken…</string>
-    <string name="console_games_ds">Les jeux au mode *sans fil local*, désormais à distance, et les jeux *Nintendo Wi-Fi Connection*</string>
+    <string name="console_games_ds">Les jeux au mode *sans fil local*, désormais à distance, et les jeux *WFC*</string>
     <string name="console_games_ps2">La *soixantaine* de jeux au mode LAN</string>
     <string name="console_games_dolphin">Tous les jeux *multijoueur en local* : Smash Bros. Brawl, Mario Kart…</string>
     <string name="psp_server_label">Serveur</string>

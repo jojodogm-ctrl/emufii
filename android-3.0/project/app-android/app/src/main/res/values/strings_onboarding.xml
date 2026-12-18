@@ -31,9 +31,9 @@
     <string name="onb_welcome_label">Welcome</string>
     <string name="onb_welcome_title">Welcome to Emufii</string>
     <string name="onb_welcome_body">All your games in *one library*, and remote multiplayer whenever you want it.</string>
-    <string name="onb_welcome_inside">NES, Super Nintendo and Nintendo 64 run *inside Emufii*.</string>
-    <string name="onb_welcome_inside_ds">NES, Super Nintendo, Nintendo 64 and DS %1$s run *inside Emufii*.</string>
-    <string name="onb_welcome_outside">GameCube, Wii, 3DS, Switch, PSP and PS2 open in *your own emulators*.</string>
+    <string name="onb_welcome_inside">NES, SNES and N64 run *inside Emufii*.</string>
+    <string name="onb_welcome_inside_ds">NES, SNES, N64 and DS %1$s run *inside Emufii*.</string>
+    <string name="onb_welcome_outside">GC, RVL, 3DS, Sw, PSP and PS2 open in *your own emulators*.</string>
     <string name="onb_lang_system">System</string>
     <string name="onb_welcome_language">Language</string>
     <string name="onb_welcome_note">Anything you skip here waits in Settings.</string>

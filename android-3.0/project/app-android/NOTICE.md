@@ -82,9 +82,9 @@ redistributed.
 The Android release builds `assets/physical-media/catalogue/` and the
 regional music index from the [reviewed catalogue](../shared/release-catalogue/README.md).
 The compatibility badges and online title service use the same release keys.
-The No-Intro extracts from libretro-database, including the NES, Super Nintendo
-and Nintendo 64 CRC32 keys, are adapted under CC BY-SA 4.0. Disc identifiers,
-Switch titles, PS2 serials and metadata are credited separately in
+The No-Intro extracts from libretro-database, including the NES, SNES
+and N64 CRC32 keys, are adapted under CC BY-SA 4.0. Disc identifiers,
+Sw titles, PS2 serials and metadata are credited separately in
 [`GameData-NOTICES.txt`](app/src/main/assets/licenses/GameData-NOTICES.txt).
 
 ## Figtree

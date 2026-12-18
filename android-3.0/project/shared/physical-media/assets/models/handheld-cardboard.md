@@ -1,10 +1,10 @@
-# Game Boy and Game Boy Advance packaging
+# GB and GBA packaging
 
 Emufii reconstructed folded cardboard cartons and central paperboard
 inserts from European packaging. References include the
-[Game Boy carton](https://collection.sciencemuseumgroup.org.uk/objects/co8184146/nintendo-game-boy-game-pak-pac-man),
-a [Game Boy insert](https://www.silentmodding.com/en/game-boy-classic-color-gamebox-inlay-pal.html)
-and a [Game Boy Advance insert](https://www.silentmodding.com/en/game-boy-advance-gamebox-inlay-pal.html).
+[GB carton](https://collection.sciencemuseumgroup.org.uk/objects/co8184146/nintendo-game-boy-game-pak-pac-man),
+a [GB insert](https://www.silentmodding.com/en/game-boy-classic-color-gamebox-inlay-pal.html)
+and a [GBA insert](https://www.silentmodding.com/en/game-boy-advance-gamebox-inlay-pal.html).
 The carton models measure approximately 125 × 125 × 25 mm.
 The viewer applies the printed artwork. The GBA fallback uses
 `gba-silver.png`.

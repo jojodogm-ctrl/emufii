@@ -1,4 +1,4 @@
-Mupen64Plus-Next (Nintendo 64), as libmupen64plus_next_libretro.so and
+Mupen64Plus-Next (N64), as libmupen64plus_next_libretro.so and
 libmupen64plus_jingle_libretro.so
 
 Upstream source for this build:
@@ -391,7 +391,7 @@ WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-Mupen64Plus · Nintendo 64 PIF/CIC-NUS-6105
+Mupen64Plus · N64 PIF/CIC-NUS-6105
 ==============================================================================
 
 Copyright 2011 X-Scale. All rights reserved.
