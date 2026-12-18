@@ -102,7 +102,7 @@ Choose a system for its setup guide. Check that your game edition, region, updat
 
 <img src=".github/readme/apk.svg" align="absmiddle" alt=""> **[Get the APK](https://github.com/jojodogm-ctrl/emufii/releases/download/v3.0.1/Emufii-3.0.1-169.apk)** · Android&nbsp;12+ · ARM64
 
-**Updating from 3.0.0 or 2.0.x?** Open the APK and choose **Update**. Keep the existing app installed. If you already finished setup, Emufii shows the box art options once after the update.
+**Updating from 3.0.0?** Choose **Settings → About → Check for Emufii updates** and confirm the update in Android. On 2.0.x, or if no update appears, open the APK above and choose **Update**. Keep the existing app installed. If you already finished setup, Emufii shows the box art options once after the update.
 
 1. **Install Emufii.** Open the APK and add [a separate emulator](https://github.com/jojodogm-ctrl/emufii/wiki/Consoles#what-do-i-need-to-install) if your system needs one.
 2. **Choose a mode.** Pick **With Emufii Online** or **Offline**. You can play online as a guest.
