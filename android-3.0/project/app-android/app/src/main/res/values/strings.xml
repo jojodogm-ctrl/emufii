@@ -713,8 +713,8 @@
         <item quantity="other">%d hidden</item>
     </plurals>
     <string name="settings_incompatible_title">Games without Emufii Online</string>
-    <string name="settings_incompatible_switch">Hide from the library</string>
-    <string name="settings_incompatible_note">Games that don\'t work with Emufii Online disappear from the library. They stay on your device and still play solo: turn this off to get them back.</string>
+    <string name="settings_incompatible_switch">Show in the library</string>
+    <string name="settings_incompatible_note">Turn this on to show these games in your library for solo play. Turning it off hides them without deleting them from your device.</string>
     <plurals name="settings_incompatible_count">
         <item quantity="one">%d game in your library</item>
         <item quantity="other">%d games in your library</item>

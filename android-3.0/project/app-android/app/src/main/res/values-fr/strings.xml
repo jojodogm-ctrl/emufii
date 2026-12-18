@@ -712,8 +712,8 @@
         <item quantity="other">%d masqués</item>
     </plurals>
     <string name="settings_incompatible_title">Jeux sans Emufii Online</string>
-    <string name="settings_incompatible_switch">Les masquer de la bibliothèque</string>
-    <string name="settings_incompatible_note">Les jeux qui ne fonctionnent pas avec Emufii Online disparaissent de la bibliothèque. Ils restent sur l\'appareil et se jouent toujours seul : désactive ce réglage pour les retrouver.</string>
+    <string name="settings_incompatible_switch">Les afficher dans la bibliothèque</string>
+    <string name="settings_incompatible_note">Active ce réglage pour afficher ces jeux dans ta bibliothèque et y jouer en solo. Si tu le désactives, ils sont masqués mais restent sur ton appareil.</string>
     <plurals name="settings_incompatible_count">
         <item quantity="one">%d jeu dans ta bibliothèque</item>
         <item quantity="other">%d jeux dans ta bibliothèque</item>
