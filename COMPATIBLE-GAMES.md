@@ -1,24 +1,1386 @@
 # Compatible games
 
-Every game Emufii expects to work, console by console. This is the same list the app uses for the green bead in your library.
+Find your console below, expand its list and search for the title with <kbd>Ctrl</kbd> + <kbd>F</kbd> or <kbd>⌘</kbd> + <kbd>F</kbd>. On a phone, use **Find in page**.
 
-A few honest notes before you dive in:
+Check **Version** on the [game card](https://github.com/jojodogm-ctrl/emufii/wiki/Game-library#open-the-game-card) before hosting. Each player needs their own copy. Match the region, revision and updates unless you’re using [one of the three Leap pairs](#playing-different-editions).
 
-- **"Expected to work" is not "tested by hand".** The lists are built from each console's multiplayer mode (see [Consoles](README.md#consoles)), and only a fraction were played end to end. If a game here lets you down, tell us on [Discord](https://discord.gg/emufii) and it will be fixed.
-- **Both players need the same dump of the same game**, same region included.
-- Some titles appear several times, once per regional release.
+## Built into Emufii
 
-Use your browser's search (Ctrl+F / Cmd+F) to find a game quickly.
+Emufii recognizes specific cartridge revisions. The lists show supported multiplayer modes. Only some games have been tested end to end.
+
+| Console | Multiplayer mode | Games |
+| --- | --- | ---: |
+| [NES](#nes) | One controller per player | 315 |
+| [SNES](#snes) | One controller per player | 643 |
+| [Nintendo 64 (N64)](#n64) | One controller per player | 307 |
+| [Nintendo DS · Leap](#leap) | Local wireless on Android 13+ | 29 games, 30 profiles |
+| [Nintendo DS · Standard](#standard-wireless) | Local wireless on Android 13+ | Check your game card |
+
+## With a separate emulator
+
+These lists cover the multiplayer modes below. Some regional releases have different names. Check the [console guide](https://github.com/jojodogm-ctrl/emufii/wiki/Consoles) for setup and the game’s menu for the mode you need.
 
 | Console | Emulator | Games |
-|---|---|---|
+| --- | --- | ---: |
 | [Nintendo Switch](#nintendo-switch) | Eden | 231 |
 | [Nintendo 3DS](#nintendo-3ds) | Azahar | 212 |
 | [Wii](#wii) | Dolphin | 1314 |
 | [GameCube](#gamecube) | Dolphin | 433 |
 | [PSP](#psp) | PPSSPP | 239 |
 | [PlayStation 2](#playstation-2) | ARMSX2 | 64 |
-| [Nintendo DS](#nintendo-ds) | melonDS | 1000 |
+| [Nintendo DS](#nintendo-ds) | melonDS · Kaeru WFC | 1000 |
+
+## Leap
+
+Emufii 3.0 includes **29 DS games across 30 cartridge profiles**. Mario Party DS has two regional profiles. Hold the cover or press <kbd>Y</kbd>, choose **Version** and look for **Leap** beside **Host**. Emufii checks the game file, so a matching cartridge code alone can’t confirm a revision.
+
+Each player needs a copy. Download Play is unavailable in 3.0. **2 or 4** means you need exactly two or four players. Individual game modes may support fewer players.
+
+| Game | Cartridge | Players |
+| --- | --- | --- |
+| 42 All-Time Classics (Clubhouse Games) | `ATDP` | 2 |
+| Advance Wars: Dual Strike | `AWRE` | 2 |
+| Animal Crossing: Wild World | `ADMP` | 2 or 4 |
+| Castlevania: Portrait of Ruin | `ACBP` | 2 |
+| Contra 4 | `YCTE` | 2 |
+| Custom Robo Arena | `ACLP` | 2 |
+| Diddy Kong Racing DS | `AWDP` | 2 |
+| Dragon Quest IX: Sentinels of the Starry Skies | `YDQP` | 2 |
+| Final Fantasy Crystal Chronicles: Echoes of Time | `CFIP` | 2 or 4 |
+| Final Fantasy Crystal Chronicles: Ring of Fates | `AFXP` | 2 or 4 |
+| Jump Ultimate Stars | `AJUJ` | 2, 3 or 4 |
+| Mario Kart DS | `AMCE` | 2 to 8 |
+| Mario Party DS | `A8TE` | 2, 3 or 4 |
+| Mario Party DS | `A8TP` | 2, 3 or 4 |
+| Mario Slam Basketball | `AB3P` | 2 |
+| Metroid Prime Hunters | `AMHP` | 2 or 4 |
+| New Super Mario Bros. | `A2DP` | 2 or 4 |
+| Pokémon Black | `IRBO` | 2 |
+| Pokémon Black 2 | `IREO` | 2 |
+| Pokémon Diamond | `ADAE` | 2 |
+| Pokémon HeartGold | `IPKE` | 2 |
+| Pokémon Mystery Dungeon: Blue Rescue Team | `APHP` | 2 |
+| Pokémon Pearl | `APAE` | 2 |
+| Pokémon Platinum | `CPUE` | 2 |
+| Pokémon SoulSilver | `IPGE` | 2 |
+| Pokémon White | `IRAO` | 2 |
+| Pokémon White 2 | `IRDO` | 2 |
+| Tetris DS | `ATRP` | 2 |
+| The Legend of Zelda: Phantom Hourglass | `AZEP` | 2 |
+| The Legend of Zelda: Spirit Tracks | `BKIP` | 2 |
+
+### Playing different editions
+
+In a two-player Leap room, either player can host these pairs. For Mario Party DS, everyone needs the same region.
+
+| One player | Other player |
+| --- | --- |
+| Pokémon HeartGold (`IPKE`) | Pokémon SoulSilver (`IPGE`) |
+| Pokémon Black (`IRBO`) | Pokémon White (`IRAO`) |
+| Pokémon Black 2 (`IREO`) | Pokémon White 2 (`IRDO`) |
+
+[Check your edition](https://github.com/jojodogm-ctrl/emufii/wiki/Leap-compatibility) · [Start a wireless match](https://github.com/jojodogm-ctrl/emufii/wiki/DS#start-a-wireless-match)
+
+## Standard wireless
+
+If the card offers standard DS wireless, two to four players can use identical, unmodified game files. Check the game for a local multiplayer mode that uses one cartridge per player. The [Nintendo Wi-Fi Connection list](#nintendo-ds) covers a separate online service.
+
+[Compare DS modes](https://github.com/jojodogm-ctrl/emufii/wiki/DS#which-mode-can-i-use) · [Troubleshoot a different copy](https://github.com/jojodogm-ctrl/emufii/wiki/DS#my-copy-doesnt-match)
+
+## NES
+
+Nintendo Entertainment System · [Play with one controller per person](https://github.com/jojodogm-ctrl/emufii/wiki/Consoles#nes-snes-and-n64)
+
+<details>
+<summary><b>Show the 315 games</b></summary>
+
+- 10-Yard Fight
+- 8 Eyes
+- Action in New York
+- Alex DeMeo's Race America
+- Alien Syndrome
+- All-Pro Basketball
+- American Football - Touchdown Fever
+- Arch Rivals - A Basketbrawl!
+- Archon
+- Astro Robo Sasa
+- Aussie Rules Footy
+- Bad News Baseball
+- Ballblazer
+- Balloon Fight
+- Baseball
+- Baseball Fighter
+- Baseball Simulator 1.000
+- Baseball Star - Mezase Sankanou!!
+- Baseball Stars
+- Baseball Stars II
+- Bases Loaded
+- Bases Loaded 3
+- Bases Loaded 4
+- Bases Loaded II - Second Season
+- Battle Baseball
+- Battle Stadium - Senbatsu Pro Yakyuu
+- BattleCity
+- Battletoads
+- Battletoads-Double Dragon
+- Best of the Best - Championship Karate
+- Bigfoot
+- Bikkuri Nekketsu Shin Kiroku! - Harukanaru Kin Medal
+- Blades of Steel
+- Blue Shadow
+- BMX Simulator
+- Bo Jackson Baseball
+- Bomberman II
+- Bubble Bobble
+- Cabal
+- Chip 'n Dale - Rescue Rangers
+- Chip 'n Dale - Rescue Rangers 2
+- Chip to Dale no Daisakusen
+- Chip to Dale no Daisakusen 2
+- Choujin - Ultra Baseball
+- Chris Evert & Ivan Lendl in Top Players' Tennis
+- Clu Clu Land
+- Contra
+- Contra Force
+- Corvette ZR-1 Challenge
+- Cowboy Kid
+- Crash 'n' the Boys - Street Challenge
+- Crayon Shin-chan - Ora to Poi Poi
+- Crisis Force
+- Cyber Stadium Series - Base Wars
+- Cyberball
+- Danny Sullivan's Indy Heat
+- Devil World
+- Don Doko Don
+- Donkey Kong
+- Donkey Kong 3
+- Donkey Kong Classics
+- Donkey Kong Jr.
+- Donkey Kong Jr. Math
+- Donkey Kong Jr. no Sansuu Asobi
+- Double Dragon
+- Double Dragon II - The Revenge
+- Double Dragon III - The Rosetta Stone
+- Double Dragon III - The Sacred Stones
+- Double Dribble
+- Downtown - Nekketsu Koushinkyoku - Soreyuke Daiundoukai
+- Downtown - Nekketsu Monogatari
+- Downtown Special - Kunio-kun no Jidaigeki Da yo Zenin Shuugou!
+- Dr. Mario
+- Dusty Diamond's All-Star Softball
+- Dynablaster
+- Eliminator Boat Duel
+- Eric Cantona Football Challenge - Goal! 2
+- Famicom Yakyuu Ban
+- Family Boxing
+- Family Tennis
+- Famista '89 - Kaimaku Ban!!
+- Famista '90
+- Famista '91
+- Famista '92
+- Famista '93
+- Famista '94
+- Final Mission
+- Four Players' Tennis
+- Galaxy 5000 - Racing in the 51st Century
+- Ganbare Pennant Race!
+- Gauntlet
+- Gauntlet II
+- Gekitou Pro Wrestling!! - Toukon Densetsu
+- Gekitou Stadium!!
+- Goal!
+- Goal! Two
+- Goal!!
+- Guerrilla War
+- Guevara
+- Harlem Globetrotters
+- Heavy Barrel
+- Hoops
+- I Love Softball
+- Ice Climber
+- Ice Hockey
+- Ikari
+- Ikari II - Dogosoken
+- Ikari III
+- Ikari III - The Rescue
+- Ikari Warriors
+- Ikari Warriors II - Victory Road
+- Ike Ike! Nekketsu Hockey-bu - Subette Koronde Dairantou
+- Ikki
+- International Cricket
+- Ivan 'Ironman' Stewart's Super Off Road
+- J.League Fighting Soccer - The King of Ace Strikers
+- J.League Super Top Players
+- J.League Winning Goal
+- Jackal
+- Jimmy Connors Tennis
+- John Elway's Quarterback
+- Jordan vs Bird - One on One
+- Joust
+- Joy Mech Fight
+- Karate Champ
+- Kings of the Beach - Professional Beach Volleyball
+- Kinnikuman - Muscle Tag Match
+- KlashBall
+- Konami Hyper Soccer
+- Koushien
+- Kung-Fu Heroes
+- Kunio-kun no Nekketsu Soccer League
+- Kyuukyoku Harikiri Stadium
+- Legendary Wings
+- Legends of the Diamond - The Baseball Championship Game
+- Life Force
+- Life Force - Salamander
+- Little League Baseball - Championship Series
+- Little Ninja Brothers
+- M.U.S.C.L.E. - Tag Team Match
+- Magic Johnson's Fast Break
+- Major League
+- Major League Baseball
+- Mappy Kids
+- Marble Madness
+- Mario & Yoshi
+- Mario Bros.
+- Master Chu and the Drunkard Hu
+- Mendel Palace
+- Micro Machines
+- Micro Mages
+- Moe Pro! '90 - Kandou Hen
+- Moe Pro! - Saikyou Hen
+- Moero TwinBee - Cinnamon Hakase o Sukue!
+- Moero!! Junior Basket - Two on Two
+- Moero!! Juudou Warriors
+- Moero!! Pro Soccer
+- Moero!! Pro Tennis
+- Moero!! Pro Yakyuu
+- Moero!! Pro Yakyuu '88 - Ketteiban
+- Monster in My Pocket
+- Nangoku Shirei!! - Spy vs Spy
+- Nantettatte!! Baseball
+- NARC
+- Nekketsu Kakutou Densetsu
+- Nekketsu Koukou Dodgeball-bu
+- Nekketsu Koukou Dodgeball-bu - Soccer Hen
+- Nekketsu! Street Basket - Ganbare Dunk Heroes
+- NES Play Action Football
+- Nightmare on Elm Street, A
+- Ninja Crusaders
+- Ninja Crusaders - Ryuuga
+- Nintendo World Cup
+- North & South
+- North & South - Wakuwaku Nanboku Sensou
+- North and South
+- Palamedes
+- Parasol Stars - Rainbow Islands II
+- Penguin-kun Wars
+- Pennant League!! - Home Run Nighter
+- Power Soccer
+- Pro Sport Hockey
+- Pro Wres
+- Pro Wrestling
+- Pro Yakyuu - Family Stadium
+- Pro Yakyuu - Family Stadium '87
+- Pro Yakyuu - Family Stadium '88
+- Probotector
+- Probotector II - Return of the Evil Forces
+- Puyo Puyo
+- Quinty
+- R.B.I. Baseball
+- R.B.I. Baseball 2
+- R.B.I. Baseball 3
+- R.C. Pro-Am II
+- Racket Attack
+- Rackets & Rivals
+- Rad Racket - Deluxe Tennis II
+- Raid on Bungeling Bay
+- Rampage
+- Rampart
+- Ring King
+- River City Ransom
+- Rodland
+- Roger Clemens' MVP Baseball
+- Roundball - 2-on-2 Challenge
+- Rush'n Attack
+- S.C.A.T. - Special Cybernetic Attack Team
+- Salamander
+- Sanrio Cup - Pon Pon Volley
+- SD Battle Oozumou - Heisei Hero Basho
+- Shadow of the Ninja
+- Shin Moero!! Pro Yakyuu
+- Silk Worm
+- Skull & Crossbones
+- Sky Kid
+- Smash T.V.
+- Snake Rattle n Roll
+- Snow Bros.
+- Snow Brothers
+- Soccer
+- Soccer League - Winner's Cup
+- Softball Tengoku
+- Son Son
+- Spy vs Spy
+- Stick Hunter - Exciting Ice Hockey
+- Stinger
+- Street Gangs
+- Stunt Kids
+- Super C
+- Super Chinese
+- Super Chinese 2 - Dragon Kid
+- Super Chinese 3
+- Super Contra
+- Super Dodge Ball
+- Super Dyna'mix Badminton
+- Super Mario Bros.
+- Super Mario Bros. + Duck Hunt
+- Super Mario Bros. + Duck Hunt + World Class Track Meet
+- Super Mario Bros. + Tetris + Nintendo World Cup
+- Super Mario Bros. - 25th Anniversary
+- Super Mario Bros. 3
+- Super Real Baseball '88
+- Super Rugby
+- Super Spike V'Ball
+- Super Spike V'Ball + Nintendo World Cup
+- Super Sprint
+- Superstar Pro Wrestling
+- Swords and Serpents
+- Tag Team Pro-Wrestling
+- Tag Team Pro-Wrestling Special
+- Tag Team Wrestling
+- Taito Basketball
+- Tecmo Baseball
+- Tecmo Bowl
+- Tecmo NBA Basketball
+- Tecmo Super Bowl
+- Tecmo World Cup Soccer
+- Tecmo World Wrestling
+- Teenage Mutant Hero Turtles - Tournament Fighters
+- Teenage Mutant Hero Turtles II - The Arcade Game
+- Teenage Mutant Ninja Turtles - Tournament Fighters
+- Teenage Mutant Ninja Turtles 2 - The Manhattan Project
+- Teenage Mutant Ninja Turtles II - The Arcade Game
+- Teenage Mutant Ninja Turtles III - The Manhattan Project
+- Tennis
+- Terao no Dosukoi Oozumou
+- Tetris (Tengen)
+- Tetris 2
+- Tetris 2 + Bombliss
+- Tetris Flash
+- Thundercade
+- Toobin'
+- Top Striker
+- Touchdown Fever
+- Toukon Club
+- Track & Field
+- Track & Field II
+- Track & Field in Barcelona
+- Trog!
+- Trojan
+- Tsuppari Oozumou
+- Twin Eagle
+- TwinBee
+- TwinBee 3 - Poko Poko Daimaou
+- U.S. Championship V'Ball
+- Ultimate Basketball
+- Ultimate League Soccer
+- Uncanny X-Men, The
+- Urban Champion
+- USA Ice Hockey in FC
+- Venice Beach Volleyball
+- Volleyball
+- Wai Wai World 2 - SOS!! Parsley Jou
+- Wario no Mori
+- Wario's Woods
+- Warpman
+- Wayne Gretzky Hockey
+- WCW World Championship Wrestling
+- Western Kids
+- World Champ
+- World Super Tennis
+- WWF King of the Ring
+- WWF WrestleMania
+- WWF WrestleMania - Challenge
+- WWF WrestleMania - Steel Cage Challenge
+- Xenophobe
+- Yami no Shigotonin Kage
+- Yoshi
+- Yoshi no Cookie
+- Yoshi no Tamago
+- Yoshi's Cookie
+- Yousei Monogatari - Rod Land
+- Yu Yu Hakusho - Bakutou Ankoku Bujutsukai
+- Zenbei Pro Basket
+
+</details>
+
+## SNES
+
+Super Nintendo Entertainment System · [Play with one controller per person](https://github.com/jojodogm-ctrl/emufii/wiki/Consoles#nes-snes-and-n64)
+
+<details>
+<summary><b>Show the 643 games</b></summary>
+
+- '96 Zenkoku Koukou Soccer Senshuken
+- 2020 Super Baseball
+- 3 Ninjas Kick Back
+- 3-jigen Kakutou Ballz
+- 90 Minutes - European Prime Goal
+- ABC Monday Night Football
+- Ace o Nerae!
+- Acrobat Mission
+- Aero Fighters
+- Aguri Suzuki F-1 Super Driving
+- Air Cavalry
+- Al Unser Jr.'s Road to the Top
+- All-American Championship Football
+- Amazing Tennis
+- Andre Agassi Tennis
+- Animal Buranden - Brutal
+- Arkanoid - Doh It Again
+- Art of Fighting
+- Asterix & Obelix
+- Bakutou Dochers - Bumps-jima wa Oosawagi
+- Ballz 3D - Fighting at Its Ballziest
+- Barkley no Power Dunk
+- Barkley Shut Up and Jam!
+- Bastard!! - Ankoku no Hakaishin
+- Batman Forever
+- Battle Blaze
+- Battle Cars
+- Battle Cross
+- Battle Dodge Ball
+- Battle Dodge Ball II
+- Battle Grand Prix
+- Battle Master - Kyuukyoku no Senshi-tachi
+- Battle Racers
+- Battle Soccer - Field no Hasha
+- Battle Soccer 2
+- Battle Tycoon - Flash Hiders SFX
+- BattleTech 3050
+- Battletoads in Battlemaniacs
+- Battletoads-Double Dragon
+- Beavis and Butt-Head
+- Best of the Best - Championship Karate
+- Biker Mice from Mars
+- Bill Laimbeer's Combat Basketball
+- Bill Walsh College Football
+- Bishoujo Senshi Sailor Moon R
+- Bishoujo Senshi Sailor Moon S - Jougai Rantou! Shuyaku Soudatsusen
+- Bishoujo Senshi Sailor Moon S - Kondo wa Puzzle de Oshioki yo!!
+- Bishoujo Senshi Sailor Moon S - Kurukkurin
+- Bishoujo Senshi Sailor Moon SuperS - Fuwafuwa Panic
+- Bishoujo Senshi Sailor Moon SuperS - Zenin Sanka!! Shuyaku Soudatsusen
+- Blanco World Class Rugby
+- Blues Brothers, The
+- Brawl Brothers
+- Brawl Brothers - Rival Turf! 2
+- Brett Hull Hockey 95
+- Brutal - Paws of Fury
+- Bulls vs Blazers and the NBA Playoffs
+- Bust-A-Move
+- Cacoma Knight
+- Cacoma Knight in Bizyland
+- Cal Ripken Jr. Baseball
+- Capcom's MVP Football
+- Capcom's Soccer Shootout
+- Captain America and the Avengers
+- Captain Commando
+- Champions - World Class Soccer
+- Championship Soccer '94
+- Chaos Engine, The
+- Chou Aniki - Bakuretsu Rantou Hen
+- Clay Fighter
+- Clay Fighter - Tournament Edition
+- Clay Fighter 2 - Judgment Clay
+- College Football USA 97
+- College Slam
+- Combatribes, The
+- Contra III - The Alien Wars
+- Contra Spirits
+- Cosmo Gang - The Puzzle
+- Cosmo Gang - The Video
+- CutThroat Island
+- Darius Twin
+- Date Kimiko no Virtual Tennis
+- David Crane's Amazing Tennis
+- Dead Dance
+- Deae Tonosama Appare Ichiban
+- Death Brade
+- Dino Dini's Soccer!
+- Dirt Trax FX
+- Dolucky no A.League Soccer
+- Dolucky no Kusayakiu
+- Dolucky no Puzzle Tour '94
+- Donkey Kong Country
+- Donkey Kong Country 2 - Diddy's Kong Quest
+- Donkey Kong Country 3 - Dixie Kong's Double Trouble!
+- Doom Troopers
+- Doomsday Warrior
+- Dossun! Ganseki Battle
+- Double Dragon V - The Shadow Falls
+- Downtown - Nekketsu Baseball Monogatari - Yakyuu de Shoubu da! Kunio-kun
+- Dragon - The Bruce Lee Story
+- Dragon Ball Z - Chomutujeon
+- Dragon Ball Z - Hyper Dimension
+- Dragon Ball Z - La Legende Saien
+- Dragon Ball Z - Super Butouden
+- Dragon Ball Z - Super Butouden 2
+- Dragon Ball Z - Super Butouden 3
+- Dragon Ball Z - Ultime Menace
+- Dream Basketball - Dunk & Hoop
+- Dynamic Stadium
+- Elite Soccer
+- Emmitt Smith Football
+- Eric Cantona Football Challenge
+- ESPN Baseball Tonight
+- ESPN National Hockey Night
+- ESPN Sunday Night NFL
+- Euro Football Champ
+- Extra Innings
+- F1 Pole Position
+- F1 Pole Position 2
+- F1 World Championship Edition
+- Faceball 2000
+- Fatal Fury
+- Fatal Fury 2
+- Fatal Fury Special
+- Fever Pitch Soccer
+- FIFA - A Caminho Da Copa 98
+- FIFA - Road to World Cup 98
+- FIFA 97
+- FIFA International Soccer
+- FIFA Soccer 96
+- FIFA Soccer 97
+- Fighter's History
+- Fighter's History - Mizoguchi Kikiippatsu!!
+- Fighting Baseball
+- Final Fantasy III
+- Final Fantasy VI
+- Final Fight 2
+- Final Fight 3
+- Final Fight Tough
+- Finalset
+- Fire Pro Joshi - All Star Dream Slam
+- FireStriker
+- Football Fury
+- Frank Thomas Big Hurt
+- Frank Thomas Big Hurt Baseball
+- From TV Animation Slam Dunk - SD Heat Up!!
+- From TV Animation Slam Dunk - Shuueisha Limited
+- From TV Animation Slam Dunk - Yonkyou Gekitotsu!!
+- From TV Animation Slam Dunk 2 - IH Yosen Kanzen Ban!!
+- Full Throttle - All-American Racing
+- Funaki Masakatsu Hybrid Wrestler - Tougi Denshou
+- Furuta Atsuya no Simulation Pro Yakyuu 2
+- Ganbare Goemon - Yuki Hime Kyuushutsu Emaki
+- Ganbare Goemon 2 - Kiteretsu Shougun McGuiness
+- Ganbare Goemon 3 - Shishi Juurokubee no Karakuri Manjigatame
+- Ganbare Goemon Kirakira Douchuu - Boku ga Dancer ni Natta Wake
+- Garou Densetsu - Shukumei no Tatakai
+- Garou Densetsu 2 - Aratanaru Tatakai
+- Garou Densetsu Special
+- Gekitou Burning Pro Wres
+- Ghost Chaser Densei
+- Go! Go! Dodge League
+- Goal!
+- Gojira - Kaijuu Daikessen
+- Goof Troop
+- Goofy to Max - Kaizoku-jima no Daibouken
+- Gouketsuji Ichizoku
+- Gourmet Sentai Barayarou
+- Gourmet Warriors
+- GP-1 - Part II
+- GP-1 RS - Rapid Stream
+- Great Battle II, The - Last Fighter Twin
+- Great Battle III, The
+- Great Battle IV, The
+- Great Battle V, The
+- Great Circus Mystery Starring Mickey & Minnie, The
+- GunForce
+- Hakunetsu Pro Yakyuu '93 - Ganba League
+- Hakunetsu Pro Yakyuu '94 - Ganba League 3
+- Hakunetsu Pro Yakyuu - Ganba League
+- Hammerlock Wrestling
+- Hanguk Pro Yagu
+- HardBall III
+- Hashire Hebereke
+- Hat Trick Hero
+- Hat Trick Hero 2
+- Head-On Soccer
+- Hebereke no Oishii Puzzle wa Irimasenka
+- Hebereke no Popoon
+- Hebereke's Popoitto
+- Hebereke's Popoon
+- Heisei Inu Monogatari Bow - Pop'n Smash!!
+- Hiryuu no Ken S - Golden Fighter
+- Hit the Ice - VHL - The Official Video Hockey League
+- Hokuto no Ken 6 - Gekitou Denshouken Haou e no Michi
+- Hokuto no Ken 7 - Seiken Retsuden Denshousha e no Michi
+- Holy Striker
+- Hoshi no Kirby 3
+- Hoshi no Kirby Super Deluxe
+- Human Baseball
+- Human Grand Prix II
+- Human Grand Prix III - F1 Triple Battle
+- Human Grand Prix IV - F1 Dream Battle
+- Hungry Dinosaurs
+- Hyper V-Ball
+- International Superstar Soccer
+- International Superstar Soccer Deluxe
+- International Tennis Tour
+- Iron Commando
+- Iron Commando - Koutetsu no Senshi
+- J.League '96 Dream Stadium
+- J.League Excite Stage '94
+- J.League Excite Stage '95
+- J.League Excite Stage '96
+- J.League Soccer - Prime Goal
+- J.League Soccer - Prime Goal 2
+- J.League Soccer - Prime Goal 3
+- J.League Super Soccer
+- J.League Super Soccer '95 - Jikkyou Stadium
+- J.R.R. Tolkien's The Lord of the Rings - Volume 1
+- J.R.R. Tolkien's The Lord of the Rings - Volume One
+- Jikkyou Power Pro Wrestling '96 - Max Voltage
+- Jikkyou Powerful Pro Yakyuu '94
+- Jikkyou Powerful Pro Yakyuu '96 - Kaimaku Ban
+- Jikkyou Powerful Pro Yakyuu - Basic '98
+- Jikkyou Powerful Pro Yakyuu 2
+- Jikkyou Powerful Pro Yakyuu 3
+- Jikkyou Powerful Pro Yakyuu 3 - '97 Haru
+- Jikkyou World Soccer - Perfect Eleven
+- Jikkyou World Soccer 2 - Fighting Eleven
+- Jimmy Connors Pro Tennis Tour
+- Joe & Mac
+- Joe & Mac - Caveman Ninja
+- Joe & Mac - Tatakae Genshijin
+- Joe & Mac 2 - Lost in the Tropics
+- Joe & Mac 3 - Lost in the Tropics
+- John Madden Football
+- John Madden Football '93
+- John Madden NFL Pro Football '94
+- Jurassic Park Part 2 - The Chaos Continues
+- Justice League Task Force
+- JWP Joshi Pro Wres - Pure Wrestle Queens
+- Kaizou Choujin Shubibinman Zero
+- Kamen Rider
+- Kawasaki Superbike Challenge
+- Ken Griffey Jr. Presents Major League Baseball
+- Ken Griffey Jr.'s Winning Run
+- Kick Off
+- Kick Off 3 - European Challenge
+- Kidou Butouden G Gundam
+- Kiki Kaikai - Nazo no Kuro Manteau
+- Kiki Kaikai - Tsukiyo Soushi
+- Killer Instinct
+- King of Dragons
+- King of Dragons, The
+- King of the Monsters
+- King of the Monsters 2
+- King of the Monsters 2 - Next Thing
+- Kinnikuman - Dirty Challenger
+- Kirby Bowl
+- Kirby no Kirakira Kids
+- Kirby Super Star
+- Kirby's Avalanche
+- Kirby's Dream Course
+- Kirby's Dream Land 3
+- Kirby's Fun Pak
+- Kirby's Ghost Trap
+- Knights of the Round
+- Koushien 2
+- Koushien 3
+- Koushien 4
+- Kunio no Oden
+- Kunio-kun no Dodge Ball Da yo Zenin Shuugou!
+- Kyle Petty's No Fear Racing
+- Lamborghini American Challenge
+- Legend
+- Legend of the Mystical Ninja, The
+- Lemmings
+- Lode Runner Twin - Justy to Liberty no Daibouken
+- Looney Tunes B-Ball
+- Looney Tunes Basketball
+- Lost Vikings 2
+- Lost Vikings II, The - Norse by Norsewest
+- Lost Vikings, The
+- Lothar Matthaeus Super Soccer
+- Madden NFL '94
+- Madden NFL 95
+- Madden NFL 96
+- Madden NFL 97
+- Madden NFL 98
+- Magic Johnson no Super Slam Dunk
+- Magical Drop
+- Magical Drop 2
+- Manchester United Championship Soccer
+- MechWarrior 3050
+- Mega Man Soccer
+- Melfand Stories
+- Metal Warriors
+- Mickey to Donald - Magical Adventure 3
+- Mickey to Minnie - Magical Adventure 2
+- Micro Machines
+- Micro Machines 2 - Turbo Tournament
+- Mighty Morphin Power Rangers - The Fighting Edition
+- Mighty Morphin Power Rangers - The Movie
+- MLBPA Baseball
+- Mortal Kombat
+- Mortal Kombat - Shinken Kourin Densetsu
+- Mortal Kombat 3
+- Mortal Kombat II
+- Mortal Kombat II - Kyuukyoku Shinken
+- Multi Play Volleyball
+- Muscle Bomber - The Body Explosion
+- MVP Baseball
+- Natsuki Crisis Battle
+- Natsume Championship Wrestling
+- NBA All-Star Challenge
+- NBA Give 'n Go
+- NBA Hang Time
+- NBA Jam
+- NBA Jam - Tournament Edition
+- NBA Jikkyou Basket - Winning Dunk
+- NBA Live 95
+- NBA Live 96
+- NBA Live 97
+- NBA Live 98
+- NBA Pro Basketball '94 - Bulls vs Suns
+- NBA Pro Basketball - Bulls vs Blazers and the NBA Playoffs
+- NBA Showdown
+- NCAA Basketball
+- NCAA Final Four Basketball
+- NCAA Football
+- NFL Football
+- NFL Quarterback Club
+- NFL Quarterback Club '95
+- NFL Quarterback Club 96
+- NHL '94
+- NHL 95
+- NHL 96
+- NHL 97
+- NHL 98
+- NHL Hockey '94
+- NHL Pro Hockey '94
+- NHL Stanley Cup
+- NHLPA Hockey 93
+- Nickelodeon GUTS
+- Nightmare Busters
+- Nolan Ryan's Baseball
+- Oonita Atsushi FMW
+- Ossu!! Karate-bu
+- Otoboke Ninja Colosseum
+- Pac-Attack
+- Packy & Marlon
+- Panel de Pon
+- Peace Keepers, The
+- Pieces
+- Pirates of Dark Water, The
+- Planet's Champ TG 3000, The
+- Pocky & Rocky
+- Pocky & Rocky 2
+- Pop'n TwinBee
+- Pop'n TwinBee - Rainbow Bell Adventures
+- Popoitto Hebereke
+- Power Athlete
+- Power Instinct
+- Power Moves
+- Power Rangers Zeo - Battle Racers
+- Primal Rage
+- Pro Football
+- Pro Football '93
+- Pro Quarterback
+- Pro Soccer
+- Pro Sport Hockey
+- Pro Yakyuu Star
+- Puzzle Bobble
+- Puzzle Bobble - Bust-A-Move
+- R.P.M. Racing
+- Radical Psycho Machine Racing
+- Ramos Ruy no World Wide Soccer
+- Rampart
+- Ranma 1-2 - Bakuretsu Rantou Hen
+- Ranma 1-2 - Chougi Ranbu Hen
+- Ranma 1-2 - Chounai Gekitou Hen
+- Ranma 1-2 - Hard Battle
+- RapJam - Volume One
+- Relief Pitcher
+- Return of Double Dragon
+- Revolution X
+- Rise of the Robots
+- Rival Turf
+- Rival Turf!
+- Road Riot 4WD
+- Rock 'N' Roll Racing
+- Rock N' Roll Racing
+- Rockman's Soccer
+- Roger Clemens' MVP Baseball
+- Run Saber
+- Rushing Beat
+- Rushing Beat Ran - Fukusei Toshi
+- Rushing Beat Shura
+- Ryuuko no Ken
+- Ryuuko no Ken 2
+- Samurai Shodown
+- Samurai Spirits
+- Sanrio World Smash Ball!
+- Saturday Night Slam Masters
+- SD F-1 Grand Prix
+- SD Gundam - Power Formation Puzzle
+- SD Hiryuu no Ken
+- Secret of Mana
+- Seifuku Densetsu - Pretty Fighter
+- Seiken Densetsu 2
+- Seiken Densetsu 3
+- Sengoku Denshou
+- Sensible Soccer - European Champions
+- Shaq-Fu
+- Shijou Saikyou League Serie A - Ace Striker
+- Shin Kidou Senki Gundam W - Endless Duel
+- Shin Nihon Pro Wrestling - Chou Senshi in Tokyo Dome - Fantastic Story
+- Shin Nihon Pro Wrestling Kounin - '94 Battlefield in Tokyo Dome
+- Shin Nihon Pro Wrestling Kounin - '95 Tokyo Dome Battle 7
+- Shodai Nekketsu Kouha Kunio-kun
+- Shounen Ninja Sasuke
+- Smash T.V.
+- Smash Tennis
+- Soccer Shootout
+- Soldiers of Fortune
+- Sonic Blast Man II
+- Sonic Wings
+- Sougou Kakutougi - Astral Bout
+- Sougou Kakutougi - Astral Bout 2 - The Total Fighters
+- Sougou Kakutougi Rings - Astral Bout 3
+- Space Football - One on One
+- Spark World
+- Sporting News, The - Baseball
+- Sports Illustrated - Championship Football & Baseball
+- Stardust Suplex
+- Sterling Sharpe - End 2 End
+- Stone Protectors
+- Street Combat
+- Street Fighter Alpha 2
+- Street Fighter II
+- Street Fighter II Turbo
+- Street Fighter Zero 2
+- Street Racer
+- Street Sports - Jammit
+- Street Sports - Street Hockey '95
+- Strike Gunner S.T.G
+- Striker
+- Stunt Race FX
+- Sugoi Hebereke
+- Sunset Riders
+- Super 3D Baseball
+- Super Baseball 2020
+- Super Baseball Simulator 1.000
+- Super Bases Loaded
+- Super Bases Loaded 2
+- Super Bases Loaded 3 - License to Steal
+- Super Batter Up
+- Super Bomberman
+- Super Bomberman - Panic Bomber World
+- Super Bomberman 2
+- Super Bomberman 3
+- Super Bomberman 4
+- Super Bomberman 5
+- Super Bombliss
+- Super Chinese Fighter
+- Super Chinese World
+- Super Chinese World 2 - Uchuuichi Butou Taikai
+- Super Chinese World 3 - Chou Jigen Daisakusen
+- Super Copa
+- Super Cup Soccer
+- Super Donkey Kong
+- Super Donkey Kong 2 - Dixie & Diddy
+- Super Donkey Kong 3 - Nazo no Kremis-tou
+- Super Double Dragon
+- Super Dunk Shot
+- Super Dunk Star
+- Super Family Tennis
+- Super Famista
+- Super Famista 2
+- Super Famista 3
+- Super Famista 4
+- Super Famista 5
+- Super Final Match Tennis
+- Super Fire Pro Wrestling
+- Super Fire Pro Wrestling - Queen's Special
+- Super Fire Pro Wrestling 2
+- Super Fire Pro Wrestling 3
+- Super Fire Pro Wrestling III - Easy Type
+- Super Fire Pro Wrestling III - Final Bout
+- Super Fire Pro Wrestling Special
+- Super Fire Pro Wrestling X
+- Super Fire Pro Wrestling X Premium
+- Super Formation Soccer
+- Super Formation Soccer 94 - World Cup Edition
+- Super Formation Soccer 94 - World Cup Final Data
+- Super Formation Soccer 95 - della Serie A
+- Super Formation Soccer 95 - della Serie A - UCC Xaqua Version
+- Super Formation Soccer 96 - World Club Edition
+- Super Formation Soccer II
+- Super Goal!
+- Super Goal! 2
+- Super High Impact
+- Super Hockey
+- Super Hockey '94
+- Super Ice Hockey
+- Super International Cricket
+- Super Kick Boxing - Best of the Best
+- Super Kick Off
+- Super Koukou Yakyuu - Ikkyuu Nyuukon
+- Super Kyuukyoku Harikiri Stadium
+- Super Kyuukyoku Harikiri Stadium 2
+- Super Mario All-Stars
+- Super Mario All-Stars + Super Mario World
+- Super Mario All-Stars and Super Mario World
+- Super Mario Collection
+- Super Mario Kart
+- Super Mario World
+- Super Mario World - Super Mario Bros. 4
+- Super Moero!! Pro Yakyuu
+- Super Ninja Boy
+- Super Ninja-kun
+- Super Off Road
+- Super Off Road - The Baja
+- Super Oozumou - Nessen Ooichiban
+- Super Play Action Football
+- Super Power League
+- Super Power League 2
+- Super Power League 3
+- Super Power League 4
+- Super Probotector - Alien Rebels
+- Super Professional Baseball
+- Super Professional Baseball II
+- Super Puyo Puyo
+- Super Puyo Puyo Tsuu
+- Super Puyo Puyo Tsuu Remix
+- Super Slam Dunk
+- Super Slap Shot
+- Super Smash T.V.
+- Super Soccer
+- Super Soccer Champ
+- Super Stadium
+- Super Street Fighter II
+- Super Street Fighter II - The New Challengers
+- Super Strike Gunner
+- Super Tekkyuu Fight!
+- Super Tennis
+- Super Tennis - World Circuit
+- Super Tetris 2 + Bombliss
+- Super Tetris 2 + Bombliss Gentei Ban
+- Super Tetris 3
+- Super Ultra Baseball
+- Super Ultra Baseball 2
+- Super Variable Geo
+- Super Volley II
+- Suzuka 8 Hours
+- Suzuki Aguri no F-1 Super Driving
+- T2 - The Arcade Game
+- Taekwon-Do
+- Taiketsu!! Brass Numbers
+- Takeda Nobuhiro no Super Cup Soccer
+- Takeda Nobuhiro no Super League Soccer
+- Tatakae Genshijin 3 - Shuyaku wa Yappari Joe & Mac
+- Tecmo Super Baseball
+- Tecmo Super Bowl
+- Tecmo Super Bowl II - Special Edition
+- Tecmo Super Bowl III - Final Edition
+- Tecmo Super NBA Basketball
+- Teenage Mutant Hero Turtles - Tournament Fighters
+- Teenage Mutant Hero Turtles IV - Turtles in Time
+- Teenage Mutant Ninja Turtles - Mutant Warriors
+- Teenage Mutant Ninja Turtles - Tournament Fighters
+- Teenage Mutant Ninja Turtles - Turtles in Time
+- Teenage Mutant Ninja Turtles IV - Turtles in Time
+- Tenryuu Genichirou no Pro Wres Revolution
+- Tetris & Dr. Mario
+- Tetris 2
+- Tetris Attack
+- Tetris Battle Gaiden
+- Tetris Flash
+- Tiny Toon Adventures - Dotabata Daiundoukai
+- Tiny Toon Adventures - Wacky Sports Challenge
+- Tiny Toon Adventures - Wild & Wacky Sports
+- TKO Super Championship Boxing
+- Tony Meola's Sidekicks Soccer
+- Top Gear
+- Top Gear 2
+- Top Gear 3000
+- Top Racer
+- Top Racer 2
+- Total Carnage
+- Trials of Mana
+- Troddlers
+- Troy Aikman NFL Football
+- Tsuppari Oozumou - Risshinshusse Hen
+- Tsuyoshi Shikkari Shinasai - Taisen Puzzle Dama
+- Tuff E Nuff
+- Turbo Toons
+- TwinBee - Rainbow Bell Adventure
+- Ultimate Fighter
+- Ultimate Football
+- Ultimate Mortal Kombat 3
+- Ultra Baseball Jitsumei Ban
+- Ultra Baseball Jitsumei Ban 2
+- Ultra Baseball Jitsumei Ban 3
+- Ultra League - Moero! Soccer Daikessen!!
+- Uniracers
+- Unirally
+- USA Ice Hockey
+- Venom - Spider-Man - Separation Anxiety
+- Virtual Soccer
+- Wario's Woods
+- WCW Super Brawl Wrestling
+- WeaponLord
+- Wild Guns
+- Wild Trax
+- World Class Rugby
+- World Cup Striker
+- World Heroes
+- World Heroes 2
+- World League Basketball
+- World League Soccer
+- World Soccer
+- World Soccer 94 - Road to Glory
+- Wrecking Crew '98
+- WWF Raw
+- WWF Royal Rumble
+- WWF Super WrestleMania
+- WWF WrestleMania - The Arcade Game
+- X-Kaliber 2097
+- Yoshi no Cookie
+- Yoshi's Cookie
+- Yu Yu Hakusho
+- Yu Yu Hakusho - Tokubetsu Hen
+- Yu Yu Hakusho 2 - Kakutou no Shou
+- Yu Yu Hakusho Final - Makai Saikyou Retsuden
+- Zen-Nihon Pro Wres
+- Zen-Nihon Pro Wres 2 - 3-4 Budoukan
+- Zen-Nihon Pro Wres' - Sekai Saikyou Tag
+- Zenkoku Koukou Soccer
+- Zenkoku Koukou Soccer 2
+- Zombies
+- Zombies Ate My Neighbors
+
+</details>
+
+## N64
+
+Nintendo 64 · [Play with one controller per person](https://github.com/jojodogm-ctrl/emufii/wiki/Consoles#nes-snes-and-n64)
+
+<details>
+<summary><b>Show the 307 games</b></summary>
+
+- 007 - The World Is Not Enough
+- 1080 Snowboarding
+- 64 Oozumou
+- 64 Oozumou 2
+- AeroFighters Assault
+- AeroGauge
+- All Star Tennis '99
+- All Star Tennis 99
+- All-Star Baseball 2000
+- All-Star Baseball 2001
+- All-Star Baseball 99
+- Armorines - Project S.W.A.R.M.
+- Army Men - Air Combat
+- Army Men - Sarge's Heroes
+- Army Men - Sarge's Heroes 2
+- Asteroids Hyper 64
+- Automobili Lamborghini
+- Baku Bomberman
+- Baku Bomberman 2
+- Banjo to Kazooie no Daibouken 2
+- Banjo-Tooie
+- BattleTanx
+- BattleTanx - Global Assault
+- Battlezone - Rise of the Black Dogs
+- Beetle Adventure Racing!
+- Big Mountain 2000
+- Bio F.R.E.A.K.S.
+- Bomberman 64
+- Bomberman 64 - The Second Attack!
+- Bottom of the 9th
+- Buck Bumble
+- Bust-A-Move '99
+- Bust-A-Move 2 - Arcade Edition
+- Bust-A-Move 3 DX
+- California Speed
+- Carmageddon 64
+- Centre Court Tennis
+- Chameleon Twist
+- Charlie Blast's Territory
+- Choro Q 64
+- Choro Q 64 2 - Hacha Mecha Grand Prix Race
+- Chou Kuukan Nighter Pro Yakyuu King
+- Chou Kuukan Nighter Pro Yakyuu King 2
+- Chou Snobo Kids
+- City-Tour GP - Zen-Nihon GT Senshuken
+- Clay Fighter - Sculptor's Cut
+- Clay Fighter 63 1-3
+- Conker's Bad Fur Day
+- Cruis'n Exotica
+- Cruis'n USA
+- Cruis'n World
+- Custom Robo
+- Custom Robo V2
+- Dark Rift
+- Deadly Arts
+- Defi au Tetris Magique
+- Destruction Derby 64
+- Diddy Kong Racing
+- Donkey Kong 64
+- Dr. Mario 64
+- Dual Heroes
+- Duke Nukem - Zero Hour
+- Duke Nukem 64
+- ECW Hardcore Revolution
+- Excitebike 64
+- Extreme-G
+- Extreme-G XG2
+- F-1 World Grand Prix
+- F-1 World Grand Prix II
+- F-Zero X
+- F1 Racing Championship
+- Famista 64
+- FIFA - Road to World Cup 98
+- FIFA - Road to World Cup 98 - World Cup e no Michi
+- FIFA 64
+- FIFA 99
+- FIFA Soccer 64
+- Fighter Destiny 2
+- Fighters Destiny
+- Fighting Cup
+- Fighting Force 64
+- Flying Dragon
+- Forsaken
+- Forsaken 64
+- Fox Sports College Hoops '99
+- G.A.S.P!! Fighters' NEXTream
+- Ganbare Goemon - Dero Dero Douchuu Obake Tenkomori
+- Gauntlet Legends
+- Getter Love!! - Cho Renai Party Game Tanjou
+- Goemon's Great Adventure
+- GoldenEye 007
+- GT 64 - Championship Edition
+- Hexen
+- Hiryuu no Ken Twin
+- Hoshi no Kirby 64
+- Hot Wheels - Turbo Racing
+- HSV Adventure Racing!
+- Hybrid Heaven
+- Hydro Thunder
+- Iggy's Reckin' Balls
+- Iggy-kun no Bura Bura Poyon
+- Indy Racing 2000
+- International Superstar Soccer '98
+- International Superstar Soccer 2000
+- International Superstar Soccer 64
+- International Track & Field - Summer Games
+- International Track & Field 2000
+- J.League Dynamite Soccer 64
+- J.League Eleven Beat 1997
+- J.League Live 64
+- Jeremy McGrath Supercross 2000
+- Jet Force Gemini
+- Jikkyou J.League 1999 - Perfect Striker 2
+- Jikkyou J.League Perfect Striker
+- Jikkyou Powerful Pro Yakyuu - Basic Ban 2001
+- Jikkyou Powerful Pro Yakyuu 2000
+- Jikkyou Powerful Pro Yakyuu 4
+- Jikkyou Powerful Pro Yakyuu 5
+- Jikkyou Powerful Pro Yakyuu 6
+- Jikkyou World Soccer - World Cup France '98
+- Jikkyou World Soccer 3
+- John Romero's Daikatana
+- Kakutou Denshou - F-Cup Maniax
+- Ken Griffey Jr.'s Slugfest
+- Killer Instinct Gold
+- King Hill 64 - Extreme Snowboarding
+- Kirby 64 - The Crystal Shards
+- Knife Edge - Nose Gunner
+- Knockout Kings 2000
+- Kobe Bryant in NBA Courtside
+- Last Legion UX
+- LEGO Racers
+- Let's Smash
+- Lylat Wars
+- Lylatwars
+- Mace - The Dark Age
+- Madden Football 64
+- Madden NFL 2000
+- Madden NFL 2001
+- Madden NFL 2002
+- Madden NFL 99
+- Magical Tetris Challenge
+- Magical Tetris Challenge featuring Mickey
+- Major League Baseball Featuring Ken Griffey Jr.
+- Mario Golf
+- Mario Golf 64
+- Mario Kart 64
+- Mario Party
+- Mario Party 2
+- Mario Party 3
+- Mario Tennis
+- Mario Tennis 64
+- Mia Hamm Soccer 64
+- Michael Owen's WLS 2000
+- Mickey no Racing Challenge USA
+- Mickey's Speedway USA
+- Micro Machines 64 Turbo
+- Mike Piazza's Strike Zone
+- Monaco Grand Prix
+- Monaco Grand Prix - Racing Simulation 2
+- Monster Truck Madness 64
+- Mortal Kombat 4
+- Mortal Kombat Trilogy
+- MRC - Multi-Racing Championship
+- Ms. Pac-Man - Maze Madness
+- Mystical Ninja 2 Starring Goemon
+- Nagano Winter Olympics '98
+- NASCAR 2000
+- NASCAR 99
+- NBA Courtside 2 featuring Kobe Bryant
+- NBA Hangtime
+- NBA in the Zone '98
+- NBA in the Zone '99
+- NBA in the Zone 2
+- NBA in the Zone 2000
+- NBA Jam 2000
+- NBA Jam 99
+- NBA Live 2000
+- NBA Live 99
+- NBA Pro 98
+- NBA Pro 99
+- NBA Showtime - NBA on NBC
+- New Tetris, The
+- NFL Blitz
+- NFL Blitz - Special Edition
+- NFL Blitz 2000
+- NFL Blitz 2001
+- NFL QB Club 2001
+- NFL Quarterback Club 2000
+- NFL Quarterback Club 98
+- NFL Quarterback Club 99
+- NHL 99
+- NHL Blades of Steel '99
+- NHL Breakaway 98
+- NHL Breakaway 99
+- NHL Pro 99
+- Nintendo All-Star! Dairantou Smash Brothers
+- Off Road Challenge
+- Olympic Hockey 98
+- Operation WinBack
+- Penny Racers
+- Perfect Dark
+- Pokemon Puzzle League
+- Pokemon Stadium
+- Pokemon Stadium 2
+- Pokemon Stadium Kin Gin
+- Polaris SnoCross
+- Power League 64
+- Power Rangers - Lightspeed Rescue
+- Powerpuff Girls, The - Chemical X-Traction
+- Puyo Puyoon Party
+- Puzzle Bobble 64
+- Quake
+- Quake II
+- Racing Simulation 2
+- Rakugakids
+- Rally Challenge 2000
+- Rampage - World Tour
+- Rampage 2 - Universal Tour
+- Rat Attack
+- Rat Attack!
+- Re-Volt
+- Ready 2 Rumble Boxing
+- Ready 2 Rumble Boxing - Round 2
+- Road Rash 64
+- Roadsters
+- RR64 - Ridge Racer 64
+- RTL World League Soccer 2000
+- Rush 2 - Extreme Racing USA
+- S.C.A.R.S.
+- San Francisco Rush - Extreme Racing
+- San Francisco Rush 2049
+- SD Hiryuu no Ken Densetsu
+- Shin Nihon Pro Wrestling Toukon Road - Brave Spirits
+- Shin Nihon Pro Wrestling Toukon Road 2 - The Next Generation
+- Snobo Kids
+- Snow Speeder
+- Snowboard Kids
+- Snowboard Kids 2
+- Sonic Wings Assault
+- South Park
+- South Park - Chef's Luv Shack
+- South Park Rally
+- Space Dynamites
+- Star Fox 64
+- Star Twins
+- Star Wars Episode I - Racer
+- StarCraft 64
+- Stunt Racer 64
+- Super Smash Bros.
+- Super Speed Race 64
+- Supercross 2000
+- Superman
+- Superman - The New Superman Aventures
+- Susume! Taisen Puzzle Dama - Toukon! Marutama Chou
+- Telefoot Soccer 2000
+- Tetris 64
+- Tetrisphere
+- TG Rally 2
+- Tom and Jerry in Fists of Furry
+- Tom Clancy's Rainbow Six
+- Tony Hawk's Pro Skater
+- Tony Hawk's Pro Skater 2
+- Tony Hawk's Pro Skater 3
+- Tony Hawk's Skateboarding
+- Top Gear Hyper Bike
+- Top Gear Hyper-Bike
+- Top Gear Overdrive
+- Top Gear Rally
+- Top Gear Rally 2
+- Transformers - Beast Wars Metals 64
+- Transformers - Beast Wars Transmetals
+- Triple Play 2000
+- Tsumi to Batsu - Hoshi no Keishousha
+- Turok - Legenden des Verlorenen Landes
+- Turok - Rage Wars
+- Turok 2 - Seeds of Evil
+- Turok 3 - Shadow of Oblivion
+- Twisted Edge - Extreme Snowboarding
+- Twisted Edge - Snowboarding
+- V-Rally Edition 99
+- Vigilante 8
+- Vigilante 8 - 2nd Offense
+- Violence Killer - Turok New Generation
+- Virtual Pro Wrestling 2 - Oudou Keishou
+- Virtual Pro Wrestling 64
+- War Gods
+- Wave Race 64 - Kawasaki Jet Ski
+- Wayne Gretzky's 3D Hockey
+- Wayne Gretzky's 3D Hockey '98
+- WCW Backstage Assault
+- WCW Mayhem
+- WCW Nitro
+- WCW vs. nWo - World Tour
+- WCW-nWo Revenge
+- Wetrix
+- WinBack
+- WinBack - Covert Operations
+- Wipeout 64
+- World Cup 98
+- World Driver Championship
+- Worms Armageddon
+- WWF Attitude
+- WWF No Mercy
+- WWF War Zone
+- WWF WrestleMania 2000
+- Xena - Warrior Princess - The Talisman of Fate
+
+</details>
 
 ## Nintendo Switch
 
@@ -2575,7 +3937,9 @@ Games with System Link / LAN play.
 
 ## Nintendo DS
 
-Games that used Nintendo Wi-Fi Connection, now served by Kaeru WFC.
+This older list covers games that used Nintendo Wi-Fi Connection. For [Kaeru WFC](https://github.com/jojodogm-ctrl/emufii/wiki/DS#online-service), check whether your copy offers **Play on a revival server**. Service availability varies by game.
+
+For local wireless in Emufii, see [Leap](#leap) or [standard wireless](#standard-wireless).
 
 <details>
 <summary><b>Show the 1000 games</b></summary>
@@ -3585,4 +4949,10 @@ Games that used Nintendo Wi-Fi Connection, now served by Kaeru WFC.
 
 ---
 
-<sub>Generated from the compatibility database, last updated 2026-09-28.</sub>
+## About these lists
+
+- **NES, SNES and N64** — The [multiplayer catalogue](android-3.0/project/app-android/app/src/main/assets/retro-multiplayer.json) groups recognized cartridge revisions by title. The 1,265 entries identify games with multiplayer support. Individual releases and controller counts can vary.
+- **Leap** — The [DS profiles](android-3.0/project/app-android/app/src/main/assets/ds-runtime-profiles.json) supply the launchable cartridge editions and player counts for [Android 3.0.0 build 168](https://github.com/jojodogm-ctrl/emufii/releases/tag/v3.0.0).
+- **Separate emulators** — These lists retain the September 2026 selection. Use the game card to check current options. If a game fails, [tell us where it stopped](https://github.com/jojodogm-ctrl/emufii/wiki/Troubleshooting#ask-for-help).
+
+Cartridge data adapted from No-Intro and Libretro contributors, grouped by console and title under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). [Data sources and notices](android-3.0/project/app-android/app/src/main/assets/licenses/GameData-NOTICES.txt)

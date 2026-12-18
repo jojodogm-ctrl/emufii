@@ -1,1 +1,0 @@
-[Emufii](../README.md) · [Wiki home](Home.md) · [Download the APK](https://github.com/jojodogm-ctrl/emufii/releases) · [Credits and notices](../docs/android-distribution-notices.md) · [Community](https://discord.gg/emufii)
