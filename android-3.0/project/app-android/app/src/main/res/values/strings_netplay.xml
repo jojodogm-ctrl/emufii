@@ -18,8 +18,8 @@
     <string name="session_dolphin_buffer_changed">The connection has changed. Check the latest buffer estimate before opening Dolphin.</string>
     <string name="session_dolphin_buffer_manual">Check the lobby in Dolphin. In Fair Input Delay mode, set Buffer to %1$d manually.</string>
     <string name="session_tunnel_rejoin">The tunnel for this room is offline. Leave and rejoin before opening the emulator.</string>
-    <string name="session_dolphin_gc_ports">Check Players → Mapping in Dolphin. Each player needs a different GC port. With one port each, use Overlay Controls → Choose Controller → GameCube Controller 1 on every touchscreen, even for GC2.</string>
-    <string name="session_dolphin_gc_slots">Dolphin can still use local cards. If the game works without cards, note both slots in Settings → Config → GameCube. Select Nothing for both slots on each device. Game settings may override this. Restore the slots after leaving NetPlay.</string>
+    <string name="session_dolphin_gc_ports">Check Players → Mapping in Dolphin. Each player needs a different GC port. With one port each, select the first GC controller under Overlay Controls → Choose Controller on every touchscreen, even for GC2.</string>
+    <string name="session_dolphin_gc_slots">Dolphin can still use local cards. If the game works without cards, note both memory card slots in the GC section of Settings → Config. Select Nothing for both slots on each device. Game settings may override this. Restore the slots after leaving NetPlay.</string>
     <string name="session_dolphin_restore_hint">If Dolphin resumes an old game, save your progress before leaving it through Back → Exit Emulation. Return to the game list before setting up a new NetPlay room.</string>
     <string name="session_dolphin_previous_task">Setup paused. Check which game or room Dolphin opened. To start over, return to its game list, then reopen NetPlay manually.</string>
     <string name="session_dolphin_verify_title">Is your new room ready?</string>

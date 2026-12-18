@@ -1,6 +1,6 @@
 # Wii, Wii U, PSP and Sw retail media
 
-[build-switch.mjs](../../tools/build-switch.mjs) generates the Sw case and card from dimensions. [blender-retail.py](../../tools/blender-retail.py) generates the RVL, WUP and PSP models. RVL and WUP use the credited optical disc (`cd-disc.glb`). The viewer supplies each game’s artwork.
+[build-switch.mjs](../../tools/build-switch.mjs) generates the Sw case and card from dimensions. [blender-retail.py](../../tools/blender-retail.py) generates the Wii, Wii U and PSP models. Wii and Wii U use the credited optical disc (`cd-disc.glb`). The viewer supplies each game’s artwork.
 
 | Runtime model | Source and adaptation |
 | --- | --- |
@@ -12,9 +12,9 @@
 
 The two hand-built cases represent the pictured tooling, not manufacturer CAD or every regional/eco variant. Interior dimensions and moulded lettering are photo-based estimates. Photos are not embedded or used as textures.
 
-The WUP resin uses approximately sRGB `#009BCD`, estimated from the manufacturer's replacement case photo. The green *New Super Luigi U* case is an edition-specific variant.
+The Wii U resin uses approximately sRGB `#009BCD`, estimated from the manufacturer's replacement case photo. The green *New Super Luigi U* case is an edition-specific variant.
 
-The generator sets up the RVL, WUP and PSP cases with frame 1 closed and frame 80 open. The Android viewer uses the exported pivots and geometry directly.
+The generator sets up the Wii, Wii U and PSP cases with frame 1 closed and frame 80 open. The Android viewer uses the exported pivots and geometry directly.
 
 The UMD caddy has a plain white centre cap. To refresh the Android overlay, call `render_shell` from `tools/render-umd-shell.py` immediately after that export in the disposable working scene. Its transparent annulus reveals the selected game's artwork.
 
@@ -26,4 +26,4 @@ For the remaining models, use a dedicated Blender 4.5 scene. Load the generator 
 
 * UMD: official free Sketchfab GLB, SHA-256 `e1035641671794374648d65049fa813ab0e93a2373caa4a69f9939153becc3be`.
 
-The UMD, RVL, WUP and PSP cases were generated with Blender 4.5.15 LTS. The exports use metres, +Y up and dynamic face/label surfaces. Front, back and spine use separate faces. Full wraps are sliced using the console print proportions. The RVL and WUP disc can rotate on insertion. The PSP carries its disc inside its caddy throughout.
+The UMD, Wii, Wii U and PSP cases were generated with Blender 4.5.15 LTS. The exports use metres, +Y up and dynamic face/label surfaces. Front, back and spine use separate faces. Full wraps are sliced using the console print proportions. The Wii and Wii U disc can rotate on insertion. The PSP carries its disc inside its caddy throughout.

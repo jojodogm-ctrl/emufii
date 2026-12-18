@@ -186,6 +186,6 @@ Dolphin uses a replacement DSP ROM and generated coefficients. The
 credit their authors. The source kit includes the assembly and build recipes.
 
 Players supply their own games, original console firmware where required
-and personal decryption keys. For example, RVL banner extraction reads
+and personal decryption keys. For example, Wii banner extraction reads
 key material from the player's local files. A separate emulator manages
 its own system files.

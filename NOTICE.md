@@ -6,7 +6,7 @@ The Emufii application and service code use the [GNU Affero General Public Licen
 
 This guide covers the Android ARM64 distribution, build 168. Open **Settings → About → Credits → Licences and source code** for the 51 notices and the written offer (`SOURCE-OFFER.txt`). The APK stores the texts under `assets/licenses/`, `assets/physical-media/`, `assets/dolphin-sys/` and `assets/FIGTREE-OFL.txt`. File names below refer to these directories.
 
-The release APK excludes the WiiDS companion. Embedded Dolphin reads RVL banners and generates GC audio previews. See `GPL-3.0.txt` for the GPLv3 licence text.
+The release APK excludes the WiiDS companion. Embedded Dolphin reads Wii banners and generates GC audio previews. See `GPL-3.0.txt` for the GPLv3 licence text.
 
 ## Source and redistribution
 

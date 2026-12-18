@@ -126,12 +126,12 @@ contains no models; no unlicensed EmuVR bundle was extracted.
 ## Wii, Wii U, PSP and Sw retail models
 
 * **Sw case and card** by Emufii contributors — the folding case, clips, card shell, label surface and contacts are generated from dimensions by [build-switch.mjs](../tools/build-switch.mjs). No external 3D model or game artwork is included in these two assets.
-* **PSP UMD** by **Cutlass Digital** — [original](https://sketchfab.com/3d-models/psp-umd-c7948faaa2f14d65a0c701cebbf93729), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Rescaled, reoriented and rematerialized; includes replaceable disc print. The PSP retail case and the RVL case are separate Emufii reference reconstructions. The RVL optical disc reuses the credited CD disc geometry above.
+* **PSP UMD** by **Cutlass Digital** — [original](https://sketchfab.com/3d-models/psp-umd-c7948faaa2f14d65a0c701cebbf93729), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Rescaled, reoriented and rematerialized; includes replaceable disc print. The PSP retail case and the Wii case are separate Emufii reference reconstructions. The Wii optical disc reuses the credited CD disc geometry above.
 * [Reconstruction references, original checksums and adaptation details](models/retail-rvl-psp-sw.md).
-* The WUP case reuses Emufii's RVL geometry with a cyan-blue resin sampled from the manufacturer's replacement case photograph.
+* The Wii U case reuses Emufii's Wii geometry with a cyan-blue resin sampled from the manufacturer's replacement case photograph.
 * The Android caddy overlay uses the adapted Cutlass Digital model credited above.
 
-## GameCube
+## GC
 
 Emufii reconstructed the Western single-disc case and designed the tray relief using concentric rings and raised ribs. The mini-disc adapts the Grab3D CC0 mesh credited above. The console manufacturer retains ownership of the name. [Photo references and rebuild instructions](models/gc-retail.md).
 
