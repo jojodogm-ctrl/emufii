@@ -85,7 +85,7 @@ private val creditCategories = listOfNotNull(
         SettingsFace.CreditsTeam, R.string.credits_team, R.string.credit_intro_team, SettingGlyph.Heart,
         listOf(
             Credit("Jow", R.string.credit_team_0, "https://github.com/jojodogm-ctrl"),
-            Credit("ThePastPlayer", R.string.credit_team_1, "https://github.com/ThePastPlayer"),
+            Credit("WTHex25", R.string.credit_team_1, "https://github.com/WTHex25"),
             Credit("Brian Jr", R.string.credit_team_2, "https://github.com/BrianJr03"),
             Credit("Noobiez", R.string.credit_team_3, "https://github.com/Noobiez16"),
             Credit("22sh", R.string.credit_team_4, "https://github.com/sofianeelhor"),

@@ -128,7 +128,7 @@ Choose a system for its setup guide. Check that your game edition, region, updat
 
 ## Credits
 
-**[@ThePastPlayer](https://github.com/ThePastPlayer)** &nbsp;·&nbsp; Leap and DS local wireless<br>
+**[@WTHex25](https://github.com/WTHex25)** &nbsp;·&nbsp; Leap and DS local wireless<br>
 **[@sofianeelhor](https://github.com/sofianeelhor)** &nbsp;·&nbsp; PSP and PS2 network setup<br>
 **[@BrianJr03](https://github.com/BrianJr03)** &nbsp;·&nbsp; Manual session setup and uncropped covers<br>
 **[@Noobiez_ez](https://github.com/Noobiez16)** &nbsp;·&nbsp; Foundations of the desktop app

@@ -1711,5 +1711,5 @@
     <string name="ds_hle_room_cartridge">Chaque joueur doit avoir cette copie exacte du jeu : même région, même révision, non modifiée.</string>
     <string name="ds_hle_room_download">Toi seul as besoin du jeu : les autres le téléchargent depuis ta console.</string>
     <string name="credits_team">Contributeurs</string>
-    <string name="credits_team_body">[[Jow]]  fondateur. L\'app Android et son apparence, les serveurs d\'Emufii Online.\n[[ThePastPlayer]]  les apps PC et iPhone, les consoles intégrées, le jeu sans fil Nintendo DS et les Emufii Edition, les boîtes en 3D.\n[[Brian Jr]]  mode portrait, journal de plantage, dossier d\'images ES-DE, nettoyage des écrans bibliothèque et session.\n[[Noobiez]]  la première app PC.\n[[22sh]]  les réglages réseau PSP et PS2 écrits par Emufii.</string>
+    <string name="credits_team_body">[[Jow]]  fondateur. L\'app Android et son apparence, les serveurs d\'Emufii Online.\n[[WTHex25]]  les apps PC et iPhone, les consoles intégrées, le jeu sans fil Nintendo DS et les Emufii Edition, les boîtes en 3D.\n[[Brian Jr]]  mode portrait, journal de plantage, dossier d\'images ES-DE, nettoyage des écrans bibliothèque et session.\n[[Noobiez]]  la première app PC.\n[[22sh]]  les réglages réseau PSP et PS2 écrits par Emufii.</string>
 </resources>

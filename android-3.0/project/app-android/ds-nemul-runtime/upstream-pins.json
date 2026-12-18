@@ -1,7 +1,9 @@
 {
   "runtimeVersion": "android-nemul-16e8287b2e4908e9",
   "sourceRevision": "6f17f8a1d54b1bef80ab62e3e472f9527b52803b",
-  "sourceRepository": "ThePastPlayer/wantap-party",
+  "sourceProject": "wantap-party",
+  "sourceArchive": "silver-v2-source.tar.gz",
+  "sourceArchiveSha256": "19199b409fb96e2bdd85a88438993ae86eb472c319971f0d43b594b396988157",
   "sourceTreeSha256": "7bdfdead21f587639ebbd765286de56b869ec1bd2faab59fd17c26140d653b01",
   "abi": "arm64-v8a",
   "engineLibrary": "libemufii_silver_core.so",
