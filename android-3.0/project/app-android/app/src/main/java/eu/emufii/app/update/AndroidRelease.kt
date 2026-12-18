@@ -5,6 +5,7 @@ import org.json.JSONObject
 import java.net.URI
 import java.util.Locale
 
+internal const val PUBLIC_RELEASE_FILES = "https://raw.githubusercontent.com/jojodogm-ctrl/emufii/main/releases"
 internal const val MAX_APK_BYTES = 512L * 1024 * 1024
 
 internal enum class AndroidUpdateChannel(val packageName: String, repository: String) {
@@ -32,7 +33,9 @@ internal enum class AndroidUpdateChannel(val packageName: String, repository: St
         if (release.opt("draft") != false || release.opt("url") != "$releases/$id" ||
             (release.opt("tag_name") as? String).isNullOrBlank()
         ) return null
-        return GitHubRelease(this, release.getJSONArray("assets"), release.opt("body") as? String)
+        return GitHubRelease(
+            this, release.getJSONArray("assets"), release.opt("body") as? String, release.getString("tag_name")
+        )
     }
 
     companion object {
@@ -67,7 +70,8 @@ internal data class GitHubAsset(val uri: URI, val size: Long, val sha256: String
 internal class GitHubRelease(
     private val channel: AndroidUpdateChannel,
     private val assets: JSONArray,
-    private val notes: String?
+    private val notes: String?,
+    private val tag: String
 ) {
     private fun asset(name: String): GitHubAsset? {
         val row = (0 until assets.length()).map { assets.getJSONObject(it) }
@@ -86,6 +90,12 @@ internal class GitHubRelease(
 
     fun manifest(): GitHubAsset? = asset(channel.manifest)
 
+    fun repositoryManifest(): URI? {
+        if (channel != AndroidUpdateChannel.Release || !releaseTag.matches(tag)) return null
+        if ((0 until assets.length()).any { assets.getJSONObject(it).opt("name") == channel.manifest }) return null
+        return URI("$PUBLIC_RELEASE_FILES/$tag/${channel.manifest}")
+    }
+
     fun offer(json: JSONObject, installed: ApkIdentity, language: String): AndroidRelease? {
         val version = json.positiveLong("version_code") ?: return null
         val label = (json.opt("version_name") as? String)?.takeIf(versionLabel::matches) ?: return null
@@ -96,6 +106,9 @@ internal class GitHubRelease(
             installed.packageName != channel.packageName || json.opt("package_name") != channel.packageName
         ) return null
         val apk = asset(name) ?: return null
+        if (repositoryManifest() != null &&
+            (apk.sha256 == null || tag != "v$label" || name != "Emufii-$label-$version.apk")
+        ) return null
         if (apk.size > MAX_APK_BYTES || apk.size != json.positiveLong("size") ||
             apk.sha256 != null && apk.sha256 != digest
         ) return null
@@ -107,6 +120,7 @@ internal class GitHubRelease(
         (opt(field) as? String)?.takeIf(hexSha256::matches)?.lowercase(Locale.ROOT)
 
     companion object {
+        private val releaseTag = Regex("""v[0-9]+\.[0-9]+\.[0-9]+""")
         private val hexSha256 = Regex("[0-9a-fA-F]{64}")
         private val versionLabel = Regex("[0-9A-Za-z][0-9A-Za-z ._+-]{0,63}")
         private val apkName = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,119}\\.apk")

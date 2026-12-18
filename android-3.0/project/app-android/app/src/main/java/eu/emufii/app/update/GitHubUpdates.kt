@@ -35,15 +35,19 @@ internal class GitHubUpdates(
             }
         } ?: return null
         val release = channel.latest(text) ?: return null
-        val manifest = release.manifest() ?: return null
-        if (manifest.size > MAX_MANIFEST_BYTES) throw InvalidUpdate()
-        val bytes = get(manifest.uri) {
+        val manifest = release.manifest()
+        val uri = manifest?.uri ?: release.repositoryManifest() ?: return null
+        val limit = manifest?.size ?: MAX_MANIFEST_BYTES
+        if (limit > MAX_MANIFEST_BYTES) throw InvalidUpdate()
+        val bytes = get(uri) {
+            if (manifest == null && responseCode == 404) return@get null
             if (responseCode != 200) throw IOException("Manifest request failed: $responseCode")
-            readBytes(manifest.size, deadline)
+            readBytes(limit, deadline)
+        } ?: return null
+        if (manifest != null && bytes.size.toLong() != manifest.size) throw InvalidUpdate()
+        if (manifest?.sha256 != null && MessageDigest.getInstance("SHA-256").digest(bytes).hex() != manifest.sha256) {
+            throw InvalidUpdate()
         }
-        if (bytes.size.toLong() != manifest.size || manifest.sha256 != null &&
-            MessageDigest.getInstance("SHA-256").digest(bytes).hex() != manifest.sha256
-        ) throw InvalidUpdate()
         return release.offer(JSONObject(bytes.toString(Charsets.UTF_8)), installed, language)
     }
 
@@ -81,7 +85,9 @@ internal class GitHubUpdates(
     private fun <T> get(uri: URI, block: HttpsURLConnection.() -> T): T {
         val feed = uri == channel.feed
         val assetPrefix = "${channel.releases}/assets/"
-        if (!feed && (!uri.toString().startsWith(assetPrefix) ||
+        val repositoryFile = channel == AndroidUpdateChannel.Release &&
+            uri.toString().startsWith("$PUBLIC_RELEASE_FILES/") && uri.path.endsWith("/${channel.manifest}")
+        if (!feed && !repositoryFile && (!uri.toString().startsWith(assetPrefix) ||
                 uri.toString().removePrefix(assetPrefix).toLongOrNull() == null)
         ) throw InvalidUpdate()
         val key = if (channel == AndroidUpdateChannel.Preview) {
@@ -118,7 +124,7 @@ internal class GitHubUpdates(
                 if (hop == 0 && key != null && (status == 401 || status == 403 || feed && status == 404)) {
                     throw GitHubAccessRequired()
                 }
-                if (feed || status !in REDIRECTS) return connection.block()
+                if (feed || repositoryFile || status !in REDIRECTS) return connection.block()
                 val location = connection.getHeaderField("Location") ?: throw InvalidUpdate()
                 target = runCatching { target.resolve(location) }.getOrNull()?.takeIf {
                     it.scheme == "https" && it.rawAuthority in ASSET_HOSTS && it.rawFragment == null

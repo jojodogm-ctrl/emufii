@@ -37,6 +37,7 @@ import eu.emufii.app.ui.components.scrollFade
 import eu.emufii.app.ui.copyToClipboard
 import eu.emufii.app.ui.nav.NavBumpers
 import eu.emufii.app.ui.screens.library.PopupFooter
+import eu.emufii.app.update.PUBLIC_RELEASE_FILES
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -123,7 +124,7 @@ internal fun sourceDownloads(
     val origin = coordinator.trimEnd('/')
     if (!publicSources || buildType != "release" || applicationId != "eu.emufii.app" || origin != "https://coord.emufii.xyz") return null
     if (versionCode !in 1..2_100_000_000 || !versionName.matches(Regex("""[0-9]+\.[0-9]+\.[0-9]+"""))) return null
-    val release = "https://github.com/jojodogm-ctrl/emufii/releases/download/v$versionName"
+    val release = "$PUBLIC_RELEASE_FILES/v$versionName"
     return SourceDownloads("$release/Emufii-$versionName-$versionCode-sources.zip", "$origin/source")
 }
 
