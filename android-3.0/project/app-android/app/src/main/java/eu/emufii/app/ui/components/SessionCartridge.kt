@@ -321,7 +321,7 @@ private fun CartridgeStage(t: CartridgeTicket) {
             dual && stackedLayout(top, PanelStage.view) != null -> OpeningKind.Stacked
             else -> OpeningKind.Single
         }
-        kind?.let { OpeningRun(it, { t.giveUp() }, sound = PhysicalBootSound(context.applicationContext, t.rom.console)) }
+        kind?.let { OpeningRun(it, { t.giveUp() }) }
             .also { t.pages = it }
     }
     LaunchedEffect(t) {
@@ -330,7 +330,6 @@ private fun CartridgeStage(t: CartridgeTicket) {
             var shot: Handover? = null
             if (run != null) {
                 MotionHold.held = true
-                run.sound?.prepare()
                 val stopped = { t.link == Link.Broken || t.link == Link.Cancelled }
                 until(stopped) {
                     delay(OPTIONS_CLOSE_MS)
@@ -356,7 +355,6 @@ private fun CartridgeStage(t: CartridgeTicket) {
             }
             if (opening) t.direct(fresh, motion, context, run, top, shot) else t.plain(motion)
         } finally {
-            if (t.openingOnly && t.landed) run?.sound?.finishAnimation() else run?.sound?.release()
             MotionHold.held = false
             if (run?.kind == OpeningKind.Single) eu.emufii.app.ui.nav.Nav.lifted = false
             run?.unzoom()

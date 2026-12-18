@@ -250,7 +250,7 @@ androidComponents.onVariants(androidComponents.selector().withBuildType("release
 val physicalMediaRoot = rootProject.file("../shared/physical-media")
 fun physicalMediaTask(name: String, release: Boolean) = tasks.register<GenerateAssets>(name) {
     inputs.files(fileTree(physicalMediaRoot) {
-        include("src/**", "assets/**", "build.mjs", "android-catalogue.mjs", "shelf.mjs", "jingle-titles.mjs", "startup-sounds.mjs", "package.json", "package-lock.json")
+        include("src/**", "assets/**", "build.mjs", "android-catalogue.mjs", "shelf.mjs", "jingle-titles.mjs", "package.json", "package-lock.json")
         if (!release) include("catalogue/**", "releases/**", "manuals.json", "asset-crops.json")
     })
     inputs.file(rootProject.file("../coordinator/art-source-policy.mjs"))

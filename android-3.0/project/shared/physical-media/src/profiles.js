@@ -71,13 +71,13 @@ export function cartridgeFrameAt(time) {
 
 export function singleCues(optical, cartridge = false) {
   const lift = { at: 1240, name: 'lift' };
-  if (optical) return [lift, { at: 1820, name: 'boot' }];
+  if (optical) return [lift];
   if (cartridge) return [lift, { at: SINGLE_CARTRIDGE.drop[1], name: 'card-touch' }, { at: SINGLE_CARTRIDGE.push[1], name: 'card-seat' }];
   return [lift, { at: MEDIA_INSERTED_AT, name: 'card-seat' }];
 }
 
 // Two screens stacked, the case on the lower one: the media rises off its top edge, comes up from the bottom of the
-// upper one, drops and sticks in the slot there, then goes in. A disc spins first, to its console's boot sound.
+// upper one, drops and sticks in the slot there, then goes in. A disc spins first.
 const STACKED = {
   card: { rise: [1820, 2620], hover: [2620, 3000], drop: [3000, 3360], hold: [3360, 3900], push: [3900, 4260], end: 5160 },
   disc: { rise: [1820, 2620], hover: [2620, 5000], drop: [5000, 5360], hold: [5360, 5800], push: [5800, 6400], end: 7300 },
@@ -131,12 +131,10 @@ export function stackedFrameAt(time, optical, cartridge = false) {
   };
 }
 
-// One sound at a time. A disc's boot sound plays from its spin on and runs past the launch (nine seconds for the
-// PS2): nothing else may start under it. A card clicks in, then its console's sound follows once it is home.
 export function stackedCues(optical, cartridge = false) {
   const s = stackedTimeline(optical, cartridge);
   return optical
-    ? [{ at: 1240, name: 'lift' }, { at: s.hover[0], name: 'boot' }]
+    ? [{ at: 1240, name: 'lift' }]
     : [{ at: 1240, name: 'lift' }, { at: s.drop[1], name: 'card-touch' }, { at: cartridge ? s.push[1] : s.push[0] + 100, name: 'card-seat' }];
 }
 

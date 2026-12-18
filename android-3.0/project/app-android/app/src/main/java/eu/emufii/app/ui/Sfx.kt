@@ -242,8 +242,13 @@ object Sfx {
 
     fun notchClose() = answer(notchCloseId, NOTCH_VOLUME)
 
-    /** The pack set to none: the consoles' boot sounds, played outside the pool, keep quiet with it. */
-    val muted: Boolean get() = pack == SoundPack.OFF
+    internal fun physicalCue(name: String) {
+        when (name) {
+            "lift" -> pop()
+            "card-touch" -> cardTouch()
+            "card-seat" -> cardSeat()
+        }
+    }
 
     /**
      * Its own thread: on the Thor `SoundPool.play` waits on the audio server now and then, 60 ms at a time, and on the

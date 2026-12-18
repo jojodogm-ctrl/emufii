@@ -1,7 +1,8 @@
-"""Build original Android interface sounds and wallpaper loops in an empty directory."""
+"""Collect Android interface sounds and build wallpaper loops in an empty directory."""
 
 import argparse
 import math
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -9,56 +10,15 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 
-RATE = 48000
 SIZE = (1920, 1080)
 FPS = 60
 FRAMES = 40 * FPS
 
 
-def cue(name, seconds):
-    t = np.arange(round(seconds * RATE)) / RATE
-    random = np.random.default_rng(2653)
-
-    def strike(hz, decay, sweep, delay=0, attack=0.0016):
-        x = (t - delay).clip(min=0)
-        amplitude = (1 - np.exp(-x / attack)) * np.exp(-x / decay)
-        phase = math.tau * (hz * x + sweep * 0.015 * (1 - np.exp(-x / 0.015)))
-        return amplitude * (np.sin(phase) + 0.14 * np.sin(2.01 * phase))
-
-    def snap(delay=0):
-        x = (t - delay).clip(min=0)
-        grain = np.convolve(random.uniform(-1, 1, len(t)), [0.25, 0.5, 0.25], "same")
-        return grain * np.exp(-x / 0.0026) * (1 - np.exp(-x / 0.00015))
-
-    if name == "hover":
-        sound = strike(1070, 0.0036, -175, attack=0.00055) + 0.48 * snap()
-    elif name == "click":
-        sound = strike(690, 0.013, 183, attack=0.00038) + 0.76 * snap()
-        sound += 0.34 * strike(1345, 0.005, 96, 0.005) + 0.57 * snap(0.005)
-    elif name == "confirm":
-        sound = strike(674, 0.064, 47) + 0.71 * strike(1010, 0.077, 35, 0.049) + 0.19 * snap()
-    elif name == "pop":
-        sound = strike(775, 0.03, -470) + 0.23 * strike(375, 0.043, -114) + 0.08 * snap()
-    elif name == "toggle":
-        sound = strike(680, 0.019, 95) + 0.72 * strike(540, 0.031, 178, 0.02)
-        sound += 0.59 * snap() + 0.38 * snap(0.02)
-    elif name == "tick":
-        sound = strike(1234, 0.009, 540, attack=0.0004) + 0.24 * strike(602, 0.014, 140) + 0.9 * snap()
-    else:
-        raise ValueError(name)
-    sound *= np.clip((seconds - t) / 0.018, 0, 1)
-    peak = {"hover": 5500, "click": 9950, "toggle": 14800}.get(name, 22000)
-    return (peak * sound / max(abs(sound))).round().astype("<i2").tobytes()
-
-
-def sounds(encoder, out):
-    for name, duration in (("hover", 0.064), ("click", 5120 / RATE), ("confirm", 0.45),
-                           ("pop", 0.27), ("toggle", 0.24), ("tick", 0.20)):
-        subprocess.run(
-            [*encoder, "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-i", "pipe:0",
-             "-c:a", "libmp3lame", "-b:a", "128k", "-threads", "1", str(out / f"sfx_{name}.mp3")],
-            input=cue(name, duration), check=True,
-        )
+def sounds(out):
+    raw = Path(__file__).resolve().parents[2] / "app-android/app/src/release/res/raw"
+    for slot in ("click", "hover", "confirm", "pop", "tick", "toggle"):
+        shutil.copyfile(raw / f"sfx_{slot}.mp3", out / f"sfx_{slot}.mp3")
 
 
 def board(theme):
@@ -208,7 +168,7 @@ def main():
     if any(args.out.iterdir()):
         parser.error("--out must be empty")
     encoder = [args.ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-n"]
-    sounds(encoder, args.out)
+    sounds(args.out)
     for theme in ("light", "dark", "oled"):
         print(f"Encoding {theme} wallpaper", flush=True)
         wallpaper(encoder, args.out, theme)

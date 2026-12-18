@@ -1,22 +1,22 @@
 {
   "release": {
-    "sfx_click.mp3": "f9b4bd9bbd39524514ebb387e58677abb7c4081bd38ef9a740714e96bdc67828",
-    "sfx_hover.mp3": "1b6633fe4549434a8bc4337386e3f52cdb31f80120c1951986789ca320617d76",
-    "sfx_confirm.mp3": "e729abc83c9758d7dd546b7a72eec36692c0e19d02f7271d2b9904413220a233",
-    "sfx_pop.mp3": "88bcde6eb7033981de00643574bd032d4fdb05870b40452f44a454892d887b8f",
-    "sfx_tick.mp3": "235bb06f3656c8393251a2e6bd37adcdec141dbfd535ef638203e0ca03df28f7",
-    "sfx_toggle.mp3": "798fafd0debae4f2068a96ff8ca9b3e706aa4506da8bcde1d421d60378372c4e",
-    "emufii_wallpaper_loop.mp4": "8cc68746658e8bdc62227874303938530f64442ce340f6bc00def5cfed9c7be4",
-    "emufii_wallpaper_loop_dark.mp4": "19bea141d84f9555d06696927beaf3a4d614cc7e3e03b1f9f728f1ade0b354eb",
-    "emufii_wallpaper_loop_oled.mp4": "8fa63b651f9d2657d587c54169a30b78d9ad8552abe243cef9e44f3be998e8bf"
-  },
-  "retired": {
     "sfx_click.mp3": "e4d4e4bc38a6e341c357c0bd775ec4e0400dc930a94a91cb458bd4222cdfe732",
     "sfx_hover.mp3": "39b0456bc2ce5b62d0258682138af9fd959ec9ac51864438755b1eddfe22b2bc",
     "sfx_confirm.mp3": "20ff0aeda608cebba422c3f80f54b5f2dcd8cedc143b24b3f2a403a3e6dc45f4",
     "sfx_pop.mp3": "1a6a1d23bb4c75d68aaec80aff6a82b19dc131144c80f6fbeb08b0fb67acc525",
     "sfx_tick.mp3": "6da72e4333a8e6a08d5fb280b6c14ac6789c3bf204506d53f694cd924bf9e1e3",
     "sfx_toggle.mp3": "2f52c2aadd4c680621d28d2bb4b2757a1cb5ba139ff22de432300c1cb42fd623",
+    "emufii_wallpaper_loop.mp4": "8cc68746658e8bdc62227874303938530f64442ce340f6bc00def5cfed9c7be4",
+    "emufii_wallpaper_loop_dark.mp4": "19bea141d84f9555d06696927beaf3a4d614cc7e3e03b1f9f728f1ade0b354eb",
+    "emufii_wallpaper_loop_oled.mp4": "8fa63b651f9d2657d587c54169a30b78d9ad8552abe243cef9e44f3be998e8bf"
+  },
+  "retired": {
+    "sfx_click.mp3": "f9b4bd9bbd39524514ebb387e58677abb7c4081bd38ef9a740714e96bdc67828",
+    "sfx_hover.mp3": "1b6633fe4549434a8bc4337386e3f52cdb31f80120c1951986789ca320617d76",
+    "sfx_confirm.mp3": "e729abc83c9758d7dd546b7a72eec36692c0e19d02f7271d2b9904413220a233",
+    "sfx_pop.mp3": "88bcde6eb7033981de00643574bd032d4fdb05870b40452f44a454892d887b8f",
+    "sfx_tick.mp3": "235bb06f3656c8393251a2e6bd37adcdec141dbfd535ef638203e0ca03df28f7",
+    "sfx_toggle.mp3": "798fafd0debae4f2068a96ff8ca9b3e706aa4506da8bcde1d421d60378372c4e",
     "emufii_wallpaper_loop.mp4": "47bec1b94ab6ce0353102dd6e631f6452c742e9312a94b72e5b57b5c3ffcf040",
     "emufii_wallpaper_loop_dark.mp4": "69e2b65dccb24382faaaa5a2d01addcf66ae76e9bf9632d65bed7ec73e3abedc",
     "emufii_wallpaper_loop_oled.mp4": "0df062a253bb879726b7389ce4c655bd145c13b03bfd5fd8d5ae0ddcc16bf676"
@@ -28,18 +28,5 @@
     "sfx_notch_close.wav": "27b07dd4a08095f47aeb37d90930413aba7ca8cd04ef49090a6713626c99d8ac",
     "sfx_notch_open.wav": "4b1b69b5fb4c97e511e7c20269fce83013574eba2c8f609ae49092a063f8a391",
     "sfx_notify.wav": "dab37f3d01e6bcf3714b6708eabb7314bee8d34c67de6136fc55f08158113cce"
-  },
-  "startup": {
-    "boot-3ds.wav": "0d65e9d44d6589a3e113f3c1ba485956fbfd78d49594da66dc91052d1b91b706",
-    "boot-ds.wav": "a8fe854b6337f73e64053cd4cbeaef35f8280f7e19ca6bd6852dd8e3757d13ca",
-    "boot-gamecube.wav": "8d5eec010132ae3a510e508a9616703b6d95ae3d7035a386f0117b70dd83f231",
-    "boot-gb.wav": "5b24facb83a31a422efa7eef2bd963edd1ff384f7550bcb32a7863a384878491",
-    "boot-gba.wav": "6f0862f0629326d12e77c1034f266ec22e9a2a4fb014343dd6a4f4e70e51f8a3",
-    "boot-ps1.wav": "def097d1adb5ee932488d7a73a7b7d1474152c0db98c38d9edb0bd53b3c2b188",
-    "boot-ps2.wav": "e7c41608d9a2079a3e57de24ee0ae14246453dc41b8de250e73e9c3652a9cd56",
-    "boot-psp.wav": "96506ab3e726877310615ba93f535cdc9cceef4830be122fe043f7077c9feca2",
-    "boot-switch.wav": "09a582825e2fcc33f5f1e4bcbea560c022b4e6f54960263e7f7ef62c36316f17",
-    "boot-wii.wav": "8f159ce6e90a10c27a0436ed35359607d268f2ffdbdee06d81e92eaa155533b3",
-    "boot-wiiu.wav": "b2bfbc9814deec907c53e84e3057b7c6168cb333242d089220cf177fa76212e1"
   }
 }

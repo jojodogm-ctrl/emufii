@@ -81,7 +81,6 @@ async function play(input, onInserted, onReady, onCue, onHandover, onMediaReady)
       if (view === 'lower' || inserted || complete || !scene) return;
       inserted = true;
       window.dispatchEvent(new CustomEvent('emufii-media-inserted', { detail: { console: payload.console } }));
-      try { window.EmufiiLaunchBridge?.inserted?.(); } catch {}
       onInserted?.();
     };
     request = {

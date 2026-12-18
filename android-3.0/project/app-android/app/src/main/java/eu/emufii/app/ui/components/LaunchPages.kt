@@ -63,7 +63,6 @@ internal class RelayBridge {
     var staged: (String, Boolean) -> Unit = { _, _ -> }
 
     @JavascriptInterface fun complete() { target?.complete() }
-    @JavascriptInterface fun inserted() { target?.inserted() }
     @JavascriptInterface fun ready() { target?.ready() }
     @JavascriptInterface fun staged(key: String, ready: Boolean) { staged.invoke(key, ready) }
     @JavascriptInterface fun cue(name: String) { target?.cue(name) }

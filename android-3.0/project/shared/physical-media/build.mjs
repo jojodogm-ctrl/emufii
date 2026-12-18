@@ -1,7 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildStartupSounds } from './startup-sounds.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 let build;
@@ -35,7 +34,12 @@ await build({
 for (const name of ['index.html', 'launch.css', 'inspect.html', 'inspect.css']) {
   await fs.copyFile(path.join(root, 'src', name), path.join(output, name));
 }
-await buildStartupSounds(path.join(output, 'audio'));
+const audio = path.join(output, 'audio');
+try {
+  for (const name of await fs.readdir(audio)) {
+    if (/^boot-[a-z0-9]+\.(wav|mp3)$/.test(name) || name === 'NOTICE.md') await fs.unlink(path.join(audio, name));
+  }
+} catch (error) { if (error.code !== 'ENOENT') throw error; }
 for (const name of ['pdf.mjs', 'pdf.worker.mjs']) {
   await fs.copyFile(path.join(root, 'node_modules/pdfjs-dist/legacy/build', name), path.join(output, name));
 }
@@ -84,8 +88,7 @@ catch (error) { if (release || error.code !== 'ENOENT') throw error; }
 const provenance = await fs.readFile(path.join(root, 'assets/LICENSES.md'), 'utf8');
 const licenseFiles = (await fs.readdir(path.join(root, 'assets/models'))).filter(name => /^CC.*\.txt$/.test(name)).sort();
 const licenseTexts = await Promise.all(licenseFiles.map(async name => `\n\n${name}\n\n${await fs.readFile(path.join(root, 'assets/models', name), 'utf8')}`));
-const audioNotice = await fs.readFile(path.join(root, 'assets/audio/NOTICE.md'), 'utf8');
-await fs.writeFile(path.join(output, 'LICENSES.txt'), provenance + licenseTexts.join('') + '\n\n' + audioNotice);
+await fs.writeFile(path.join(output, 'LICENSES.txt'), provenance + licenseTexts.join(''));
 await fs.copyFile(path.join(root, 'node_modules/three/LICENSE'), path.join(output, 'THREE-LICENSE.txt'));
 if (android) {
   await (await import('./shelf.mjs')).buildShelf(path.join(output, 'shelf'), { android: true });

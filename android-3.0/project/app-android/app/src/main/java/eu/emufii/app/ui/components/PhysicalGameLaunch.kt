@@ -57,6 +57,7 @@ import eu.emufii.app.handoff.LaunchMaskBridge
 import eu.emufii.app.handoff.LaunchMaskTicket
 import eu.emufii.app.ui.MotionHold
 import eu.emufii.app.ui.OverAll
+import eu.emufii.app.ui.Sfx
 import eu.emufii.app.ui.dual.DualOverlay
 import eu.emufii.app.ui.dual.PanelStage
 import eu.emufii.app.ui.screens.awaitShelfIdle
@@ -82,14 +83,12 @@ private class PhysicalLaunchRequest(
     val keepPanelShade: Boolean,
     val destination: PhysicalLaunchDestination,
     val launch: suspend () -> Boolean,
-    alreadyInserted: Boolean,
 ) {
     val gate = PhysicalLaunchGate()
-    val handoff = PhysicalLaunchHandoff(alreadyInserted)
+    val handoff = PhysicalLaunchHandoff()
     var launching by mutableStateOf(false)
     var mask: LaunchMaskTicket? = null
     var useMask = true
-    var sound: PhysicalBootSound? = null
     var prepared: PreparedPhysicalLaunch? = null
     var onPrepared: ((PreparedPhysicalLaunch?) -> Unit)? = null
     var onBlackReady: (() -> Unit)? = null
@@ -130,7 +129,6 @@ internal fun rememberPhysicalGameLaunch(carousel: Boolean = false): PhysicalGame
         pending.mask?.close()
         pending.gate.cancel()
         pending.handoff.cancel()
-        pending.sound?.release()
         val preparedCallback = pending.onPrepared
         pending.onPrepared = null
         preparedCallback?.invoke(null)
@@ -145,11 +143,8 @@ internal fun rememberPhysicalGameLaunch(carousel: Boolean = false): PhysicalGame
             request = pending
         } else {
             reserved = pending
-            val sound = PhysicalBootSound(context.applicationContext, pending.rom.console).also { it.prepare() }
-            pending.sound = sound
             val prepared = PreparedPhysicalLaunch(
                 isCurrent = { pending.valid && pending.destination.isCurrent && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) },
-                playSound = sound::play,
                 transfer = { onBlackReady, onCancelled ->
                     if (reserved === pending && pending.valid && pending.destination.isCurrent) {
                         pending.onBlackReady = onBlackReady
@@ -250,7 +245,7 @@ internal fun rememberPhysicalGameLaunch(carousel: Boolean = false): PhysicalGame
                 !physicalMediaWebViewAvailable || !SettingsStore.get(context).boxOpening.value
             // A console with no box modelled has nothing to slide into the machine: straight to the black hand-off.
             val pending = PhysicalLaunchRequest(rom, reduced || skipScene || rom.console !in CASED_CONSOLES,
-                keepPanelShade, destination, launch, alreadyInserted = skipScene)
+                keepPanelShade, destination, launch)
             pending.onPrepared = onReady
             pending.useMask = EmulatorPick.leavesApp(context, rom)
             if (!pending.useMask || LaunchMaskBridge.controller != null) deliver(pending)
@@ -264,9 +259,8 @@ internal fun rememberPhysicalGameLaunch(carousel: Boolean = false): PhysicalGame
 private fun PhysicalGameLaunch(request: PhysicalLaunchRequest, carousel: Boolean, onFinish: () -> Unit, onCancel: () -> Unit) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val sound = remember(request) { request.sound ?: PhysicalBootSound(context.applicationContext, request.rom.console).also { request.sound = it } }
     val finish = remember(request) { onFinish }
-    val cancel = remember(request) { { sound.release(); onCancel() } }
+    val cancel = remember(request) { onCancel }
     val main = remember { Handler(Looper.getMainLooper()) }
     var payload by remember(request) { mutableStateOf<JSONObject?>(null) }
     var loaded by remember(request) { mutableStateOf(false) }
@@ -289,13 +283,12 @@ private fun PhysicalGameLaunch(request: PhysicalLaunchRequest, carousel: Boolean
     val bridge = remember(request) {
         LaunchBridge(
             done = { main.post { if (!request.launching) finish() } },
-            inserted = { main.post { if (live() && request.handoff.inserted()) sound.play() } },
             ready = { main.post {
                 val renderer = web ?: return@post
                 renderer.revealLaunchFrame({ web === renderer && request.valid && !request.launching }) { upperReady = true }
             } },
             cue = { name -> main.post {
-                if (live() && !request.launching) sound.cue(name)
+                if (live() && !request.launching) Sfx.physicalCue(name)
             } },
         )
     }
@@ -315,7 +308,7 @@ private fun PhysicalGameLaunch(request: PhysicalLaunchRequest, carousel: Boolean
     var lowerPage by remember(request) { mutableStateOf<LaunchPage?>(null) }
     var lowerDropped by remember(request) { mutableStateOf(false) }
     val lowerBridge = remember(request) {
-        LaunchBridge(done = {}, inserted = {}, ready = { main.post {
+        LaunchBridge(done = {}, ready = { main.post {
             val renderer = lower ?: return@post
             renderer.revealLaunchFrame({ lower === renderer && request.valid && !request.launching && !lowerDropped }) { lowerReady = true }
         } })
@@ -341,7 +334,6 @@ private fun PhysicalGameLaunch(request: PhysicalLaunchRequest, carousel: Boolean
             request.valid = false
             request.gate.cancel()
             request.mask?.close()
-            if (request.handoff.departed) sound.finishAnimation() else sound.release()
             request.handoff.cancel()
             request.onCancelled?.invoke()
             lifecycle.removeObserver(observer)
@@ -405,14 +397,10 @@ private fun PhysicalGameLaunch(request: PhysicalLaunchRequest, carousel: Boolean
             Notices.error(error.message ?: context.getString(R.string.err_launch))
             false
         }
-        val launched = accepted && request.handoff.accepted {
-            if (request.rom.console == Console.THREE_DS) sound.play()
-        }
-        if (!launched) {
+        if (!accepted || !request.handoff.accepted()) {
             cancel()
             return@LaunchedEffect
         }
-        sound.finishAnimation()
         delay(if (request.useMask) 8_000 else 4_000)
         if (request.handoff.expire()) {
             Notices.error(context.getString(R.string.err_launch))
@@ -420,11 +408,7 @@ private fun PhysicalGameLaunch(request: PhysicalLaunchRequest, carousel: Boolean
         }
     }
     LaunchedEffect(request) {
-        if (request.reducedMotion) {
-            lifecycle.withResumed { finish() }
-            return@LaunchedEffect
-        }
-        sound.prepare()
+        if (request.reducedMotion) lifecycle.withResumed { finish() }
     }
     LaunchedEffect(request, upperReady) {
         if (request.reducedMotion) return@LaunchedEffect
@@ -736,13 +720,11 @@ private fun JSONObject.withCarousel(view: View, key: String): Boolean {
 
 internal class LaunchBridge(
     private val done: () -> Unit,
-    private val inserted: () -> Unit,
     private val ready: () -> Unit = {},
     private val cue: (String) -> Unit = {},
     private val handover: (String) -> Unit = {},
 ) {
     @JavascriptInterface fun complete() { done() }
-    @JavascriptInterface fun inserted() { inserted.invoke() }
     @JavascriptInterface fun ready() { ready.invoke() }
     @JavascriptInterface fun cue(name: String) { cue.invoke(name) }
     @JavascriptInterface fun handover(data: String) { handover.invoke(data) }
