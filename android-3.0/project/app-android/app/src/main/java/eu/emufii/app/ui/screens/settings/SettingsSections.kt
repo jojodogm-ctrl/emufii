@@ -57,6 +57,7 @@ import eu.emufii.app.artwork.IiDb
 import eu.emufii.app.artwork.LaunchBoxDb
 import eu.emufii.app.appCatalogue
 import eu.emufii.app.artwork.LaunchBoxState
+import eu.emufii.app.artwork.SteamGridDb
 import eu.emufii.app.artwork.LibraryScrape
 import eu.emufii.app.artwork.ScrapeProgress
 import eu.emufii.app.artwork.ScrapeTarget
@@ -971,6 +972,17 @@ private fun ArtworkFace(host: SettingsHost, back: () -> Unit) {
         )
     }
     if (sources != ArtSourceOrder.LAUNCHBOX_ONLY) {
+        SettingLine(
+            id = "sgdb-account",
+            label = stringResource(R.string.open_steamgriddb),
+            glyph = SettingGlyph.Database,
+            chevron = true,
+            onClick = {
+                if (!host.openUrl(SteamGridDb.API_KEY_URL)) {
+                    android.widget.Toast.makeText(context, R.string.open_steamgriddb_failed, android.widget.Toast.LENGTH_SHORT).show()
+                }
+            },
+        )
         SettingLine(
             id = "key",
             label = keyTitle,

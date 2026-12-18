@@ -120,7 +120,10 @@
     <string name="onb_artwork_lb_sub">About 110 MB to download once. No account. Wi-Fi recommended.</string>
     <string name="onb_artwork_lb_get">Download</string>
     <string name="onb_artwork_key">SteamGridDB key</string>
-    <string name="onb_artwork_key_sub">*steamgriddb.com* → Preferences → API</string>
+    <string name="onb_artwork_upgrade">Emufii will look for missing box art automatically. Your custom covers stay in place. You can add sources now or later in *Settings*.</string>
+    <string name="open_steamgriddb">Open SteamGridDB</string>
+    <string name="open_steamgriddb_failed">Could not open the SteamGridDB API page.</string>
+    <string name="onb_artwork_key_sub">Sign in, copy your API key and paste it here.</string>
     <string name="onb_artwork_key_enter">Enter the key</string>
     <string name="onb_artwork_key_hint">Paste or type your key. Emufii sends it to SteamGridDB over HTTPS when searching for artwork.</string>
     <string name="onb_iidb_account">Open my iiSU account</string>

@@ -22,6 +22,7 @@ internal class SteamGridDbHttpError(val status: Int) : IOException("SteamGridDB 
 
 object SteamGridDb {
 
+    const val API_KEY_URL = "https://www.steamgriddb.com/profile/preferences/api"
     private const val BASE = "https://www.steamgriddb.com/api/v2"
     private const val TIMEOUT_MS = 6000
     private const val FILTERS = "types=static&nsfw=false&humor=false&epilepsy=false"

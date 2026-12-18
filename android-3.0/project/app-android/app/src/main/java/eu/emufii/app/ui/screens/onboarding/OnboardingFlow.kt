@@ -38,6 +38,7 @@ data class OnbInputs(
     val voice: Boolean,
     val secondDisplay: Boolean,
     val onlineOnly: Boolean = false,
+    val artworkOnly: Boolean = false,
 )
 
 object OnboardingFlow {
@@ -52,6 +53,7 @@ object OnboardingFlow {
     fun driven(i: OnbInputs): List<Backend> = shown(i).map { it.backend }.filter { it.hasNetplay && it != Backend.EMUFII }.distinct()
 
     fun pages(i: OnbInputs): List<OnbPage> {
+        if (i.artworkOnly) return listOf(OnbPage.ARTWORK)
         val online = i.online == true || i.onlineOnly
         return OnbPage.entries.filter { page ->
             if (i.onlineOnly && page !in ONLINE_ONLY) return@filter false

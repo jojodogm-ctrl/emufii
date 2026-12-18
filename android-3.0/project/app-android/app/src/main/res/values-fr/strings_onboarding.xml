@@ -121,7 +121,10 @@
     <string name="onb_artwork_lb_sub">Environ 110 Mo à télécharger une fois. Sans compte. Le Wi-Fi est conseillé.</string>
     <string name="onb_artwork_lb_get">Télécharger</string>
     <string name="onb_artwork_key">Clé SteamGridDB</string>
-    <string name="onb_artwork_key_sub">*steamgriddb.com* → Préférences → API</string>
+    <string name="onb_artwork_upgrade">Emufii recherche automatiquement les jaquettes manquantes et garde celles que tu as choisies. Tu peux ajouter des sources ici ou plus tard dans les *Réglages*.</string>
+    <string name="open_steamgriddb">Ouvrir SteamGridDB</string>
+    <string name="open_steamgriddb_failed">Impossible d’ouvrir la page API de SteamGridDB.</string>
+    <string name="onb_artwork_key_sub">Connecte-toi, copie ta clé API et colle-la ici.</string>
     <string name="onb_artwork_key_enter">Saisir la clé</string>
     <string name="onb_artwork_key_hint">Colle ou saisis ta clé. Emufii la transmet à SteamGridDB par HTTPS pour chercher des images.</string>
     <string name="onb_iidb_account">Ouvrir mon compte iiSU</string>

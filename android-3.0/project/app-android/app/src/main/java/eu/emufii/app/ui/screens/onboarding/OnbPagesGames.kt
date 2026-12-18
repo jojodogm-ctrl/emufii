@@ -46,6 +46,7 @@ import eu.emufii.app.R
 import eu.emufii.app.artwork.IiDb
 import eu.emufii.app.artwork.LaunchBoxDb
 import eu.emufii.app.artwork.LaunchBoxState
+import eu.emufii.app.artwork.SteamGridDb
 import eu.emufii.app.library.Backend
 import eu.emufii.app.library.Console
 import eu.emufii.app.library.EmulatorInfo
@@ -327,7 +328,7 @@ internal fun ArtworkPage(s: OnbState, pages: List<OnbPage>, nav: OnbNav) {
         s, OnbPage.ARTWORK, pages, Mark.of(SettingGlyph.Image), SkyTone.Teal, stringResource(R.string.onb_artwork_label),
         later = R.string.onb_artwork_later,
         left = {
-            BodyText(stringResource(R.string.onb_artwork_body))
+            BodyText(stringResource(if (pages.size == 1) R.string.onb_artwork_upgrade else R.string.onb_artwork_body))
             LibraryCases()
         },
     ) {
@@ -365,21 +366,22 @@ internal fun ArtworkPage(s: OnbState, pages: List<OnbPage>, nav: OnbNav) {
                     )
                 }
                 RecommendedSource {
-                    OnbLine(
-                        label = keyTitle,
-                        mark = Mark.of(SettingGlyph.Key),
-                        sub = stringResource(R.string.onb_artwork_key_sub),
-                        value = if (key.isBlank()) stringResource(R.string.onb_artwork_key_enter) else "••••" + key.takeLast(4),
-                        valueInk = if (key.isBlank()) accentInk() else goodInk(),
-                        preferred = s.prefer("key", false),
-                        onClick = {
-                            s.type(OnbTyping("key", keyTitle, keyHint, paste = true, check = { null }) {
-                                s.settings.setSteamGridDbKey(it)
-                                true
-                            }, key, KEY_MAX)
-                        },
-                    )
+                    ArtworkAccountLink(s, "key", SteamGridDb.API_KEY_URL,
+                        R.string.open_steamgriddb, R.string.onb_artwork_key_sub, R.string.open_steamgriddb_failed)
                 }
+                OnbLine(
+                    label = keyTitle,
+                    mark = Mark.of(SettingGlyph.Key),
+                    value = if (key.isBlank()) stringResource(R.string.onb_artwork_key_enter) else "••••" + key.takeLast(4),
+                    valueInk = if (key.isBlank()) accentInk() else goodInk(),
+                    preferred = s.prefer("key", false),
+                    onClick = {
+                        s.type(OnbTyping("key", keyTitle, keyHint, paste = true, check = { null }) {
+                            s.settings.setSteamGridDbKey(it)
+                            true
+                        }, key, KEY_MAX)
+                    },
+                )
                 OnboardingIiDb(s)
             }
             PagePrimary(OnbPage.ARTWORK, s, stringResource(R.string.onb_next), preferred = !canInstall) { nav.next() }
@@ -396,27 +398,33 @@ private fun RecommendedSource(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun OnboardingIiDb(s: OnbState) {
+private fun ArtworkAccountLink(s: OnbState, field: String, url: String, title: Int, hint: Int, failure: Int) {
     val context = LocalContext.current
     val browser = LocalUriHandler.current
+    OnbLine(
+        label = stringResource(title),
+        mark = Mark.of(SettingGlyph.Database),
+        sub = stringResource(hint),
+        onClick = {
+            s.returnTo = field
+            runCatching { browser.openUri(url) }.onFailure {
+                Toast.makeText(context, failure, Toast.LENGTH_SHORT).show()
+            }
+        },
+    )
+}
+
+@Composable
+private fun OnboardingIiDb(s: OnbState) {
+    val context = LocalContext.current
     val revision by IiDb.keyRevision.collectAsStateWithLifecycle()
     val enabled = remember(context, revision) { IiDb.enabled(context) }
     val title = stringResource(R.string.settings_iidb_key)
     val hint = stringResource(R.string.settings_iidb_key_hint)
     val invalid = stringResource(R.string.settings_iidb_key_invalid)
     val saveFailed = stringResource(R.string.settings_iidb_key_failed)
-    val openFailed = stringResource(R.string.onb_iidb_account_failed)
-    OnbLine(
-        label = stringResource(R.string.onb_iidb_account),
-        mark = Mark.of(SettingGlyph.Database),
-        sub = stringResource(R.string.settings_iidb_body),
-        onClick = {
-            s.returnTo = "iidb-key"
-            runCatching { browser.openUri("https://accounts.iisu.network/account") }.onFailure {
-                Toast.makeText(context, openFailed, Toast.LENGTH_SHORT).show()
-            }
-        },
-    )
+    ArtworkAccountLink(s, "iidb-key", "https://accounts.iisu.network/account",
+        R.string.onb_iidb_account, R.string.settings_iidb_body, R.string.onb_iidb_account_failed)
     OnbLine(
         label = title,
         mark = Mark.of(SettingGlyph.Key),
