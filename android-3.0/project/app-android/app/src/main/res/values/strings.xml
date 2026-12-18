@@ -769,7 +769,27 @@
     <string name="settings_page_crash_logs">Crash logs</string>
     <string name="settings_sub_crash_logs">What Emufii kept from its last unexpected exits</string>
     <string name="crash_logs_description">Every time Emufii dies unexpectedly, the last thing it did is written here. Ten reports are kept, oldest first are dropped. A copy also goes to Android/media/eu.emufii.app/crashes, readable from any file manager.</string>
-    <string name="crash_logs_report_issue">Report an issue</string>
+    <string name="crash_logs_send">Send future crash reports</string>
+    <string name="crash_logs_send_note">Share the error type, code location, app version and Android version with Emufii via GlitchTip. Full reports stay on this device.</string>
+    <string name="crash_logs_report_issue">Report a problem</string>
+    <string name="crash_prompt_title">Emufii closed unexpectedly</string>
+    <string name="crash_prompt_detail">Send the last crash to Emufii via GlitchTip? The report includes the error type, code location and app and Android versions. The full log stays on your device.</string>
+    <string name="crash_prompt_once">Send this time</string>
+    <string name="crash_prompt_always">Always send</string>
+    <string name="crash_prompt_decline">Don’t send</string>
+    <string name="report_description">What happened?</string>
+    <string name="report_hint">What were you doing and what did you expect?</string>
+    <string name="report_details">Emufii will receive your description and any screenshot via GlitchTip, along with Emufii %1$s and Android API %2$d. Leave out personal information and session codes.</string>
+    <string name="report_add_image">Add a screenshot (optional)</string>
+    <string name="report_remove_image">Remove screenshot</string>
+    <string name="report_image">Screenshot to send</string>
+    <string name="report_image_failed">Can’t prepare this image. Remove it and try a smaller one.</string>
+    <string name="report_submit">Send report</string>
+    <string name="report_sending">Sending report…</string>
+    <string name="report_failed">Couldn’t confirm delivery. Check your connection and try again.</string>
+    <string name="report_sent">Report sent. Thank you!</string>
+    <string name="report_once_only">Report sent. Automatic reporting is still off.</string>
+    <string name="report_in_app">Describe a problem and optionally include a screenshot. No GitHub account required.</string>
     <!-- Emufii\'s upstream repository: this is where its issue tracker lives. -->
     <string name="crash_logs_report_issue_url" translatable="false">https://github.com/jojodogm-ctrl/emufii/issues/new</string>
     <string name="crash_logs_clear_all">Clear all</string>

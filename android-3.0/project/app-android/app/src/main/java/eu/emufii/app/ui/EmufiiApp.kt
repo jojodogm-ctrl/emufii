@@ -2218,6 +2218,10 @@ private fun EmufiiAppContent(settings: SettingsStore) {
         }
     }
 
+    if (!splashing && screen == Screen.Library && versionGate == null && conflict == null) {
+        eu.emufii.app.ui.components.crashlogs.CrashPrompt()
+    }
+
     versionGate?.let { (console, theirs, mine, answer) ->
         VersionMismatchDialog(
             console = console,

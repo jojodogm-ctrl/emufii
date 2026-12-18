@@ -13,6 +13,27 @@ val keystoreProperties = Properties().apply {
 }
 val hasSigningConfig = keystoreProperties.getProperty("storeFile") != null
 
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.isFile) file.inputStream().use { load(it) }
+}
+
+fun glitchTipDsn(channel: String): String {
+    val name = "EMUFII_GLITCHTIP_${channel}_DSN"
+    val dsn = (providers.environmentVariable(name).orNull ?: localProperties.getProperty(name))
+        ?.trim().orEmpty().removeSuffix("/")
+    require(dsn.isEmpty() || dsn.matches(Regex("https://[a-zA-Z0-9_-]+@[a-zA-Z0-9.-]+/[1-9][0-9]*"))) {
+        "$name must be a public HTTPS project DSN"
+    }
+    return dsn
+}
+
+val betaDsn = glitchTipDsn("BETA")
+val prodDsn = glitchTipDsn("PROD")
+require(betaDsn.isEmpty() || !betaDsn.substringAfter('@').equals(prodDsn.substringAfter('@'), ignoreCase = true)) {
+    "GlitchTip needs separate beta and production projects"
+}
+
 val testCoordinator = "https://coord-test-194-163-153-229.sslip.io"
 val testSigningKey = providers.environmentVariable("EMUFII_TEST_CLIENT_SECRET")
     .orElse(providers.gradleProperty("emufii.testClientSecret"))
@@ -114,6 +135,7 @@ android {
 
     buildTypes {
         debug {
+            buildConfigField("String", "GLITCHTIP_DSN", "\"$betaDsn\"")
             buildConfigField("boolean", "WIIDS_COMPANION", "true")
             externalNativeBuild.cmake.arguments += "-DEMUFII_WIIDS_COMPANION=ON"
             // A test build installed next to another thread's debug build, never over it.
@@ -148,6 +170,7 @@ android {
             }
         }
         release {
+            buildConfigField("String", "GLITCHTIP_DSN", "\"$prodDsn\"")
             if (hasSigningConfig) signingConfig = signingConfigs.getByName("release")
 
             isMinifyEnabled = true
@@ -160,6 +183,7 @@ android {
         }
         create("preview") {
             initWith(getByName("release"))
+            buildConfigField("String", "GLITCHTIP_DSN", "\"$betaDsn\"")
             proguardFile("preview-rules.pro")
             if (thorPreviewTests) {
                 isMinifyEnabled = false

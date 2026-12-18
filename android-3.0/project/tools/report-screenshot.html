@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Emufii · Report screenshot</title>
+<style>
+    body { font: 16px/1.5 system-ui, sans-serif; color: #24202b; background: #f7f6f5; max-width: 860px; margin: 5vh auto; padding: 0 24px; }
+    h1 { font-size: 1.6rem; margin: 0 0 8px; }
+    strong { color: #08736b; }
+    textarea, img { display: block; box-sizing: border-box; width: 100%; margin: 18px 0; border-radius: 16px; }
+    textarea { padding: 16px; border: 1px solid #bbb; resize: vertical; }
+    img { object-fit: contain; max-height: 68vh; background: #24202b; }
+    button { border: 0; background: #086e66; color: white; border-radius: 24px; padding: 10px 24px; font: inherit; cursor: pointer; }
+    [hidden] { display: none; }
+</style>
+<main>
+    <strong>Emufii</strong>
+    <h1>Report screenshot</h1>
+    <label for="input">Paste the <code>screenshot_base64</code> value or the event JSON from GlitchTip. The image stays on this device.</label>
+    <textarea id="input" rows="4" spellcheck="false" autocomplete="off" placeholder="Paste here"></textarea>
+    <p role="status" id="status"></p>
+    <img id="image" hidden alt="Screenshot shared by the player">
+    <button id="clear">Clear</button>
+</main>
+<script>
+    const input = document.getElementById('input')
+    const image = document.getElementById('image')
+    const statusText = document.getElementById('status')
+    const invalid = 'Use the complete screenshot value or an event JSON containing a screenshot.'
+    function clear() {
+        image.hidden = true
+        image.removeAttribute('src')
+        statusText.textContent = ''
+    }
+    input.oninput = () => {
+        clear()
+        let value = input.value.trim()
+        if (!value) return
+        try {
+            if (value.startsWith('{') || value.startsWith('"')) {
+                const data = JSON.parse(value)
+                value = typeof data === 'string' ? data :
+                    (data.context ?? data.extra ?? data).screenshot_base64
+            }
+            if (!value || value.length > 131072 || !/^\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(value)) {
+                statusText.textContent = invalid
+                return
+            }
+            image.src = 'data:image/jpeg;base64,' + value
+        } catch {
+            statusText.textContent = invalid
+        }
+    }
+    image.onload = () => { image.hidden = false }
+    image.onerror = () => { statusText.textContent = invalid }
+    document.getElementById('clear').onclick = () => {
+        input.value = ''
+        clear()
+        input.focus()
+    }
+</script>
+</html>

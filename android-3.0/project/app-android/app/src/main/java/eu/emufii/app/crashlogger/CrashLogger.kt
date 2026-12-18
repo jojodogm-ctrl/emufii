@@ -34,6 +34,7 @@ object CrashLogger {
             "Default exception handler cannot be null"
         }
 
+        CrashReporting.initialize(appContext)
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             try {
                 logCrash(throwable, thread)
@@ -61,6 +62,10 @@ object CrashLogger {
             crashFile.writeText(crashReport)
             cleanupOldCrashes(crashDir)
             writePublicCopy(fileName, crashReport)
+            if (CrashReporting.available) {
+                val event = pendingCrash(throwable, android.os.Build.VERSION.SDK_INT)
+                CrashReporting.pending(appContext).save(fileName, event, CrashReporting.enabled)
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to write crash log", e)
         }
@@ -153,10 +158,12 @@ object CrashLogger {
         val file = File(File(appContext.filesDir, CRASH_DIR), fileName)
         if (file.exists()) file.delete()
         publicCrashDir()?.let { File(it, fileName).delete() }
+        CrashReporting.pending(appContext).discard(fileName)
     }
 
     suspend fun clearAllCrashLogs() = withContext(Dispatchers.IO) {
         File(appContext.filesDir, CRASH_DIR).listFiles()?.forEach { it.delete() }
         publicCrashDir()?.listFiles()?.forEach { it.delete() }
+        CrashReporting.pending(appContext).discard()
     }
 }

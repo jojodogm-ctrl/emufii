@@ -63,6 +63,7 @@ import eu.emufii.app.artwork.ScrapeTarget
 import eu.emufii.app.artwork.jingleRepository
 import eu.emufii.app.crashlogger.CrashLog
 import eu.emufii.app.crashlogger.CrashLogger
+import eu.emufii.app.crashlogger.CrashReporting
 import eu.emufii.app.library.Console
 import eu.emufii.app.library.ConsoleSetup
 import eu.emufii.app.ui.components.ConsoleSetupDialog
@@ -1243,8 +1244,11 @@ private fun SystemFace(host: SettingsHost, back: () -> Unit) {
         label = stringResource(R.string.crash_logs_report_issue),
         glyph = SettingGlyph.Flag,
         chevron = true,
-        body = stringResource(R.string.set_sub_report) + "\n" + stringResource(R.string.crash_logs_description),
-        onClick = { host.openUrl(context.getString(R.string.crash_logs_report_issue_url)) },
+        body = stringResource(if (CrashReporting.available) R.string.report_in_app else R.string.set_sub_report),
+        onClick = {
+            if (CrashReporting.available) host.reporting = true
+            else host.openUrl(context.getString(R.string.crash_logs_report_issue_url))
+        },
     )
     SettingLine(
         id = "logs",
@@ -1344,6 +1348,21 @@ private fun LogsFace(host: SettingsHost, back: () -> Unit) {
     val format = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
     val list = logs.orEmpty()
     FaceHeader(stringResource(R.string.settings_page_crash_logs), stringResource(R.string.crash_logs_description), back)
+    if (CrashReporting.available) {
+        var enabled by remember { mutableStateOf(CrashReporting.enabled) }
+        SettingLine(
+            id = "auto-reports",
+            label = stringResource(R.string.crash_logs_send),
+            glyph = SettingGlyph.Flag,
+            first = true,
+            toggle = enabled,
+            body = stringResource(R.string.crash_logs_send_note),
+            onClick = {
+                CrashReporting.setEnabled(host.context, !enabled)
+                enabled = CrashReporting.enabled
+            },
+        )
+    }
     if (logs != null && list.isEmpty()) {
         PlateNote(stringResource(R.string.crash_logs_empty_title) + ". " + stringResource(R.string.crash_logs_empty_description))
     }
@@ -1352,7 +1371,7 @@ private fun LogsFace(host: SettingsHost, back: () -> Unit) {
             id = "log-${log.fileName}",
             label = format.format(Date(log.timestamp)),
             glyph = SettingGlyph.Bug,
-            first = i == 0,
+            first = i == 0 && !CrashReporting.available,
             chevron = true,
             sub = log.preview,
             body = log.preview,
@@ -1364,7 +1383,7 @@ private fun LogsFace(host: SettingsHost, back: () -> Unit) {
         label = stringResource(R.string.crash_logs_clear_all),
         glyph = SettingGlyph.Trash,
         tone = RowTone.DANGER,
-        first = list.isEmpty() && logs != null && !BuildConfig.DEBUG,
+        first = !CrashReporting.available && list.isEmpty() && logs != null && !BuildConfig.DEBUG,
         blocked = list.isEmpty(),
         opens = SettingsFace.LogsClear,
         chevron = false,
@@ -1375,7 +1394,7 @@ private fun LogsFace(host: SettingsHost, back: () -> Unit) {
             label = stringResource(R.string.crash_logs_test_crash),
             glyph = SettingGlyph.Flag,
             tone = RowTone.DANGER,
-            first = list.isEmpty() && logs != null,
+            first = !CrashReporting.available && list.isEmpty() && logs != null,
             onClick = { throw RuntimeException("Test crash from the settings") },
         )
     }
