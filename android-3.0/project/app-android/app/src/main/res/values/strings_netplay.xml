@@ -1,0 +1,31 @@
+<resources>
+    <string name="session_player_link">Players</string>
+    <string name="session_player_rtt">Round trip between players • median %1$d ms · 90th percentile %2$d ms · %3$d/%4$d probes unanswered.</string>
+    <string name="session_dolphin_buffer">Use Fair Input Delay and Buffer %1$d in Dolphin. This setting carries over to future games.</string>
+    <string name="session_dolphin_balanced">Balanced · Buffer %1$d</string>
+    <string name="session_dolphin_quicker">Faster controls · Buffer %1$d</string>
+    <string name="session_dolphin_smoother">Fewer pauses · Buffer %1$d</string>
+    <string name="session_dolphin_priority">Select to change priority</string>
+    <string name="session_dolphin_queue">At %1$d controller reads per second, the buffer adds about %2$d ms. The rate varies by game. Display time is extra.</string>
+    <string name="session_buffer_estimate">Connection · Suggested buffer %1$d</string>
+    <string name="session_dolphin_open_tuned">Open Dolphin with buffer %1$d</string>
+    <string name="session_dolphin_persisted">About %1$d ms in queue · Dolphin keeps this setting</string>
+    <string name="hint_dolphin_dual_core">If players see different game screens, stop the game. Try turning off Dual Core (speedhack) in the Start prompt or under Settings → Config → General in Dolphin. This can slow the game. Check the setting again after playing.</string>
+    <string name="session_player_spike">Peak round trip %1$d ms.</string>
+    <string name="session_player_unstable">The game may freeze for everyone. Pause downloads or try a closer relay before starting.</string>
+    <string name="session_dolphin_set_buffer">Set Buffer to %1$d in Dolphin</string>
+    <string name="hint_azahar_restart">If a game disconnects but everyone is still in the Azahar room, quit the game on all devices and restart it together. If the room is empty, rejoin it first.</string>
+    <string name="session_dolphin_buffer_changed">The connection has changed. Check the latest buffer estimate before opening Dolphin.</string>
+    <string name="session_dolphin_buffer_manual">Check the lobby in Dolphin. In Fair Input Delay mode, set Buffer to %1$d manually.</string>
+    <string name="session_tunnel_rejoin">The tunnel for this room is offline. Leave and rejoin before opening the emulator.</string>
+    <string name="session_dolphin_gc_ports">Check Players → Mapping in Dolphin. Each player needs a different GC port. With one port each, use Overlay Controls → Choose Controller → GameCube Controller 1 on every touchscreen, even for GC2.</string>
+    <string name="session_dolphin_gc_slots">Dolphin can still use local cards. If the game works without cards, note both slots in Settings → Config → GameCube. Select Nothing for both slots on each device. Game settings may override this. Restore the slots after leaving NetPlay.</string>
+    <string name="session_dolphin_restore_hint">If Dolphin resumes an old game, save your progress before leaving it through Back → Exit Emulation. Return to the game list before setting up a new NetPlay room.</string>
+    <string name="session_dolphin_previous_task">Setup paused. Check which game or room Dolphin opened. To start over, return to its game list, then reopen NetPlay manually.</string>
+    <string name="session_dolphin_verify_title">Is your new room ready?</string>
+    <string name="session_dolphin_verify_room">Confirm only if Dolphin shows the NetPlay lobby you just created for this game. Guests will be able to join.</string>
+    <string name="session_dolphin_not_ready">Not yet</string>
+    <string name="session_dolphin_room_ready">Room ready</string>
+    <string name="session_dolphin_replace_title">Before joining in Dolphin</string>
+    <string name="session_dolphin_replace_check">Connecting can close an earlier NetPlay room. Continue only if you agree to replace it.</string>
+</resources>

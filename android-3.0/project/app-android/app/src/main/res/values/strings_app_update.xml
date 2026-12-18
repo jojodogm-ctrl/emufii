@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="self_update_title">Emufii update</string>
+    <string name="self_update_check">Check for Emufii updates</string>
+    <string name="self_update_available">Emufii %1$s is available</string>
+    <string name="self_update_checking">Checking for updates…</string>
+    <string name="self_update_none">No compatible Emufii update is available.</string>
+    <string name="self_update_check_failed">Couldn’t check for updates. Try again from About.</string>
+    <string name="self_update_later">Later</string>
+    <string name="self_update_offer">Save any open game before updating. Emufii will close during installation.</string>
+    <string name="self_update_permission">Allow Emufii to install apps in Android settings, then come back here to download the update.</string>
+    <string name="self_update_settings">Open Android settings</string>
+    <string name="self_update_download">Download and install</string>
+    <string name="self_update_permission_failed">Android didn’t grant Emufii permission to install updates.</string>
+    <string name="self_update_changed">A different version is now available. Confirm this version to continue.</string>
+    <string name="self_update_unavailable">This update is no longer available.</string>
+    <string name="self_update_downloading">Downloading and verifying the update…</string>
+    <string name="self_update_confirm">The update is verified. Continue to confirm the installation in Android.</string>
+    <string name="self_update_continue">Continue in Android</string>
+    <string name="self_update_installing">Waiting for Android to finish the installation…</string>
+    <string name="self_update_pending">Android still has a pending update. If its confirmation was closed, cancel the pending update and check again.</string>
+    <string name="self_update_cancel_pending">Cancel pending update</string>
+    <string name="self_update_failed">Couldn’t download or prepare the update. Try again.</string>
+    <string name="self_update_rejected">The downloaded file did not match the published Emufii update.</string>
+    <string name="self_update_install_failed">Android couldn’t install the update. Try again.</string>
+    <string name="self_update_install_blocked">Android blocked the installation. Check your device’s installation restrictions.</string>
+    <string name="self_update_cancelled">The installation was cancelled.</string>
+    <string name="self_update_active_session">Finish your game or leave your multiplayer session before updating.</string>
+</resources>

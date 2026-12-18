@@ -1,0 +1,59 @@
+Android libraries
+
+The following projects use the Apache License, Version 2.0. The licence
+is included in Apache-2.0.txt.
+
+AndroidX, including Jetpack Compose and Media3
+JetBrains Compose Multiplatform, Kotlin and JetBrains Annotations
+kotlinx.coroutines and kotlinx.serialization
+Accompanist Drawable Painter, Haze, Backdrop and Shapes
+Coil, OkHttp and Okio
+Guava, failureaccess and JSpecify
+Aircompressor and Apache Commons
+
+See Apache-Commons-NOTICES.txt for the Commons notices, RE2J-BSD.txt for
+RE2/J, Filament-NOTICES.txt for Filament and AndroidX Graphics Path, and
+WireGuard-NOTICES.txt for the JVM and native tunnel components.
+
+Additional Android tunnel and tool credits
+
+The Java Curve25519 implementation in com.wireguard.crypto was imported
+from noise-java. It is based on the implementation from arduinolibs.
+Copyright © 2016 Southern Storm Software, Pty Ltd.
+Copyright © 2017-2025 WireGuard LLC. All Rights Reserved.
+Apache License 2.0. See Apache-2.0.txt.
+
+The Android bridge in libwg-go.so is under the Apache License 2.0.
+Copyright © 2017-2022 Jason A. Donenfeld <Jason@zx2c4.com>. All Rights Reserved.
+
+The ARM64 wg executable uses the HACL* Curve25519 implementation in
+curve25519-hacl64.h. This header offers GPL-2.0 or MIT.
+Copyright (C) 2016-2017 INRIA and Microsoft Corporation.
+Copyright (C) 2018-2020 Jason A. Donenfeld <Jason@zx2c4.com>. All Rights Reserved.
+
+Public Suffix List in OkHttp 4.12.0
+
+The data in okhttp3/internal/publicsuffix/publicsuffixes.gz is distributed
+under the Mozilla Public License 2.0. The licence is included in
+mGBA-NOTICES.txt. The preferred source is public_suffix_list.dat in
+licenses/okhttp-4.12.0 in the Android source archive. See SOURCE-OFFER.txt
+for access. The exact upstream file is also available here.
+
+https://github.com/square/okhttp/blob/parent-4.12.0/okhttp/src/test/resources/okhttp3/internal/publicsuffix/public_suffix_list.dat
+
+XZ for Java 1.10 (0BSD)
+https://github.com/tukaani-project/xz-java/blob/v1.10/COPYING
+
+Copyright (C) The XZ for Java authors and contributors
+
+Permission to use, copy, modify, and/or distribute this
+software for any purpose with or without fee is hereby granted.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL
+WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL
+THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR
+CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT,
+NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.

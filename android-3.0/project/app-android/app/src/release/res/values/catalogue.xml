@@ -1,0 +1,15 @@
+<resources>
+    <string name="onb_artwork_body">Emufii draws a cover from each game’s title. You can use *your own images* or add an online source below.</string>
+    <string name="onb_artwork_without">Your games keep their title covers without an online source.</string>
+    <string name="onb_jingle_busy">Another scan is running. Try preparing jingles again when it finishes.</string>
+    <string name="jingle_pack_hint">Leave blank for local audio only. Enter a GitHub repository you have permission to use to download its index and matching tracks automatically.</string>
+    <string name="jingle_pack_default">Local audio only</string>
+    <string name="jingle_pack_invalid">Enter a supported GitHub repository as owner/repository.</string>
+    <string name="jingle_scrape_body">Saves audio from supported games for offline playback. If you choose a jingle pack, matching tracks download too.</string>
+    <string name="online_switch_body_off">Play on your own without an account or a game server. Game details and any online media sources you set up can still use the network.</string>
+    <string name="set_sub_fields">Images and jingles</string>
+    <string name="settings_scrape_fields_body">Choose which media to fetch. Screenshots require an iiDB key. Redo everything ignores this selection.</string>
+    <string name="set_sub_scrape">Artwork and jingles for your games</string>
+    <string name="scrape_fetching">Fetching media</string>
+    <string name="settings_sub_artwork">Covers, logos and jingles</string>
+</resources>

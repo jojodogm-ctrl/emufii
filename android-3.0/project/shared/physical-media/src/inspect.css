@@ -1,0 +1,24 @@
+/* The viewer: the launch page's look, no slot drawn. The game slides under the screen's own bottom edge. */
+#stage { touch-action: none; cursor: grab; }
+#stage:active { cursor: grabbing; }
+#slot, #lower-mask, #blackout, #skip { display: none; }
+header { top: max(4.5vh, env(safe-area-inset-top)); }
+#status { display: none; } /* the host says what happens, in its own type */
+body[data-host] header { display: none; }
+.manual-reader { position: fixed; inset: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); z-index: 20; display: flex; flex-direction: column; gap: 9px; padding: 14px; border-radius: 18px; color: #253b4c; background: #f1f6f9; box-shadow: 0 12px 34px #263b4d38, 0 2px 6px #263b4d22; font: 14px/1.35 system-ui, sans-serif; }
+.manual-reader[hidden], .manual-reader [hidden] { display: none; }
+.manual-top, .manual-chooser, .manual-controls { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; flex-shrink: 0; }
+.manual-top { justify-content: space-between; }
+.manual-top h2 { font-size: 18px; margin: 0; }
+.manual-reader button, .manual-reader select { min-height: 38px; padding: 7px 12px; max-width: 100%; border: 0; border-radius: 10px; color: inherit; background: #fff; font: inherit; box-shadow: 0 2px 4px #263b4d18; cursor: pointer; }
+.manual-reader button:focus-visible, .manual-reader select:focus-visible, .manual-viewport:focus-visible { outline: 3px solid #09adc5; outline-offset: 2px; }
+.manual-reader button:disabled { opacity: .4; cursor: default; }
+.manual-reader .manual-close { background: #d9eff4; }
+.manual-chooser select { flex: 1; min-width: 180px; }
+.manual-provenance { margin: 0; text-align: center; color: #556a79; font-size: 12px; overflow-wrap: anywhere; }
+.manual-status { margin: 0; height: 2.7em; flex-shrink: 0; overflow: auto; text-align: center; }
+.manual-viewport { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; background: #dce5eb; border-radius: 10px; padding: 12px; touch-action: pan-x pan-y pinch-zoom; }
+.manual-page { display: block; margin: auto; background: #fff; box-shadow: 0 3px 12px #263b4d28; }
+.manual-original { display: block; max-width: 100%; max-height: 100%; margin: auto; object-fit: contain; }
+.manual-counter { min-width: 100px; text-align: center; }
+@media (max-width: 520px) { .manual-reader { padding: 10px; gap: 6px; } .manual-reader button { min-height: 36px; padding: 6px 9px; } .manual-chooser { gap: 6px; } .manual-provenance { max-height: 46px; overflow: auto; } }

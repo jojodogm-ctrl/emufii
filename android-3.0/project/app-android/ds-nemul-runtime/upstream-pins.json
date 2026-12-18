@@ -1,0 +1,31 @@
+{
+  "runtimeVersion": "android-nemul-16e8287b2e4908e9",
+  "sourceRevision": "6f17f8a1d54b1bef80ab62e3e472f9527b52803b",
+  "sourceRepository": "ThePastPlayer/wantap-party",
+  "sourceTreeSha256": "7bdfdead21f587639ebbd765286de56b869ec1bd2faab59fd17c26140d653b01",
+  "abi": "arm64-v8a",
+  "engineLibrary": "libemufii_silver_core.so",
+  "engineSha256": "16e8287b2e4908e99f7dbb673a483cf391a07097687427baffe3f81e51a2e9cc",
+  "engineBytes": 1550616,
+  "testVmSha256": "9a5566827dcf958b4419cb1bfccc09b22258dda8c3b9167405c1645a6a666011",
+  "players": {
+    "min": 2,
+    "max": 4
+  },
+  "consolesPerDevice": "players",
+  "mode": "generic-direct-boot",
+  "externalWire": "emufii-silver-udp-v2.2",
+  "engineSourceEdited": true,
+  "nativeBuild": {
+    "ndk": "26.3.11579264",
+    "cmake": "3.22.1",
+    "platform": "android-31",
+    "stl": "c++_static",
+    "buildType": "Release",
+    "linkStripDebug": true,
+    "strip": "llvm-strip --strip-all",
+    "buildScript": {
+      "path": "tools/rebuild-core.py"
+    }
+  }
+}

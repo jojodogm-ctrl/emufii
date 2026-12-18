@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      The v3 logo is a cut-out drawing with no background of its own, and an
+      adaptive icon demands one. White, like the "WB" version supplied by the
+      logo's author, and like the background the v2 logo carried before it.
+    -->
+    <color name="ic_launcher_background">#FFFFFFFF</color>
+</resources>

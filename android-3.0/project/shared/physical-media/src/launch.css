@@ -1,0 +1,53 @@
+:root { color-scheme: light; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; --accent: #12b8d2; --surface: #eef4fa; }
+* { box-sizing: border-box; }
+body { margin: 0; overflow: hidden; color: #283b50; }
+body[data-view="single"] { background: radial-gradient(ellipse at 50% 38%, #fff 10%, #f5f9fd 48%, var(--surface) 100%); }
+#stage { position: fixed; inset: 0; }
+canvas { display: block; width: 100%; height: 100%; }
+header { position: fixed; top: max(5.5vh, env(safe-area-inset-top)); left: 10%; right: 10%; text-align: center; pointer-events: none; }
+header p { font-size: clamp(10px, 1.5vh, 13px); text-transform: uppercase; letter-spacing: .2em; font-weight: 650; color: #68829b; margin: 0 0 10px; }
+h1 { font-size: clamp(19px, 3.1vh, 30px); font-weight: 550; letter-spacing: -.035em; margin: 0 auto; max-width: 700px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#slot { position: fixed; bottom: 14%; left: 50%; width: min(45vw, 310px); height: 9px; transform: translateX(-50%); border-radius: 50%; background: #26374c; box-shadow: 0 -1px 3px #71829755, 0 3px 0 #fff, 0 5px 12px #294a6326; }
+#slot span { display: block; height: 2px; width: 82%; margin: 3px auto; border-radius: 100%; background: var(--accent); opacity: .6; box-shadow: 0 0 12px var(--accent); }
+#lower-mask { position: fixed; top: 86%; height: 16%; left: 0; right: 0; background: var(--surface); box-shadow: 0 -1px 0 #ffffff55; }
+#status { position: fixed; margin: 0; top: 90%; left: 20%; right: 20%; text-align: center; font-size: clamp(12px, 1.8vh, 15px); font-weight: 500; color: #6b8197; letter-spacing: .03em; }
+#skip { position: fixed; bottom: max(22px, env(safe-area-inset-bottom)); right: max(24px, env(safe-area-inset-right)); padding: 10px 17px; border: 0; border-radius: 30px; background: #ffffffbd; box-shadow: 0 3px 15px #314d6710; color: #4d647b; font: inherit; font-size: 12px; cursor: pointer; }
+#skip:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+#blackout { position: fixed; inset: 0; z-index: 10; background: #000; opacity: 0; pointer-events: none; }
+body[data-phase="launching"] #slot span { background: #fff; box-shadow: 0 0 25px 7px #15d7e9; opacity: 1; }
+@media (max-width: 550px) { header { top: 8%; } #slot { width: 58vw; } #skip { bottom: 18px; right: 18px; } #status { top: 89%; } }
+@media (max-height: 500px) { header { top: 4%; } header p { margin-bottom: 4px; } #skip { bottom: 12px; right: 16px; } }
+/* Two screens: the scene over the library itself, which the host darkens; nothing of the single-screen set. */
+body:not([data-view="single"]) :is(header, #slot, #lower-mask, #status, #skip) { display: none; }
+#bay { display: none; }
+/* The upper screen's slot: a line of the theme's cyan along its bottom edge, lit as the media comes to it. One
+   screen's bay is the same slot, along that screen's bottom edge. */
+body:is([data-view="upper"], [data-view="bay"]) #bay {
+  --bay: 0;
+  display: block; position: fixed; bottom: 0; left: 50%; height: 5px; transform: translateX(-50%); border-radius: 5px 5px 0 0;
+  background: linear-gradient(90deg, #12b8d200, #5ef0ff 30%, #e8fdff 50%, #5ef0ff 70%, #12b8d200);
+  /* Only its opacity moves: a glow whose size changed every frame had the page repainted under it. */
+  /* Never quite 0: the glow is drawn once at the start, not on the frame it first shows, which stalled. */
+  opacity: clamp(.01, var(--bay), 1);
+  will-change: opacity;
+  z-index: 5; pointer-events: none;
+}
+/* The glow box-shadow 0 0 30px 8px #15d7e9aa drew, as the product of its two separable Gaussian edges: the shadow's
+   blur cost the first visible frame of the scene 65 ms of raster on the Thor, these gradients nothing. */
+body:is([data-view="upper"], [data-view="bay"]) #bay::before {
+  content: ''; position: absolute; left: -53px; right: -53px; top: -53px; height: 111px; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(21, 215, 233, 0.001) 0px, rgba(21, 215, 233, 0.002) 3px, rgba(21, 215, 233, 0.003) 6px, rgba(21, 215, 233, 0.005) 9px, rgba(21, 215, 233, 0.009) 12px, rgba(21, 215, 233, 0.015) 15px, rgba(21, 215, 233, 0.024) 18px, rgba(21, 215, 233, 0.036) 21px, rgba(21, 215, 233, 0.052) 24px, rgba(21, 215, 233, 0.074) 27px, rgba(21, 215, 233, 0.100) 30px, rgba(21, 215, 233, 0.132) 33px, rgba(21, 215, 233, 0.168) 36px, rgba(21, 215, 233, 0.206) 39px, rgba(21, 215, 233, 0.244) 42px, rgba(21, 215, 233, 0.280) 45px, rgba(21, 215, 233, 0.310) 48px, rgba(21, 215, 233, 0.331) 51px, rgba(21, 215, 233, 0.343) 54px, rgba(21, 215, 233, 0.343) 57px, rgba(21, 215, 233, 0.331) 60px, rgba(21, 215, 233, 0.310) 63px, rgba(21, 215, 233, 0.280) 66px, rgba(21, 215, 233, 0.244) 69px, rgba(21, 215, 233, 0.206) 72px, rgba(21, 215, 233, 0.168) 75px, rgba(21, 215, 233, 0.132) 78px, rgba(21, 215, 233, 0.100) 81px, rgba(21, 215, 233, 0.074) 84px, rgba(21, 215, 233, 0.052) 87px, rgba(21, 215, 233, 0.036) 90px, rgba(21, 215, 233, 0.024) 93px, rgba(21, 215, 233, 0.015) 96px, rgba(21, 215, 233, 0.009) 99px, rgba(21, 215, 233, 0.005) 102px, rgba(21, 215, 233, 0.003) 105px, rgba(21, 215, 233, 0.002) 108px, rgba(21, 215, 233, 0.001) 111px);
+  -webkit-mask-image: linear-gradient(to right, rgba(0, 0, 0, 0.001) 0px, rgba(0, 0, 0, 0.003) 3px, rgba(0, 0, 0, 0.005) 6px, rgba(0, 0, 0, 0.008) 9px, rgba(0, 0, 0, 0.014) 12px, rgba(0, 0, 0, 0.023) 15px, rgba(0, 0, 0, 0.036) 18px, rgba(0, 0, 0, 0.055) 21px, rgba(0, 0, 0, 0.081) 24px, rgba(0, 0, 0, 0.115) 27px, rgba(0, 0, 0, 0.159) 30px, rgba(0, 0, 0, 0.212) 33px, rgba(0, 0, 0, 0.274) 36px, rgba(0, 0, 0, 0.345) 39px, rgba(0, 0, 0, 0.421) 42px, rgba(0, 0, 0, 0.500) 45px, rgba(0, 0, 0, 0.579) 48px, rgba(0, 0, 0, 0.655) 51px, rgba(0, 0, 0, 0.726) 54px, rgba(0, 0, 0, 0.788) 57px, rgba(0, 0, 0, 0.841) 60px, rgba(0, 0, 0, 0.885) 63px, rgba(0, 0, 0, 0.919) 66px, rgba(0, 0, 0, 0.945) 69px, rgba(0, 0, 0, 0.964) 72px, rgba(0, 0, 0, 0.977) 75px, rgba(0, 0, 0, 0.986) 78px, rgba(0, 0, 0, 0.992) 81px, rgba(0, 0, 0, 0.995) 84px, rgba(0, 0, 0, 0.997) 87px, rgba(0, 0, 0, 0.999) 90px, rgba(0, 0, 0, 0.999) calc(100% - 90px), rgba(0, 0, 0, 0.997) calc(100% - 87px), rgba(0, 0, 0, 0.995) calc(100% - 84px), rgba(0, 0, 0, 0.992) calc(100% - 81px), rgba(0, 0, 0, 0.986) calc(100% - 78px), rgba(0, 0, 0, 0.977) calc(100% - 75px), rgba(0, 0, 0, 0.964) calc(100% - 72px), rgba(0, 0, 0, 0.945) calc(100% - 69px), rgba(0, 0, 0, 0.919) calc(100% - 66px), rgba(0, 0, 0, 0.885) calc(100% - 63px), rgba(0, 0, 0, 0.841) calc(100% - 60px), rgba(0, 0, 0, 0.788) calc(100% - 57px), rgba(0, 0, 0, 0.726) calc(100% - 54px), rgba(0, 0, 0, 0.655) calc(100% - 51px), rgba(0, 0, 0, 0.579) calc(100% - 48px), rgba(0, 0, 0, 0.500) calc(100% - 45px), rgba(0, 0, 0, 0.421) calc(100% - 42px), rgba(0, 0, 0, 0.345) calc(100% - 39px), rgba(0, 0, 0, 0.274) calc(100% - 36px), rgba(0, 0, 0, 0.212) calc(100% - 33px), rgba(0, 0, 0, 0.159) calc(100% - 30px), rgba(0, 0, 0, 0.115) calc(100% - 27px), rgba(0, 0, 0, 0.081) calc(100% - 24px), rgba(0, 0, 0, 0.055) calc(100% - 21px), rgba(0, 0, 0, 0.036) calc(100% - 18px), rgba(0, 0, 0, 0.023) calc(100% - 15px), rgba(0, 0, 0, 0.014) calc(100% - 12px), rgba(0, 0, 0, 0.008) calc(100% - 9px), rgba(0, 0, 0, 0.005) calc(100% - 6px), rgba(0, 0, 0, 0.003) calc(100% - 3px), rgba(0, 0, 0, 0.001) calc(100% - 0px));
+  mask-image: linear-gradient(to right, rgba(0, 0, 0, 0.001) 0px, rgba(0, 0, 0, 0.003) 3px, rgba(0, 0, 0, 0.005) 6px, rgba(0, 0, 0, 0.008) 9px, rgba(0, 0, 0, 0.014) 12px, rgba(0, 0, 0, 0.023) 15px, rgba(0, 0, 0, 0.036) 18px, rgba(0, 0, 0, 0.055) 21px, rgba(0, 0, 0, 0.081) 24px, rgba(0, 0, 0, 0.115) 27px, rgba(0, 0, 0, 0.159) 30px, rgba(0, 0, 0, 0.212) 33px, rgba(0, 0, 0, 0.274) 36px, rgba(0, 0, 0, 0.345) 39px, rgba(0, 0, 0, 0.421) 42px, rgba(0, 0, 0, 0.500) 45px, rgba(0, 0, 0, 0.579) 48px, rgba(0, 0, 0, 0.655) 51px, rgba(0, 0, 0, 0.726) 54px, rgba(0, 0, 0, 0.788) 57px, rgba(0, 0, 0, 0.841) 60px, rgba(0, 0, 0, 0.885) 63px, rgba(0, 0, 0, 0.919) 66px, rgba(0, 0, 0, 0.945) 69px, rgba(0, 0, 0, 0.964) 72px, rgba(0, 0, 0, 0.977) 75px, rgba(0, 0, 0, 0.986) 78px, rgba(0, 0, 0, 0.992) 81px, rgba(0, 0, 0, 0.995) 84px, rgba(0, 0, 0, 0.997) 87px, rgba(0, 0, 0, 0.999) 90px, rgba(0, 0, 0, 0.999) calc(100% - 90px), rgba(0, 0, 0, 0.997) calc(100% - 87px), rgba(0, 0, 0, 0.995) calc(100% - 84px), rgba(0, 0, 0, 0.992) calc(100% - 81px), rgba(0, 0, 0, 0.986) calc(100% - 78px), rgba(0, 0, 0, 0.977) calc(100% - 75px), rgba(0, 0, 0, 0.964) calc(100% - 72px), rgba(0, 0, 0, 0.945) calc(100% - 69px), rgba(0, 0, 0, 0.919) calc(100% - 66px), rgba(0, 0, 0, 0.885) calc(100% - 63px), rgba(0, 0, 0, 0.841) calc(100% - 60px), rgba(0, 0, 0, 0.788) calc(100% - 57px), rgba(0, 0, 0, 0.726) calc(100% - 54px), rgba(0, 0, 0, 0.655) calc(100% - 51px), rgba(0, 0, 0, 0.579) calc(100% - 48px), rgba(0, 0, 0, 0.500) calc(100% - 45px), rgba(0, 0, 0, 0.421) calc(100% - 42px), rgba(0, 0, 0, 0.345) calc(100% - 39px), rgba(0, 0, 0, 0.274) calc(100% - 36px), rgba(0, 0, 0, 0.212) calc(100% - 33px), rgba(0, 0, 0, 0.159) calc(100% - 30px), rgba(0, 0, 0, 0.115) calc(100% - 27px), rgba(0, 0, 0, 0.081) calc(100% - 24px), rgba(0, 0, 0, 0.055) calc(100% - 21px), rgba(0, 0, 0, 0.036) calc(100% - 18px), rgba(0, 0, 0, 0.023) calc(100% - 15px), rgba(0, 0, 0, 0.014) calc(100% - 12px), rgba(0, 0, 0, 0.008) calc(100% - 9px), rgba(0, 0, 0, 0.005) calc(100% - 6px), rgba(0, 0, 0, 0.003) calc(100% - 3px), rgba(0, 0, 0, 0.001) calc(100% - 0px));
+  clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 53px 58px, 53.17px 56.71px, 53.67px 55.50px, 54.46px 54.46px, 55.50px 53.67px, 56.71px 53.17px, 58.00px 53.00px, calc(100% - 58.00px) 53.00px, calc(100% - 56.71px) 53.17px, calc(100% - 55.50px) 53.67px, calc(100% - 54.46px) 54.46px, calc(100% - 53.67px) 55.50px, calc(100% - 53.17px) 56.71px, calc(100% - 53.00px) 58.00px, 53px 58px);
+}
+#flare { display: none; }
+/* The light out of the slot once the media is home: up from the upper screen's bottom edge, down from the lower
+   one's top edge, the hinge between them. Never quite 0, so it is drawn before it shows. */
+body:is([data-view="upper"], [data-view="lower"], [data-view="bay"]) #flare {
+  --flare: 0;
+  display: block; position: fixed; left: -10vw; right: -10vw; height: 90vh; pointer-events: none; z-index: 6;
+  opacity: clamp(.01, var(--flare), 1); will-change: opacity;
+}
+body:is([data-view="upper"], [data-view="bay"]) #flare { bottom: 0; background: radial-gradient(ellipse 55% 100% at 50% 100%, #e8fdffcc, #5ef0ff66 30%, #12b8d200 72%); }
+body[data-view="lower"] #flare { top: 0; background: radial-gradient(ellipse 55% 100% at 50% 0%, #5ef0ff88, #12b8d233 35%, #12b8d200 70%); }

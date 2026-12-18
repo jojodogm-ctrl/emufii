@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apps_hint_games">Jeux</string>
+    <string name="apps_tab_all">Toutes les applications</string>
+    <string name="apps_tab_favorites">Favoris</string>
+    <string name="apps_favorites_empty">Aucune application favorite pour l’instant. Y, ou un appui long sur une application, en ajoute une.</string>
+    <string name="apps_menu_favorite_add">Ajouter aux favoris</string>
+    <string name="apps_menu_favorite_remove">Retirer des favoris</string>
+    <string name="apps_menu_show_favorites">Afficher seulement les favoris</string>
+    <string name="apps_menu_show_all">Afficher toutes les applications</string>
+    <string name="apps_menu_info">Infos sur l’application</string>
+    <string name="apps_menu_favorite">Favori</string>
+    <string name="apps_menu_app">Application</string>
+</resources>

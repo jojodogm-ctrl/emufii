@@ -1,0 +1,62 @@
+// Compile with the app's Filament version: matc -p mobile -a opengl -a vulkan -S -o ../assets/shelf-ink.filamat shelf-ink.mat
+material {
+    name : ShelfInk,
+    shadingModel : unlit,
+    flipUV : false,
+    requires : [uv0],
+    parameters : [
+        { type : sampler2d, name : cover },
+        { type : sampler2d, name : insert },
+        { type : float, name : phase },
+        { type : float, name : sweep },
+        { type : float, name : aspect }
+    ]
+}
+
+fragment {
+    vec3 paperToLinear(vec3 color) {
+        return mix(color / 12.92, pow((color + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), color));
+    }
+
+    vec3 paperToSrgb(vec3 color) {
+        return mix(color * 12.92, 1.055 * pow(color, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), color));
+    }
+
+    float inkCoverage(float darkness, highp vec2 grid, float footprint) {
+        float radius = 0.735 * pow(darkness, 0.67);
+        float distanceToDot = length(fract(grid + 0.5) - 0.5);
+        float edge = clamp(0.5 * footprint, 0.025, 0.4);
+        float dotInk = 1.0 - smoothstep(radius - edge, radius + edge, distanceToDot);
+        dotInk *= smoothstep(0.0, 0.05, darkness);
+        return mix(dotInk, darkness, smoothstep(0.48, 1.1, footprint));
+    }
+
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        highp vec2 uv = getUV0();
+        float phase = materialParams.phase;
+        highp vec2 sheet = mat2(0.961, -0.276, 0.276, 0.961) * (uv * vec2(materialParams.aspect, 1.0));
+        float footprint = max(length(dFdx(sheet)), length(dFdy(sheet)));
+        vec3 result = vec3(0.0);
+        if (phase < 0.4) {
+            vec2 insert = sqrt(texture(materialParams_insert, uv).rg);
+            float mask = inkCoverage(1.0 - insert.r, sheet * 87.2, footprint * 87.2);
+            mask = max(mask, insert.r - insert.g);
+            float offset = (uv.y + 0.06 * (uv.x - 0.5)) - mix(-0.2, 1.2, materialParams.sweep);
+            float band = 1.0 - smoothstep(0.0, 0.15, abs(offset));
+            float screen = inkCoverage(0.23 * band, sheet * 62.0, footprint * 62.0);
+            vec3 stock = mix(vec3(175.0, 206.0, 175.0), vec3(117.0, 169.0, 147.0), screen);
+            vec3 ink = mix(vec3(22.0, 77.0, 67.0), vec3(67.0, 128.0, 107.0), band);
+            result = mix(stock, ink, mask) / 255.0;
+        }
+        if (phase > 0.0) {
+            vec3 cover = paperToSrgb(texture(materialParams_cover, uv).rgb);
+            float tone = dot(cover, vec3(0.299, 0.587, 0.114));
+            float mask = inkCoverage(clamp(1.0 - tone, 0.0, 1.0), sheet * 79.1, footprint * 79.1);
+            vec3 proof = mix(vec3(185.0, 216.0, 181.0), vec3(20.0, 72.0, 63.0), mask) / 255.0;
+            result = mix(result, proof, min(phase / 0.4, 1.0));
+            result = mix(result, cover, clamp((phase - 0.53) / 0.47, 0.0, 1.0));
+        }
+        material.baseColor = vec4(paperToLinear(result), 1.0);
+    }
+}

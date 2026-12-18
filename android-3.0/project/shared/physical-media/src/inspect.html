@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src data: blob:; connect-src 'self' file: blob:; font-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Emufii</title>
+  <link rel="stylesheet" href="launch.css">
+  <link rel="stylesheet" href="inspect.css">
+</head>
+<body data-phase="inspect">
+  <div id="stage" aria-hidden="true"></div>
+  <header><p id="console"></p><h1 id="title"></h1></header>
+  <div id="slot" aria-hidden="true"><span></span></div>
+  <div id="lower-mask" aria-hidden="true"></div>
+  <div id="blackout" aria-hidden="true"></div>
+  <p id="status" role="status" aria-live="polite"></p>
+  <button id="skip" type="button" hidden>Skip animation</button>
+  <script src="launch.js"></script>
+</body>
+</html>

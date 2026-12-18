@@ -1,0 +1,956 @@
+diff --git a/Source/Core/Core/HLE/HLE.cpp b/Source/Core/Core/HLE/HLE.cpp
+--- a/Source/Core/Core/HLE/HLE.cpp
++++ b/Source/Core/Core/HLE/HLE.cpp
+@@ -17,6 +17,7 @@
+ #include "Core/HW/Memmap.h"
+ #include "Core/Host.h"
+ #include "Core/PowerPC/PPCSymbolDB.h"
++#include "Core/PowerPC/JitInterface.h"
+ #include "Core/PowerPC/PowerPC.h"
+ #include "Core/System.h"
+ 
+@@ -24,6 +25,29 @@
+ {
+ // Map addresses to the HLE hook index
+ static std::map<u32, u32> s_hooked_addresses;
++// A separate Start-only observer table. Never use Patch(), which also invalidates the PPC iCache.
++static std::map<u32, HookFunction> s_read_only_observers;
++static constexpr u32 READ_ONLY_OBSERVER_INDEX = 0xFFFFF;
++bool InstallReadOnlyObserver(Core::System&, u32 pc, HookFunction callback)
++{
++  if (!IsReadOnlyObserverPoint(pc) || !callback || s_hooked_addresses.contains(pc)) return false;
++  const auto it = s_read_only_observers.find(pc);
++  if (it != s_read_only_observers.end()) return it->second == callback;
++  s_read_only_observers[pc] = callback;
++  return true;
++}
++void RemoveReadOnlyObserver(Core::System&, u32 pc)
++{
++  s_read_only_observers.erase(pc);
++}
++
++bool RemoveReadOnlyObserver(Core::System&, u32 pc, HookFunction callback)
++{
++  const auto it = s_read_only_observers.find(pc);
++  if (!callback || it == s_read_only_observers.end() || it->second != callback) return false;
++  s_read_only_observers.erase(it);
++  return true;
++}
+ 
+ // clang-format off
+ constexpr std::array<Hook, 23> os_patches{{
+@@ -150,6 +174,7 @@
+ 
+ void Clear()
+ {
++  s_read_only_observers.clear();
+   s_hooked_addresses.clear();
+ }
+ 
+@@ -163,6 +188,12 @@
+ void Execute(const Core::CPUThreadGuard& guard, u32 current_pc, u32 hook_index)
+ {
+   hook_index &= 0xFFFFF;
++  if (hook_index == READ_ONLY_OBSERVER_INDEX)
++  {
++    const auto it = s_read_only_observers.find(current_pc);
++    if (it != s_read_only_observers.end()) it->second(guard);
++    return;
++  }
+   if (hook_index > 0 && hook_index < os_patches.size())
+   {
+     os_patches[hook_index].function(guard);
+@@ -199,16 +230,19 @@
+ 
+ const char* GetHookNameByIndex(u32 index)
+ {
++  if (index == READ_ONLY_OBSERVER_INDEX) return "EmufiiReadOnlyObserver";
+   return os_patches[index].name;
+ }
+ 
+ HookType GetHookTypeByIndex(u32 index)
+ {
++  if (index == READ_ONLY_OBSERVER_INDEX) return HookType::Start;
+   return os_patches[index].type;
+ }
+ 
+ HookFlag GetHookFlagsByIndex(u32 index)
+ {
++  if (index == READ_ONLY_OBSERVER_INDEX) return HookFlag::Fixed;
+   return os_patches[index].flags;
+ }
+ 
+@@ -217,7 +251,13 @@
+ {
+   const u32 hook_index = GetHookByFunctionAddress(ppc_symbol_db, address);
+   if (hook_index == 0)
++  {
++    // Stable emission independent of the activation table. Installing/removing
++    // UI observation must not evict a JIT block and refetch through PPC iCache.
++    if (mode == PowerPC::CoreMode::JIT && IsReadOnlyObserverPoint(address))
++      return {HookType::Start, READ_ONLY_OBSERVER_INDEX};
+     return {};
++  }
+ 
+   const HookType type = GetHookTypeByIndex(hook_index);
+   if (type != HookType::Start && type != HookType::Replace)
+diff --git a/Source/Core/Core/HLE/HLE.h b/Source/Core/Core/HLE/HLE.h
+--- a/Source/Core/Core/HLE/HLE.h
++++ b/Source/Core/Core/HLE/HLE.h
+@@ -56,6 +56,32 @@
+ 
+ void PatchFixedFunctions(Core::System& system);
+ void PatchFunctions(Core::System& system);
++// These emitted observation points are fixed for this module build. Runtime
++// activation must never change JIT analysis/emission or force instruction refetch:
++// PPCAnalyzer reads through the serialized modeled PPC instruction cache.
++// Callers still verify original game/revision/function fingerprints before activation.
++constexpr bool IsReadOnlyObserverPoint(u32 pc)
++{
++  switch (pc)
++  {
++  case 0x80138B40: // Sunshine PAL gameplay console interior
++  case 0x80162C14: // Sunshine PAL title interior
++  case 0x8033F040: // Galaxy USA draw2D entry
++  case 0x8034210C: // Galaxy original placement completion
++  case 0x80165204: // Galaxy LiveActor constructor
++  case 0x8039CF64: // Galaxy scene destruction
++  case 0x802611B4: // Galaxy NameObj out-of-line destructor
++    return true;
++  default:
++    return false;
++  }
++}
++// Host activation only: fixed JIT callsites exist whether a callback is active or not.
++// No instruction/data/cache invalidation, including after state load. Caller parks CPU.
++bool InstallReadOnlyObserver(Core::System& system, u32 pc, HookFunction callback);
++void RemoveReadOnlyObserver(Core::System& system, u32 pc);
++// Remove only the caller-owned callback; preserve a different observer at the same PC.
++bool RemoveReadOnlyObserver(Core::System& system, u32 pc, HookFunction callback);
+ void Clear();
+ void Reload(Core::System& system);
+ 
+diff --git a/Source/Core/Core/HW/GPFifo.h b/Source/Core/Core/HW/GPFifo.h
+--- a/Source/Core/Core/HW/GPFifo.h
++++ b/Source/Core/Core/HW/GPFifo.h
+@@ -38,6 +38,9 @@
+ 
+   bool IsBNE() const;
+ 
++  // Read-only host observation; does not force a gather burst.
++  size_t GetReadOnlyGatherPipeCount() { return GetGatherPipeCount(); }
++
+   // Write
+   void Write8(u8 value);
+   void Write16(u16 value);
+diff --git a/Source/Core/VideoBackends/OGL/OGLTexture.cpp b/Source/Core/VideoBackends/OGL/OGLTexture.cpp
+--- a/Source/Core/VideoBackends/OGL/OGLTexture.cpp
++++ b/Source/Core/VideoBackends/OGL/OGLTexture.cpp
+@@ -625,6 +625,28 @@
+   m_needs_flush = false;
+ }
+ 
++bool OGLStagingTexture::TryMapReadback()
++{
++  if (m_type != StagingTextureType::Readback) return false;
++  if (m_needs_flush)
++  {
++    if (!m_fence)
++    {
++      // Nonpersistent PBOs normally acquire their synchronization in Map(). Poll instead.
++      m_fence = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
++      if (!m_fence) return false;
++      glFlush(); // submits preceding GL work; never glFinish/wait
++      return false;
++    }
++    const GLenum status = glClientWaitSync(m_fence, 0, 0);
++    if (status != GL_ALREADY_SIGNALED && status != GL_CONDITION_SATISFIED) return false;
++    glDeleteSync(m_fence);
++    m_fence = nullptr;
++    m_needs_flush = false;
++  }
++  return Map(); // the transfer fence is already signaled
++}
++
+ bool OGLStagingTexture::Map()
+ {
+   if (m_map_pointer)
+diff --git a/Source/Core/VideoBackends/OGL/OGLTexture.h b/Source/Core/VideoBackends/OGL/OGLTexture.h
+--- a/Source/Core/VideoBackends/OGL/OGLTexture.h
++++ b/Source/Core/VideoBackends/OGL/OGLTexture.h
+@@ -81,6 +81,7 @@
+                      u32 dst_level) override;
+ 
+   bool Map() override;
++  bool TryMapReadback() override;
+   void Unmap() override;
+   void Flush() override;
+ 
+diff --git a/Source/Core/VideoBackends/Vulkan/VKTexture.cpp b/Source/Core/VideoBackends/Vulkan/VKTexture.cpp
+--- a/Source/Core/VideoBackends/Vulkan/VKTexture.cpp
++++ b/Source/Core/VideoBackends/Vulkan/VKTexture.cpp
+@@ -1021,6 +1021,20 @@
+   m_flush_fence_counter = g_command_buffer_mgr->GetCurrentFenceCounter();
+ }
+ 
++bool VKStagingTexture::TryMapReadback()
++{
++  if (m_type != StagingTextureType::Readback) return false;
++  if (m_needs_flush)
++  {
++    // Conservative: completion is advanced by the backend's normal command-buffer lifecycle.
++    // Do not call ExecuteCommandBuffer or WaitForFenceCounter from this optional observer.
++    if (g_command_buffer_mgr->GetCompletedFenceCounter() < m_flush_fence_counter) return false;
++    m_staging_buffer->InvalidateCPUCache();
++    m_needs_flush = false;
++  }
++  return Map(); // persistently mapped
++}
++
+ bool VKStagingTexture::Map()
+ {
+   // Always mapped.
+diff --git a/Source/Core/VideoBackends/Vulkan/VKTexture.h b/Source/Core/VideoBackends/Vulkan/VKTexture.h
+--- a/Source/Core/VideoBackends/Vulkan/VKTexture.h
++++ b/Source/Core/VideoBackends/Vulkan/VKTexture.h
+@@ -105,6 +105,7 @@
+                      u32 dst_level) override;
+ 
+   bool Map() override;
++  bool TryMapReadback() override;
+   void Unmap() override;
+   void Flush() override;
+ 
+diff --git a/Source/Core/VideoCommon/AbstractStagingTexture.h b/Source/Core/VideoCommon/AbstractStagingTexture.h
+--- a/Source/Core/VideoCommon/AbstractStagingTexture.h
++++ b/Source/Core/VideoCommon/AbstractStagingTexture.h
+@@ -57,6 +57,9 @@
+   // has been updated by a CopyFromTexture call, you must call Flush() first.
+   // If persistent mapping is supported in the backend, this may be a no-op.
+   virtual bool Map() = 0;
++  // Optional readback poll: false while incomplete/unsupported; true only after nonblocking Map.
++  // Must not wait for a fence or force execution of a Dolphin command buffer.
++  virtual bool TryMapReadback() { return false; }
+ 
+   // Unmaps the CPU-readable copy of the texture. May be a no-op on backends which
+   // support persistent-mapped buffers.
+diff --git a/Source/Core/VideoCommon/CMakeLists.txt b/Source/Core/VideoCommon/CMakeLists.txt
+--- a/Source/Core/VideoCommon/CMakeLists.txt
++++ b/Source/Core/VideoCommon/CMakeLists.txt
+@@ -1,4 +1,7 @@
+ add_library(videocommon
++  CompanionCapture.cpp
++  CompanionCapture.h
++  CompanionCaptureTimeline.h
+   AbstractFramebuffer.cpp
+   AbstractFramebuffer.h
+   AbstractGfx.cpp
+diff --git a/Source/Core/VideoCommon/CompanionCapture.cpp b/Source/Core/VideoCommon/CompanionCapture.cpp
+new file mode 100644
+--- /dev/null
++++ b/Source/Core/VideoCommon/CompanionCapture.cpp
+@@ -0,0 +1,362 @@
++// Copyright 2026 Emufii contributors
++// SPDX-License-Identifier: GPL-2.0-or-later
++#include "VideoCommon/CompanionCapture.h"
++#include "VideoCommon/CompanionCaptureSunshineTitle.h"
++#include "VideoCommon/CompanionCaptureTimeline.h"
++#include "VideoCommon/CompanionLocalFPState.h"
++
++#include <array>
++#include <atomic>
++#include <bit>
++#include <cstring>
++#include <memory>
++#include <mutex>
++#include <vector>
++
++#include "Common/Crypto/SHA1.h"
++#include "Common/FPURoundMode.h"
++#include "Core/Core.h"
++#include "Core/HLE/HLE.h"
++#include "Core/HW/Memmap.h"
++#include "Core/PowerPC/PowerPC.h"
++#include "Core/System.h"
++
++#include "VideoCommon/AbstractGfx.h"
++#include "VideoCommon/AbstractStagingTexture.h"
++#include "VideoCommon/AbstractTexture.h"
++#include "VideoCommon/FramebufferManager.h"
++#include "VideoCommon/Fifo.h"
++#include "VideoCommon/VertexManagerBase.h"
++#include "VideoCommon/VideoConfig.h"
++#include "VideoCommon/XFMemory.h"
++
++namespace CompanionCapture
++{
++namespace
++{
++constexpr size_t HEADER = 128;
++constexpr u32 MAX_DIMENSION = 2048; // bounded private diagnostic, not a renderer setting
++enum Status : u32 { Empty, Pending, Published, TimedOut, Unsupported, ReadbackFailed, Cancelled,
++                    CrossedCommandBoundary };
++struct Request { u64 token; u32 ordinal; u32 remaining; u32 profile = 0; };
++struct Result
++{
++  Status status = Empty;
++  u64 token = 0, sequence = 0, interval = 0;
++  u32 ordinal = 0, draw = 0, width = 0, height = 0, samples = 0, layers = 0;
++  bool lower_left = false;
++  u32 boundary = 1, profile = 0;
++  std::array<float, 4> viewport{};
++  std::array<float, 6> projection{};
++  std::shared_ptr<std::vector<u8>> pixels;
++};
++// Host requests/results use this mutex. GPU resources are exclusively GPU-thread owned.
++std::mutex s_mutex;
++Result s_result;
++Request s_queued{}, s_active{};
++u64 s_interval = 0, s_sequence = 0;
++u32 s_draws = 0, s_ordinal = 0;
++bool s_previous_perspective = false, s_have_previous = false;
++std::unique_ptr<AbstractStagingTexture> s_staging;
++std::unique_ptr<AbstractStagingTexture> s_spare;
++Result s_pending;
++Timeline s_timeline;
++u32 s_observer_pc = 0, s_observer_profile = 0;
++std::atomic<bool> s_disable_requested{false};
++
++void Put32(u8* out, size_t at, u32 v)
++{
++  for (u32 i = 0; i < 4; ++i) out[at + i] = static_cast<u8>(v >> (i * 8));
++}
++void Put64(u8* out, size_t at, u64 v)
++{
++  Put32(out, at, static_cast<u32>(v)); Put32(out, at + 4, static_cast<u32>(v >> 32));
++}
++void Fail(Status status)
++{
++  std::lock_guard lock(s_mutex);
++  s_result = {};
++  s_result.status = status;
++  s_result.token = s_active.token;
++  s_result.interval = s_interval;
++  s_result.ordinal = s_active.ordinal;
++  s_result.profile = s_active.profile;
++  s_result.boundary = s_active.profile ? 2 : 1;
++  s_result.draw = s_draws;
++  s_active = {};
++  s_timeline.Cancel();
++  s_staging.reset();
++  s_pending = {};
++}
++void Capture()
++{
++  // Software/null backends cannot establish a host texture copy with this contract.
++  if (!g_gfx || !g_framebuffer_manager ||
++      (g_backend_info.api_type != APIType::Vulkan && g_backend_info.api_type != APIType::OpenGL))
++  { Fail(Unsupported); return; }
++  const u32 w = g_framebuffer_manager->GetEFBWidth();
++  const u32 h = g_framebuffer_manager->GetEFBHeight();
++  if (!w || !h || w > MAX_DIMENSION || h > MAX_DIMENSION ||
++      g_framebuffer_manager->GetEFBLayers() != 1)
++  { Fail(Unsupported); return; }
++  const TextureConfig config(w, h, 1, 1, 1, AbstractTextureFormat::RGBA8, 0,
++                             AbstractTextureType::Texture_2DArray);
++  if (s_spare && s_spare->GetWidth() == w && s_spare->GetHeight() == h)
++    s_staging = std::move(s_spare);
++  else
++  {
++    s_spare.reset();
++    s_staging = g_gfx->CreateStagingTexture(StagingTextureType::Readback, config);
++  }
++  if (!s_staging) { Fail(ReadbackFailed); return; }
++  // This resolves MSAA without changing guest EFB contents; no utility vertices are committed yet.
++  auto* texture = g_framebuffer_manager->ResolveEFBColorTexture(config.GetRect());
++  if (!texture || texture->GetFormat() != AbstractTextureFormat::RGBA8)
++  { Fail(Unsupported); return; }
++  s_pending = {};
++  s_pending.token = s_active.token;
++  s_pending.interval = s_interval;
++  s_pending.ordinal = s_ordinal;
++  s_pending.boundary = s_active.profile ? 2 : 1;
++  s_pending.profile = s_active.profile;
++  s_pending.draw = s_draws;
++  s_pending.width = w; s_pending.height = h;
++  s_pending.samples = g_framebuffer_manager->GetEFBSamples();
++  s_pending.layers = g_framebuffer_manager->GetEFBLayers();
++  s_pending.lower_left = g_backend_info.bUsesLowerLeftOrigin;
++  s_pending.viewport = {xfmem.viewport.xOrig, xfmem.viewport.yOrig,
++                        xfmem.viewport.wd, xfmem.viewport.ht};
++  s_pending.projection = xfmem.projection.rawProjection;
++  // Encode now. A later EFB draw/clear cannot change this staging copy's contents.
++  // Layer zero only; the metadata exposes layers rather than pretending stereo is flattened.
++  // Like FramebufferManager::PopulateEFBCache's direct path, CopyFromTexture manages layouts.
++  // Do not call FinishedRendering on the live EFB; keep its attachment layout for the next draw.
++  s_staging->CopyFromTexture(texture, config.GetRect(), 0, 0, config.GetRect());
++}
++
++void FireOriginalBoundary()
++{
++  // The original producer has finished all its preceding commands, including partial GP bursts.
++  // Flush pending vertices at the exact decoded byte position, then copy before decoding 2D.
++  s_timeline.Cancel();
++  if (!g_vertex_manager) { Fail(Unsupported); return; }
++  g_vertex_manager->Flush();
++  Capture();
++}
++}
++
++bool RequestCandidate(u64 token, u32 ordinal, u32 max_xfb_intervals)
++{
++  if (!token || ordinal < 1 || ordinal > 32 || max_xfb_intervals < 1 || max_xfb_intervals > 120)
++    return false;
++  std::lock_guard lock(s_mutex);
++  if (s_result.status == Pending || s_disable_requested.load(std::memory_order_relaxed)) return false;
++  s_queued = {token, ordinal, max_xfb_intervals};
++  s_result = {};
++  s_result.status = Pending; s_result.token = token; s_result.ordinal = ordinal;
++  return true;
++}
++
++bool RequestOriginalBoundary(Core::System& system, u64 token, u32 profile, u32 max_xfb_intervals)
++{
++  const Core::CPUThreadGuard guard(system);
++  if (!token || (profile != 1 && profile != 2 && profile != 3) || max_xfb_intervals < 1 || max_xfb_intervals > 120 ||
++      system.IsDualCoreMode() || system.GetFifo().UseDeterministicGPUThread() ||
++      system.GetPowerPC().GetMode() != PowerPC::CoreMode::JIT) return false;
++  // PAL console: first instruction after the retail cue&8 branch, before graph construction.
++  const u32 pc = profile == 1 ? 0x80138B40 : profile == 3 ? SunshineTitleBoundary::Pc : 0x8033F040;
++  const u32 fingerprint_base = profile == 1 ? 0x801353B8 : profile == 3 ? SunshineTitleBoundary::Function : pc;
++  const u32 size = profile == 1 ? 0x3A64 : profile == 3 ? SunshineTitleBoundary::FunctionBytes : 0xB8;
++  const char* id = profile == 2 ? "RMGE01" : "GMSP01";
++  const auto expected = Common::SHA1::StringToDigest(profile == 1 ?
++    "e37ac86456dfd4dc0dc4df26cd3710656af201b9" : profile == 3 ? SunshineTitleBoundary::FunctionSha1 :
++    "c7fd10e61c7fed5ad587fe72f126fca4650ac485");
++  const auto& memory = system.GetMemory();
++  const u8* header = memory.GetPointerForRange(0, 8);
++  const u8* code = memory.GetPointerForRange(fingerprint_base, size);
++  if (!header || std::memcmp(header, id, 6) || header[7] != 0 || !code ||
++      Common::SHA1::CalculateDigest(code, size) != expected) return false;
++  if (profile == 2)
++  {
++    const u8* caller = memory.GetPointerForRange(0x8033E7E0, 0x64);
++    if (!caller || Common::SHA1::CalculateDigest(caller, 0x64) !=
++        Common::SHA1::StringToDigest("7ed7cccec46435020810cfef1a2820d9bd800d62")) return false;
++  }
++  std::lock_guard lock(s_mutex);
++  if (s_result.status == Pending || s_disable_requested.load(std::memory_order_relaxed)) return false;
++  if (s_observer_pc && s_observer_pc != pc)
++    HLE::RemoveReadOnlyObserver(system, s_observer_pc);
++  if (!HLE::InstallReadOnlyObserver(system, pc, ObserveOriginalBoundary)) return false;
++  s_observer_pc = pc; s_observer_profile = profile;
++  s_queued = {token, 0, max_xfb_intervals, profile};
++  s_result = {}; s_result.status = Pending; s_result.token = token;
++  s_result.boundary = 2; s_result.profile = profile;
++  return true;
++}
++
++void ObserveOriginalBoundary(const Core::CPUThreadGuard& guard)
++{
++  auto& system = guard.GetSystem();
++  if (system.IsDualCoreMode() || system.GetFifo().UseDeterministicGPUThread() ||
++      system.GetPowerPC().GetMode() != PowerPC::CoreMode::JIT) return;
++  // Original title states are read at the cue&8 interior point with preserved r31/r29.
++  if (s_observer_profile == 3 && !SunshineTitleBoundary::Eligible(
++      system.GetPowerPC().GetPPCState().gpr, [&](u32 address, size_t length) {
++        return system.GetMemory().GetPointerForRange(address, length);
++      })) return;
++  // Retail GameScene::draw calls draw2D at 8033E828, immediately after draw3D; reject other callers.
++  if (s_observer_profile == 2 && system.GetPowerPC().GetPPCState().spr[SPR_LR] != 0x8033E82C) return;
++  {
++    std::lock_guard lock(s_mutex);
++    if (!s_active.token && s_queued.profile == s_observer_profile)
++    { s_active = s_queued; s_queued = {}; }
++  }
++  if (!s_active.token || s_active.profile != s_observer_profile || s_staging || s_timeline.IsMarked()) return;
++  u64 pending = 0;
++  if (!system.GetFifo().GetReadOnlyPendingBytes(&pending) || !s_timeline.Mark(pending))
++  { Fail(Unsupported); return; }
++  if (s_timeline.IsImmediate())
++  {
++    const LocalFPState host_fp_state;
++    FireOriginalBoundary();
++  }
++}
++
++void FifoCommand(u32 size)
++{
++  if (s_disable_requested.load(std::memory_order_acquire)) Reset();
++  const auto event = s_timeline.Consume(size);
++  if (event == Timeline::Event::Reached && s_active.token && s_active.profile)
++    FireOriginalBoundary();
++  else if (event == Timeline::Event::Crossed && s_active.token && s_active.profile)
++    Fail(CrossedCommandBoundary);
++}
++
++void BeforeDraw()
++{
++  if (s_disable_requested.load(std::memory_order_acquire)) Reset();
++  // A queued request starts at the first actual draw of the NEXT complete XFB interval.
++  // Never arm mid-frame: that would make ordinal 1 ambiguous.
++  if (s_draws == 0 && !s_active.token)
++  {
++    std::lock_guard lock(s_mutex);
++    if (!s_queued.profile) { s_active = s_queued; s_queued = {}; }
++  }
++  ++s_draws;
++  const bool perspective = xfmem.projection.type == ProjectionType::Perspective;
++  if (s_have_previous && s_previous_perspective && !perspective)
++  {
++    ++s_ordinal;
++    if (s_active.token && !s_active.profile && !s_staging && s_ordinal == s_active.ordinal)
++      Capture();
++  }
++  s_previous_perspective = perspective;
++  s_have_previous = true;
++}
++
++void EndXfbInterval()
++{
++  if (s_disable_requested.load(std::memory_order_acquire)) Reset();
++  if (s_staging)
++  {
++    // No Dolphin Flush, fence wait, or blocking GPU Map is allowed here.
++    // The OGL backend may insert/flush a GL fence; its wait timeout is always zero.
++    // Backend TryMapReadback returns false until its existing GPU work has completed.
++    if (!s_staging->TryMapReadback())
++    {
++      if (--s_active.remaining == 0) Fail(TimedOut);
++    }
++    else if (!s_staging->GetMappedPointer() ||
++        s_staging->GetMappedStride() < s_pending.width * 4)
++    {
++      s_staging->Unmap(); Fail(ReadbackFailed);
++    }
++    else
++    {
++      const size_t row_bytes = static_cast<size_t>(s_pending.width) * 4;
++      s_pending.pixels = std::make_shared<std::vector<u8>>(row_bytes * s_pending.height);
++      for (u32 y = 0; y < s_pending.height; ++y)
++      {
++        const u32 sy = s_pending.lower_left ? s_pending.height - 1 - y : y;
++        std::memcpy(s_pending.pixels->data() + y * row_bytes,
++                    s_staging->GetMappedPointer() + sy * s_staging->GetMappedStride(), row_bytes);
++      }
++      s_staging->Unmap(); s_spare = std::move(s_staging);
++      s_pending.status = Published; s_pending.sequence = ++s_sequence;
++      { std::lock_guard lock(s_mutex); s_result = std::move(s_pending); }
++      s_pending = {}; s_active = {};
++    }
++  }
++  else if (s_active.token && --s_active.remaining == 0)
++    Fail(TimedOut);
++  else if (!s_active.token)
++  {
++    std::lock_guard lock(s_mutex);
++    if (s_queued.token && s_queued.profile && --s_queued.remaining == 0)
++    { s_result.status = TimedOut; s_queued = {}; }
++  }
++  s_draws = 0; s_ordinal = 0; s_have_previous = false;
++  ++s_interval;
++}
++
++size_t Copy(u8* output, size_t capacity, u64 known_sequence)
++{
++  // Keep the immutable payload alive, then release the publication lock before copying its bytes.
++  Result result;
++  {
++    std::unique_lock lock(s_mutex, std::try_to_lock);
++    if (!lock.owns_lock()) return 0; // host poller retries later, never waits for publication
++    result = s_result;
++  }
++  const bool include = result.status == Published && result.sequence != known_sequence;
++  const size_t payload = include && result.pixels ? result.pixels->size() : 0;
++  const size_t required = HEADER + payload;
++  if (!output || capacity < required) return required;
++  std::memset(output, 0, HEADER);
++  Put32(output, 0, 0x31434745); // EGC1
++  Put32(output, 4, 1); Put32(output, 8, result.status);
++  Put32(output, 12, result.boundary); // 1=projection candidate, 2=fingerprinted original pass
++  Put64(output, 16, result.token); Put64(output, 24, result.sequence);
++  Put64(output, 32, result.interval);
++  Put32(output, 40, result.ordinal); Put32(output, 44, result.draw);
++  Put32(output, 48, result.width); Put32(output, 52, result.height);
++  Put32(output, 56, result.width * 4); Put32(output, 60, static_cast<u32>(payload));
++  Put32(output, 64, result.lower_left ? 1 : 0);
++  Put32(output, 68, 0); // verified pre-HUD = false, even when an image looks plausible
++  for (size_t i = 0; i < 4; ++i) Put32(output, 72 + 4 * i, std::bit_cast<u32>(result.viewport[i]));
++  for (size_t i = 0; i < 6; ++i) Put32(output, 88 + 4 * i, std::bit_cast<u32>(result.projection[i]));
++  Put32(output, 112, result.samples); Put32(output, 116, result.layers);
++  Put32(output, 120, static_cast<u32>(HEADER));
++  Put32(output, 124, result.profile);
++  if (payload) std::memcpy(output + HEADER, result.pixels->data(), payload);
++  return required;
++}
++
++void Disable(Core::System& system)
++{
++  const Core::CPUThreadGuard guard(system);
++  if (s_observer_pc) HLE::RemoveReadOnlyObserver(system, s_observer_pc);
++  s_observer_pc = 0; s_observer_profile = 0;
++  std::lock_guard lock(s_mutex);
++  const bool pending = s_result.status == Pending;
++  const u64 token = s_result.token;
++  s_queued = {}; s_result = {};
++  s_result.status = pending ? Cancelled : Empty; s_result.token = token;
++  // GL/Vulkan resources must retire on the rendering thread, never the host poller/worker.
++  s_disable_requested.store(true, std::memory_order_release);
++}
++
++void Reset()
++{
++  s_staging.reset(); s_spare.reset(); s_pending = {}; s_active = {};
++  s_timeline.Reset();
++  s_draws = 0; s_ordinal = 0; s_have_previous = false;
++  std::lock_guard lock(s_mutex);
++  s_disable_requested.store(false, std::memory_order_release);
++  s_queued = {};
++  const bool pending = s_result.status == Pending;
++  const u64 token = s_result.token;
++  s_result = {}; s_result.status = pending ? Cancelled : Empty; s_result.token = token;
++  // Sequence and interval counters are host observations, never part of savestate or guest hash.
++}
++}
+diff --git a/Source/Core/VideoCommon/CompanionCapture.h b/Source/Core/VideoCommon/CompanionCapture.h
+new file mode 100644
+--- /dev/null
++++ b/Source/Core/VideoCommon/CompanionCapture.h
+@@ -0,0 +1,37 @@
++// Copyright 2026 Emufii contributors
++// SPDX-License-Identifier: GPL-2.0-or-later
++#pragma once
++
++#include <cstddef>
++#include "Common/CommonTypes.h"
++
++namespace Core { class System; class CPUThreadGuard; }
++
++namespace CompanionCapture
++{
++// Diagnostic only: a perspective -> orthographic DRAW boundary is not proof of a HUD boundary.
++// No request means no GPU allocation, copy, flush, map or readback.
++bool RequestCandidate(u64 token, u32 ordinal, u32 max_xfb_intervals);
++// CPU parked, JIT single-core only. Profiles 1=GMSP01 console draw block, 2=RMGE01 draw2D.
++// Full function fingerprint is mandatory. Installs a Start observer with host-JIT-only invalidation.
++// Static original-pass identity is exposed separately from runtime pre-HUD qualification (still 0).
++bool RequestOriginalBoundary(Core::System& system, u64 token, u32 profile, u32 max_xfb_intervals);
++// Runtime off: remove the host observer/JIT instrumentation and discard this optional capture.
++void Disable(Core::System& system);
++void ObserveOriginalBoundary(const Core::CPUThreadGuard& guard);
++// GPU decoder, only after a complete MAIN-FIFO command; never for preprocessed/display-list data.
++void FifoCommand(u32 size);
++// Little-endian EGC1/header128 + original RGBA8 EFB, normalized to top-first rows.
++// Returns the required size without writing if output is null or capacity is too small.
++// known_sequence suppresses an already copied pixel payload; header is always available.
++// Returns zero on publication-lock contention: retry on a later poll, without spinning/waiting.
++size_t Copy(u8* output, size_t capacity, u64 known_sequence);
++
++// GPU thread only. BeforeDraw is called before committing the next actual emulated mesh.
++// Previous meshes have been submitted; staging copy is encoded before this mesh is submitted.
++void BeforeDraw();
++// Called after a real XFB copy; polls an already submitted readback without a GPU wait.
++void EndXfbInterval();
++// GPU thread, before backend destruction or on state load. Never serialized into guest state.
++void Reset();
++}
+diff --git a/Source/Core/VideoCommon/CompanionCaptureSunshineTitle.h b/Source/Core/VideoCommon/CompanionCaptureSunshineTitle.h
+new file mode 100644
+--- /dev/null
++++ b/Source/Core/VideoCommon/CompanionCaptureSunshineTitle.h
+@@ -0,0 +1,31 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++// Original GMSP01 rev0 observation metadata; no guest code or table is compiled.
++#pragma once
++#include <cstddef>
++#include <cstdint>
++
++namespace CompanionCapture::SunshineTitleBoundary {
++inline constexpr uint32_t Pc=0x80162c14u,Function=0x80161efcu,FunctionBytes=0xe44;
++inline constexpr const char* FunctionSha1="cb6f51d243e870cd8aa4e34452c88390968ec7e2";
++inline constexpr const char* DolSha1="a2edfa86880845f663f6f3b49e27cc9409d202bf";
++inline constexpr unsigned SelfRegister=31,CueRegister=29;
++inline constexpr uint32_t Singleton=0x80405460u,Vtable=0x803b8108u;
++
++// Caller first verifies GMSP01/rev0 and the complete function fingerprint, and
++// installs an observation-only callback at Pc. The cue&8 branch has been taken;
++// setup2D and its graph constructor have not yet run. No replaced instruction.
++// Bytes is a bounded, const guest-memory accessor; registers are read-only.
++template<class Registers,class Bytes>
++bool Eligible(const Registers& registers,Bytes bytes) {
++  if(!(uint32_t(registers[CueRegister])&8))return false;
++  const uint32_t self=registers[SelfRegister];
++  if((self&3)||self<0x80000000u||self>0x81800000u-0x18)return false;
++  const auto* object=bytes(self,size_t(0x18));
++  const auto* singleton=bytes(Singleton,size_t(4));
++  if(!object||!singleton)return false;
++  auto word=[](const uint8_t* p) {return uint32_t(p[0])<<24|uint32_t(p[1])<<16|uint32_t(p[2])<<8|p[3];};
++  if(word(singleton)!=self||word(object)!=Vtable)return false;
++  const uint32_t screen=word(object+0x14);
++  return screen==3||screen==9||screen==10; // never8: title-to-beach camera
++}
++} // namespace CompanionCapture::SunshineTitleBoundary
+diff --git a/Source/Core/VideoCommon/CompanionCaptureTimeline.h b/Source/Core/VideoCommon/CompanionCaptureTimeline.h
+new file mode 100644
+--- /dev/null
++++ b/Source/Core/VideoCommon/CompanionCaptureTimeline.h
+@@ -0,0 +1,38 @@
++// Copyright 2026 Emufii contributors
++// SPDX-License-Identifier: GPL-2.0-or-later
++#pragma once
++#include <cstdint>
++#include <limits>
++
++namespace CompanionCapture
++{
++// Host-only single-thread FIFO byte position. Display-list contents are not added: their caller's
++// nine-byte command is counted after the entire list executes, preserving its command order.
++class Timeline
++{
++public:
++  enum class Event { None, Reached, Crossed };
++  bool Mark(uint64_t bytes_queued_before_boundary)
++  {
++    if (m_marked || bytes_queued_before_boundary > std::numeric_limits<uint64_t>::max()-m_decoded)
++      return false;
++    m_target = m_decoded + bytes_queued_before_boundary;
++    m_marked = true;
++    return true;
++  }
++  Event Consume(uint32_t size)
++  {
++    m_decoded += size;
++    if (!m_marked || m_decoded < m_target) return Event::None;
++    m_marked = false;
++    return m_decoded == m_target ? Event::Reached : Event::Crossed;
++  }
++  bool IsImmediate() const { return m_marked && m_target == m_decoded; }
++  bool IsMarked() const { return m_marked; }
++  void Cancel() { m_marked = false; }
++  void Reset() { m_decoded = 0; m_target = 0; m_marked = false; }
++private:
++  uint64_t m_decoded = 0, m_target = 0;
++  bool m_marked = false;
++};
++}
+diff --git a/Source/Core/VideoCommon/CompanionLocalFPState.h b/Source/Core/VideoCommon/CompanionLocalFPState.h
+new file mode 100644
+--- /dev/null
++++ b/Source/Core/VideoCommon/CompanionLocalFPState.h
+@@ -0,0 +1,67 @@
++// Copyright 2026 Emufii contributors
++// SPDX-License-Identifier: GPL-2.0-or-later
++#pragma once
++
++#include "Common/FPURoundMode.h"
++#include "Common/CommonTypes.h"
++
++#if defined(__x86_64__) || defined(_M_X64) || defined(_M_X86_64)
++#include <xmmintrin.h>
++#elif defined(_MSC_VER) && defined(_M_ARM64)
++#include <intrin.h>
++#else
++#include <cfenv>
++#endif
++
++namespace CompanionCapture
++{
++// Common::FPU::SaveSIMDState uses a process-static slot in the pinned implementation.
++// Keep our own lexical state instead, so an outer FIFO/host save slot is never overwritten.
++class LocalFPState final
++{
++public:
++  LocalFPState()
++  {
++#if defined(__aarch64__) || defined(_M_ARM64)
++#ifdef _MSC_VER
++    m_control = _ReadStatusReg(ARM64_FPCR);
++    m_status = _ReadStatusReg(ARM64_FPSR);
++#else
++    asm volatile("mrs %0, fpcr" : "=r"(m_control) : : "memory");
++    asm volatile("mrs %0, fpsr" : "=r"(m_status) : : "memory");
++#endif
++#elif defined(__x86_64__) || defined(_M_X64) || defined(_M_X86_64)
++    m_control = _mm_getcsr();
++#else
++    std::fegetenv(&m_environment);
++#endif
++    Common::FPU::LoadDefaultSIMDState();
++  }
++  ~LocalFPState()
++  {
++#if defined(__aarch64__) || defined(_M_ARM64)
++#ifdef _MSC_VER
++    _WriteStatusReg(ARM64_FPCR, m_control);
++    _WriteStatusReg(ARM64_FPSR, m_status);
++#else
++    asm volatile("msr fpcr, %0" : : "r"(m_control) : "memory");
++    asm volatile("msr fpsr, %0" : : "r"(m_status) : "memory");
++#endif
++#elif defined(__x86_64__) || defined(_M_X64) || defined(_M_X86_64)
++    _mm_setcsr(m_control);
++#else
++    std::fesetenv(&m_environment);
++#endif
++  }
++  LocalFPState(const LocalFPState&) = delete;
++  LocalFPState& operator=(const LocalFPState&) = delete;
++private:
++#if defined(__aarch64__) || defined(_M_ARM64)
++  u64 m_control = 0, m_status = 0;
++#elif defined(__x86_64__) || defined(_M_X64) || defined(_M_X86_64)
++  u32 m_control = 0;
++#else
++  std::fenv_t m_environment{};
++#endif
++};
++}
+diff --git a/Source/Core/VideoCommon/Fifo.cpp b/Source/Core/VideoCommon/Fifo.cpp
+--- a/Source/Core/VideoCommon/Fifo.cpp
++++ b/Source/Core/VideoCommon/Fifo.cpp
+@@ -18,6 +18,7 @@
+ #include "Core/ConfigManager.h"
+ #include "Core/CoreTiming.h"
+ #include "Core/HW/GPFifo.h"
++#include "Core/HW/ProcessorInterface.h"
+ #include "Core/HW/Memmap.h"
+ #include "Core/Host.h"
+ #include "Core/System.h"
+@@ -417,6 +418,23 @@
+           fifo.CPBreakpoint.load(std::memory_order_relaxed));
+ }
+ 
++bool FifoManager::GetReadOnlyPendingBytes(u64* bytes) const
++{
++  if (!bytes || m_system.IsDualCoreMode() || m_use_deterministic_gpu_thread) return false;
++  const auto& fifo = m_system.GetCommandProcessor().GetFifo();
++  const auto& pi = m_system.GetProcessorInterface();
++  if (!fifo.bFF_GPLinkEnable.load(std::memory_order_relaxed) ||
++      !fifo.bFF_GPReadEnable.load(std::memory_order_relaxed) ||
++      pi.m_fifo_cpu_base != fifo.CPBase.load(std::memory_order_relaxed) ||
++      pi.m_fifo_cpu_end != fifo.CPEnd.load(std::memory_order_relaxed)) return false;
++  const u8* write = m_video_buffer_write_ptr.load(std::memory_order_relaxed);
++  if (!write || !m_video_buffer_read_ptr || write < m_video_buffer_read_ptr) return false;
++  *bytes = static_cast<u64>(write - m_video_buffer_read_ptr) +
++           fifo.CPReadWriteDistance.load(std::memory_order_relaxed) +
++           m_system.GetGPFifo().GetReadOnlyGatherPipeCount();
++  return true;
++}
++
+ void FifoManager::RunGpu()
+ {
+   const bool is_dual_core = m_system.IsDualCoreMode();
+diff --git a/Source/Core/VideoCommon/Fifo.h b/Source/Core/VideoCommon/Fifo.h
+--- a/Source/Core/VideoCommon/Fifo.h
++++ b/Source/Core/VideoCommon/Fifo.h
+@@ -57,6 +57,8 @@
+   void UpdateWantDeterminism(bool want);
+   bool UseDeterministicGPUThread() const { return m_use_deterministic_gpu_thread; }
+   bool UseSyncGPU() const { return m_config_sync_gpu; }
++  // CPU parked or an original Start observer, single-core only; no decode/ticks/sync.
++  bool GetReadOnlyPendingBytes(u64* bytes) const;
+ 
+   // In deterministic GPU thread mode this waits for the GPU to be done with pending work.
+   void SyncGPU(SyncGPUReason reason, bool may_move_read_ptr = true);
+diff --git a/Source/Core/VideoCommon/OpcodeDecoding.cpp b/Source/Core/VideoCommon/OpcodeDecoding.cpp
+--- a/Source/Core/VideoCommon/OpcodeDecoding.cpp
++++ b/Source/Core/VideoCommon/OpcodeDecoding.cpp
+@@ -13,6 +13,7 @@
+ // vertices.
+ 
+ #include "VideoCommon/OpcodeDecoding.h"
++#include "VideoCommon/CompanionCapture.h"
+ 
+ #include "Common/Assert.h"
+ #include "Common/Logging/Log.h"
+@@ -229,6 +230,8 @@
+     ASSERT(size >= 1);
+     if constexpr (!is_preprocess)
+     {
++      if (!m_in_display_list)
++        CompanionCapture::FifoCommand(size);
+       // Display lists get added directly into the FIFO stream since this same callback is used to
+       // process them.
+       if (g_record_fifo_data && static_cast<Opcode>(data[0]) != Opcode::GX_CMD_CALL_DL)
+diff --git a/Source/Core/VideoCommon/VertexManagerBase.cpp b/Source/Core/VideoCommon/VertexManagerBase.cpp
+--- a/Source/Core/VideoCommon/VertexManagerBase.cpp
++++ b/Source/Core/VideoCommon/VertexManagerBase.cpp
+@@ -2,6 +2,7 @@
+ // SPDX-License-Identifier: GPL-2.0-or-later
+ 
+ #include "VideoCommon/VertexManagerBase.h"
++#include "VideoCommon/CompanionCapture.h"
+ 
+ #include <array>
+ #include <cmath>
+@@ -983,6 +984,7 @@
+ 
+ void VertexManagerBase::OnEndFrame()
+ {
++  CompanionCapture::EndXfbInterval();
+   m_draw_counter = 0;
+   m_last_efb_copy_draw_counter = 0;
+   m_scheduled_command_buffer_kicks.clear();
+@@ -1039,6 +1041,8 @@
+     PixelShaderManager& pixel_shader_manager, GeometryShaderManager& geometry_shader_manager,
+     const AbstractPipeline* pipeline, std::span<const SubmittedSampledTexture> sampled_textures)
+ {
++  // No utility vertices have been committed for this mesh yet.
++  CompanionCapture::BeforeDraw();
+   geometry_shader_manager.SetConstants(m_current_primitive_type);
+   pixel_shader_manager.SetConstants();
+ 
+diff --git a/Source/Core/VideoCommon/VideoBackendBase.cpp b/Source/Core/VideoCommon/VideoBackendBase.cpp
+--- a/Source/Core/VideoCommon/VideoBackendBase.cpp
++++ b/Source/Core/VideoCommon/VideoBackendBase.cpp
+@@ -43,6 +43,7 @@
+ #endif
+ 
+ #include "VideoCommon/AbstractGfx.h"
++#include "VideoCommon/CompanionCapture.h"
+ #include "VideoCommon/AsyncRequests.h"
+ #include "VideoCommon/BPStructs.h"
+ #include "VideoCommon/BoundingBox.h"
+@@ -371,6 +372,7 @@
+ 
+ void VideoBackendBase::ShutdownShared()
+ {
++  CompanionCapture::Reset();
+   auto& system = Core::System::GetInstance();
+   system.GetCustomResourceManager().Shutdown();
+ 
+diff --git a/Source/Core/VideoCommon/VideoState.cpp b/Source/Core/VideoCommon/VideoState.cpp
+--- a/Source/Core/VideoCommon/VideoState.cpp
++++ b/Source/Core/VideoCommon/VideoState.cpp
+@@ -2,6 +2,7 @@
+ // SPDX-License-Identifier: GPL-2.0-or-later
+ 
+ #include "VideoCommon/VideoState.h"
++#include "VideoCommon/CompanionCapture.h"
+ 
+ #include "Common/ChunkFile.h"
+ #include "Core/System.h"
+@@ -29,6 +30,8 @@
+ 
+ void VideoCommon_DoState(PointerWrap& p)
+ {
++  if (p.IsReadMode())
++    CompanionCapture::Reset();
+   bool software = false;
+   p.Do(software);
+ 
+diff --git a/Source/Core/Core/PowerPC/PPCAnalyst.cpp b/Source/Core/Core/PowerPC/PPCAnalyst.cpp
+--- a/Source/Core/Core/PowerPC/PPCAnalyst.cpp
++++ b/Source/Core/Core/PowerPC/PPCAnalyst.cpp
+@@ -247,6 +247,11 @@
+ 
+ bool PPCAnalyzer::CanSwapAdjacentOps(const CodeOp& a, const CodeOp& b) const
+ {
++  // The fixed host prefix observes original pre-instruction state even while
++  // inactive. Keep this boundary identical for every peer and UI activation.
++  if (HLE::IsReadOnlyObserverPoint(a.address) || HLE::IsReadOnlyObserverPoint(b.address))
++    return false;
++
+   const GekkoOPInfo* a_info = a.opinfo;
+   const GekkoOPInfo* b_info = b.opinfo;
+   u64 a_flags = a_info->flags;

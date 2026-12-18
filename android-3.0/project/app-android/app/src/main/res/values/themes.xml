@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Shadow strength is set by each shadow's own colour, not by the theme's 0.19 / 0.039
+         cap: the trailer's cards need 60% on dark, out of reach under that cap. -->
+    <style name="Theme.Emufii" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:spotShadowAlpha">1</item>
+        <item name="android:ambientShadowAlpha">1</item>
+        <item name="android:windowBackground">@color/launch_ink</item>
+        <item name="android:windowSplashScreenBackground">@color/launch_ink</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_blank</item>
+    </style>
+
+    <style name="Theme.Emufii.Launch.Dark" parent="Theme.Emufii" />
+    <style name="Theme.Emufii.Launch.Light" parent="Theme.Emufii">
+        <item name="android:windowBackground">@color/launch_cream</item>
+        <item name="android:windowSplashScreenBackground">@color/launch_cream</item>
+    </style>
+    <style name="Theme.Emufii.Launch.Oled" parent="Theme.Emufii">
+        <item name="android:windowBackground">@color/launch_oled</item>
+        <item name="android:windowSplashScreenBackground">@color/launch_oled</item>
+    </style>
+    <style name="Theme.Emufii.Launch.System" parent="Theme.Emufii">
+        <item name="android:windowBackground">@color/launch_system</item>
+        <item name="android:windowSplashScreenBackground">@color/launch_system</item>
+    </style>
+</resources>

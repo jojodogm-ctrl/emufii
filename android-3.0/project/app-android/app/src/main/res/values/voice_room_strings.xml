@@ -1,0 +1,19 @@
+<resources>
+    <string name="voice_room_title">Game room invitation</string>
+    <string name="voice_room_received">%1$s invites you to a private Emufii game room.</string>
+    <string name="voice_room_accept">Join room</string>
+    <string name="voice_room_joining">Joining…</string>
+    <string name="voice_open_controls">Voice controls, %1$s</string>
+    <string name="voice_listening">Sound</string>
+    <string name="voice_off">Muted</string>
+    <string name="voice_mic_muted">Mic muted</string>
+    <string name="voice_speaking">Speaking</string>
+    <string name="voice_percent">%1$d%%</string>
+    <string name="party_game_menu">In-game menu</string>
+    <string name="party_resume">Resume</string>
+    <string name="party_choose_game">Choose a game</string>
+    <string name="party_offer_game">Offer my game</string>
+    <string name="party_move_display">Move to the other screen</string>
+    <string name="party_game_running">In progress</string>
+    <string name="party_game_preparing">Getting ready</string>
+</resources>

@@ -1,0 +1,12 @@
+diff --git a/Source/Core/Core/DSP/DSPCaptureLogger.h b/Source/Core/Core/DSP/DSPCaptureLogger.h
+index cfa66f26d3..792fadf27e 100644
+--- a/Source/Core/Core/DSP/DSPCaptureLogger.h
++++ b/Source/Core/Core/DSP/DSPCaptureLogger.h
+@@ -7,6 +7,7 @@
+ #include <string>
+ 
+ #include "Common/CommonTypes.h"
++#include "Common/PcapFile.h"
+ 
+ namespace Common
+ {

@@ -1,0 +1,13 @@
+diff --git a/Source/Core/InputCommon/CMakeLists.txt b/Source/Core/InputCommon/CMakeLists.txt
+index 5cc6b66ca6..6bc94b857b 100644
+--- a/Source/Core/InputCommon/CMakeLists.txt
++++ b/Source/Core/InputCommon/CMakeLists.txt
+@@ -131,7 +131,7 @@ elseif(X11_FOUND)
+     ControllerInterface/Xlib/XInput2.h
+   )
+   target_link_libraries(inputcommon PRIVATE PkgConfig::X11_INPUT)
+-elseif(ANDROID)
++elseif(ANDROID AND NOT EMUFII_EMBEDDED)
+   target_compile_definitions(inputcommon PRIVATE -DCIFACE_USE_ANDROID)
+   target_sources(inputcommon PRIVATE
+     ControllerInterface/Android/Android.cpp

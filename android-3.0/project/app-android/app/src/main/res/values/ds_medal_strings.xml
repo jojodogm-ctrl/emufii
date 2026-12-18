@@ -1,0 +1,11 @@
+<resources>
+    <string name="ds_leap" translatable="false">Leap</string>
+    <string name="ds_medal_title">Leap · DS multiplayer by ThePastPlayer</string>
+    <string name="ds_medal_versions">ThePastPlayer adapted this game’s multiplayer for Emufii. Open the game card to see which modes your copy can use.</string>
+    <string name="ds_medal_download">In optimised mode, Emufii applies a patch at launch to adapt Download Play for online play. Your game file stays unchanged.</string>
+    <string name="ds_medal_cartridge">In optimised mode, Emufii applies a patch at launch to adapt DS multiplayer communication for online play. This profile needs a cartridge for each player. Your game file stays unchanged.</string>
+    <string name="ds_medal_beta">This exact game version has an optimised beta profile. Some modes are still being tested.</string>
+    <string name="ds_medal_close">Got it</string>
+    <string name="ds_room_open">Open DS game</string>
+    <string name="ds_room_available">Optimised DS game</string>
+</resources>

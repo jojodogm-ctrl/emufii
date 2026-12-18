@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="309" height="74" viewBox="0 0 3090 740" role="img" aria-labelledby="title">
+  <title id="title">Emufii</title>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      #wordmark { fill: #f4f7fb }
+    }
+  </style>
+  <defs>
+    <linearGradient id="p" x1="0.33" y1="0" x2="0.67" y2="1">
+      <stop offset="0" stop-color="#F0569C"/>
+      <stop offset=".45" stop-color="#E5578F"/>
+      <stop offset="1" stop-color="#F2806B"/>
+    </linearGradient>
+    <linearGradient id="b" x1="0.67" y1="0" x2="0.33" y2="1">
+      <stop offset="0" stop-color="#6EEAD6"/>
+      <stop offset=".5" stop-color="#5BB0E2"/>
+      <stop offset="1" stop-color="#6670E2"/>
+    </linearGradient>
+  </defs>
+  <rect width="550" height="550" rx="130" fill="url(#p)"/>
+  <rect x="190" y="190" width="555" height="550" rx="130" fill="url(#b)"/>
+  <path fill="#FAFBFD" d="M266 190H550V474A76 76 0 0 1 474 550H190V266A76 76 0 0 1 266 190Z"/>
+  <path fill="#0A0B1A" d="M302 278H450.5A15.5 15.5 0 0 1 450.5 309H400V333H444A13 13 0 0 1 444 359H400V384H442A24 24 0 0 1 466 408V444A24 24 0 0 1 442 468H302A24 24 0 0 1 278 444V302A24 24 0 0 1 302 278Z"/>
+  <circle cx="424" cy="428" r="19" fill="#FAFBFD"/>
+  <g fill="#fff">
+    <rect x="99" y="46" width="40" height="150" rx="20"/>
+    <rect x="44" y="101" width="150" height="40" rx="20"/>
+    <circle cx="626" cy="580" r="24"/>
+    <circle cx="626" cy="676" r="24"/>
+    <circle cx="578" cy="628" r="24"/>
+    <circle cx="674" cy="628" r="24"/>
+  </g>
+  <path id="wordmark" transform="translate(890 124) scale(4)" fill="#201c24"
+    d="M0 2H105V29H34V48H84V73H34V94H105V121H0Z
+      M115 33H147V43C160 28 189 24 207 43C235 19 280 28 280 68V121H247V73C247 51 214 51 214 73V121H181V73C181 51 148 51 148 73V121H115Z
+      M290 33H322V78C322 100 358 98 358 78V33H390V121H358V110C335 132 290 124 290 86Z
+      M398 33H412V30Q412 2 441 2H466V22H452Q445 22 445 31V33H466V55H445V121H412V55H398Z
+      M473 0H506V22H473ZM473 33H506V121H473ZM517 0H550V22H517ZM517 33H550V121H517Z"/>
+</svg>

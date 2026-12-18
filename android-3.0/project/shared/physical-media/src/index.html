@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data: blob: https://emufii-launch.local/launch-art/; connect-src blob: https://emufii-launch.local/physical-media/models/; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Emufii</title>
+  <link rel="stylesheet" href="launch.css">
+</head>
+<body>
+  <div id="stage" aria-hidden="true"></div>
+  <header><p id="console"></p><h1 id="title"></h1></header>
+  <div id="slot" aria-hidden="true"><span></span></div>
+  <div id="lower-mask" aria-hidden="true"></div>
+  <div id="bay" aria-hidden="true"></div>
+  <div id="flare" aria-hidden="true"></div>
+  <p id="status" role="status" aria-live="polite"></p>
+  <button id="skip" type="button">Skip animation</button>
+  <div id="blackout" aria-hidden="true"></div>
+  <script src="launch.js"></script>
+</body>
+</html>

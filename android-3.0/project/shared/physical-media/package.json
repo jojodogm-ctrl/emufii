@@ -1,0 +1,26 @@
+{
+  "name": "@emufii/physical-media",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:browser": "node test/browser.mjs",
+    "test:desktop": "node test/desktop-integration.mjs"
+  },
+  "dependencies": {
+    "pdfjs-dist": "6.4.299",
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "@playwright/test": "1.58.2",
+    "@xmldom/xmldom": "0.9.12",
+    "esbuild": "0.28.2",
+    "sharp": "0.35.5"
+  }
+}

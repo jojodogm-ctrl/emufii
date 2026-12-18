@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="counter_rooms">Les salles</string>
+    <string name="counter_erase">Effacer</string>
+    <string name="counter_idle_title">Un ami t\'a donné un code ?</string>
+    <string name="counter_idle_body">Trois lettres, trois chiffres. Une salle choisie en haut s\'inscrit ici aussi.</string>
+    <string name="counter_letters_done">Les lettres sont tapées : le clavier n\'allume plus que les chiffres.</string>
+    <plurals name="counter_letters_left">
+        <item quantity="one">Encore %d lettre</item>
+        <item quantity="other">Encore %d lettres</item>
+    </plurals>
+    <plurals name="counter_digits_left">
+        <item quantity="one">Encore %d chiffre</item>
+        <item quantity="other">Encore %d chiffres</item>
+    </plurals>
+    <string name="counter_looking">Recherche de la salle…</string>
+    <string name="counter_kicker_open">Salle ouverte · %1$s</string>
+    <string name="counter_kicker_friend">Salle d\'un ami · %1$s</string>
+    <string name="counter_kicker_private">Salle privée · %1$s</string>
+    <string name="counter_not_in_library">Pas dans ta bibliothèque</string>
+    <string name="counter_copy_same">La copie de l’hôte est dans ta bibliothèque</string>
+    <string name="counter_copy_differs">Ta copie diffère de celle de l’hôte</string>
+    <string name="counter_copy_checking">Vérification de ta copie…</string>
+    <string name="finder_copy_needed">Version compatible requise</string>
+    <string name="counter_nobody_kicker">Aucune salle</string>
+    <string name="counter_nobody_title">Rien à ce code</string>
+    <string name="counter_nobody_body">Elle a fermé, ou un signe est de travers.</string>
+    <string name="counter_offline_kicker">Serveur injoignable</string>
+    <string name="counter_offline_title">Ton code reste là</string>
+    <string name="counter_offline_body">Tape-le en entier : Rejoindre s\'allume dès que le serveur répond.</string>
+</resources>

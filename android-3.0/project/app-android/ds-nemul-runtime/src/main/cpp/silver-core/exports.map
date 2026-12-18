@@ -1,0 +1,10 @@
+{
+    global:
+        Java_eu_emufii_dsnemul_SilverCore_begin;
+        Java_eu_emufii_dsnemul_SilverCore_advance;
+        Java_eu_emufii_dsnemul_SilverCore_fingerprint;
+        Java_eu_emufii_dsnemul_SilverCore_requestStop;
+        Java_eu_emufii_dsnemul_SilverCore_release;
+    local:
+        *;
+};

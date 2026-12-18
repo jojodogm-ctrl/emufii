@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="self_update_title">Mise à jour d’Emufii</string>
+    <string name="self_update_check">Rechercher une mise à jour d’Emufii</string>
+    <string name="self_update_available">Emufii %1$s est disponible</string>
+    <string name="self_update_checking">Recherche de mises à jour…</string>
+    <string name="self_update_none">Aucune mise à jour compatible d’Emufii n’est disponible.</string>
+    <string name="self_update_check_failed">La recherche a échoué. Réessaie depuis À propos.</string>
+    <string name="self_update_later">Plus tard</string>
+    <string name="self_update_offer">Sauvegarde tes parties ouvertes. Emufii se fermera pendant l’installation.</string>
+    <string name="self_update_permission">Autorise Emufii à installer des applications dans les paramètres Android, puis reviens ici pour télécharger la mise à jour.</string>
+    <string name="self_update_settings">Ouvrir les paramètres Android</string>
+    <string name="self_update_download">Télécharger et installer</string>
+    <string name="self_update_permission_failed">Android n’a pas autorisé Emufii à installer les mises à jour.</string>
+    <string name="self_update_changed">Une autre version est maintenant disponible. Confirme cette version pour continuer.</string>
+    <string name="self_update_unavailable">Cette mise à jour n’est plus disponible.</string>
+    <string name="self_update_downloading">Téléchargement et vérification de la mise à jour…</string>
+    <string name="self_update_confirm">La mise à jour est vérifiée. Continue pour confirmer l’installation dans Android.</string>
+    <string name="self_update_continue">Continuer dans Android</string>
+    <string name="self_update_installing">Installation en cours dans Android…</string>
+    <string name="self_update_pending">Android a encore une mise à jour en attente. Si sa confirmation a été fermée, annule cette mise à jour et relance la recherche.</string>
+    <string name="self_update_cancel_pending">Annuler la mise à jour en attente</string>
+    <string name="self_update_failed">La préparation de la mise à jour a échoué. Réessaie.</string>
+    <string name="self_update_rejected">Le fichier téléchargé ne correspond pas à la mise à jour publiée d’Emufii.</string>
+    <string name="self_update_install_failed">Android n’a pas pu installer la mise à jour. Réessaie.</string>
+    <string name="self_update_install_blocked">Android a bloqué l’installation. Vérifie les restrictions d’installation de ton appareil.</string>
+    <string name="self_update_cancelled">L’installation a été annulée.</string>
+    <string name="self_update_active_session">Termine ta partie ou quitte ta session multijoueur avant la mise à jour.</string>
+</resources>

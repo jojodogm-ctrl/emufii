@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="online_update_required_title">Mise à jour requise</string>
+    <string name="online_update_required_message">Installe la dernière mise à jour d’Emufii pour utiliser les services en ligne.</string>
+    <string name="online_update_download">Télécharger la mise à jour</string>
+    <string name="online_update_copy_link">Copier le lien de téléchargement</string>
+    <string name="online_rail_offline">Hors ligne</string>
+    <string name="online_flow_off">Emufii Online est désactivé. Active-le dans Réglages → Emufii Online.</string>
+    <string name="online_value_on">Activé</string>
+    <string name="online_value_off">Désactivé</string>
+    <string name="online_switch_body_on">Sessions à distance, amis, invitations et jeu en ligne sur les consoles compatibles. Emufii utilise ses serveurs et un VPN pendant les parties.</string>
+    <string name="online_switch_body_off">Ta bibliothèque et tes jeux en solo, sans compte ni serveur de jeu. Les jaquettes et les fiches de jeux se téléchargent toujours.</string>
+    <string name="online_off_plate">Active Emufii Online pour jouer à distance avec un code à 6 caractères, retrouver tes amis et recevoir leurs invitations.</string>
+    <string name="online_off_title">Désactiver Emufii Online ?</string>
+    <string name="online_off_body">Emufii ne contacte plus ses serveurs de jeu : plus de sessions, d\'amis ni d\'invitations, et tu quittes ton salon. Ton code ami, tes amis et ton compte Discord restent sur l\'appareil ; rien n\'est effacé sur le serveur.</string>
+    <string name="online_off_confirm">Désactiver</string>
+    <string name="online_off_refused_session">Quitte la session d\'abord.</string>
+    <string name="online_off_refused_wfc">Quitte d\'abord le jeu en ligne DS.</string>
+    <string name="online_profile_off">Emufii Online : désactivé</string>
+
+    <string name="settings_sec_launch">Lancement</string>
+    <string name="settings_launch_row">Lancement sans coupure</string>
+    <string name="settings_launch_body_on">Un écran noir cache le démarrage de l\'émulateur, puis le jeu apparaît en fondu.</string>
+    <string name="settings_launch_online_on">En session, Emufii remplit aussi le menu multijoueur d\'Azahar, d\'Eden et d\'ARMSX2 à ta place.</string>
+    <string name="settings_launch_body_off">Les jeux se lancent quand même, sans écran noir.</string>
+    <string name="settings_launch_online_off">En session, l\'adresse se tape à la main.</string>
+    <string name="settings_launch_embedded">NES, Super Nintendo et Nintendo 64 tournent dans Emufii et n\'en ont pas besoin.</string>
+    <string name="settings_restricted_note">Option grisée, « paramètre restreint » ? Touche-la une fois dans la liste d\'Android, puis Infos de l\'appli Emufii → ⋮ → Autoriser les paramètres restreints, et réactive-la.</string>
+    <string name="restricted_app_info">Ouvrir les infos de l\'appli Emufii</string>
+
+    <string name="settings_sec_access">Accès Android</string>
+    <string name="settings_access_allowed">Autorisé</string>
+    <string name="settings_access_todo">À autoriser</string>
+    <string name="settings_listener_row">Notifications des autres apps</string>
+    <string name="settings_listener_body">Les affiche dans les réglages rapides d\'Emufii (ZR), à côté du Wi-Fi et du volume. Elles ne quittent jamais l\'appareil.</string>
+    <string name="settings_brightness_row">Luminosité depuis les réglages rapides</string>
+    <string name="settings_brightness_body">Permet à Emufii de changer la luminosité depuis ses réglages rapides. Android le demande une fois, dans ses propres réglages.</string>
+    <string name="settings_battery_row">Optimisation de batterie</string>
+    <string name="settings_battery_exempt">Emufii exclu</string>
+    <string name="settings_battery_on">Active</string>
+    <string name="settings_battery_body">Sur certains appareils, Android coupe le réseau des apps en arrière-plan. Exclus Emufii de l\'optimisation de batterie pour que le tunnel tienne pendant que tu joues.</string>
+</resources>

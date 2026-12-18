@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="credit_open_hint">Choisis une fiche pour ouvrir son lien</string>
+    <string name="credit_copy_link">Copier le lien de %1$s</string>
+    <string name="credit_link_unavailable">Android n’a pas pu ouvrir ce lien.\n%1$s</string>
+    <string name="credit_pdfjs">Affiche les manuels dans la visionneuse de jeux.</string>
+    <string name="credit_electron">Héberge l’interface d’Emufii sur PC et ses intégrations natives.</string>
+    <string name="credit_moltenvk">Fait tourner le rendu Vulkan de la Nintendo 64 via Metal sur iPhone.</string>
+    <string name="credit_nsogc">Ajoute la prise en charge Bluetooth de la manette GameCube Nintendo Switch Online sur iPhone.</string>
+    <string name="credit_lrps2">Fait tourner les jeux PlayStation 2 dans le lecteur intégré sur PC.</string>
+    <string name="credit_express">Traite les requêtes HTTP du coordinateur Emufii Online.</string>
+    <string name="credit_qrcode">Génère les QR codes d’association des consoles Nintendo DSi physiques.</string>
+    <string name="credit_sax">Lit le catalogue XML de LaunchBox sur PC.</string>
+    <string name="credit_ws">Gère les connexions WebSocket sur PC.</string>
+    <string name="credit_yauzl">Lit les archives ZIP utilisées par l’app PC.</string>
+    <string name="credit_accompanist">Adapte les images natives Android pour les afficher dans Compose.</string>
+    <string name="credit_guava">Fournit des utilitaires Java à Media3.</string>
+    <string name="credit_okio">Lit et met en mémoire tampon les images reçues par OkHttp.</string>
+    <string name="credit_shapes">Fournit la géométrie des effets visuels de Backdrop.</string>
+    <string name="credit_compose_multiplatform">Fournit des composants Compose et de cycle de vie utilisés par Backdrop.</string>
+    <string name="credit_coroutines">Exécute les tâches asynchrones du client Android et de ses bibliothèques.</string>
+    <string name="credit_serialization">Fournit la conversion de données utilisée par les dépendances Android.</string>
+    <string name="credit_jetbrains_annotations">Décrit la nullabilité et les contrats de types pour Kotlin et Java.</string>
+    <string name="credit_commons_compress">Lit les archives 7z pour capturer les intros de cartouches.</string>
+    <string name="credit_jspecify">Décrit la nullabilité Java dans les bibliothèques du client Android.</string>
+
+    <string name="credit_intro_team">Les personnes qui créent Emufii</string>
+    <string name="credit_team_0">A fondé Emufii et développe l’app Android, son design et Emufii Online.</string>
+    <string name="credit_team_1">Développe les apps PC et iPhone, les consoles intégrées, le jeu sans fil DS, les Emufii Editions et les boîtiers 3D.</string>
+    <string name="credit_team_2">A ajouté le mode portrait, les journaux de plantage et les images ES-DE, et amélioré la bibliothèque et les sessions.</string>
+    <string name="credit_team_3">A créé la première app PC.</string>
+    <string name="credit_team_4">A développé la configuration réseau automatique sur PSP et PS2.</string>
+
+    <string name="credit_intro_emulators">Cœurs intégrés et applications lancées séparément</string>
+    <string name="credit_emulators_0">Le cœur intégré fait tourner les jeux Nintendo DS et gère le multijoueur sans fil local. Sur Android, Emufii peut aussi lancer l’app melonDS installée.</string>
+    <string name="credit_emulators_1">Emufii utilise le code de Dolphin pour les bannières Wii et les jingles GameCube. Les jeux se lancent dans un émulateur externe.</string>
+    <string name="credit_emulators_2">Fait tourner les jeux NES dans le lecteur intégré.</string>
+    <string name="credit_emulators_3">Fait tourner les jeux Super Nintendo dans le lecteur intégré.</string>
+    <string name="credit_emulators_4">Fait tourner les jeux Nintendo 64 dans le lecteur intégré.</string>
+    <string name="credit_emulators_5">Fait tourner les jeux Nintendo 3DS dans le lecteur intégré sur PC. Android lance l’app installée pour les jeux et salons compatibles.</string>
+    <string name="credit_emulators_6">Émulateur Switch externe utilisé pour les salons sans fil compatibles.</string>
+    <string name="credit_emulators_7">Fait tourner les jeux PSP dans le lecteur intégré sur PC. Android configure l’app installée pour les parties ad hoc.</string>
+    <string name="credit_emulators_8">Émulateur PS2 externe qui utilise le profil réseau pour les jeux en LAN.</string>
+
+    <string name="credit_intro_network">Tunnels et jeu en ligne</string>
+    <string name="credit_network_0">Crée le tunnel VPN Android qui transporte le trafic LAN des émulateurs entre joueurs.</string>
+    <string name="credit_network_1">Fournit un service en ligne de remplacement pour les jeux Nintendo DS compatibles.</string>
+    <string name="credit_network_2">Permet de retrouver ses amis Discord et de discuter en vocal dans les versions qui intègrent le SDK.</string>
+
+    <string name="credit_intro_data">Images, fiches des jeux et succès</string>
+    <string name="credit_data_0">Fournit directement les jaquettes des jeux dont le code est pris en charge, et les titres Nintendo DS, 3DS, Wii et GameCube des badges de compatibilité.</string>
+    <string name="credit_data_titledb">Fournit les titres Nintendo Switch des badges de compatibilité.</string>
+    <string name="credit_data_gameindex">Son index de jeux fournit les numéros de série et les titres PlayStation 2 des badges de compatibilité.</string>
+    <string name="credit_summary_excerpt">Extrait de Wikipédia (%1$s)</string>
+    <string name="credit_summary_shortened">Extrait abrégé de Wikipédia (%1$s)</string>
+    <string name="credit_summary_current">Article actuel</string>
+    <string name="credit_data_wikipedia">Les résumés des jeux sont des extraits d’articles de Wikipédia, par leurs auteurs.</string>
+    <string name="credit_data_wikidata">Fournit les genres et les dates de sortie.</string>
+    <string name="credit_data_1">Fournit des logos, des jaquettes et des bannières à la bibliothèque.</string>
+    <string name="credit_data_2">Fournit les fiches et les images de jeux via le catalogue LaunchBox local.</string>
+    <string name="credit_data_iidb">Fournit des illustrations et captures facultatives avec ta clé iiDB personnelle.</string>
+    <string name="credit_data_3">Fournit les succès et la progression pour les jeux compatibles.</string>
+    <string name="credit_data_4">Fournit des titres, des codes produit et des sommes de contrôle pour identifier les jeux.</string>
+
+    <string name="credit_intro_cases">Modèles de l’animation de lancement</string>
+    <string name="credit_cases_0">Dessine les boîtiers, disques et cartouches 3D au lancement d’un jeu.</string>
+    <string name="credit_cases_1">Les modèles du Cozy Electronics Kit fournissent le boîtier CD et la base des disques optiques.</string>
+    <string name="credit_cases_2">Modèle original de cartouche Nintendo DS adapté pour l’animation de lancement.</string>
+    <string name="credit_cases_3">Photos de référence pour la reconstruction du boîtier Nintendo DS européen.</string>
+    <string name="credit_cases_4">Modèle PSP UMD adapté pour le support du disque et l’animation de lancement.</string>
+    <string name="credit_cases_5">Modèle NES adapté pour les étiquettes remplaçables et les contacts.</string>
+    <string name="credit_cases_6">Coque imprimable adaptée en cartouche Nintendo 64.</string>
+
+    <string name="credit_intro_companion">Compagnon Wii et images générées localement</string>
+    <string name="credit_companion_0">Maddex712 et ses contributeurs ont créé le compagnon Wii adapté pour le second écran d’Emufii.</string>
+    <string name="credit_companion_1">WiiDS crédite le travail de dorPXP pour son compagnon Mario Kart Wii.</string>
+    <string name="credit_companion_2">WiiDS crédite le travail de patchzyy pour son compagnon Brawl.</string>
+    <string name="credit_companion_3">Crédité par WiiDS pour le compagnon New Super Mario Bros. Wii.</string>
+    <string name="credit_companion_4">La bibliothèque de LagoLunatic lit les ressources GameCube et Wii pour générer les images du compagnon.</string>
+    <string name="credit_companion_5">Jasper St. Pierre et ses contributeurs fournissent du code de lecture des ressources pour générer les images.</string>
+    <string name="credit_companion_6">Traite les textures pour les images du compagnon.</string>
+    <string name="credit_companion_7">Documente les structures de Super Mario Galaxy utilisées par le compagnon des planètes.</string>
+    <string name="credit_companion_8">Fournit les structures de référence pour la carte de collision du compagnon Sunshine.</string>
+    <string name="credit_companion_9">Fournit les structures de référence pour les combats et résultats du compagnon Brawl.</string>
+
+    <string name="credit_intro_type">La police utilisée dans Emufii</string>
+    <string name="credit_type_0">La police variable d’Erik Kennedy habille les titres et les textes d’Emufii.</string>
+
+    <string name="credit_intro_libraries">Interface, médias et lecture des fichiers</string>
+    <string name="credit_libraries_0">Construit les écrans Android, gère leur cycle de vie et ouvre les fichiers choisis.</string>
+    <string name="credit_libraries_1">Fournit la bibliothèque standard du client Android.</string>
+    <string name="credit_libraries_2">Télécharge, décode et met en cache les images, y compris les animations.</string>
+    <string name="credit_libraries_3">Transporte les requêtes HTTP de Coil pour charger les images distantes.</string>
+    <string name="credit_libraries_4">Fournit le flou d’arrière-plan et les effets de matière de l’interface Android.</string>
+    <string name="credit_libraries_5">Dessine les effets d’arrière-plan de l’interface Android.</string>
+    <string name="credit_libraries_6">Affiche les modèles glTF des animations de lancement natives sur Android.</string>
+    <string name="credit_libraries_7">Lit les médias avec ExoPlayer dans le client Android.</string>
+    <string name="credit_libraries_8">Applique les motifs des packs de jingles communautaires.</string>
+    <string name="credit_libraries_9">Décompresse les blocs Zstandard pour identifier les fichiers CHD PlayStation 2.</string>
+    <string name="credit_libraries_10">Décompresse les blocs LZMA pour identifier les fichiers CHD PlayStation 2.</string>
+    <string name="credit_libraries_11">Pilote Vulkan pour le rendu N64 intégré sur les appareils Adreno compatibles.</string>
+    <string name="credit_libraries_12">Charge le pilote Vulkan embarqué sans accès root sur les appareils Android compatibles.</string>
+    <string name="credit_libraries_13">Permet au chargeur de pilotes d’accéder à l’espace de noms du linker Android.</string>
+
+    <string name="credits_notices">Licences et code source</string>
+    <string name="credit_intro_notices">Notices et offre de code source</string>
+    <string name="source_offer_title">Offre écrite de code source</string>
+    <string name="source_offer_body">Emufii est un logiciel libre. Pour obtenir le code source complet de cette version, y compris les composants GPL, LGPL, AGPL et MPL, nos modifications et les scripts de compilation, écris à contact@emufii.com. Indique la version et le numéro de build affichés dans Réglages → À propos. L’offre reste valable au moins trois ans après la dernière distribution de cette version. Le téléchargement est gratuit. Une copie sur support physique coûte au plus le prix de sa fabrication et de son envoi.</string>
+    <string name="source_offer_fact">Code source</string>
+    <string name="about_redistribution">© 2026 Contributeurs d’Emufii. Tu peux redistribuer Emufii sous licence GNU AGPL v3. Le logiciel est fourni sans garantie dans les limites prévues par la loi. Sélectionne cette ligne pour lire la licence.</string>
+    <string name="source_offer_fact_sub">Sur demande</string>
+    <string name="source_android">Code source de l’application Android</string>
+    <string name="source_services">Code source des services en ligne</string>
+    <string name="notice_hint_scroll">Défiler</string>
+    <string name="notice_unavailable">Cette notice n’a pas pu être lue.</string>
+</resources>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" width="512" height="512" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+  <linearGradient id="light" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#79f3ff"/><stop offset="0.25" stop-color="#539bff"/><stop offset="0.5" stop-color="#825aff"/><stop offset="0.75" stop-color="#c488ff"/><stop offset="1" stop-color="#ffa2ad"/></linearGradient>
+  <ellipse id="loop" cx="256" cy="256" rx="191" ry="244" stroke-width="4" fill="none" stroke="url(#light)"/>
+</defs>
+<use xlink:href="#loop" transform="rotate(-10 256 256)"/>
+<use xlink:href="#loop" transform="rotate(-4 256 256)"/>
+<use xlink:href="#loop" transform="rotate(2 256 256)"/>
+<use xlink:href="#loop" transform="rotate(8 256 256)"/>
+<use xlink:href="#loop" transform="rotate(14 256 256)"/>
+<use xlink:href="#loop" transform="rotate(20 256 256)"/>
+<use xlink:href="#loop" transform="rotate(26 256 256)"/>
+<use xlink:href="#loop" transform="rotate(32 256 256)"/>
+<use xlink:href="#loop" transform="rotate(38 256 256)"/>
+<use xlink:href="#loop" transform="rotate(44 256 256)"/>
+<use xlink:href="#loop" transform="rotate(50 256 256)"/>
+<use xlink:href="#loop" transform="rotate(56 256 256)"/>
+<circle cx="256" cy="256" r="191" fill="none" stroke="url(#light)" stroke-width="5"/>
+</svg>

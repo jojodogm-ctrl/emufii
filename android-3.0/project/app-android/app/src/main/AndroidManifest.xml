@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Lets the persisted periodic notification job survive a reboot. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Wi-Fi power saving drops packets; Switch LDN does not tolerate it. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Android 16 refuses a job with a network constraint without it (FriendWatchJob). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- The notch's brightness line; Android asks the player once, from its own settings page. -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
+
+    <queries>
+        <package android:name="org.azahar_emu.azahar" />
+        <package android:name="org.azahar_emu.azahar.debug" />
+        <!-- Azahar still publishes under the identifier inherited from Lime3DS; see AzaharPackage. -->
+        <package android:name="io.github.lime3ds.android" />
+        <package android:name="io.github.azaharplus.android" />
+        <package android:name="org.ppsspp.ppsspp" />
+        <package android:name="org.ppsspp.ppssppgold" />
+        <package android:name="me.magnum.melonds" />
+        <package android:name="me.magnum.melonds.debug" />
+        <package android:name="me.magnum.melondualds" />
+        <package android:name="me.magnum.melondualds.dev" />
+        <package android:name="me.magnum.melondualds.emufii" />
+        <package android:name="dev.eden.eden_emulator" />
+        <package android:name="dev.eden.eden_emulator.nightly" />
+        <!-- "Eden Optimized" ships under this package name. -->
+        <package android:name="com.miHoYo.Yuanshen" />
+        <package android:name="com.miHoYo.Yuanshen.nightly" />
+        <package android:name="dev.legacy.eden_emulator" />
+        <package android:name="dev.eden.eden_emulator.emufii" />
+        <package android:name="org.dolphinemu.dolphinemu" />
+        <package android:name="org.dolphinemu.dolphinemu.debug" />
+        <!-- `xyz.aethersx2.android` (AetherSX2, no network) is deliberately not declared. -->
+        <package android:name="com.armsx2" />
+        <!-- The rear panel's app folder lists what a launcher would. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
+    <!-- Needed for `PredictiveBackHandler` progress below Android 16. -->
+    <application
+        android:enableOnBackInvokedCallback="true"
+        android:name=".EmufiiApplication"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="${emufiiAppLabel}"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Emufii">
+        <receiver android:name="eu.emufii.app.update.UpdateInstallReceiver" android:exported="false" />
+        <activity android:name=".nativeds.NativeDsiLinkActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="emufii-test" android:host="dsi-link" />
+                <data android:scheme="emufii" android:host="dsi-link" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".nativeds.edition.NativeEditionActivity" android:exported="false"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation" />
+        <activity android:name=".party.PartyGatewayActivity" android:exported="false" android:theme="@android:style/Theme.Material.NoActionBar" />
+        <service android:name=".artwork.JingleCaptureService" android:exported="false" android:process=":jingles" />
+        <service android:name=".party.PartyService" android:exported="false" android:foregroundServiceType="microphone|specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Persistent multiplayer party overlay and voice controls during emulator gameplay" />
+        </service>
+        <activity
+            android:name=".retro.RetroActivity"
+            android:exported="false"
+            android:taskAffinity="${applicationId}.retro"
+            android:screenOrientation="fullUser"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|keyboard|keyboardHidden|navigation"
+            android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="${emufiiAppLabel}"
+            android:theme="@style/Theme.Emufii"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|keyboard|keyboardHidden|navigation|locale|layoutDirection"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <!-- The sign-in page hands the browser back here once the code is confirmed. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="emufii" android:host="signed-in" />
+            </intent-filter>
+        </activity>
+
+        <!-- Netplay events from WatermelonDS Emufii Edition, forwarded as telemetry. -->
+        <receiver
+            android:name=".telemetry.NetplayEventReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="eu.emufii.netplay.EVENT" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name=".notify.NotesListener"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".retroachievements.UnlockWatchJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <service
+            android:name=".notify.FriendWatchJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <service
+            android:name=".wg.EmufiiWgService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Session VPN tunnel for remote multiplayer" />
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
+
+        <!-- DNS-only tunnel for DS online play, scoped to melonDS. -->
+        <service
+            android:name=".wfc.WfcDnsService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="DNS redirection to a third-party WFC revival server" />
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
+
+
+        <service
+            android:name=".azahar.AzaharNetplayService"
+            android:exported="false"
+            android:label="@string/netplay_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/azahar_netplay_service" />
+        </service>
+        <!-- Android 16 ignores orientation on large screens without this opt-out (honoured up to targetSdk 36). -->
+        <property
+            android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+            android:value="true" />
+    </application>
+
+</manifest>

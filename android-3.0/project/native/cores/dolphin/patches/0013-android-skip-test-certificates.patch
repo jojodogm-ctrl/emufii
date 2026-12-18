@@ -1,0 +1,14 @@
+diff --git a/Externals/mbedtls/library/CMakeLists.txt b/Externals/mbedtls/library/CMakeLists.txt
+--- a/Externals/mbedtls/library/CMakeLists.txt
++++ b/Externals/mbedtls/library/CMakeLists.txt
+@@ -102,6 +102,9 @@ set(src_x509
+     x509write_crt.c
+     x509write_csr.c
+ )
+-
++if(ANDROID AND EMUFII_EMBEDDED)
++    list(REMOVE_ITEM src_x509 certs.c)
++endif()
++
+ set(src_tls
+     debug.c

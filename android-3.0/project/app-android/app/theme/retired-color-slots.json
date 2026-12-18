@@ -1,0 +1,16 @@
+{
+ "library.ds-medal.centre": "0xFFD99D20",
+ "library.ds-medal.face": "0xFFF1C34F",
+ "library.ds-medal.ribbon": "0xFFB97A16",
+ "library.ds-medal.rim": "0xFF9C6410",
+ "library.ds-medal.shine": "0xFFFFE8A0",
+ "party.voice-bubbles.background": "0xFF3A3450",
+ "party.voice-bubbles.muted": "0xFF9B93AC",
+ "session-cartridge.faint": "0xFF655B6E",
+ "session-cartridge.link-pulse": "0xFFE8FDFF",
+ "settings.badge-good": "0xFF10B981",
+ "settings.badge-warn": "0xFFD97706",
+ "sky.shell.disc-shadow": "0xFF241610",
+ "sky.shell.rail-shade": "0xFF140E18",
+ "sky.shell.veil": "0xFF100C16"
+}

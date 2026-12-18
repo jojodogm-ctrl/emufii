@@ -1,0 +1,448 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 64b9f1b..b1050c1 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -151,6 +151,10 @@ endif()
+ if(APPLE)
+   enable_language(OBJC)
+   enable_language(OBJCXX)
++  if(IOS)
++    # iPhone: no AppKit, IOKit, Quartz input or AGL; the Metal backend draws into the host's layer.
++    add_definitions(-DIPHONEOS)
++  endif()
+   option(MACOS_USE_DEFAULT_SEARCH_PATH "Don't prioritize system library paths" OFF)
+   option(POSTPROCESS_BUNDLE "Postprocess bundle for redistributability" OFF)
+   # Enable adhoc code signing by default (otherwise makefile builds on ARM will not work)
+@@ -699,7 +703,7 @@ if(ENABLE_CUBEB)
+   add_definitions(-DHAVE_CUBEB)
+ endif()
+ 
+-if(NOT ANDROID)
++if(NOT ANDROID AND NOT IOS)
+   dolphin_find_optional_system_library(LibUSB Externals/libusb)
+   add_definitions(-D__LIBUSB__)
+ endif()
+@@ -720,7 +724,7 @@ dolphin_find_optional_system_library(MBEDTLS Externals/mbedtls 2.28)
+ 
+ dolphin_find_optional_system_library(CURL Externals/curl)
+ 
+-if(NOT ANDROID)
++if(NOT ANDROID AND NOT IOS)
+   dolphin_find_optional_system_library(HIDAPI Externals/hidapi)
+ endif()
+ 
+diff --git a/Source/Core/Common/CMakeLists.txt b/Source/Core/Common/CMakeLists.txt
+index c94c3e2..d900fae 100644
+--- a/Source/Core/Common/CMakeLists.txt
++++ b/Source/Core/Common/CMakeLists.txt
+@@ -321,7 +321,7 @@ if(WIN32)
+     WindowsDevice.h
+     WindowsRegistry.cpp
+   )
+-elseif(APPLE)
++elseif(APPLE AND NOT IOS)
+   target_sources(common PRIVATE
+     GL/GLInterface/AGL.h
+     GL/GLInterface/AGL.mm
+diff --git a/Source/Core/Common/FileUtil.cpp b/Source/Core/Common/FileUtil.cpp
+index 50d6b03..32b95ba 100644
+--- a/Source/Core/Common/FileUtil.cpp
++++ b/Source/Core/Common/FileUtil.cpp
+@@ -773,7 +773,10 @@ static std::string CreateSysDirectoryPath()
+ 
+   std::string sys_directory;
+ 
+-#if defined(__APPLE__)
++#if defined(__APPLE__) && defined(IPHONEOS)
++  // iOS bundles are flat: Sys sits at the app's root.
++  sys_directory = GetBundleDirectory() + DIR_SEP SYS_FOLDER_NAME DIR_SEP;
++#elif defined(__APPLE__)
+   sys_directory = GetBundleDirectory() + DIR_SEP SYSDATA_DIR DIR_SEP;
+ #elif defined ANDROID
+   sys_directory = s_android_sys_directory + DIR_SEP;
+diff --git a/Source/Core/Common/FilesystemWatcher.cpp b/Source/Core/Common/FilesystemWatcher.cpp
+index 9497023..ee33c61 100644
+--- a/Source/Core/Common/FilesystemWatcher.cpp
++++ b/Source/Core/Common/FilesystemWatcher.cpp
+@@ -3,7 +3,20 @@
+ 
+ #include "Common/FilesystemWatcher.h"
+ 
++#if defined(IPHONEOS)
++// iPhone: no FSEvents. Nothing is watched; assets are read when they load.
++namespace wtr
++{
++inline namespace watcher
++{
++class watch
++{
++};
++}  // namespace watcher
++}  // namespace wtr
++#else
+ #include <wtr/watcher.hpp>
++#endif
+ 
+ #include "Common/Logging/Log.h"
+ #include "Common/StringUtil.h"
+@@ -15,6 +28,9 @@ FilesystemWatcher::~FilesystemWatcher() = default;
+ 
+ void FilesystemWatcher::Watch(const std::string& path)
+ {
++#if defined(IPHONEOS)
++  m_watched_paths.try_emplace(path, nullptr);
++#else
+   const auto [iter, inserted] = m_watched_paths.try_emplace(path, nullptr);
+   if (inserted)
+   {
+@@ -58,6 +74,7 @@ void FilesystemWatcher::Watch(const std::string& path)
+       }
+     });
+   }
++#endif
+ }
+ 
+ void FilesystemWatcher::Unwatch(const std::string& path)
+diff --git a/Source/Core/Common/GL/GLContext.cpp b/Source/Core/Common/GL/GLContext.cpp
+index eef6896..3db6485 100644
+--- a/Source/Core/Common/GL/GLContext.cpp
++++ b/Source/Core/Common/GL/GLContext.cpp
+@@ -5,7 +5,7 @@
+ 
+ #include "Common/GL/GLContext.h"
+ 
+-#if defined(__APPLE__)
++#if defined(__APPLE__) && !defined(IPHONEOS)
+ #include "Common/GL/GLInterface/AGL.h"
+ #endif
+ #if defined(_WIN32)
+@@ -79,7 +79,7 @@ std::unique_ptr<GLContext> GLContext::Create(const WindowSystemInfo& wsi, bool s
+                                              bool prefer_gles)
+ {
+   std::unique_ptr<GLContext> context;
+-#if defined(__APPLE__)
++#if defined(__APPLE__) && !defined(IPHONEOS)
+   if (wsi.type == WindowSystemType::MacOS || wsi.type == WindowSystemType::Headless)
+     context = std::make_unique<GLContextAGL>();
+ #endif
+diff --git a/Source/Core/Common/MemoryUtil.cpp b/Source/Core/Common/MemoryUtil.cpp
+index 0d66890..a85e1f2 100644
+--- a/Source/Core/Common/MemoryUtil.cpp
++++ b/Source/Core/Common/MemoryUtil.cpp
+@@ -16,9 +16,17 @@
+ #else
+ #include <stdio.h>
+ #include <sys/mman.h>
++#if defined(__APPLE__)
++#include <TargetConditionals.h>
++#endif
+ #if defined(_M_ARM_64) && defined(__APPLE__)
+ #include <pthread.h>
+ #endif
++#if defined(__APPLE__) && TARGET_OS_IOS
++#include <mutex>
++#include <unistd.h>
++#include <vector>
++#endif
+ #if defined __APPLE__ || defined __FreeBSD__ || defined __OpenBSD__ || defined __NetBSD__
+ #include <sys/sysctl.h>
+ #elif defined __HAIKU__
+@@ -30,6 +38,49 @@
+ 
+ namespace Common
+ {
++#if defined(__APPLE__) && TARGET_OS_IOS
++// iOS gives no MAP_JIT and no pthread_jit_write_protect_np. A process a debugger attached to
++// (CS_DEBUGGED, StikDebug) may still turn its own pages executable, so code pages are written
++// RW and flipped to RX with mprotect, all regions at once. Without a debugger nothing can execute:
++// the pages stay RW for the cached interpreter, which only stores data in them.
++extern "C" int csops(pid_t pid, unsigned int ops, void* useraddr, size_t usersize);
++
++bool IsJitAvailable()
++{
++  static const bool available = [] {
++    constexpr unsigned int CS_OPS_STATUS = 0;
++    constexpr uint32_t CS_DEBUGGED = 0x10000000;
++    uint32_t flags = 0;
++    return csops(getpid(), CS_OPS_STATUS, &flags, sizeof(flags)) == 0 && (flags & CS_DEBUGGED) != 0;
++  }();
++  return available;
++}
++
++static std::mutex& JitRegionsLock()
++{
++  static std::mutex lock;
++  return lock;
++}
++
++static std::vector<std::pair<void*, size_t>>& JitRegions()
++{
++  static std::vector<std::pair<void*, size_t>> regions;
++  return regions;
++}
++
++static void ProtectJitRegions(int protection)
++{
++  std::lock_guard lock(JitRegionsLock());
++  for (const auto& [ptr, size] : JitRegions())
++    mprotect(ptr, size, protection);
++}
++#else
++bool IsJitAvailable()
++{
++  return true;
++}
++#endif
++
+ // This is purposely not a full wrapper for virtualalloc/mmap, but it
+ // provides exactly the primitive operations that Dolphin needs.
+ 
+@@ -37,6 +88,23 @@ void* AllocateExecutableMemory(size_t size)
+ {
+ #if defined(_WIN32)
+   void* ptr = VirtualAlloc(nullptr, size, MEM_COMMIT, PAGE_EXECUTE_READWRITE);
++#elif defined(__APPLE__) && TARGET_OS_IOS
++  void* ptr = mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0);
++  if (ptr == MAP_FAILED)
++    ptr = nullptr;
++  if (ptr && IsJitAvailable())
++  {
++    if (mprotect(ptr, size, PROT_READ | PROT_EXEC) != 0)
++    {
++      munmap(ptr, size);
++      ptr = nullptr;
++    }
++    else
++    {
++      std::lock_guard lock(JitRegionsLock());
++      JitRegions().emplace_back(ptr, size);
++    }
++  }
+ #else
+   int map_flags = MAP_ANON | MAP_PRIVATE;
+ #if defined(__APPLE__)
+@@ -93,7 +161,10 @@ static int& JITPageWriteNestCounter()
+ // Allows a thread to write to executable memory, but not execute the data.
+ void JITPageWriteEnableExecuteDisable()
+ {
+-#if defined(_M_ARM_64) && defined(__APPLE__)
++#if defined(__APPLE__) && TARGET_OS_IOS
++  if (JITPageWriteNestCounter() == 0 && IsJitAvailable())
++    ProtectJitRegions(PROT_READ | PROT_WRITE);
++#elif defined(_M_ARM_64) && defined(__APPLE__)
+   if (JITPageWriteNestCounter() == 0)
+   {
+     pthread_jit_write_protect_np(0);
+@@ -112,7 +183,10 @@ void JITPageWriteDisableExecuteEnable()
+   if (JITPageWriteNestCounter() < 0)
+     PanicAlertFmt("JITPageWriteNestCounter() underflowed");
+ 
+-#if defined(_M_ARM_64) && defined(__APPLE__)
++#if defined(__APPLE__) && TARGET_OS_IOS
++  if (JITPageWriteNestCounter() == 0 && IsJitAvailable())
++    ProtectJitRegions(PROT_READ | PROT_EXEC);
++#elif defined(_M_ARM_64) && defined(__APPLE__)
+   if (JITPageWriteNestCounter() == 0)
+   {
+     pthread_jit_write_protect_np(1);
+@@ -164,6 +238,12 @@ bool FreeMemoryPages(void* ptr, size_t size)
+       return false;
+     }
+ #else
++#if defined(__APPLE__) && TARGET_OS_IOS
++    {
++      std::lock_guard lock(JitRegionsLock());
++      std::erase_if(JitRegions(), [ptr](const auto& region) { return region.first == ptr; });
++    }
++#endif
+     if (munmap(ptr, size) != 0)
+     {
+       PanicAlertFmt("FreeMemoryPages failed!\nmunmap: {}", LastStrerrorString());
+diff --git a/Source/Core/Common/MemoryUtil.h b/Source/Core/Common/MemoryUtil.h
+index 11ee1c4..a4e019d 100644
+--- a/Source/Core/Common/MemoryUtil.h
++++ b/Source/Core/Common/MemoryUtil.h
+@@ -8,6 +8,8 @@
+ 
+ namespace Common
+ {
++// False on iOS when no debugger lets the process execute pages it wrote.
++bool IsJitAvailable();
+ void* AllocateExecutableMemory(size_t size);
+ 
+ // These two functions control the executable/writable state of the W^X memory
+diff --git a/Source/Core/InputCommon/CMakeLists.txt b/Source/Core/InputCommon/CMakeLists.txt
+index 6bc94b8..33b37a8 100644
+--- a/Source/Core/InputCommon/CMakeLists.txt
++++ b/Source/Core/InputCommon/CMakeLists.txt
+@@ -108,7 +108,7 @@ if(WIN32)
+     ControllerInterface/ForceFeedback/ForceFeedbackDevice.cpp
+     ControllerInterface/ForceFeedback/ForceFeedbackDevice.h
+   )
+-elseif(APPLE)
++elseif(APPLE AND NOT IOS)
+   target_sources(inputcommon PRIVATE
+     ControllerInterface/Quartz/Quartz.h
+     ControllerInterface/Quartz/Quartz.mm
+@@ -144,7 +144,7 @@ elseif(ANDROID AND NOT EMUFII_EMBEDDED)
+   )
+ endif()
+ 
+-if(NOT ANDROID)
++if(TARGET LibUSB::LibUSB)
+   target_link_libraries(inputcommon PUBLIC LibUSB::LibUSB)
+ endif()
+ 
+diff --git a/Source/Core/InputCommon/ControllerInterface/ControllerInterface.h b/Source/Core/InputCommon/ControllerInterface/ControllerInterface.h
+index 8f7f4ba..3eed3b0 100644
+--- a/Source/Core/InputCommon/ControllerInterface/ControllerInterface.h
++++ b/Source/Core/InputCommon/ControllerInterface/ControllerInterface.h
+@@ -22,7 +22,7 @@
+ #ifdef HAVE_X11
+ #define CIFACE_USE_XLIB
+ #endif
+-#if defined(__APPLE__)
++#if defined(__APPLE__) && !defined(IPHONEOS)
+ #define CIFACE_USE_OSX
+ #endif
+ #if defined(HAVE_LIBEVDEV) && defined(HAVE_LIBUDEV)
+diff --git a/Source/Core/InputCommon/GCAdapter.cpp b/Source/Core/InputCommon/GCAdapter.cpp
+index dbffc4d..be0541b 100644
+--- a/Source/Core/InputCommon/GCAdapter.cpp
++++ b/Source/Core/InputCommon/GCAdapter.cpp
+@@ -3,6 +3,51 @@
+ 
+ #include "InputCommon/GCAdapter.h"
+ 
++#if defined(IPHONEOS)
++// iPhone: no USB host access for the WUP-028 adapter, so every adapter port reads as empty.
++#include "InputCommon/GCPadStatus.h"
++
++namespace GCAdapter
++{
++void Init()
++{
++}
++void ResetRumble()
++{
++}
++void Shutdown()
++{
++}
++void SetAdapterCallback(std::function<void(void)>)
++{
++}
++GCPadStatus Input(int)
++{
++  return {};
++}
++void Output(int, u8)
++{
++}
++bool IsDetected(const char** error_message)
++{
++  if (error_message)
++    *error_message = nullptr;
++  return false;
++}
++bool DeviceConnected(int)
++{
++  return false;
++}
++void ResetDeviceType(int)
++{
++}
++double GetCurrentPollRate()
++{
++  return 0;
++}
++}  // namespace GCAdapter
++#else
++
+ #ifndef ANDROID
+ #define GCADAPTER_USE_LIBUSB_IMPLEMENTATION true
+ #define GCADAPTER_USE_ANDROID_IMPLEMENTATION false
+@@ -1079,3 +1124,4 @@ double GetCurrentPollRate()
+ }
+ 
+ }  // namespace GCAdapter
++#endif  // IPHONEOS
+diff --git a/Source/Core/UICommon/UICommon.cpp b/Source/Core/UICommon/UICommon.cpp
+index d47542c..372f9eb 100644
+--- a/Source/Core/UICommon/UICommon.cpp
++++ b/Source/Core/UICommon/UICommon.cpp
+@@ -53,7 +53,7 @@
+ #include "UICommon/DBusUtils.h"
+ #endif
+ 
+-#ifdef __APPLE__
++#if defined(__APPLE__) && !defined(IPHONEOS)
+ #include <IOKit/pwr_mgt/IOPMLib.h>
+ #endif
+ 
+@@ -515,7 +515,7 @@ void InhibitScreenSaver(bool inhibit)
+                           (inhibit ? (ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED) : 0));
+ #endif
+ 
+-#ifdef __APPLE__
++#if defined(__APPLE__) && !defined(IPHONEOS)
+   static IOPMAssertionID s_power_assertion = kIOPMNullAssertionID;
+   if (inhibit)
+   {
+diff --git a/Source/Core/VideoBackends/Metal/MTLGfx.mm b/Source/Core/VideoBackends/Metal/MTLGfx.mm
+index 4b744fe..a492011 100644
+--- a/Source/Core/VideoBackends/Metal/MTLGfx.mm
++++ b/Source/Core/VideoBackends/Metal/MTLGfx.mm
+@@ -21,7 +21,9 @@
+ Metal::Gfx::Gfx(MRCOwned<CAMetalLayer*> layer) : m_layer(std::move(layer))
+ {
+   UpdateActiveConfig();
++#if !defined(IPHONEOS)
+   [m_layer setDisplaySyncEnabled:g_ActiveConfig.bVSyncActive];
++#endif
+ 
+   SetupSurface();
+   g_state_tracker->FlushEncoders();
+@@ -288,8 +290,10 @@ void Metal::Gfx::OnConfigChanged(u32 bits)
+ {
+   AbstractGfx::OnConfigChanged(bits);
+ 
++#if !defined(IPHONEOS)
+   if (bits & CONFIG_CHANGE_BIT_VSYNC)
+     [m_layer setDisplaySyncEnabled:g_ActiveConfig.bVSyncActive];
++#endif
+ 
+   if (bits & CONFIG_CHANGE_BIT_ANISOTROPY)
+   {
+diff --git a/Source/Core/VideoBackends/Metal/MTLUtil.h b/Source/Core/VideoBackends/Metal/MTLUtil.h
+index 1752c82..935475f 100644
+--- a/Source/Core/VideoBackends/Metal/MTLUtil.h
++++ b/Source/Core/VideoBackends/Metal/MTLUtil.h
+@@ -3,7 +3,10 @@
+ 
+ #pragma once
+ 
++#include <TargetConditionals.h>
++#if TARGET_OS_OSX
+ #include <AppKit/NSScreen.h>
++#endif
+ #include <Metal/Metal.h>
+ 
+ #include <vector>
+diff --git a/Source/Core/VideoBackends/Metal/MTLUtil.mm b/Source/Core/VideoBackends/Metal/MTLUtil.mm
+index 9298c5b..4b076be 100644
+--- a/Source/Core/VideoBackends/Metal/MTLUtil.mm
++++ b/Source/Core/VideoBackends/Metal/MTLUtil.mm
+@@ -78,8 +78,12 @@ void Metal::Util::PopulateBackendInfo(BackendInfo* backend_info)
+   backend_info->bSupportsPartialMultisampleResolve = false;
+   backend_info->bSupportsDynamicVertexLoader = true;
+   backend_info->bSupportsVSLinePointExpand = true;
++#if TARGET_OS_OSX
+   backend_info->bSupportsHDROutput =
+       1.0 < [[NSScreen deepestScreen] maximumPotentialExtendedDynamicRangeColorComponentValue];
++#else
++  backend_info->bSupportsHDROutput = false;
++#endif
+ }
+ 
+ void Metal::Util::PopulateBackendInfoAdapters(BackendInfo* backend_info,

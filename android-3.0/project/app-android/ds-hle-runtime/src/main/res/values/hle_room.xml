@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hle_room_checking">Checking your game…</string>
+    <string name="hle_room_waiting_players">Waiting for players. Invite a friend or share the room code.</string>
+    <string name="hle_room_ready">Everyone is here. You can start the game.</string>
+    <string name="hle_room_joining">Joining the players…</string>
+    <string name="hle_room_waiting_host">Waiting for the host to start the game.</string>
+    <string name="hle_room_selecting_saves">Waiting for everyone to choose a save.</string>
+    <string name="hle_room_preparing">Preparing the game…</string>
+    <string name="hle_room_starting">Starting the game for everyone…</string>
+    <string name="hle_room_playing">Game in progress</string>
+    <string name="hle_room_closing">Closing the game…</string>
+    <string name="hle_room_prepare_failed">Couldn’t prepare the game. Try again from the room.</string>
+    <string name="hle_room_connection_lost">The connection was interrupted. Return to the room to try again.</string>
+    <string name="hle_room_close_failed">Couldn’t close the game. Reopen Emufii to try again.</string>
+    <string name="hle_room_save_unconfirmed">The game stopped. Your latest progress may not have been saved.</string>
+    <string name="hle_room_save_choice">Choose a save to play with your progress, or start without one.</string>
+    <string name="hle_room_save_file">Choose a file</string>
+    <string name="hle_room_save_skip">Play without a save</string>
+    <string name="hle_room_save_failed">Couldn’t use this save. Choose another file or play without a save.</string>
+</resources>

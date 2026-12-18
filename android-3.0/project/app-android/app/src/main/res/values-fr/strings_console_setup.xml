@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="console_setup_title">Configure ta %1$s</string>
+    <string name="console_setup_body_ds">Comme une DS neuve : ces réglages vont dans le firmware de WatermelonDS, et les jeux affichent ton nom, ta couleur et ton anniversaire là où la console le fait.</string>
+    <string name="console_setup_body_dolphin">Comme une console neuve : les jeux lisent ici leur langue, et sur Wii le pays et le format d\'écran. Un jeu ne parle que les langues de son disque.</string>
+    <string name="console_setup_later">Modifiable à tout moment dans Réglages › Consoles.</string>
+    <string name="console_setup_name">Nom</string>
+    <string name="console_setup_language">Langue</string>
+    <string name="console_setup_colour">Couleur préférée</string>
+    <string name="console_setup_day">Anniversaire · jour</string>
+    <string name="console_setup_month">Anniversaire · mois</string>
+    <string name="console_setup_country">Pays</string>
+    <string name="console_setup_screen">Écran</string>
+    <string name="console_setup_cancel">Annuler</string>
+    <string name="console_setup_play">Jouer</string>
+    <string name="console_setup_save">Enregistrer</string>
+    <string name="console_setup_line">Réglages de la console</string>
+    <string name="console_setup_line_body">Ce que la console demande à son premier allumage. Emufii le demande avant son premier jeu ; tu le changes ici.</string>
+    <string name="console_setup_not_yet">Pas encore réglée</string>
+    <string-array name="ds_colours">
+        <item>Gris</item>
+        <item>Marron</item>
+        <item>Rouge</item>
+        <item>Rose</item>
+        <item>Orange</item>
+        <item>Jaune</item>
+        <item>Vert citron</item>
+        <item>Vert</item>
+        <item>Vert foncé</item>
+        <item>Turquoise</item>
+        <item>Bleu clair</item>
+        <item>Bleu</item>
+        <item>Bleu foncé</item>
+        <item>Violet</item>
+        <item>Mauve</item>
+        <item>Fuchsia</item>
+    </string-array>
+</resources>

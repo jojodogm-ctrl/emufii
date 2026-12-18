@@ -1,234 +1,154 @@
-<div align="center">
+<h1 align="center">
+  <img src=".github/readme/emufii.svg" width="296" alt="Emufii">
+</h1>
 
-<img src="logo.png" alt="Emufii" width="160">
+<p align="center">
+  <img src=".github/readme/version.svg" alt="Emufii 3.0"><br>
+  <strong>A free Android frontend that takes local multiplayer online.</strong>
+</p>
 
-# Emufii
+<p align="center">
+  <a href="https://github.com/jojodogm-ctrl/emufii/releases/latest"><img src=".github/readme/download.svg" alt="Download the latest Android APK"></a>
+  <a href="wiki/Home.md"><img src=".github/readme/wiki.svg" alt="Player wiki"></a>
+  <a href="https://discord.gg/emufii"><img src=".github/readme/discord.svg" alt="Join the Emufii Discord"></a>
+  <a href="https://ko-fi.com/emufii"><img src=".github/readme/ko-fi.svg" alt="Support Emufii on Ko-fi"></a><br>
+  <a href="#install"><img src=".github/readme/android.svg" alt="Android 12 or later"></a>
+  <a href="wiki/Consoles.md#find-your-game"><img src=".github/readme/compatibility.svg" alt="Game compatibility"></a>
+  <a href="#license"><img src=".github/readme/license.svg" alt="AGPL-3.0 license"></a>
+</p>
 
-**Play your emulators online with friends, using a six-character code.**<br>
-No ports to open, no IP address to share. Built for Android handhelds.
-
-[![Download](https://img.shields.io/badge/Download-APK-E0457B?style=flat-square)](https://github.com/jojodogm-ctrl/emufii/releases/latest)
-[![Version](https://img.shields.io/badge/Version-2.0-E0457B?style=flat-square)](https://github.com/jojodogm-ctrl/emufii/releases/latest)
-[![Android](https://img.shields.io/badge/Android-12--16-3DDC84?style=flat-square&logo=android&logoColor=white)](#install)
-[![Games](https://img.shields.io/badge/Games-Compatible_list-2BB5A6?style=flat-square)](COMPATIBLE-GAMES.md)
-[![License](https://img.shields.io/badge/License-AGPL--3.0-5B6EE1?style=flat-square)](LICENSE)
-[![Discord](https://img.shields.io/badge/Discord-Join-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/emufii)
-[![Ko-fi](https://img.shields.io/badge/Ko--fi-Support-13C3FF?style=flat-square&logo=kofi&logoColor=white)](https://ko-fi.com/emufii)
-
-**[What it is](#what-emufii-is-and-isnt)** · **[How it works](#how-it-works)** · **[Consoles](#consoles)** · **[Install](#install)** · **[Privacy](#privacy)**
-
-</div>
-
-<br>
+<p align="center">
+  <sub><strong>37 systems</strong> · <a href="#3d-boxes">15 with 3D boxes</a> · <a href="#consoles">10 with online play</a></sub>
+</p>
 
 > [!IMPORTANT]
-> **DS local wireless needs WatermelonDS Emufii Edition.**
-> Starting with Emufii 2.0, DS local wireless games can be played online. This only works with [WatermelonDS Emufii Edition](https://github.com/jojodogm-ctrl/WatermelonDS/releases/latest), a fork of WatermelonDS that adds the netplay this needs.
+> [![Leap](.github/readme/leap.svg)](wiki/DS.md)
 >
-> It installs next to the official WatermelonDS, so you keep your saves and settings. Once the official WatermelonDS includes the netplay, the fork won't be needed anymore. Online play through Kaeru WFC still works with any melonDS or WatermelonDS.
+> On **Android 13+**, Leap and standard DS wireless play run inside Emufii. Look for **Leap** next to **Host** on your game card. Each player needs a copy of the game. Download Play is unavailable in 3.0.
+>
+> [Leap compatibility](wiki/Leap-compatibility.md) · [Start a DS match](wiki/DS.md#start-a-wireless-match)
 
-<br>
+## Inside Emufii 3.0
 
-## What Emufii is (and isn't)
+<img src=".github/readme/library.svg" align="absmiddle" alt=""> **Library** &nbsp; Browse by touch or D-pad, pick your own covers and put your favorites first.
 
-Emufii is an Android app that connects your emulators to your friends' emulators over the internet. The emulators think everyone is on the same Wi-Fi, so their own local multiplayer just works.
+<img src=".github/readme/music.svg" align="absmiddle" alt=""> **Music** &nbsp; [Play soundtracks](wiki/Game-library.md#game-music) from supported games or shuffle your favorite tracks.
 
-<table>
-<tr>
-<th width="50%">What it does</th>
-<th width="50%">What it isn't</th>
-</tr>
-<tr>
-<td valign="top">
+<img src=".github/readme/trophy.svg" align="absmiddle" alt=""> **Achievements** &nbsp; Link RetroAchievements to see what you’ve unlocked and what’s left to earn.
 
-**Connects the players.** A private network between the players for the length of a session, through Android's VPN feature. Only game traffic goes through it.
+<img src=".github/readme/friends.svg" align="absmiddle" alt=""> **Friends** &nbsp; See who’s playing, invite a friend and stay in Discord voice chat between games.
 
-**Sets up the emulator.** Opens it on its multiplayer screen and fills in the connection details for you.
+## 3D boxes
 
-**Shows your games.** The games from your own ROM folder, with covers and a compatibility badge, to start a session from.
+Choose **Box** on the game card to turn the case over, take out the game or [read your own PDF manual](wiki/Game-library.md#covers-and-pdf-manuals).
 
-**Brings your friends.** Add them with a code, see who's online and what they're playing, and join their sessions.
+<p align="center">
+  <img src=".github/readme/box.webp" width="620" alt="The open Fantasy Life case with its cartridge and controls for reading the manual or playing">
+</p>
 
-</td>
-<td valign="top">
+<p align="center">
+  <img src=".github/readme/box.svg" align="absmiddle" alt=""> <strong>15 systems with 3D boxes</strong>
+</p>
 
-**Not an emulator.** Every game runs in the emulator you already use. Emufii doesn't run any game itself.
+<p align="center">
+  NES &nbsp;·&nbsp; SNES &nbsp;·&nbsp; N64 &nbsp;·&nbsp; GC &nbsp;·&nbsp; Wii<br>
+  GB &nbsp;·&nbsp; GB&nbsp;Color &nbsp;·&nbsp; GBA &nbsp;·&nbsp; DS &nbsp;·&nbsp; 3DS<br>
+  Wii&nbsp;U &nbsp;·&nbsp; SW &nbsp;·&nbsp; PSP &nbsp;·&nbsp; PS2 &nbsp;·&nbsp; PS3
+</p>
 
-**Not a frontend.** The game library is there to start multiplayer sessions. It doesn't replace your usual launcher.
+<p align="center">
+  <sub>The other 22 systems use flat icons in the carousel. More 3D boxes are planned for future updates.</sub>
+</p>
 
-**Not a downloader.** Emufii doesn't include, download or install games, BIOS files, keys or emulators. You install the emulators and use your own dumps.
+## Play together
 
-**Not streaming.** Each player runs their own copy of the game on their own device.
+Join an open room in **Sessions** or start a private match. Hold a game cover or press <kbd>Y</kbd> to open the game card.
 
-**Not a way back to official servers.** Emufii never connects to Nintendo's or Sony's servers, so games that needed them don't work online. DS games through the Kaeru WFC revival server are the exception.
+<img src=".github/readme/host.svg" align="left" alt=""> **Host a room**<br>
+Set **Open** to **Private**, then choose **Host**.
 
-</td>
-</tr>
-</table>
+<img src=".github/readme/ticket.svg" align="left" alt=""> **Share the code**<br>
+Send your code, like <kbd>FLF-733</kbd>. Friends pick **Join with a code**.
 
-<br>
+<img src=".github/readme/play.svg" align="left" alt=""> **Start the match**<br>
+Follow the prompts, then open multiplayer in the game.
 
-## How it works
-
-<table>
-<tr>
-<td align="center" width="25%" valign="top">
-<h3>1. Host</h3>
-Pick a game and share the six-character code.
-</td>
-<td align="center" width="25%" valign="top">
-<h3>2. Join</h3>
-Friends enter the code or pick a public session.
-</td>
-<td align="center" width="25%" valign="top">
-<h3>3. Connect</h3>
-Emufii opens the emulator and fills in the address.
-</td>
-<td align="center" width="25%" valign="top">
-<h3>4. Play</h3>
-Everyone plays as if on the same Wi-Fi.
-</td>
-</tr>
-</table>
-
-<br>
+<p align="center">
+  <a href="wiki/Play-with-friends.md">Room guide</a> ·
+  <a href="wiki/Play-with-friends.md#add-a-friend">Add a friend</a> ·
+  <a href="wiki/Troubleshooting.md#the-match-is-missing-inside-the-game">Room help</a>
+</p>
 
 ## Consoles
 
-| Console | Emulator | Multiplayer mode | Version needed |
-|---|---|---|---|
-| **Switch** | [Eden](https://eden-emu.dev) | Local wireless | Any recent version |
-| **3DS** | [Azahar](https://azahar-emu.org) | Local wireless | Pre-release 2126.0-rc or newer |
-| **Wii / GameCube** | [Dolphin](https://dolphin-emu.org) | Netplay | Android build `2606a` |
-| **PSP** | [PPSSPP](https://www.ppsspp.org) | Ad hoc | Any recent version |
-| **PS2** | [ARMSX2](https://github.com/ARMSX2/ARMSX2) | System Link / LAN | Any recent version |
-| **DS** | [WatermelonDS Emufii Edition](https://github.com/jojodogm-ctrl/WatermelonDS/releases/latest) | Local wireless | 0.8.0.rc2-emufii |
-| **DS** | [melonDS](https://melonds.kuribo64.net) or WatermelonDS | Online via [Kaeru WFC](https://kaeru.world) | Any recent version |
+Choose a system for its setup guide. Check that your game edition, region, updates and emulator version match.
 
-> [!NOTE]
-> **Which games work?** Games that had local multiplayer on the original console, and for the DS online mode, games that used Nintendo Wi-Fi Connection. See the [full list of compatible games](COMPATIBLE-GAMES.md).
+### <img src=".github/readme/controller.svg" align="absmiddle" alt=""> Built into Emufii
+
+> **[NES, SNES, N64](wiki/Consoles.md#nes-snes-and-n64)** · 1 controller each<br>
+> **[DS](wiki/DS.md)** · Leap or standard wireless (Android&nbsp;13+)
 >
-> Every player needs the same emulator version and the same copy of the game.
+> <sub>Solo DS play needs an emulator like melonDS.</sub>
 
-<br>
+### <img src=".github/readme/plug.svg" align="absmiddle" alt=""> With a separate emulator
+
+> **[GC, Wii](wiki/GC-and-RVL.md)** · Dolphin NetPlay<br>
+> **[3DS](wiki/3DS-and-NS.md#3ds)** · Local wireless with Azahar<br>
+> **[SW](wiki/3DS-and-NS.md#ns)** · Local wireless (LDN) with Eden<br>
+> **[PSP](wiki/PSP-and-PS2.md#psp)** · Ad hoc with PPSSPP<br>
+> **[PS2](wiki/PSP-and-PS2.md#ps2)** · LAN/System Link via ARMSX2
 
 ## Install
 
-> [!WARNING]
-> **Beta.** Works on Android 13, 14 and 15. Expect bugs, and please report them on [Discord](https://discord.gg/emufii).
+<img src=".github/readme/apk.svg" align="absmiddle" alt=""> **[Get the APK](https://github.com/jojodogm-ctrl/emufii/releases/latest)** · Android&nbsp;12+ · ARM64
 
-1. Install the emulators you want to use.
-2. [Download the latest APK](https://github.com/jojodogm-ctrl/emufii/releases/latest) and install it.
-3. Open Emufii and follow the setup.
+1. **Install Emufii.** Open the APK and add [a separate emulator](wiki/Consoles.md#what-do-i-need-to-install) if your system needs one.
+2. **Choose a mode.** Pick **With Emufii Online** or **Offline**. You can play online as a guest.
+3. **Pick your games folder.** Bring your own games and system files. Emufii leaves them in place.
 
-<details>
-<summary><b>The autofill option is greyed out</b></summary>
-<br>
-
-Android blocks it for apps installed outside a store. Go to **App info → ⋮ → Allow restricted settings**, then turn Emufii on in **Settings → Accessibility**.
-
-</details>
-
-<details>
-<summary><b>Updating</b></summary>
-<br>
-
-Download the new APK from the [releases page](https://github.com/jojodogm-ctrl/emufii/releases) and install it over the old one. Your settings are kept.
-
-</details>
-
-<details>
-<summary><b>Checking the APK signature</b></summary>
-<br>
-
-```
-21:EF:2D:D6:11:E0:96:5A:70:8F:61:F6:00:77:DE:97:D4:0D:59:FD:56:2F:1D:C5:F6:EF:6C:87:77:5E:81:D5
-```
-
-```sh
-apksigner verify --print-certs Emufii-2.0.apk
-```
-
-</details>
-
-<br>
+<p align="center">
+  <a href="wiki/Install-and-update.md#update-emufii">Update</a> ·
+  <a href="wiki/Install-and-update.md#check-the-apk-signature">Verify the APK</a> ·
+  <a href="wiki/Troubleshooting.md">Get help</a>
+</p>
 
 ## Privacy
 
-| What | Where it goes |
-|---|---|
-| Session code, nickname, game | On the server for the length of the session, deleted when it ends |
-| Profile picture | On the server, seen by your friends and the players in your sessions. Removing it in the app deletes it |
-| Online status, last game | Seen by anyone who has your friend code |
-| Friend code | Never shown to the other players of a session |
-| Network traffic | Only game traffic goes through Emufii's network |
-| Games, BIOS, keys | Never included. Use your own dumps |
+> <img src=".github/readme/lock.svg" align="absmiddle" alt=""> **Private rooms** &nbsp; Your room is unlisted. Anyone with the code can join and see your nickname and game.
+>
+> <img src=".github/readme/shield.svg" align="absmiddle" alt=""> **Session VPN** &nbsp; Some modes use Android’s VPN feature to connect the emulators.
 
-> [!CAUTION]
-> In a public session, other players' devices can reach yours, like on shared Wi-Fi. If you're playing with friends, keep the session private.
-
-<br>
+[What Emufii shares](wiki/Privacy-and-permissions.md) · [VPN permissions](wiki/Privacy-and-permissions.md#session-vpn)
 
 ## License
 
-[AGPL-3.0](LICENSE) (details in [NOTICE.md](NOTICE.md)). The app's source code is in this repository, but the session server and relay are private.
+<a href="LICENSE"><img src=".github/readme/license.svg" align="absmiddle" alt="GNU AGPL-3.0 license"></a> &nbsp; [Notices](docs/android-distribution-notices.md) · [Sources](wiki/Sources-and-licenses.md)
 
-If you find a security issue, please report it privately on [Discord](https://discord.gg/emufii).
-
-<br>
-
-## How it was built
-
-**Emufii is built with [Claude Code](https://claude.com/claude-code), and I'd
-rather tell you upfront.** About 90% of the code was written with the AI, along
-with much of the research into how each emulator handles multiplayer.
-
-That doesn't mean nobody is in charge. I decide the design and how the project
-is built and tested, I review the code that goes in, and I test every feature on
-real hardware before it ships.
-
-Since then, a big part of the code has been rewritten.
-
-**If you're not comfortable with software made this way, that's completely
-fair.** Just know that the app and the servers have had security reviews, with
-every issue found fixed, and that experienced developers have started
-contributing to the project.
-
-If that sounds good to you,
-**[grab the latest version](https://github.com/jojodogm-ctrl/emufii/releases/latest)**
-and come say hi on [Discord](https://discord.gg/emufii)!
-
-<br>
+[Browse the Android 3.0 project](android-3.0/README.md) or find the source ZIP for your build beside the APK in [Releases](https://github.com/jojodogm-ctrl/emufii/releases). In the app, **Settings → About** links to the source for both Emufii and its online services.
 
 ## Credits
 
-<div align="center">
+**[@ThePastPlayer](https://github.com/ThePastPlayer)** &nbsp;·&nbsp; Leap and DS local wireless<br>
+**[@sofianeelhor](https://github.com/sofianeelhor)** &nbsp;·&nbsp; PSP and PS2 network setup<br>
+**[@BrianJr03](https://github.com/BrianJr03)** &nbsp;·&nbsp; Manual session setup and uncropped covers<br>
+**[@Noobiez_ez](https://github.com/Noobiez16)** &nbsp;·&nbsp; Foundations of the desktop app
 
-**Emulators**<br>
-[Eden](https://eden-emu.dev) · [Azahar](https://azahar-emu.org) · [Dolphin](https://dolphin-emu.org) · [PPSSPP](https://www.ppsspp.org) · [ARMSX2](https://github.com/ARMSX2/ARMSX2) · [melonDS](https://melonds.kuribo64.net)
+<details>
+<summary><strong>Projects and artwork</strong></summary>
 
-<br>
+- **DS** — [Wireless client](https://github.com/SapphireRhodonite/WatermelonDS) by SapphireRhodonite, [mobile port](https://github.com/rafaelvcaetano/melonDS-android) by rafaelvcaetano and [Kaeru WFC](https://kaeru.world).
+- **App** — [WireGuard](https://www.wireguard.com), [Coil](https://coil-kt.github.io/coil/) and [Figtree](https://fonts.google.com/specimen/Figtree). See the [full credits and notices](docs/android-distribution-notices.md).
+- **3D box screenshot** — From the Emufii 3.0 trailer. Game artwork and trademarks belong to their respective owners.
 
-**Contributors**<br>
-[@ThePastPlayer](https://github.com/ThePastPlayer) for his amazing work on DS local wireless and Emufii!<br>
-[@sofianeelhor](https://github.com/sofianeelhor) for the PPSSPP and ARMSX2 network automation<br>
-[@BrianJr03](https://github.com/BrianJr03) for the manual session setup and uncropped covers<br>
-[@Noobiez_ez](https://github.com/Noobiez16) for building the foundation of Emufii's desktop version
+</details>
 
-<br>
+---
 
-**Built with**<br>
-[WireGuard](https://www.wireguard.com) · [Coil](https://coil-kt.github.io/coil/) · [Rounded M+](https://github.com/google/fonts)
+<p align="center">
+  <strong>Thanks for playing and testing Emufii!</strong>
+</p>
 
-<br>
-
-**Also built on**<br>
-[WatermelonDS](https://github.com/SapphireRhodonite/WatermelonDS) by SapphireRhodonite<br>
-[melonDS Android](https://github.com/rafaelvcaetano/melonDS-android) by rafaelvcaetano<br>
-[Kaeru WFC](https://kaeru.world), the Nintendo Wi-Fi Connection revival
-
-<br>
-
-<sub>And everyone on the <a href="https://discord.gg/emufii">Discord</a> who tests, reports bugs and plays.</sub>
-
-</div>
+<p align="center">
+  <a href="https://discord.gg/emufii"><img src=".github/readme/discord.svg" alt="Join the Emufii Discord"></a>
+  <a href="https://ko-fi.com/emufii"><img src=".github/readme/ko-fi.svg" alt="Support Emufii on Ko-fi"></a>
+</p>

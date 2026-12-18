@@ -1,0 +1,21 @@
+{
+  "name": "emufii-coordinator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "server.js",
+  "comment": "dev loads ../.env.local through Node itself, so that it works identically on Windows, macOS and Linux, without bash and without a dotenv dependency. Requires Node >= 22. start stays bare: in production (Fly) the token comes from the secrets, not from a file.",
+  "test-comment": "--test-concurrency=1 is not a speed preference. Several files open real servers on fixed ports (Eden rooms, claim limits): run in parallel they fight over the same port and four tests turn red with no code at fault. A failure you learn to ignore is a failure that will mask the real regression when the day comes.",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --env-file-if-exists=../.env.local server.js",
+    "test": "node --test --test-concurrency=1"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "express": "^4.22.3",
+    "qrcode": "1.5.4"
+  }
+}

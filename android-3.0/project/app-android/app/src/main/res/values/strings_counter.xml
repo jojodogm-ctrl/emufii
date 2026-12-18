@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="counter_rooms">Rooms</string>
+    <string name="counter_erase">Erase</string>
+    <string name="counter_idle_title">A friend gave you a code?</string>
+    <string name="counter_idle_body">Three letters, three digits. A room chosen above lands here too.</string>
+    <string name="counter_letters_done">The letters are in: the keypad only lights the digits now.</string>
+    <plurals name="counter_letters_left">
+        <item quantity="one">%d more letter</item>
+        <item quantity="other">%d more letters</item>
+    </plurals>
+    <plurals name="counter_digits_left">
+        <item quantity="one">%d more digit</item>
+        <item quantity="other">%d more digits</item>
+    </plurals>
+    <string name="counter_looking">Looking for the room…</string>
+    <string name="counter_kicker_open">Open room · %1$s</string>
+    <string name="counter_kicker_friend">Friend\'s room · %1$s</string>
+    <string name="counter_kicker_private">Private room · %1$s</string>
+    <string name="counter_not_in_library">Not in your library</string>
+    <string name="counter_copy_same">The host\'s copy is in your library</string>
+    <string name="counter_copy_differs">Your copy differs from the host\'s</string>
+    <string name="counter_copy_checking">Checking your copy…</string>
+    <string name="finder_copy_needed">Matching copy needed</string>
+    <string name="counter_nobody_kicker">No room</string>
+    <string name="counter_nobody_title">Nothing at this code</string>
+    <string name="counter_nobody_body">It closed, or a character is off.</string>
+    <string name="counter_offline_kicker">Server unreachable</string>
+    <string name="counter_offline_title">Your code stays here</string>
+    <string name="counter_offline_body">Type it in full: Join lights up as soon as the server answers.</string>
+</resources>

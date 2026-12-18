@@ -1,0 +1,37 @@
+<!-- The Ko-fi cup, redrawn in the app's icon language: 24 unit box, single
+     stroke, round caps and joins. It is not the Ko-fi logo and does not claim
+     to be; the service name is spelt out next to it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:strokeColor="#FF5E5B"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="@android:color/transparent"
+        android:pathData="M4,8 L4,15 A4,4 0 0 0 8,19 L12,19 A4,4 0 0 0 16,15 L16,8 Z" />
+    <path
+        android:strokeColor="#FF5E5B"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="@android:color/transparent"
+        android:pathData="M16,9.5 L18,9.5 A2.5,2.5 0 0 1 18,14.5 L16,14.5" />
+    <path
+        android:strokeColor="#FF5E5B"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="@android:color/transparent"
+        android:pathData="M7.5,4.8 L7.5,6" />
+    <path
+        android:strokeColor="#FF5E5B"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="@android:color/transparent"
+        android:pathData="M12,4.8 L12,6" />
+</vector>

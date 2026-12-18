@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wiids_galaxy_credits">Galaxy planet renderer, camera, touch controls and lower display: Maddex712/WiiDS (GPL-3.0). Original public source: https://github.com/Maddex712/WiiDS/tree/c13ad40e4d93d54ec49514223f9fd6347a20df99/source/experiments/galaxy-thor\nRetail guest layout research: SMGCommunity/Petari. The player’s disc supplies every model, texture, font and game text.</string>
+</resources>

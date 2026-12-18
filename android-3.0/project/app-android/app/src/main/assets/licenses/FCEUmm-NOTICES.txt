@@ -1,0 +1,80 @@
+FCEUmm (NES), as libfceumm_libretro.so
+
+Licensed under the GNU General Public License, version 2 or (at your option)
+any later version; the licence text is in GPL-2.0.txt. This library is
+distributed WITHOUT ANY WARRANTY.
+
+Upstream source for this build:
+https://github.com/libretro/libretro-fceumm/tree/e0f3086a8104f8fbbe49a2615b10401504a9533f
+Corresponding source: see SOURCE-OFFER.txt in this folder (written offer, contact@emufii.com).
+
+The NTSC filter is nes_ntsc 0.2.2, Copyright (C) 2006-2007 Shay Green, under
+the GNU Lesser General Public License, version 2.1 or later: LGPL-2.1.txt.
+libretro-common is Copyright (C) The RetroArch Team, MIT.
+
+==============================================================================
+FCEUmm: Authors
+==============================================================================
+
+A list of people who have contributed code to FCE Ultra follows.
+Please note that the "Contributions" field may not be all inclusive;
+the coder may have done more than what is listed.
+
+Name/Alias	Contributions			Contact Information
+------------------------------------------------------------------------------
+Aaron Oneal	Many changes to compile		http://www.morphgear.com
+		with MSVC and first frame
+		skipping code.
+
+BERO		Base FCE code.			bero at geocities.co.jp
+
+CaH4e3 		Some mapper code.		CaH4e3 at mail dot ru
+
+Joe Nahmias	man pages.
+
+Mitsutaka 	YM2413 emulator.
+ Okazaki
+
+Paul 		Various code for the official	kuliniew at purdue.edu
+ Kuliniewicz	SDL port.
+
+Quietust	VRC7 "translation" code.	quietust at ircN dot org
+
+Xodnizel        Most of the FCE Ultra code.     http://xodnizel.net/
+
+==============================================================================
+FCEUmm: Microchip PIC16C5x emulator (BSD-3-Clause)
+==============================================================================
+
+Copyright Tony La Porta
+Originally written for the MAME project.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+1. Redistributions of source code must retain the above
+copyright notice, this list of conditions and the following
+disclaimer.
+
+2. Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following
+disclaimer in the documentation and/or other materials provided
+with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+contributors may be used to endorse or promote products derived
+from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
+STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED
+OF THE POSSIBILITY OF SUCH DAMAGE.

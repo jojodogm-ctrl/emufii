@@ -1,0 +1,6 @@
+{
+    global:
+        Java_com_mpds_online_HostBrokerBridge_*;
+    local:
+        *;
+};

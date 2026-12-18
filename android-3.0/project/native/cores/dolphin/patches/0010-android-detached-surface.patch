@@ -1,0 +1,52 @@
+diff --git a/Source/Core/Common/GL/GLInterface/EGLAndroid.cpp b/Source/Core/Common/GL/GLInterface/EGLAndroid.cpp
+--- a/Source/Core/Common/GL/GLInterface/EGLAndroid.cpp
++++ b/Source/Core/Common/GL/GLInterface/EGLAndroid.cpp
+@@ -10,6 +10,11 @@
+   return eglGetDisplay(EGL_DEFAULT_DISPLAY);
+ }
+
++bool GLContextEGLAndroid::IsHeadless() const
++{
++  return GLContextEGL::IsHeadless() || !m_wsi.render_surface;
++}
++
+ EGLNativeWindowType GLContextEGLAndroid::GetEGLNativeWindow(EGLConfig config)
+ {
+   EGLint format;
+diff --git a/Source/Core/Common/GL/GLInterface/EGLAndroid.h b/Source/Core/Common/GL/GLInterface/EGLAndroid.h
+--- a/Source/Core/Common/GL/GLInterface/EGLAndroid.h
++++ b/Source/Core/Common/GL/GLInterface/EGLAndroid.h
+@@ -7,6 +7,9 @@
+
+ class GLContextEGLAndroid final : public GLContextEGL
+ {
++public:
++  bool IsHeadless() const override;
++
+ protected:
+   EGLDisplay OpenEGLDisplay() override;
+   EGLNativeWindowType GetEGLNativeWindow(EGLConfig config) override;
+diff --git a/Source/Core/VideoBackends/OGL/OGLGfx.cpp b/Source/Core/VideoBackends/OGL/OGLGfx.cpp
+--- a/Source/Core/VideoBackends/OGL/OGLGfx.cpp
++++ b/Source/Core/VideoBackends/OGL/OGLGfx.cpp
+@@ -411,6 +411,8 @@
+ {
+   CheckForSurfaceChange();
+   CheckForSurfaceResize();
++  if (m_main_gl_context->IsHeadless())
++    return false;
+   SetAndClearFramebuffer(m_system_framebuffer.get(), clear_color);
+   return true;
+ }
+diff --git a/Source/Core/VideoCommon/Present.cpp b/Source/Core/VideoCommon/Present.cpp
+--- a/Source/Core/VideoCommon/Present.cpp
++++ b/Source/Core/VideoCommon/Present.cpp
+@@ -907,7 +907,7 @@
+ {
+   m_present_count++;
+
+-  if (g_gfx->IsHeadless() || (!m_onscreen_ui && !m_xfb_entry))
++  if ((g_gfx->IsHeadless() && !m_surface_changed.IsSet()) || (!m_onscreen_ui && !m_xfb_entry))
+     return;
+
+   if (!g_gfx->SupportsUtilityDrawing())

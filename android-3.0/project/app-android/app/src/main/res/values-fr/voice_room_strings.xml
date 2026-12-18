@@ -1,0 +1,19 @@
+<resources>
+    <string name="voice_room_title">Invitation à un salon de jeu</string>
+    <string name="voice_room_received">%1$s vous invite dans un salon de jeu Emufii privé.</string>
+    <string name="voice_room_accept">Rejoindre le salon</string>
+    <string name="voice_room_joining">Connexion…</string>
+    <string name="voice_open_controls">Réglages du vocal, %1$s</string>
+    <string name="voice_listening">Son</string>
+    <string name="voice_off">Coupé</string>
+    <string name="voice_mic_muted">Micro coupé</string>
+    <string name="voice_speaking">Parle</string>
+    <string name="voice_percent">%1$d %%</string>
+    <string name="party_game_menu">Menu en jeu</string>
+    <string name="party_resume">Reprendre</string>
+    <string name="party_choose_game">Choisir un jeu</string>
+    <string name="party_offer_game">Proposer mon jeu</string>
+    <string name="party_move_display">Passer sur l’autre écran</string>
+    <string name="party_game_running">En cours</string>
+    <string name="party_game_preparing">En préparation</string>
+</resources>

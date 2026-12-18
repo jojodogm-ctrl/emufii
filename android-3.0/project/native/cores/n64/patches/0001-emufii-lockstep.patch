@@ -1,0 +1,120 @@
+diff --git a/custom/mupen64plus-core/plugin/emulate_game_controller_via_libretro.c b/custom/mupen64plus-core/plugin/emulate_game_controller_via_libretro.c
+index 8a132d4..f586f7f 100644
+--- a/custom/mupen64plus-core/plugin/emulate_game_controller_via_libretro.c
++++ b/custom/mupen64plus-core/plugin/emulate_game_controller_via_libretro.c
+@@ -287,6 +287,13 @@ static void inputGetKeys_reuse(int16_t analogX, int16_t analogY, int Control, BU
+    analogX = input_cb(Control, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_LEFT, RETRO_DEVICE_ID_ANALOG_X);
+    analogY = input_cb(Control, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_LEFT, RETRO_DEVICE_ID_ANALOG_Y);
+ 
++#ifdef EMUFII_LOCKSTEP
++   /* Integer passthrough: the polar rescale below goes through libm, whose last bit differs between glibc and bionic. */
++   Keys->X_AXIS = (int8_t)(analogX >> 8);
++   Keys->Y_AXIS = (int8_t)(-(analogY >> 8));
++   return;
++#endif
++
+    // Convert cartesian coordinate analog stick to polar coordinates
+    radius = sqrt(analogX * analogX + analogY * analogY);
+    angle = atan2(analogY, analogX);
+diff --git a/libretro/libretro.c b/libretro/libretro.c
+index 4a9f129..85eca2a 100644
+--- a/libretro/libretro.c
++++ b/libretro/libretro.c
+@@ -2170,8 +2170,14 @@ bool retro_serialize(void *data, size_t size)
+ 
+ bool retro_unserialize(const void *data, size_t size)
+ {
++#ifndef EMUFII_LOCKSTEP
+    if (initializing)
+       return false;
++#else
++   /* A cold joiner loads before its first frame: the job runs at the first interrupt, before IPL3 gets far. */
++   if (initializing && !game_thread)
++      return false;
++#endif
+ 
+    retro_savestate_complete = false;
+    retro_savestate_result = 0;
+diff --git a/mupen64plus-core/src/device/r4300/interrupt.c b/mupen64plus-core/src/device/r4300/interrupt.c
+index 9c81a18..3db5770 100644
+--- a/mupen64plus-core/src/device/r4300/interrupt.c
++++ b/mupen64plus-core/src/device/r4300/interrupt.c
+@@ -46,6 +46,11 @@
+ #include "main/main.h"
+ #include "main/savestates.h"
+ 
++#ifdef EMUFII_LOCKSTEP
++/* Hands control back to retro_serialize/retro_unserialize at the exact point the job ran. */
++extern void retro_return(void);
++#endif
++
+ 
+ /***************************************************************************
+  * Pool of Single Linked List Nodes
+@@ -553,6 +558,10 @@ void gen_interrupt(struct r4300_core* r4300)
+         if (savestates_get_job() == savestates_job_load)
+         {
+             savestates_load();
++#ifdef EMUFII_LOCKSTEP
++            rdram_refresh_mapping(&g_dev.rdram);
++            retro_return();
++#endif
+             return;
+         }
+ 
+@@ -668,6 +677,9 @@ void gen_interrupt(struct r4300_core* r4300)
+         if (savestates_get_job() == savestates_job_save)
+         {
+             savestates_save();
++#ifdef EMUFII_LOCKSTEP
++            retro_return();
++#endif
+             return;
+         }
+     }
+diff --git a/mupen64plus-core/src/device/rdram/rdram.c b/mupen64plus-core/src/device/rdram/rdram.c
+index 616c934..07e46ba 100644
+--- a/mupen64plus-core/src/device/rdram/rdram.c
++++ b/mupen64plus-core/src/device/rdram/rdram.c
+@@ -134,6 +134,27 @@ static void map_corrupt_rdram(struct rdram* rdram, int corrupt)
+ }
+ 
+ 
++#ifdef EMUFII_LOCKSTEP
++/* A state restores the mode registers but not the mapping derived from them: a state loaded
++ * before IPL3 calibrated RDRAM would keep reading through the corrupted handler. */
++void rdram_refresh_mapping(struct rdram* rdram)
++{
++    size_t module;
++    size_t modules = get_modules_count(rdram);
++    uint8_t corrupted_handler = 0;
++    uint32_t mode;
++
++    for (module = 0; module < modules; ++module) {
++        mode = rdram->regs[module][RDRAM_MODE_REG] ^ UINT32_C(0xc0c0c0c0);
++        corrupted_handler |= ((mode & RDRAM_MODE_CE_MASK) && (cc_value(mode) == 0));
++    }
++    if (rdram->corrupted_handler != corrupted_handler) {
++        map_corrupt_rdram(rdram, corrupted_handler);
++        rdram->corrupted_handler = corrupted_handler;
++    }
++}
++#endif
++
+ void init_rdram(struct rdram* rdram,
+                 uint32_t* dram,
+                 size_t dram_size,
+diff --git a/mupen64plus-core/src/device/rdram/rdram.h b/mupen64plus-core/src/device/rdram/rdram.h
+index 6c30a9c..8c23792 100644
+--- a/mupen64plus-core/src/device/rdram/rdram.h
++++ b/mupen64plus-core/src/device/rdram/rdram.h
+@@ -75,6 +75,9 @@ void init_rdram(struct rdram* rdram,
+                 struct r4300_core* r4300);
+ 
+ void poweron_rdram(struct rdram* rdram);
++#ifdef EMUFII_LOCKSTEP
++void rdram_refresh_mapping(struct rdram* rdram);
++#endif
+ 
+ void read_rdram_regs(void* opaque, uint32_t address, uint32_t* value);
+ void write_rdram_regs(void* opaque, uint32_t address, uint32_t value, uint32_t mask);

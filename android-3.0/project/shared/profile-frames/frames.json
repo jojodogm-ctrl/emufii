@@ -1,0 +1,17 @@
+{
+  "avatar": { "size": 0.75 },
+  "frames": [
+    { "id": "vermilion", "name": { "fr": "Vermilion", "en": "Vermilion" }, "order": 1 },
+    { "id": "pilgrim", "name": { "fr": "Pilgrim", "en": "Pilgrim" }, "order": 2 },
+    { "id": "sunken-idol", "name": { "fr": "Sunken Idol", "en": "Sunken Idol" }, "order": 3 },
+    { "id": "south-wind", "name": { "fr": "South Wind", "en": "South Wind" }, "order": 4 },
+    { "id": "dropped-stitch", "name": { "fr": "Dropped Stitch", "en": "Dropped Stitch" }, "order": 5 },
+    { "id": "night-shift", "name": { "fr": "Night Shift", "en": "Night Shift" }, "order": 6 },
+    { "id": "kickflip", "name": { "fr": "Kickflip", "en": "Kickflip" }, "order": 7 },
+    { "id": "second-wind", "name": { "fr": "Second Wind", "en": "Second Wind" }, "order": 8 },
+    { "id": "roll-call", "name": { "fr": "Roll Call", "en": "Roll Call" }, "order": 9 },
+    { "id": "sleeping-vale", "name": { "fr": "Sleeping Vale", "en": "Sleeping Vale" }, "order": 10 },
+    { "id": "lost-refrain", "name": { "fr": "Lost Refrain", "en": "Lost Refrain" }, "order": 11 },
+    { "id": "leap-of-faith", "name": { "fr": "Leap of Faith", "en": "Leap of Faith" }, "order": 12 }
+  ]
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 32 32" color="#007d71">
+  <style>@media (prefers-color-scheme: dark) { svg { color: #60e7cf } }</style>
+  <rect width="32" height="32" rx="10" fill="currentColor" opacity=".14"/>
+  <g fill="none" stroke="currentColor" stroke-width="2">
+    <circle cx="16" cy="16" r="3"/>
+    <ellipse cx="16" cy="16" rx="8.4" ry="3.4" transform="rotate(-20 16 16)"/>
+  </g>
+</svg>

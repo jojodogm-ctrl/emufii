@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apps_hint_games">Games</string>
+    <string name="apps_tab_all">All apps</string>
+    <string name="apps_tab_favorites">Favourites</string>
+    <string name="apps_favorites_empty">No favourite app yet. Y, or a long press on an app, adds one.</string>
+    <string name="apps_menu_favorite_add">Add to favourites</string>
+    <string name="apps_menu_favorite_remove">Remove from favourites</string>
+    <string name="apps_menu_show_favorites">Show favourites only</string>
+    <string name="apps_menu_show_all">Show all apps</string>
+    <string name="apps_menu_info">App info</string>
+    <string name="apps_menu_favorite">Favourite</string>
+    <string name="apps_menu_app">App</string>
+</resources>

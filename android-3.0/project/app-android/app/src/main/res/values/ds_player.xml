@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ds_player_checking_cartridge">Checking multiplayer support…</string>
+    <string name="ds_player_local_required">To join, add a compatible copy of your own DS cartridge to your library.</string>
+    <string name="ds_player_prepare">Prepare the game</string>
+    <string name="ds_player_preparing">Preparing the game…</string>
+    <string name="ds_player_stop_preparation">Stop preparation</string>
+    <string name="ds_player_close_confirm">Closing the room disconnects all players.</string>
+    <string name="ds_player_leave_confirm">You’ll disconnect from the other players in this room.</string>
+    <string name="ds_player_menu">Menu</string>
+    <string name="ds_player_start">Start the game</string>
+    <string name="ds_player_back_room">Return to the room</string>
+    <string name="ds_player_members">%1$d of %2$d players</string>
+    <string name="ds_player_room">Room %1$s</string>
+    <string name="ds_player_touch_controls">Touch controls</string>
+    <string name="ds_player_move_controls">Move controls</string>
+    <string name="ds_player_drag_hint">Drag to move. Tap to select.</string>
+    <string name="ds_player_drag_selected">%1$s · Drag to move</string>
+    <string name="ds_player_dpad">D-pad</string>
+    <string name="ds_player_reset_positions">Reset positions</string>
+    <string name="ds_player_resume">Continue playing</string>
+    <string name="ds_player_saves">My saves</string>
+    <string name="ds_player_button">DS button %1$s</string>
+    <string name="ds_player_connected">Online</string>
+    <string name="ds_player_disconnected">Disconnected</string>
+    <string name="ds_player_syncing">Synchronizing players…</string>
+    <string name="ds_player_reconnecting">Reconnecting players…</string>
+</resources>

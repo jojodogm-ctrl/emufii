@@ -1,0 +1,122 @@
+WireGuard for Android, tunnel library 1.0.20260102
+(com.wireguard.android:tunnel, https://git.zx2c4.com/wireguard-android,
+commit 09b75c2bd37f749e2a8c85876394854113c74be7)
+
+"WireGuard" is a registered trademark of Jason A. Donenfeld.
+
+The library is Copyright (C) 2017-2025 WireGuard LLC and Jason A. Donenfeld,
+under the Apache License 2.0: Apache-2.0.txt. Its native binaries carry their
+own terms:
+
+  libwg-go.so      wireguard-go f333402bd9cb (v0.0.0-20250521234502), MIT, below;
+                   https://git.zx2c4.com/wireguard-go; built with Go 1.24.3 and
+                   golang.org/x/crypto v0.38.0, x/net v0.40.0 and x/sys v0.33.0,
+                   BSD 3-Clause, below
+  libwg.so         wg(8) from wireguard-tools e2ecaaa739144997ccff89d6ad6ec81698ea6ced,
+                   https://git.zx2c4.com/wireguard-tools, GNU GPL version 2:
+                   GPL-2.0.txt
+  libwg-quick.so   wg-quick(8) for Android from the same wireguard-tools commit,
+                   GNU GPL version 2: GPL-2.0.txt
+
+Emufii ships these binaries unmodified, as published in the tunnel library.
+Emufii uses GoBackend. The two wireguard-tools programs are standalone
+executables supplied in the AAR for its separate kernel backend.
+
+The wg program includes a reduced libmnl in wireguard-tools/src/netlink.h,
+licensed under the GNU LGPL version 2.1 or later. See LGPL-2.1.txt.
+Copyright (C) 2015-2020 Jason A. Donenfeld <Jason@zx2c4.com>. All Rights Reserved.
+Copyright (C) 2008-2012 Pablo Neira Ayuso <pablo@netfilter.org>.
+
+The ipc-linux.h, ipc-uapi.h and ipc-uapi-unix.h headers in wireguard-tools
+carry the MIT license reproduced below. Its Linux WireGuard interface
+header also offers MIT.
+Copyright (C) 2015-2020 Jason A. Donenfeld <Jason@zx2c4.com>. All Rights Reserved.
+
+The Android dependencies source kit contains the tunnel and tools sources,
+the compatibility layer and build scripts, the vendored Go packages, and
+the upstream patch for the Go 1.24.3 runtime. The host build also uses
+termux-elf-cleaner at 7efc05090675ec6161b7def862728086a26c3b1f.
+Its source and license are in tunnel/tools/elf-cleaner in the WireGuard tree
+of that kit. This build tool does not run on the phone.
+Corresponding source: see SOURCE-OFFER.txt in this folder (written offer, contact@emufii.com).
+
+==============================================================================
+wireguard-go: LICENSE (Copyright (C) 2017-2025 WireGuard LLC)
+==============================================================================
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==============================================================================
+Go and golang.org/x: LICENSE
+==============================================================================
+
+Copyright 2009 The Go Authors.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the name of Google LLC nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+==============================================================================
+Go: PATENTS
+==============================================================================
+
+Additional IP Rights Grant (Patents)
+
+"This implementation" means the copyrightable works distributed by
+Google as part of the Go project.
+
+Google hereby grants to You a perpetual, worldwide, non-exclusive,
+no-charge, royalty-free, irrevocable (except as stated in this section)
+patent license to make, have made, use, offer to sell, sell, import,
+transfer and otherwise run, modify and propagate the contents of this
+implementation of Go, where such license applies only to those patent
+claims, both currently owned or controlled by Google and acquired in
+the future, licensable by Google that are necessarily infringed by this
+implementation of Go.  This grant does not include claims that would be
+infringed only as a consequence of further modification of this
+implementation.  If you or your agent or exclusive licensee institute or
+order or agree to the institution of patent litigation against any
+entity (including a cross-claim or counterclaim in a lawsuit) alleging
+that this implementation of Go or any code incorporated within this
+implementation of Go constitutes direct or contributory patent
+infringement, or inducement of patent infringement, then any patent
+rights granted to you under this License for this implementation of Go
+shall terminate as of the date such litigation is filed.

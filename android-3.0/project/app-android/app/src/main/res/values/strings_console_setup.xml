@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="console_setup_title">Set up your %1$s</string>
+    <string name="console_setup_body_ds">As on a brand new DS: these settings go into WatermelonDS\'s firmware, and games show your name, colour and birthday wherever the console does.</string>
+    <string name="console_setup_body_dolphin">As on a brand new console: games read their language here, and on Wii the country and screen shape too. A game only speaks the languages on its disc.</string>
+    <string name="console_setup_later">Change it any time in Settings › Consoles.</string>
+    <string name="console_setup_name">Name</string>
+    <string name="console_setup_language">Language</string>
+    <string name="console_setup_colour">Favourite colour</string>
+    <string name="console_setup_day">Birthday · day</string>
+    <string name="console_setup_month">Birthday · month</string>
+    <string name="console_setup_country">Country</string>
+    <string name="console_setup_screen">Screen</string>
+    <string name="console_setup_cancel">Cancel</string>
+    <string name="console_setup_play">Play</string>
+    <string name="console_setup_save">Save</string>
+    <string name="console_setup_line">Console settings</string>
+    <string name="console_setup_line_body">What the console asks the first time it is switched on. Emufii asks before its first game; change it here.</string>
+    <string name="console_setup_not_yet">Not set yet</string>
+    <string-array name="ds_colours">
+        <item>Grey</item>
+        <item>Brown</item>
+        <item>Red</item>
+        <item>Pink</item>
+        <item>Orange</item>
+        <item>Yellow</item>
+        <item>Lime</item>
+        <item>Green</item>
+        <item>Dark green</item>
+        <item>Turquoise</item>
+        <item>Light blue</item>
+        <item>Blue</item>
+        <item>Dark blue</item>
+        <item>Purple</item>
+        <item>Violet</item>
+        <item>Fuchsia</item>
+    </string-array>
+</resources>

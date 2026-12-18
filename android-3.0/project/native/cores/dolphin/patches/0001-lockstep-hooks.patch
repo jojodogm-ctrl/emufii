@@ -1,0 +1,386 @@
+diff --git a/Source/Core/Core/CMakeLists.txt b/Source/Core/Core/CMakeLists.txt
+index 56c8dba..58eb8a4 100644
+--- a/Source/Core/Core/CMakeLists.txt
++++ b/Source/Core/Core/CMakeLists.txt
+@@ -500,6 +500,8 @@ add_library(core
+   MemTools.h
+   Movie.cpp
+   Movie.h
++  Lockstep.cpp
++  Lockstep.h
+   NetPlayClient.cpp
+   NetPlayClient.h
+   NetPlayCommon.cpp
+diff --git a/Source/Core/Core/Core.cpp b/Source/Core/Core/Core.cpp
+index fc614fd..46ad124 100644
+--- a/Source/Core/Core/Core.cpp
++++ b/Source/Core/Core/Core.cpp
+@@ -56,6 +56,7 @@
+ #include "Core/HW/GCKeyboard.h"
+ #include "Core/HW/GCPad.h"
+ #include "Core/HW/HW.h"
++#include "Core/HW/Sram.h"
+ #include "Core/HW/SystemTimers.h"
+ #include "Core/HW/VideoInterface.h"
+ #include "Core/HW/Wiimote.h"
+@@ -63,6 +64,7 @@
+ #include "Core/IOS/IOS.h"
+ #include "Core/MemTools.h"
+ #include "Core/Movie.h"
++#include "Core/Lockstep.h"
+ #include "Core/NetPlayClient.h"
+ #include "Core/NetPlayProto.h"
+ #include "Core/PatchEngine.h"
+@@ -577,8 +579,17 @@ static void EmuThread(Core::System& system, std::unique_ptr<BootParameters> boot
+   AudioCommon::InitSoundStream(system);
+   Common::ScopeGuard audio_guard([&system] { AudioCommon::ShutdownSoundStream(system); });
+ 
+-  HW::Init(system,
+-           NetPlay::IsNetPlayRunning() ? &(boot_session_data.GetNetplaySettings()->sram) : nullptr);
++  Sram lockstep_sram;
++  if (Lockstep::IsActive())
++  {
++    if (Lockstep::Get().sram)
++      lockstep_sram = *Lockstep::Get().sram;
++    else
++      InitSRAM(&lockstep_sram, "");
++  }
++  HW::Init(system, NetPlay::IsNetPlayRunning() ? &(boot_session_data.GetNetplaySettings()->sram) :
++                   Lockstep::IsActive()        ? &lockstep_sram :
++                                                 nullptr);
+ 
+   Common::ScopeGuard hw_guard{[&system] {
+     INFO_LOG_FMT(CONSOLE, "{}", StopMessage(false, "Shutting down HW"));
+@@ -872,6 +883,9 @@ void Callback_FramePresented(const PresentInfo& present_info)
+ // Called from VideoInterface::Update (CPU thread) at emulated field boundaries
+ void Callback_NewField(Core::System& system)
+ {
++  if (Lockstep::IsActive() && Lockstep::Get().on_field && GetState(system) == State::Running)
++    Lockstep::Get().on_field(Lockstep::Get().ctx);
++
+   if (s_frame_step)
+   {
+     // To ensure that s_stop_frame_step is up to date, wait for the GPU thread queue to empty,
+@@ -942,7 +956,8 @@ void UpdateWantDeterminism(Core::System& system, bool initial)
+   // For now, this value is not itself configurable.  Instead, individual
+   // settings that depend on it, such as GPU determinism mode. should have
+   // override options for testing,
+-  bool new_want_determinism = system.GetMovie().IsMovieActive() || NetPlay::IsNetPlayRunning();
++  bool new_want_determinism = system.GetMovie().IsMovieActive() || NetPlay::IsNetPlayRunning() ||
++                              Lockstep::IsActive();
+   if (new_want_determinism != s_wants_determinism || initial)
+   {
+     NOTICE_LOG_FMT(COMMON, "Want determinism <- {}", new_want_determinism ? "true" : "false");
+diff --git a/Source/Core/Core/HW/EXI/EXI_DeviceIPL.cpp b/Source/Core/Core/HW/EXI/EXI_DeviceIPL.cpp
+index 82650ff..4a1428e 100644
+--- a/Source/Core/Core/HW/EXI/EXI_DeviceIPL.cpp
++++ b/Source/Core/Core/HW/EXI/EXI_DeviceIPL.cpp
+@@ -25,6 +25,7 @@
+ #include "Core/CoreTiming.h"
+ #include "Core/HW/Sram.h"
+ #include "Core/HW/SystemTimers.h"
++#include "Core/Lockstep.h"
+ #include "Core/Movie.h"
+ #include "Core/NetPlayProto.h"
+ #include "Core/System.h"
+@@ -410,6 +411,13 @@ u32 CEXIIPL::GetEmulatedTime(Core::System& system, u32 epoch)
+     // let's keep time moving forward, regardless of what it starts at
+     ltime += system.GetCoreTiming().GetTicks() / system.GetSystemTimers().GetTicksPerSecond();
+   }
++  else if (Lockstep::IsActive())
++  {
++    ltime = Lockstep::Get().initial_rtc;
++
++    // let's keep time moving forward, regardless of what it starts at
++    ltime += system.GetCoreTiming().GetTicks() / system.GetSystemTimers().GetTicksPerSecond();
++  }
+   else if (NetPlay::IsNetPlayRunning())
+   {
+     ltime = NetPlay_GetEmulatedTime();
+diff --git a/Source/Core/Core/HW/EXI/EXI_DeviceMemoryCard.cpp b/Source/Core/Core/HW/EXI/EXI_DeviceMemoryCard.cpp
+index 73ff1d6..ee3e94d 100644
+--- a/Source/Core/Core/HW/EXI/EXI_DeviceMemoryCard.cpp
++++ b/Source/Core/Core/HW/EXI/EXI_DeviceMemoryCard.cpp
+@@ -31,6 +31,7 @@
+ #include "Core/HW/Memmap.h"
+ #include "Core/HW/Sram.h"
+ #include "Core/HW/SystemTimers.h"
++#include "Core/Lockstep.h"
+ #include "Core/Movie.h"
+ #include "Core/System.h"
+ #include "DiscIO/Enums.h"
+@@ -501,7 +502,7 @@ void CEXIMemoryCard::DoState(PointerWrap& p)
+   // otherwise, we'll assume the user wants to keep their memcards and saves separate,
+   // unless we're loading (in which case we let the savestate contents decide, in order to stay
+   // aligned with them).
+-  bool storeContents = m_system.GetMovie().IsMovieActive();
++  bool storeContents = m_system.GetMovie().IsMovieActive() || Lockstep::IsActive();
+   p.Do(storeContents);
+ 
+   if (storeContents)
+diff --git a/Source/Core/Core/HW/SI/SI_DeviceGCController.cpp b/Source/Core/Core/HW/SI/SI_DeviceGCController.cpp
+index 1f7a7b6..4cc654a 100644
+--- a/Source/Core/Core/HW/SI/SI_DeviceGCController.cpp
++++ b/Source/Core/Core/HW/SI/SI_DeviceGCController.cpp
+@@ -14,6 +14,7 @@
+ #include "Core/HW/SI/SI.h"
+ #include "Core/HW/SI/SI_Device.h"
+ #include "Core/HW/SystemTimers.h"
++#include "Core/Lockstep.h"
+ #include "Core/Movie.h"
+ #include "Core/NetPlayProto.h"
+ #include "Core/System.h"
+@@ -144,6 +145,17 @@ GCPadStatus CSIDevice_GCController::GetPadStatus()
+ 
+   // For netplay, the local controllers are polled in GetNetPads(), and
+   // the remote controllers receive their status there as well
++  if (Lockstep::IsActive())
++  {
++    if (!Lockstep::Get().gc_pad ||
++        !Lockstep::Get().gc_pad(Lockstep::Get().ctx, m_device_number, &pad_status))
++    {
++      pad_status = {};
++      pad_status.isConnected = false;
++    }
++    return pad_status;
++  }
++
+   if (!NetPlay::IsNetPlayRunning())
+   {
+     pad_status = Pad::GetStatus(m_device_number);
+diff --git a/Source/Core/Core/IOS/FS/HostBackend/FS.cpp b/Source/Core/Core/IOS/FS/HostBackend/FS.cpp
+index 3026b29..79e68a3 100644
+--- a/Source/Core/Core/IOS/FS/HostBackend/FS.cpp
++++ b/Source/Core/Core/IOS/FS/HostBackend/FS.cpp
+@@ -23,6 +23,7 @@
+ #include "Common/Swap.h"
+ #include "Core/IOS/ES/ES.h"
+ #include "Core/IOS/IOS.h"
++#include "Core/Lockstep.h"
+ #include "Core/Movie.h"
+ #include "Core/System.h"
+ #include "Core/WiiRoot.h"
+@@ -308,7 +309,8 @@ void HostFileSystem::DoState(PointerWrap& p)
+ 
+   auto& movie = Core::System::GetInstance().GetMovie();
+ 
+-  const bool is_full_nand_wanted = movie.IsMovieActive() && Core::WiiRootIsTemporary();
++  const bool is_full_nand_wanted =
++      (movie.IsMovieActive() || Lockstep::IsActive()) && Core::WiiRootIsTemporary();
+ 
+   bool is_full_nand_in_state = is_full_nand_wanted;
+   p.Do(is_full_nand_in_state);
+diff --git a/Source/Core/Core/IOS/USB/Bluetooth/BTEmu.cpp b/Source/Core/Core/IOS/USB/Bluetooth/BTEmu.cpp
+index 000883e..2d2b350 100644
+--- a/Source/Core/Core/IOS/USB/Bluetooth/BTEmu.cpp
++++ b/Source/Core/Core/IOS/USB/Bluetooth/BTEmu.cpp
+@@ -20,6 +20,7 @@
+ #include "Core/HW/WiimoteEmu/DesiredWiimoteState.h"
+ #include "Core/IOS/Device.h"
+ #include "Core/IOS/IOS.h"
++#include "Core/Lockstep.h"
+ #include "Core/Movie.h"
+ #include "Core/NetPlayClient.h"
+ #include "Core/NetPlayProto.h"
+@@ -351,7 +352,15 @@ void BluetoothEmuDevice::Update()
+     for (size_t i = 0; i < m_wiimotes.size(); ++i)
+       next_call[i] = m_wiimotes[i]->PrepareInput(&wiimote_states[i]);
+ 
+-    if (NetPlay::IsNetPlayRunning())
++    if (Lockstep::IsActive() && Lockstep::Get().wiimote)
++    {
++      for (size_t i = 0; i < 4; ++i)
++      {
++        if (next_call[i] != WiimoteDevice::NextUpdateInputCall::None)
++          Lockstep::Get().wiimote(Lockstep::Get().ctx, static_cast<int>(i), &wiimote_states[i]);
++      }
++    }
++    else if (NetPlay::IsNetPlayRunning())
+     {
+       std::array<WiimoteEmu::SerializedWiimoteState, MAX_BBMOTES> serialized;
+       std::array<NetPlay::NetPlayClient::WiimoteDataBatchEntry, MAX_BBMOTES> batch;
+diff --git a/Source/Core/Core/IOS/USB/USBScanner.cpp b/Source/Core/Core/IOS/USB/USBScanner.cpp
+index 2893d10..34c110f 100644
+--- a/Source/Core/Core/IOS/USB/USBScanner.cpp
++++ b/Source/Core/Core/IOS/USB/USBScanner.cpp
+@@ -27,6 +27,7 @@
+ #include "Core/IOS/USB/Emulated/WiiSpeak.h"
+ #include "Core/IOS/USB/Host.h"
+ #include "Core/IOS/USB/LibusbDevice.h"
++#include "Core/Lockstep.h"
+ #include "Core/NetPlayProto.h"
+ #include "Core/System.h"
+ #include "Core/USBUtils.h"
+@@ -175,24 +176,24 @@ bool USBScanner::AddNewDevices(DeviceMap* new_devices) const
+ 
+ void USBScanner::AddEmulatedDevices(DeviceMap* new_devices)
+ {
+-  if (Config::Get(Config::MAIN_EMULATE_SKYLANDER_PORTAL) && !NetPlay::IsNetPlayRunning())
++  if (Config::Get(Config::MAIN_EMULATE_SKYLANDER_PORTAL) && !NetPlay::IsNetPlayRunning() && !Lockstep::IsActive())
+   {
+     auto skylanderportal = std::make_unique<USB::SkylanderUSB>();
+     AddDevice(std::move(skylanderportal), new_devices);
+   }
+-  if (Config::Get(Config::MAIN_EMULATE_INFINITY_BASE) && !NetPlay::IsNetPlayRunning())
++  if (Config::Get(Config::MAIN_EMULATE_INFINITY_BASE) && !NetPlay::IsNetPlayRunning() && !Lockstep::IsActive())
+   {
+     auto infinity_base = std::make_unique<USB::InfinityUSB>();
+     AddDevice(std::move(infinity_base), new_devices);
+   }
+-  if (Config::Get(Config::MAIN_EMULATE_WII_SPEAK) && !NetPlay::IsNetPlayRunning())
++  if (Config::Get(Config::MAIN_EMULATE_WII_SPEAK) && !NetPlay::IsNetPlayRunning() && !Lockstep::IsActive())
+   {
+     auto wii_speak = std::make_unique<USB::WiiSpeak>();
+     AddDevice(std::move(wii_speak), new_devices);
+   }
+   for (u8 index = 0; index != Config::EMULATED_LOGITECH_MIC_COUNT; ++index)
+   {
+-    if (Config::Get(Config::MAIN_EMULATE_LOGITECH_MIC[index]) && !NetPlay::IsNetPlayRunning())
++    if (Config::Get(Config::MAIN_EMULATE_LOGITECH_MIC[index]) && !NetPlay::IsNetPlayRunning() && !Lockstep::IsActive())
+     {
+       auto logitech_mic = std::make_unique<USB::LogitechMic>(index);
+       AddDevice(std::move(logitech_mic), new_devices);
+diff --git a/Source/Core/Core/Lockstep.cpp b/Source/Core/Core/Lockstep.cpp
+new file mode 100644
+index 0000000..6346d7a
+--- /dev/null
++++ b/Source/Core/Core/Lockstep.cpp
+@@ -0,0 +1,48 @@
++// Copyright 2026 Dolphin Emulator Project
++// SPDX-License-Identifier: GPL-2.0-or-later
++
++#include "Core/Lockstep.h"
++
++namespace State
++{
++std::size_t SaveToBuffer(Core::System& system, Common::UniqueBuffer<u8>& buffer);
++bool LoadFromBuffer(Core::System& system, std::span<u8> buffer);
++}  // namespace State
++
++namespace Lockstep
++{
++static Hooks s_hooks;
++static bool s_active = false;
++
++void Install(const Hooks& hooks)
++{
++  s_hooks = hooks;
++  s_active = true;
++}
++
++void Uninstall()
++{
++  s_active = false;
++  s_hooks = {};
++}
++
++bool IsActive()
++{
++  return s_active;
++}
++
++const Hooks& Get()
++{
++  return s_hooks;
++}
++
++std::size_t SaveState(Core::System& system, Common::UniqueBuffer<u8>& buffer)
++{
++  return State::SaveToBuffer(system, buffer);
++}
++
++bool LoadState(Core::System& system, std::span<u8> buffer)
++{
++  return State::LoadFromBuffer(system, buffer);
++}
++}  // namespace Lockstep
+diff --git a/Source/Core/Core/Lockstep.h b/Source/Core/Core/Lockstep.h
+new file mode 100644
+index 0000000..de35a30
+--- /dev/null
++++ b/Source/Core/Core/Lockstep.h
+@@ -0,0 +1,62 @@
++// Copyright 2026 Dolphin Emulator Project
++// SPDX-License-Identifier: GPL-2.0-or-later
++
++// Hooks for an embedding frontend that runs its own input lockstep (Emufii).
++// When installed, they replace NetPlay at the points where NetPlay feeds inputs
++// and forces determinism; Dolphin's own NetPlay must not run at the same time.
++
++#pragma once
++
++#include <cstddef>
++#include <span>
++
++#include "Common/Buffer.h"
++#include "Common/CommonTypes.h"
++
++struct GCPadStatus;
++struct Sram;
++
++namespace Core
++{
++class System;
++}
++
++namespace WiimoteEmu
++{
++struct DesiredWiimoteState;
++}
++
++namespace Lockstep
++{
++struct Hooks
++{
++  void* ctx = nullptr;
++
++  // CPU thread, at every VI field boundary, before the SI polls of the field that starts.
++  void (*on_field)(void* ctx) = nullptr;
++
++  // CPU thread, every read of a GameCube controller (VI-driven poll or direct MMIO).
++  // Returning false leaves the pad disconnected.
++  bool (*gc_pad)(void* ctx, int channel, GCPadStatus* out) = nullptr;
++
++  // CPU thread, every emulated Wii Remote input update (200 Hz). Overwrites the state
++  // the local mapping produced; returning false keeps it (never, in a session).
++  bool (*wiimote)(void* ctx, int slot, WiimoteEmu::DesiredWiimoteState* out) = nullptr;
++
++  // Seconds since 1970 the console clock starts from, in place of the host clock.
++  u64 initial_rtc = 0;
++
++  // SRAM every peer boots with; null means Dolphin's built-in default, never the user's file.
++  const Sram* sram = nullptr;
++};
++
++// Before BootCore, after UICommon::Init. Not thread safe against a running core.
++void Install(const Hooks& hooks);
++void Uninstall();
++bool IsActive();
++const Hooks& Get();
++
++// Savestate to and from memory. CPU thread, emulation paused (inside Core::RunOnCPUThread).
++std::size_t SaveState(Core::System& system, Common::UniqueBuffer<u8>& buffer);
++bool LoadState(Core::System& system, std::span<u8> buffer);
++}  // namespace Lockstep
+diff --git a/Source/Core/Core/State.cpp b/Source/Core/Core/State.cpp
+index 952a23f..911cff4 100644
+--- a/Source/Core/Core/State.cpp
++++ b/Source/Core/Core/State.cpp
+@@ -223,7 +223,7 @@ static bool CheckIfStateLoadIsAllowed(Core::System& system)
+   return true;
+ }
+ 
+-static bool LoadFromBuffer(Core::System& system, std::span<u8> buffer)
++bool LoadFromBuffer(Core::System& system, std::span<u8> buffer)
+ {
+   u8* ptr = buffer.data();
+   PointerWrap p(&ptr, buffer.size(), PointerWrap::Mode::Read);
+@@ -232,7 +232,7 @@ static bool LoadFromBuffer(Core::System& system, std::span<u8> buffer)
+ }
+ 
+ // Returns the required size, or 0 on failure.
+-static std::size_t SaveToBuffer(Core::System& system, Common::UniqueBuffer<u8>& buffer)
++std::size_t SaveToBuffer(Core::System& system, Common::UniqueBuffer<u8>& buffer)
+ {
+   // Attempt to save to our provided buffer as-is.
+   // If buffer isn't large enough, PointerWrap transitions to MeasureMode,

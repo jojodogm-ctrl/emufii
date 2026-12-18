@@ -1,0 +1,7 @@
+<resources>
+    <string name="physical_manual_too_large">Ce PDF dépasse la limite de 64 Mo. Choisissez une copie plus petite.</string>
+    <string name="physical_manual_invalid">Ce fichier ne contient pas un PDF valide.</string>
+    <string name="physical_manual_download_error">Le manuel n’a pas pu être ouvert. Réessayez ou importez un PDF.</string>
+    <string name="physical_manual_missing">Aucun manuel correspondant n’est disponible. Vous pouvez importer votre PDF.</string>
+    <string name="physical_manual_import_cancelled">Import du PDF annulé.</string>
+</resources>

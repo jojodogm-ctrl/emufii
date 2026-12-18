@@ -1,0 +1,53 @@
+Manual viewer
+
+The viewer uses PDF.js 6.4.299 (d0991a0d5), distributed by the Mozilla
+Foundation under Apache-2.0. See PDFJS-LICENSE.txt. The legacy viewer
+and worker are unmodified. They include the following contributions.
+
+PDF.js and the XFA font metrics, copyright the Mozilla Foundation
+MurmurHash3, copyright 2014 Opera Software ASA
+Flate stream decoder based on XPDF, copyright 1996-2003 Glyph & Cog, LLC
+
+The following components are distributed under the MIT licence below.
+
+core-js 3.50.0
+Copyright (c) 2013–2025 Denis Pushkarev (zloirock.ru)
+Copyright (c) 2025–2026 CoreJS Company (core-js.io)
+
+Brotli decoder
+Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors.
+Copyright 2017 Google Inc. All Rights Reserved.
+
+webpack runtime
+Copyright JS Foundation and other contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+Standard PDF resources
+
+The four Liberation Sans fonts come from the Liberation Fonts 2.1.5
+binary release, unmodified under the SIL Open Font License 1.1.
+https://github.com/liberationfonts/liberation-fonts/releases/tag/2.1.5
+The SHA-256 digest of liberation-fonts-ttf-2.1.5.tar.gz is
+7191c669bf38899f73a2094ed00f7b800553364f90e2637010a69c0e268f25d0.
+The licence and copyright notices are in standard_fonts/LICENSE_LIBERATION.
+
+See standard_fonts/LICENSE_FOXIT for PDFium's standard fonts, cmaps/LICENSE
+for Adobe character maps, and the notices in wasm for JBIG2, OpenJPEG and
+qcms with their PDF.js bindings.

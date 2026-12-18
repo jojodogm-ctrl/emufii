@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="132" height="32" viewBox="0 0 132 32" role="img" aria-labelledby="title">
+  <title id="title">AGPL-3.0</title>
+  <style>
+    rect { fill: #f3f4f8; stroke: #e2e4ec }
+    g { color: #994066 }
+    text { fill: #302d42; font: 650 13px system-ui, sans-serif }
+    @media (prefers-color-scheme: dark) {
+      rect { fill: #222536; stroke: #383c52 }
+      g { color: #ffaad1 }
+      text { fill: #f5f5ff }
+    }
+  </style>
+  <rect x="2.5" y="1.5" width="127" height="29" rx="10"/>
+  <g transform="translate(22 7) scale(.75)"><path d="M12 4v16m-4 0h8M3.5 7h17M6 7l-4 8a5.2 5.2 0 0 0 8 0L6 7Zm12 0-4 8a5.2 5.2 0 0 0 8 0l-4-8ZM2 15h8m4 0h8" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"/></g>
+  <text x="46" y="20.5">AGPL-3.0</text>
+</svg>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="preview_access_title">GitHub Preview access</string>
+    <string name="preview_access_required">Check your GitHub Preview access in Settings → About. You need read access to the private emufiiprivate repository.</string>
+    <string name="preview_access_hint">Paste a fine-grained token for emufiiprivate with read-only Contents access. Save an empty field to remove it.</string>
+    <string name="preview_access_failed">Could not save your GitHub access settings.</string>
+</resources>

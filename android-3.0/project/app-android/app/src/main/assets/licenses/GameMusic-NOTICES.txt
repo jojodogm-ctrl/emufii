@@ -1,0 +1,94 @@
+Game music player, libemufii_music.so
+
+Emufii's own reader (AGPL-3.0, Emufii-AGPL-3.0.txt) with:
+
+  vgmstream d9875b1fff307e4759dfb85e49e3d5e6fb196f7c   ISC: vgmstream-ISC.txt
+  libchdr 72db197125ab29f1ef3bec4066884ec0e10851c8     BSD 3-Clause: libchdr-BSD.txt
+  Zstandard 1.6.0 (libchdr)                            BSD: zstd-BSD.txt
+  miniz 3.0.0 (vgmstream) and 3.1.2 (libchdr)          MIT, below
+  LZMA SDK 26.02 (libchdr), by Igor Pavlov             public domain, below
+  dr_flac (libchdr), by David Reid                     public domain or MIT No Attribution
+  ATRAC3/ATRAC3plus decoders from PPSSPP               LGPL-2.1-or-later: PSP-ATRAC-LGPL-2.1.txt
+
+==============================================================================
+vgmstream components
+==============================================================================
+
+ICE (BIGRP) and KA1A decoders from vgmstream
+src/coding/libs/icelib.c and src/coding/libs/ka1a_dec.c
+The KA1A decoder credits Kelebek1 and AceKombat for help and debugging.
+
+MicroTalk decoder based on utkencode by Andrew D'Addesio (public domain)
+https://github.com/daddesio/utkencode
+
+minimp3 (CC0 1.0)
+https://github.com/lieff/minimp3
+
+MAAC and MAAC extras (0BSD)
+Copyright (c) 2026 John Regan
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY
+AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
+OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+PERFORMANCE OF THIS SOFTWARE.
+
+libacm - Interplay ACM audio decoder
+Copyright (c) 2004-2010, Marko Kreen
+
+SPU utilities derived from OpenGOAL
+Copyright (c) 2020-2022 OpenGOAL Team
+
+The following ISC terms apply to both components.
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+==============================================================================
+miniz
+==============================================================================
+
+Copyright 2013-2014 RAD Game Tools and Valve Software
+Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC
+Copyright 2016 Martin Raiber
+All Rights Reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+==============================================================================
+LZMA SDK
+==============================================================================
+
+LZMA SDK is placed in the public domain.
+
+Anyone is free to copy, modify, publish, use, compile, sell, or distribute the original LZMA SDK code, either in source code form or as a compiled binary, for any purpose, commercial or non-commercial, and by any means.

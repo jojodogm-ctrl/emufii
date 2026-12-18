@@ -1,0 +1,64 @@
+diff --git a/Source/Core/Core/HW/Wiimote.h b/Source/Core/Core/HW/Wiimote.h
+--- a/Source/Core/Core/HW/Wiimote.h
++++ b/Source/Core/Core/HW/Wiimote.h
+@@ -69,6 +69,7 @@
+ {
+   DO_WAIT_FOR_WIIMOTES,
+   DO_NOT_WAIT_FOR_WIIMOTES,
++  EMULATED_ONLY,
+ };
+ 
+ // The Real Wii Remote sends report every ~5ms (200 Hz).
+diff --git a/Source/Core/Core/HW/Wiimote.cpp b/Source/Core/Core/HW/Wiimote.cpp
+--- a/Source/Core/Core/HW/Wiimote.cpp
++++ b/Source/Core/Core/HW/Wiimote.cpp
+@@ -190,7 +190,8 @@
+     s_config_callback_id = Config::AddConfigChangedCallback(RefreshConfig);
+   RefreshConfig();
+ 
+-  WiimoteReal::Initialize(init_mode);
++  if (init_mode != InitializeMode::EMULATED_ONLY)
++    WiimoteReal::Initialize(init_mode);
+ 
+   // Reload Wiimotes with our settings
+   auto& movie = Core::System::GetInstance().GetMovie();
+diff --git a/Source/Core/UICommon/UICommon.h b/Source/Core/UICommon/UICommon.h
+--- a/Source/Core/UICommon/UICommon.h
++++ b/Source/Core/UICommon/UICommon.h
+@@ -19,7 +19,7 @@
+ [[nodiscard]] Common::EventHook AddFlushUnsavedDataCallback(std::function<void()> callback);
+ void FlushUnsavedData();
+ 
+-void InitControllers(const WindowSystemInfo& wsi);
++void InitControllers(const WindowSystemInfo& wsi, bool emulated_only = false);
+ void ShutdownControllers();
+ 
+ void InhibitScreenSaver(bool inhibit);
+diff --git a/Source/Core/UICommon/UICommon.cpp b/Source/Core/UICommon/UICommon.cpp
+--- a/Source/Core/UICommon/UICommon.cpp
++++ b/Source/Core/UICommon/UICommon.cpp
+@@ -169,7 +169,7 @@
+   s_flush_unsaved_data_event_hook.Trigger();
+ }
+ 
+-void InitControllers(const WindowSystemInfo& wsi)
++void InitControllers(const WindowSystemInfo& wsi, bool emulated_only)
+ {
+   if (g_controller_interface.IsInit())
+     return;
+@@ -183,11 +183,13 @@
+                                       "mappings intended for the default device may not work.");
+   }
+ 
+-  GCAdapter::Init();
++  if (!emulated_only)
++    GCAdapter::Init();
+   Pad::Initialize();
+   Pad::InitializeGBA();
+   Keyboard::Initialize();
+-  Wiimote::Initialize(Wiimote::InitializeMode::DO_NOT_WAIT_FOR_WIIMOTES);
++  Wiimote::Initialize(emulated_only ? Wiimote::InitializeMode::EMULATED_ONLY :
++                                    Wiimote::InitializeMode::DO_NOT_WAIT_FOR_WIIMOTES);
+   HotkeyManagerEmu::Initialize();
+   FreeLook::Initialize();
+ }

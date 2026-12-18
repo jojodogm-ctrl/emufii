@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="132" height="32" viewBox="0 0 132 32" role="img" aria-labelledby="title">
+  <title id="title">Android 12+</title>
+  <style>
+    rect { fill: #f3f4f8; stroke: #e2e4ec }
+    g { color: #00765b }
+    text { fill: #302d42; font: 650 13px system-ui, sans-serif }
+    @media (prefers-color-scheme: dark) {
+      rect { fill: #222536; stroke: #383c52 }
+      g { color: #6fefc5 }
+      text { fill: #f5f5ff }
+    }
+  </style>
+  <rect x="2.5" y="1.5" width="127" height="29" rx="10"/>
+  <g transform="translate(15 7) scale(.75)"><g fill="currentColor"><path fill-rule="evenodd" d="M1 18a11 11 0 0 1 5.2-9.4L4.3 5.3a.65.65 0 0 1 1.1-.66l1.97 3.35a11 11 0 0 1 9.26 0l1.97-3.35a.65.65 0 0 1 1.1.66l-1.9 3.3A11 11 0 0 1 23 18ZM7.1 12a1 1 0 1 0 .01 2 1 1 0 0 0-.01-2Zm9.8 0a1 1 0 1 0 .01 2 1 1 0 0 0-.01-2Z"/></g></g>
+  <text x="39" y="20.5">Android 12+</text>
+</svg>

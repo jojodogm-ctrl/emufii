@@ -1,0 +1,558 @@
+diff --git a/Makefile b/Makefile
+index 2443f80..c508e37 100644
+--- a/Makefile
++++ b/Makefile
+@@ -514,7 +514,9 @@ else ifneq (,$(findstring tvos,$(platform)))
+ else ifneq (,$(findstring android,$(platform)))
+    ANDROID = 1
+    LDFLAGS += -shared -Wl,--version-script=$(LIBRETRO_DIR)/link.T -Wl,--no-undefined -Wl,--warn-common -llog
+-   INCFLAGS += -I$(ROOT_DIR)/GLideN64/src/GLideNHQ/inc
++   ifneq ($(HAVE_GLIDEN64), 0)
++      INCFLAGS += -I$(ROOT_DIR)/GLideN64/src/GLideNHQ/inc
++   endif
+    ifneq (,$(findstring x86,$(platform)))
+       CC = i686-linux-android-gcc
+       CXX = i686-linux-android-g++
+diff --git a/Makefile.common b/Makefile.common
+index 72aef3a..f1937c8 100644
+--- a/Makefile.common
++++ b/Makefile.common
+@@ -15,19 +15,36 @@ ZLIB_DIR           = $(ROOT_DIR)/custom/dependencies/libzlib
+ 
+ DYNAREC_USED := 0
+ 
++# HAVE_GLIDEN64=0 builds without GLideN64 (GPL-2.0-only) and without OpenGL: no source,
++# header or include path under GLideN64/ or custom/GLideN64/, no glsm/glsym, no GL library.
++# paraLLEl-RDP is then the only renderer, and LLE=1 or HAVE_PARALLEL_RSP=1 is required.
++HAVE_GLIDEN64 ?= 1
++
+ INCFLAGS += \
+ 	-I$(ROOT_DIR)/custom \
+ 	-I$(ROOT_DIR)/custom/mupen64plus-core \
+ 	-I$(ROOT_DIR)/custom/android/include \
+-	-I$(ROOT_DIR)/custom/GLideN64 \
+-	-I$(VIDEODIR_GLIDEN64)/src \
+-	-I$(VIDEODIR_GLIDEN64)/src/osal \
+ 	-I$(CORE_DIR)/src \
+ 	-I$(CORE_DIR)/src/api \
+ 	-I$(AUDIO_LIBRETRO_DIR) \
+ 	-I$(LIBRETRO_COMM_DIR)/include \
+-	-I$(LIBRETRO_DIR) \
++	-I$(LIBRETRO_DIR)
++
++ifeq ($(HAVE_GLIDEN64), 1)
++INCFLAGS += \
++	-I$(ROOT_DIR)/custom/GLideN64 \
++	-I$(VIDEODIR_GLIDEN64)/src \
++	-I$(VIDEODIR_GLIDEN64)/src/osal \
+ 	-I$(VIDEODIR_GLIDEN64)/src/inc
++else
++ifneq ($(HAVE_PARALLEL_RDP), 1)
++$(error HAVE_GLIDEN64=0 needs HAVE_PARALLEL_RDP=1: paraLLEl-RDP is the only renderer left)
++endif
++ifeq ($(LLE)$(HAVE_PARALLEL_RSP), 00)
++$(error HAVE_GLIDEN64=0 needs an LLE RSP: LLE=1 (cxd4) or HAVE_PARALLEL_RSP=1)
++endif
++COREFLAGS += -DNO_GLIDEN64
++endif
+ 
+ MINIZIP_INCFLAGS = -I$(MINIZIP_DIR)
+ LIBPNG_INCFLAGS  = -I$(LIBPNG_DIR)
+@@ -181,11 +198,13 @@ else
+ 	SOURCES_C += $(ZLIB_SOURCES_C)
+ endif
+ 
++ifeq ($(HAVE_GLIDEN64), 1)
+ ifneq (,$(findstring win,$(platform)))
+ 	SOURCES_C += $(VIDEODIR_GLIDEN64)/src/osal/osal_files_win32.c
+ else
+ 	SOURCES_C += $(VIDEODIR_GLIDEN64)/src/osal/osal_files_unix.c
+ endif
++endif
+ 
+ ### DYNAREC ###
+ ifdef WITH_DYNAREC
+@@ -228,6 +247,10 @@ ifeq ($(DYNAREC_USED),0)
+ else
+ 	DYNAFLAGS += -DDYNAREC -I$(AWK_DEST_DIR)/
+ endif
++else
++# No dynarec at all (WITH_DYNAREC empty): the interpreters must not call the old
++# dynarec's dyna_jump/dyna_stop, which only NO_ASM removes. iOS already sets it.
++	COREFLAGS += -DNO_ASM
+ endif
+ 
+ # Libretro
+@@ -255,9 +278,10 @@ SOURCES_C += $(LIBRETRO_DIR)/libretro.c \
+ 	$(LIBRETRO_COMM_DIR)/vfs/vfs_implementation.c \
+ 	$(LIBRETRO_COMM_DIR)/streams/file_stream.c \
+ 	$(LIBRETRO_COMM_DIR)/compat/fopen_utf8.c \
+-	$(ROOT_DIR)/custom/mupen64plus-core/api/vidext_libretro.c \
+-	$(LIBRETRO_COMM_DIR)/glsm/glsm.c
++	$(ROOT_DIR)/custom/mupen64plus-core/api/vidext_libretro.c
+ 
++ifeq ($(HAVE_GLIDEN64), 1)
++SOURCES_C += $(LIBRETRO_COMM_DIR)/glsm/glsm.c
+ 
+ SOURCES_CXX   += \
+ 	$(VIDEODIR_GLIDEN64)/src/Combiner.cpp                                                         \
+@@ -390,6 +414,7 @@ SOURCES_CXX   += \
+ 	$(VIDEODIR_GLIDEN64)/src/GLideNHQ/TxTexCache.cpp \
+ 	$(VIDEODIR_GLIDEN64)/src/GLideNHQ/TxUtil.cpp \
+ 	$(VIDEODIR_GLIDEN64)/src/RSP_LoadMatrix.cpp
++endif
+ 
+ ifeq ($(HAVE_THR_AL), 1)
+ CFLAGS      += -DHAVE_THR_AL
+@@ -467,20 +492,24 @@ endif
+ 
+ SOURCES_C += $(LIBRETRO_COMM_DIR)/libco/libco.c
+ 
++ifeq ($(HAVE_GLIDEN64), 1)
+ ifeq ($(platform), $(filter $(platform), rpi3 rpi4 libnx jetson-xavier))
+ 	SOURCES_CXX += $(VIDEODIR_GLIDEN64)/src/CRC32_ARMV8.cpp
+ else
+ 	SOURCES_CXX += $(VIDEODIR_GLIDEN64)/src/CRC_OPT.cpp
+ endif
++endif
+ 
+ ifeq ($(HAVE_NEON),1)
++ifeq ($(HAVE_GLIDEN64), 1)
+ 	SOURCES_CXX   += $(VIDEODIR_GLIDEN64)/src/Neon/3DMathNeon.cpp \
+ 						  $(VIDEODIR_GLIDEN64)/src/Neon/gSPNeon.cpp
++endif
+ 
+ 	SOURCES_ASM += $(LIBRETRO_COMM_DIR)/audio/conversion/float_to_s16_neon.S \
+ 						$(LIBRETRO_COMM_DIR)/audio/conversion/s16_to_float_neon.S \
+ 						$(LIBRETRO_COMM_DIR)/audio/resampler/drivers/sinc_resampler_neon.S
+-else
++else ifeq ($(HAVE_GLIDEN64), 1)
+ 	SOURCES_CXX   += $(VIDEODIR_GLIDEN64)/src/3DMath.cpp
+ endif
+ 
+@@ -490,7 +519,11 @@ else
+ 	SOURCES_C += $(ROOT_DIR)/custom/ios/compat.c
+ endif
+ 
+-ifeq ($(GLES3),1)
++ifneq ($(HAVE_GLIDEN64), 1)
++	GL_LIB  :=
++	EGL_LIB :=
++	GLLIB   :=
++else ifeq ($(GLES3),1)
+ 	ifeq ($(platform), $(filter $(platform), ios-arm64 tvos-arm64))
+ 		GLFLAGS += -DHAVE_OPENGLES -DHAVE_OPENGLES3 -DGLES3
+ 	else
+@@ -518,4 +551,6 @@ else
+ 	GLFLAGS += -DHAVE_OPENGL
+ 	SOURCES_C += $(LIBRETRO_COMM_DIR)/glsym/glsym_gl.c
+ endif
++ifeq ($(HAVE_GLIDEN64), 1)
+ SOURCES_C += $(LIBRETRO_COMM_DIR)/glsym/rglgen.c
++endif
+diff --git a/libretro/jni/Android.mk b/libretro/jni/Android.mk
+index 55b847a..dba5fca 100644
+--- a/libretro/jni/Android.mk
++++ b/libretro/jni/Android.mk
+@@ -2,7 +2,12 @@ LOCAL_PATH := $(call my-dir)
+ 
+ ROOT_DIR     := $(LOCAL_PATH)/../..
+ LIBRETRO_DIR := $(ROOT_DIR)/libretro
++HAVE_GLIDEN64 ?= 1
++ifeq ($(HAVE_GLIDEN64), 1)
+ INCFLAGS     := -I$(ROOT_DIR)/GLideN64/src/GLideNHQ/inc
++else
++INCFLAGS     :=
++endif
+ 
+ # Reset flags that the common makefile doesn't properly handle
+ platform     := android
+@@ -87,7 +92,11 @@ LOCAL_ASMFLAGS         := $(COREASMFLAGS) -I$(AWK_DEST_DIR)/
+ LOCAL_CPPFLAGS         := -std=gnu++11 $(CXXFLAGS) $(COREFLAGS)
+ LOCAL_CFLAGS           := $(CFLAGS) $(COREFLAGS)
+ LOCAL_LDFLAGS          := -Wl,-version-script=$(LIBRETRO_DIR)/link.T
++ifeq ($(HAVE_GLIDEN64), 1)
+ LOCAL_LDLIBS           := -llog -lEGL $(GLLIB) $(CORELDLIBS)
++else
++LOCAL_LDLIBS           := -llog $(CORELDLIBS)
++endif
+ LOCAL_STATIC_LIBRARIES := 
+ LOCAL_CPP_FEATURES     := exceptions
+ LOCAL_ARM_MODE         := arm
+diff --git a/libretro/libretro.c b/libretro/libretro.c
+index 85eca2a..3ac4a39 100644
+--- a/libretro/libretro.c
++++ b/libretro/libretro.c
+@@ -27,7 +27,9 @@
+ #include "libretro_private.h"
+ #include "libretro_core_options.h"
+ 
++#ifndef NO_GLIDEN64
+ #include "GLideN64_libretro.h"
++#endif
+ #include "mupen64plus-next_common.h"
+ 
+ #include <libco.h>
+@@ -36,7 +38,9 @@
+ #include <switch.h>
+ #endif
+ #include <pthread.h>
++#ifndef NO_GLIDEN64
+ #include <glsm/glsmsym.h>
++#endif
+ 
+ #include "api/m64p_frontend.h"
+ #include "api/m64p_types.h"
+@@ -50,7 +54,11 @@
+ #include "main/savestates.h"
+ #include "main/mupen64plus.ini.h"
+ #include "api/m64p_config.h"
++#ifndef NO_GLIDEN64
+ #include "osal_files.h"
++#else
++#include <file/file_path.h>
++#endif
+ #include "main/rom.h"
+ #include "plugin/plugin.h"
+ #include "device/rcp/pi/pi_controller.h"
+@@ -203,7 +211,9 @@ uint32_t EnableNativeResFactor = 0;
+ uint32_t EnableN64DepthCompare = 0;
+ uint32_t EnableThreadedRenderer = 0;
+ uint32_t EnableCopyAuxToRDRAM = 0;
++#ifndef NO_GLIDEN64
+ uint32_t GLideN64IniBehaviour = 0;
++#endif
+ 
+ // Overscan options
+ #define GLN64_OVERSCAN_SCALING "0|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48|49|50"
+@@ -700,9 +710,15 @@ void retro_init(void)
+     if (pathname[(strlen(pathname)-1)] != '/' && pathname[(strlen(pathname)-1)] != '\\')
+         strcat(pathname, "/");
+     strcat(pathname, "Mupen64plus/");
++#ifndef NO_GLIDEN64
+     mbstowcs(w_pathname, pathname, PATH_SIZE);
+     if (!osal_path_existsW(w_pathname) || !osal_is_directory(w_pathname))
+         osal_mkdirp(w_pathname);
++#else
++    /* GLideN64's osal is not built; libretro-common makes the same directory. */
++    if (!path_is_directory(pathname))
++        path_mkdir(pathname);
++#endif
+     copy_file(inifile, "mupen64plus.ini");
+ 
+     struct retro_log_callback log;
+@@ -927,11 +943,14 @@ static void update_variables(bool startup)
+        var.value = NULL;
+        if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+        {
++#ifndef NO_GLIDEN64
+           if (!strcmp(var.value, "gliden64"))
+           {
+             plugin_connect_rdp_api(RDP_PLUGIN_GLIDEN64);
+           }
+-          else if (!strcmp(var.value, "angrylion"))
++          else
++#endif
++          if (!strcmp(var.value, "angrylion"))
+           {
+              plugin_connect_rdp_api(RDP_PLUGIN_ANGRYLION);
+           }
+@@ -942,7 +961,11 @@ static void update_variables(bool startup)
+        }
+        else
+        {
++#ifndef NO_GLIDEN64
+           plugin_connect_rdp_api(RDP_PLUGIN_GLIDEN64);
++#else
++          plugin_connect_rdp_api(RDP_PLUGIN_PARALLEL);
++#endif
+        }
+ 
+        var.key = CORE_NAME "-rsp-plugin";
+@@ -1378,6 +1401,7 @@ static void update_variables(bool startup)
+           EnableCopyAuxToRDRAM = !strcmp(var.value, "False") ? 0 : 1;
+        }
+ 
++#ifndef NO_GLIDEN64
+        var.key = CORE_NAME "-GLideN64IniBehaviour";
+        var.value = NULL;
+        if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+@@ -1389,6 +1413,7 @@ static void update_variables(bool startup)
+           else if (!strcmp(var.value, "disabled"))
+              GLideN64IniBehaviour = -1;
+        }
++#endif
+ 
+        var.key = CORE_NAME "-cpucore";
+        var.value = NULL;
+@@ -1804,6 +1829,7 @@ static void format_saved_memory(void)
+ 
+ void context_reset(void)
+ {
++#ifndef NO_GLIDEN64
+     if(current_rdp_type == RDP_PLUGIN_GLIDEN64)
+     {
+        log_cb(RETRO_LOG_DEBUG, CORE_NAME ": context_reset()\n");
+@@ -1823,16 +1849,19 @@ void context_reset(void)
+           gln64ReinitGfxContext();
+        }
+     }
++#endif
+ 
+     reinit_gfx_plugin();
+ }
+ 
+ static void context_destroy(void)
+ {
++#ifndef NO_GLIDEN64
+     if(current_rdp_type == RDP_PLUGIN_GLIDEN64)
+     {
+        glsm_ctl(GLSM_CTL_STATE_CONTEXT_DESTROY, NULL);
+     }
++#endif
+ #ifdef HAVE_PARALLEL_RDP
+     if (current_rdp_type == RDP_PLUGIN_PARALLEL)
+         parallel_deinit();
+@@ -1947,20 +1976,41 @@ bool retro_load_game(const struct retro_game_info *game)
+     retro_savestate_complete = true;
+     load_game_successful = false;
+ 
++#ifndef NO_GLIDEN64
+     glsm_ctx_params_t params = {0};
++#endif
+     format_saved_memory();
+ 
+     update_variables(true);
+ 
++#ifdef NO_GLIDEN64
++    /* Only paraLLEl-RDP and the LLE RSPs built in can run: anything else refuses the load. */
++    if (current_rdp_type != RDP_PLUGIN_PARALLEL
++#ifndef HAVE_LLE
++        || current_rsp_type == RSP_PLUGIN_CXD4
++#endif
++#ifndef HAVE_PARALLEL_RSP
++        || current_rsp_type == RSP_PLUGIN_PARALLEL
++#endif
++        || current_rsp_type == RSP_PLUGIN_HLE
++        || current_rsp_type == RSP_PLUGIN_NONE)
++    {
++        if (log_cb)
++            log_cb(RETRO_LOG_ERROR, CORE_NAME ": this build runs paraLLEl-RDP with an LLE RSP built in, nothing else\n");
++        return false;
++    }
++#else
+     if(current_rdp_type == RDP_PLUGIN_GLIDEN64 && EnableThreadedRenderer)
+     {
+        initializing = true;
+        retro_thread = co_active();
+        game_thread = co_create(65536 * sizeof(void*) * 16, gln64_thr_gl_invoke_command_loop);
+     }
++#endif
+ 
+     init_audio_libretro(audio_buffer_size);
+ 
++#ifndef NO_GLIDEN64
+     params.context_reset         = context_reset;
+     params.context_destroy       = context_destroy;
+     params.environ_cb            = environ_cb;
+@@ -1973,6 +2023,7 @@ bool retro_load_game(const struct retro_game_info *game)
+             log_cb(RETRO_LOG_ERROR, CORE_NAME ": libretro frontend doesn't have OpenGL support\n");
+         return false;
+     }
++#endif
+ 
+ #ifdef HAVE_PARALLEL_RDP
+     if (current_rdp_type == RDP_PLUGIN_PARALLEL)
+@@ -2014,6 +2065,7 @@ void retro_unload_game(void)
+        environ_clear_thread_waits_cb(1, NULL);
+     }
+ 
++#ifndef NO_GLIDEN64
+     if(current_rdp_type == RDP_PLUGIN_GLIDEN64 && EnableThreadedRenderer)
+     {
+        CoreDoCommand(M64CMD_STOP, 0, NULL);
+@@ -2032,6 +2084,7 @@ void retro_unload_game(void)
+ 
+        CoreDoCommand(M64CMD_ROM_CLOSE, 0, NULL);
+     }
++#endif
+ 
+     cleanup_global_paths();
+     
+@@ -2050,6 +2103,7 @@ void retro_run (void)
+     if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE, &updated) && updated)
+        update_variables(false);
+ 
++#ifndef NO_GLIDEN64
+     if(current_rdp_type == RDP_PLUGIN_GLIDEN64)
+     {
+        if(EnableThreadedRenderer)
+@@ -2063,13 +2117,16 @@ void retro_run (void)
+        
+        glsm_ctl(GLSM_CTL_STATE_BIND, NULL);
+     }
++#endif
+ 
+     co_switch(game_thread);
+ 
++#ifndef NO_GLIDEN64
+     if(current_rdp_type == RDP_PLUGIN_GLIDEN64)
+     {
+        glsm_ctl(GLSM_CTL_STATE_UNBIND, NULL);
+     }
++#endif
+     
+     if (libretro_swap_buffer)
+     {
+@@ -2145,6 +2202,7 @@ bool retro_serialize(void *data, size_t size)
+ 
+    savestates_set_job(savestates_job_save, savestates_type_m64p, data);
+ 
++#ifndef NO_GLIDEN64
+    if (current_rdp_type == RDP_PLUGIN_GLIDEN64)
+    {
+       if(EnableThreadedRenderer)
+@@ -2154,16 +2212,19 @@ bool retro_serialize(void *data, size_t size)
+       }
+       glsm_ctl(GLSM_CTL_STATE_BIND, NULL);
+    }
++#endif
+ 
+    while (!retro_savestate_complete)
+    {
+       co_switch(game_thread);
+    }
+ 
++#ifndef NO_GLIDEN64
+    if (current_rdp_type == RDP_PLUGIN_GLIDEN64)
+    {
+       glsm_ctl(GLSM_CTL_STATE_UNBIND, NULL);
+    }
++#endif
+ 
+    return !!retro_savestate_result;
+ }
+@@ -2184,6 +2245,7 @@ bool retro_unserialize(const void *data, size_t size)
+ 
+    savestates_set_job(savestates_job_load, savestates_type_m64p, data);
+ 
++#ifndef NO_GLIDEN64
+    if (current_rdp_type == RDP_PLUGIN_GLIDEN64)
+    {
+       if(EnableThreadedRenderer)
+@@ -2193,16 +2255,19 @@ bool retro_unserialize(const void *data, size_t size)
+       }
+       glsm_ctl(GLSM_CTL_STATE_BIND, NULL);
+    }
++#endif
+ 
+    while (!retro_savestate_complete)
+    {
+       co_switch(game_thread);
+    }
+ 
++#ifndef NO_GLIDEN64
+    if (current_rdp_type == RDP_PLUGIN_GLIDEN64)
+    {
+       glsm_ctl(GLSM_CTL_STATE_UNBIND, NULL);
+    }
++#endif
+ 
+    return true;
+ }
+diff --git a/libretro/libretro_core_options.h b/libretro/libretro_core_options.h
+index fb39aa9..2a228b5 100644
+--- a/libretro/libretro_core_options.h
++++ b/libretro/libretro_core_options.h
+@@ -78,10 +78,16 @@ struct retro_core_option_v2_definition option_defs_us[] = {
+ #ifdef HAVE_PARALLEL_RDP
+             {"parallel", "ParaLLEl-RDP"},
+ #endif
++#ifndef NO_GLIDEN64
+             {"gliden64", "GLideN64"},
++#endif
+             { NULL, NULL },
+         },
++#ifndef NO_GLIDEN64
+         "gliden64"
++#else
++        "parallel"
++#endif
+     },
+     {
+         CORE_NAME "-43screensize",
+diff --git a/mupen64plus-core/src/main/main.c b/mupen64plus-core/src/main/main.c
+index 620f4ce..05b3832 100644
+--- a/mupen64plus-core/src/main/main.c
++++ b/mupen64plus-core/src/main/main.c
+@@ -266,10 +266,15 @@ static void main_check_inputs(void)
+ /*********************************************************************************************************
+ * global functions, for adjusting the core emulator behavior
+ */
++#ifndef NO_GLIDEN64
+ extern void Config_LoadConfig();
++#endif
+ int main_set_core_defaults(void)
+ {
++#ifndef NO_GLIDEN64
++    /* GLideN64's settings; nothing else to load without it. */
+     Config_LoadConfig();
++#endif
+     return 1;
+ }
+ 
+diff --git a/mupen64plus-core/src/plugin/plugin.c b/mupen64plus-core/src/plugin/plugin.c
+index e0246bb..7a03f89 100644
+--- a/mupen64plus-core/src/plugin/plugin.c
++++ b/mupen64plus-core/src/plugin/plugin.c
+@@ -93,7 +93,9 @@ void ResizeVideoOutput(int width, int height){
+         X##FBGetFrameBufferInfo \
+     }
+ 
++#ifndef NO_GLIDEN64
+ DEFINE_GFX(gln64);
++#endif
+ #if defined(HAVE_THR_AL)
+ DEFINE_GFX(angrylion);
+ #endif
+@@ -400,7 +402,9 @@ void plugin_connect_rdp_api(enum rdp_plugin_type type)
+ {
+    switch (type)
+    {
++#ifndef NO_GLIDEN64
+       case RDP_PLUGIN_GLIDEN64:
++#endif
+       case RDP_PLUGIN_ANGRYLION:
+       case RDP_PLUGIN_PARALLEL:
+          current_rdp_type = type;
+@@ -441,9 +445,11 @@ void plugin_connect_all()
+           gfx = gfx_parallel;
+ #endif
+           break;
++#ifndef NO_GLIDEN64
+        case RDP_PLUGIN_GLIDEN64:
+           gfx = gfx_gln64;
+           break;
++#endif
+       case RDP_PLUGIN_NONE:
+       default:
+          break;
+diff --git a/mupen64plus-rsp-cxd4/su.c b/mupen64plus-rsp-cxd4/su.c
+index 96613ac..0d7e869 100644
+--- a/mupen64plus-rsp-cxd4/su.c
++++ b/mupen64plus-rsp-cxd4/su.c
+@@ -29,8 +29,14 @@ typedef VECTOR_OPERATION(*p_vector_func)(v16, v16);
+ pu8 DRAM;
+ 
+ // NOTE: Links against GLideN64\src\N64.cpp due to conflicts and maintenance efforts
++#ifdef NO_GLIDEN64
++/* No GLideN64 in the build: cxd4 owns the two pointers it sets in InitiateRSP. */
++pu8 DMEM;
++pu8 IMEM;
++#else
+ extern pu8 DMEM;
+ extern pu8 IMEM;
++#endif
+ 
+ NOINLINE void res_S(void)
+ {

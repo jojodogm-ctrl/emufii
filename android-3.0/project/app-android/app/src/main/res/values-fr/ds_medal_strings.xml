@@ -1,0 +1,10 @@
+<resources>
+    <string name="ds_medal_title">Leap · Multijoueur DS par ThePastPlayer</string>
+    <string name="ds_medal_versions">ThePastPlayer a retravaillé le multijoueur de ce jeu pour Emufii. Ouvre la fiche du jeu pour voir les modes disponibles pour ta cartouche.</string>
+    <string name="ds_medal_download">En mode optimisé, Emufii applique un patch au lancement pour adapter le Download Play au jeu en ligne. Votre fichier de jeu reste inchangé.</string>
+    <string name="ds_medal_cartridge">En mode optimisé, Emufii applique un patch au lancement pour adapter les communications multijoueurs DS au jeu en ligne. Ce profil demande une cartouche par joueur. Votre fichier de jeu reste inchangé.</string>
+    <string name="ds_medal_beta">Cette version exacte du jeu possède un profil optimisé bêta. Certains modes restent en cours de validation.</string>
+    <string name="ds_medal_close">Compris</string>
+    <string name="ds_room_open">Ouvrir la partie DS</string>
+    <string name="ds_room_available">Partie DS optimisée</string>
+</resources>

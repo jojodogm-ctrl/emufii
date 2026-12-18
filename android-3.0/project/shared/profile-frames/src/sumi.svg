@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" width="512" height="512" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+  <path id="brush" d="M329 76C414 93 465 190 456 264L459 257C450 355 378 448 261 451L268 453C199 462 114 414 87 349C35 255 79 133 153 94Q216 57 281 72L266 66L306 69L289 60L332 65L308 54L330 56C304 38 234 28 177 48L192 40C76 77 20 165 27 264L30 247C23 325 80 428 171 456L151 448C204 479 287 486 355 449L339 459C430 426 480 326 470 238L472 242C459 139 399 88 329 76Z"/>
+  <g id="hairs" fill="none">
+    <path d="M355 59Q254 8 144 62M143 50Q82 80 54 138M33 176Q10 240 34 312M29 308Q47 406 157 458M182 467Q249 489 325 466M432 390Q391 442 346 457M363 94Q449 149 447 239M474 255Q480 301 452 356" stroke-width="4"/>
+    <path d="M323 80Q218 40 122 117M55 246Q51 351 150 422M184 441Q245 467 314 445M106 80Q207 -6 333 39M42 362Q119 499 283 483M451 148Q483 204 478 244" stroke-width="2.5"/>
+  </g>
+</defs>
+<use xlink:href="#brush" fill="#272628" stroke="#d7ccaf" stroke-width="5"/>
+<use xlink:href="#hairs" stroke="#81786e"/>
+<use xlink:href="#brush" fill="#272628"/>
+<path d="M47 307Q8 142 184 54Q19 150 47 307M77 122Q137 39 269 45Q142 50 77 122M176 465Q106 438 70 385Q113 436 176 465" fill="#b9b1a6"/>
+<g transform="translate(103 412) rotate(-8)">
+  <rect x="-32" y="-32" width="64" height="64" rx="6" fill="#c93623"/>
+  <path d="M-19 20V-19H17V-6H-5V7H17V20H-5" fill="none" stroke="#f9f2da" stroke-width="6" stroke-linecap="square" stroke-linejoin="miter"/>
+</g>
+</svg>

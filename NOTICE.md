@@ -1,129 +1,53 @@
-# NOTICE: Emufii
+# Emufii Android 3.0.0 distribution notices
 
-> Emufii was called EOEA until 2026-08-01. The old name survives in the git
-> history, in the unit and path names already deployed on the server, and in the
-> name of the signing keystore, all kept on purpose.
+Copyright © 2026 Emufii contributors
 
-Copyright 2026 Emufii contributors
+The Emufii application and service code use the [GNU Affero General Public License, version 3](https://github.com/jojodogm-ctrl/emufii/blob/HEAD/LICENSE). Versions through 1.10.8 retain the Apache License, version 2.0. The software is provided without warranty to the extent allowed by law. Third-party components retain the terms in their respective notices. The in-app copy of the project licence is `Emufii-AGPL-3.0.txt`.
 
-This product is distributed under the GNU Affero General Public License v3
-since 2026-08-09. The full text is in `LICENSE`, at the root of the repository.
+This guide covers the Android ARM64 distribution, build 168. Open **Settings → About → Credits → Licences and source code** for the 51 notices and the written offer (`SOURCE-OFFER.txt`). The APK stores the texts under `assets/licenses/`, `assets/physical-media/`, `assets/dolphin-sys/` and `assets/FIGTREE-OFL.txt`. File names below refer to these directories.
 
-Versions up to and including 1.10.8 were released under Apache-2.0, and that
-concession holds for those binaries; everything from 1.10.9 onwards is
-AGPL-3.0.
+The release APK excludes the WiiDS companion. Embedded Dolphin reads Wii banners and generates GameCube audio previews. See `GPL-3.0.txt` for the GPLv3 licence text.
 
-> The copyright holder above is a placeholder wording: put in it the name the
-> author wishes to be identified by.
+## Source and redistribution
 
-## The licence decision
+Get the matching `Emufii-3.0.0-168-sources.zip` from the [Android releases](https://github.com/jojodogm-ctrl/emufii/releases). Use the ZIP's `README.md`, `SOURCE-INDEX.md` and `prepare.py` to verify and unpack it. The Android project contains `docs/third-party-licenses.md`, which maps each native library to its sources and notices. The ZIP lists the digests of the 26 native files in `android-3.0-arm64.sha256`.
 
-AGPL-3.0, settled on 2026-08-09, replacing the Apache-2.0 of 2026-07-28.
-What moved the decision: the worry that a fork would live on the VPS and make
-the Patreon disappear along the way.
+Keep the applicable copyright notices, licence texts, change records and source materials with a redistribution. The kit includes build recipes for the modified components and instructions for rebuilding the app with replacement libraries. Use your own certificate to sign a personal build.
 
-What to keep in mind, in the order in which it really matters:
+To get the sources of the running online services, open **Settings → About → Online services source code**. Its manifest identifies the code provided for the running service. If you operate a modified version covered by AGPL section 13, prominently offer the corresponding source of that version to remote users at no charge. Provide your own infrastructure and credentials.
 
-- The licence is not what protects the infrastructure. A legal text is
-  argued in court, it does not filter. What protects the VPS is the
-  coordinator's access control (`coordinator/client-auth.js`) and never
-  publishing `coordinator/` or `relay/`: a fork ends up with a client and no
-  network, and is left to stand up and pay for its own.
-- The AGPL does not forbid forking, it makes forking commercially
-  pointless. Whoever forks must republish their sources under the same
-  licence, including when operating it as a network service. Nobody can close
-  this code and resell it.
-- The name and the logo are covered by no code licence. A legal fork must
-  change its name. That was already true under Apache-2.0.
-- The copyright stays with the project, so commercial licences outside the
-  AGPL can be negotiated case by case.
+For a copy of the source covered by the written offer, email [contact@emufii.com](mailto:contact@emufii.com) with the version and build number. Downloads are free for at least three years after the last distribution of the version. Physical copies cost at most the cost of making and sending them.
 
-What was ruled out: source-available (PolyForm-style), which would have required
-written agreement for any modification. That is what was asked for at the
-outset, but it is not open source and cannot be called that.
+## Emulation and audio
 
-The original file, with the options weighed in July: `docs/M10_LICENCES.md`.
+| Component and authors | Terms and changes | Where to look |
+| --- | --- | --- |
+| melonDS team and Emufii contributors | The Leap engine, host broker, standard DS engine and Kart runner use modified melonDS code under GPL-3.0-or-later. The kit includes assembly for the common DLDI driver and credits for the MIT-licensed Kart helpers. | `melonDS-NOTICES.txt`, `melonDS-GPL-3.0.txt`, `dldi-source/BUILD.md` |
+| rafaelvcaetano and melonDS Android contributors | Leap adapts the [display selector](https://github.com/rafaelvcaetano/melonDS-android/blob/35966ed037be3d8af68e77e31b13bfabc6e1c9c0/app/src/main/java/me/magnum/melonds/impl/layout/SecondaryDisplaySelector.kt) and listener pattern from [melonDS Android](https://github.com/rafaelvcaetano/melonDS-android). Emufii contributors changed physical panel detection and reattachment in November 2026. | [GNU GPL version 3](https://github.com/rafaelvcaetano/melonDS-android/blob/35966ed037be3d8af68e77e31b13bfabc6e1c9c0/LICENSE), `melonDS-GPL-3.0.txt` |
+| Dolphin Emulator Project, Yann Collet and tiny-AES-c contributors | The DS code includes Dolphin code emitters under GPL-2.0-or-later, xxHash under BSD-2-Clause and tiny-AES-c under the Unlicense. | `melonDS-NOTICES.txt`, `GPL-2.0.txt` |
+| Gilead Kutnick, Weiyi Wang, ChaN and libslirp contributors | FreeBIOS replaces the DS ARM7 and ARM9 BIOS under BSD-2-Clause. Teakra uses MIT. FatFs has its own terms. Kart includes libslirp under BSD-3-Clause and MIT. | `FreeBIOS-BSD.txt`, `Teakra-MIT.txt`, `FatFs.txt`, `libslirp-BSD-3-Clause.txt` |
+| Dolphin Emulator Project and contributors | Dolphin code under GPL-2.0-or-later with GPLv3, LGPL and other components. Emufii modifies local banner and audio readers, supplies a free replacement DSP ROM and generates its coefficients. The notices also cover the JSON, rendering, compression, font and networking dependencies. | `Dolphin-NOTICES.txt`, `GPL-2.0.txt`, `LGPL-2.1.txt`, `resources/BUILD.md` |
+| Microsoft Corp | Dolphin's texture reader uses definitions adapted from DirectXTex DDS.h. Copyright (c) 2017 Microsoft Corp. [MIT licence](https://github.com/microsoft/DirectXTex/blob/06b6eedc5e89984e3cc7f914e6b6f4d8530b677c/LICENSE). | `Dolphin-NOTICES.txt` |
+| Emufii, WiiDS and Libretro contributors | The retro bridge combines Emufii code (AGPL-3.0), GPL components (GPL-3.0-only), MIT libretro headers and BSD dependencies. | `GPL-3.0.txt`, `BlastEm-NOTICES.txt`, `zstd-BSD.txt`, `N64-Vulkan.txt` |
+| FCEUmm, Supafaust and Libretro contributors | GPL-2.0-or-later with nes_ntsc under LGPL-2.1-or-later and Tony La Porta’s PIC16C5x code under BSD-3-Clause. | `FCEUmm-NOTICES.txt`, `Supafaust-NOTICES.txt` |
+| Mupen64Plus-Next and Libretro contributors | The core uses GPL version 2. Most files allow later versions. The build includes cxd4 (CC0), paraLLEl-RDP and SSE2NEON (MIT), CEN64 components (BSD-3-Clause), and code under zlib, Info-ZIP and Boost terms. The jingle variant adds paraLLEl-RSP (MIT) and GNU lightning (LGPL-3.0-or-later). | `Mupen64Plus-NOTICES.txt`, `N64-jingle-RSP.txt` |
+| mGBA and BlastEm contributors | mGBA uses MPL-2.0 with Blip Buffer under LGPL-2.1-or-later. BlastEm uses GPL-3.0-or-later with BSD and MIT components. The Android build uses original display glyphs. | `mGBA-NOTICES.txt`, `BlastEm-NOTICES.txt` |
+| vgmstream, libchdr, Zstandard, PPSSPP and FFmpeg contributors | Game audio uses vgmstream (ISC), libchdr and Zstandard (BSD-3-Clause), miniz (MIT), public-domain, CC0, MIT-0 and 0BSD code, and ATRAC readers (LGPL-2.1-or-later). | `GameMusic-NOTICES.txt`, `vgmstream-ISC.txt`, `libchdr-BSD.txt`, `zstd-BSD.txt`, `PSP-ATRAC-LGPL-2.1.txt` |
 
-## Third-party contributions
+## Network, graphics and interface
 
-### WireGuard: the sessions' network layer
+- **WireGuard.** The Android library and its native bridge use Apache-2.0. The Go backend uses MIT with BSD-3-Clause components. The standalone tools use GPL-2.0. The `wg` executable includes a reduced libmnl under LGPL-2.1-or-later. The ARM64 build also includes HACL* code. See `WireGuard-NOTICES.txt` and `Android-JVM-NOTICES.txt` for the tunnel, Curve25519 and tool credits. WireGuard is a registered trademark of Jason A. Donenfeld.
+- **Online services.** The service source archive credits the DS integration by ThePastPlayer and identifies the adapted DS modules. Express and qrcode use MIT. See the service dependency lock for MIT, ISC and BSD-3-Clause packages installed separately.
+- **Android and Kotlin.** AndroidX, Compose, Media3, Kotlin, Haze, Coil, OkHttp, Okio, Guava, Aircompressor and Apache Commons use Apache-2.0. The OkHttp Public Suffix List uses MPL-2.0. XZ for Java uses 0BSD and RE2/J uses BSD-3-Clause. See `Android-JVM-NOTICES.txt`, `Apache-2.0.txt`, `Apache-Commons-NOTICES.txt` and `RE2J-BSD.txt`. The LLVM exception to Apache-2.0 appears in `LLVM-libcxx-NOTICES.txt`.
+- **Rendering.** Filament and AndroidX Graphics Path use Apache-2.0 with additional component terms. Emufii modified Filament's Android EGL frame timing. The glTF library is unchanged. The notices cover NVIDIA FXAA, Morgan McGuire’s G3D adaptations, screen-space ray tracing by Morgan McGuire and Michael Mara, xxHash, SPIR-V and Basis components. See `Filament-NOTICES.txt` and the kit's `filament-egl-source.tar.gz`.
+- **Vulkan.** Mesa Turnip includes MIT, BSD, Apache-2.0, Boost Software License 1.0 and SGI-B-2.0 components. AdrenoTools and liblinkernsbypass use BSD-2-Clause. See `N64-Vulkan.txt`, `mesa/Apache-2.0`, `mesa/BSL-1.0`, `mesa/MIT` and `mesa/SGI-B-2.0`.
 
-- Source: https://github.com/WireGuard/wireguard-android
-- Artifact: `com.wireguard.android:tunnel`
-- Licence: Apache License 2.0
+## Media and data
 
-An ordinary Maven dependency, used through its userspace backend (`GoBackend`)
-which goes through Android's `VpnService`. No native binary is vendored.
+- **Viewer.** Three.js and gl-matrix use MIT. See `physical-media/LICENSES.txt` for additional credits including Christer Ericson, David Eberly, Jeff Ward and Skia. PDF.js uses Apache-2.0 with MIT components. Adobe CMaps and the Foxit fonts use BSD-3-Clause. See `THREE-LICENSE.txt`, `PDFJS-LICENSE.txt`, `PDFJS-NOTICES.txt`, `cmaps/LICENSE` and `standard_fonts/LICENSE_FOXIT`.
+- **Document decoders.** JBIG2, OpenJPEG, qcms and the PDF.js integrations carry BSD-3-Clause, Apache-2.0, BSD-2-Clause and MIT terms. See `wasm/LICENSE_JBIG2`, `wasm/LICENSE_OPENJPEG`, `wasm/LICENSE_QCMS`, `wasm/LICENSE_PDFJS_JBIG2`, `wasm/LICENSE_PDFJS_OPENJPEG` and `wasm/LICENSE_PDFJS_QCMS`.
+- **Fonts.** Figtree by Erik Kennedy and Liberation Sans use SIL OFL 1.1. Droid Sans uses Apache-2.0. Bitstream Vera Mono has its own terms. See `FIGTREE-OFL.txt`, `standard_fonts/LICENSE_LIBERATION`, `GC/font-licenses.txt` and `Resources/OSD_Font_VeraMono_Copyright.txt`.
+- **Case models.** The CD case and disc from Grab3D and the Nintendo 64 shell from jmsaltzman use [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The DS card by satchii_, PSP UMD by Cutlass Digital and NES cartridge by HippoStance use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The European DS case reconstruction based on Multicherry's photographs uses [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). See `physical-media/LICENSES.txt` for original links, credits and adaptations. The eleven synthesized startup sounds use the project's AGPL-3.0 terms.
+- **Catalogue.** Adapted No-Intro data from libretro-database and adapted Wikipedia service selections use CC BY-SA 4.0. Wikidata uses CC0. Switch title data from titledb uses MIT. PCSX2 identifiers and Dolphin settings use GPL-3.0-or-later and GPL-2.0-or-later respectively. See `GameData-NOTICES.txt` for contributors, source revisions, changes and licence links.
 
-### Android libraries
-
-AndroidX and Jetpack Compose, Coil, Haze (`dev.chrisbanes.haze`), and the Kotlin
-standard library, all under Apache License 2.0.
-
-### CHD image decompression
-
-- Aircompressor (`io.airlift:aircompressor`), Apache License 2.0, a pure
-  Java Zstandard decoder used to read the single boot ELF of PS2 CHDs.
-- XZ for Java (`org.tukaani:xz`), public domain, the CHDs' LZMA decoder.
-
-The images are never extracted and no emulator code is incorporated: these
-libraries only present a few bytes of the file chosen by the player to the
-identity computation documented in `docs/ARMSX2-AUTOCONFIG.md`.
-
-### Coordinator
-
-Express, MIT licence. The relay (`relay/`) has no dependency.
-
-### Rounded M+ (M PLUS Rounded 1c)
-
-`app-android/app/src/main/res/font/rounded_*.ttf`, Rounded M+ 1c, by the
-Rounded M+ Project (`github.com/coz-m/MPLUS_FONTS`), under the SIL Open Font
-License 1.1. Taken from Google Fonts, not from a third-party binary, then
-cut down to Latin: the family covers the whole of Japanese, the app speaks
-French and English, and the full version weighed 3.4 MB per weight.
-
-It is a sans-serif with rounded terminals, the voice of handheld console menus,
-and it is what the app's visual direction calls for. It has replaced Poppins
-since 2026-08-22; versions up to 1.12.1 shipped Poppins (Indian Type Foundry,
-Jonny Pinhorn, Ninad Kale), also under the OFL.
-
-The SIL OFL demands more than attribution: its text must accompany the font
-software, in every copy and therefore inside the APK. So it sits in two
-places, `licenses/ROUNDED-MPLUS-OFL.txt` for whoever reads the repository, and
-`app-android/app/src/main/assets/ROUNDED-MPLUS-OFL.txt` for whoever only has the
-binary.
-It is the only obligation a third-party contribution imposes on Emufii, and it
-is met by those two files.
-
-## What Emufii does not incorporate
-
-Emufii contains no emulator code. Azahar, Dolphin and melonDS are launched
-by intent, as third-party applications installed separately. Their respective
-licences therefore do not reach up into this repository.
-
-Likewise: no ROM, no BIOS, no keys. That is a project invariant.
-
-## The bundled PS2 network configuration
-
-Since 2026-08-20, Emufii bundles a PlayStation 2 memory card containing nothing
-but a `BWNETCNF` save: the console's network configuration. That card was not
-made here: it was created by ARMSX2, formatted by the emulated PS2, then
-written by Midnight Club 3's network utility, and taken as is. That is what
-guarantees it is valid without having to reimplement the PS2 cards' error
-checking.
-
-It is a deliberate redistribution, and the reasoning has three points. Without
-that data, no PS2 LAN game opens its local menu: it is not a setting, it is
-a save, and most games expect it without knowing how to create it. The utility
-that writes it ships in only a handful of titles, so a player who owns none of
-them has no way in. And what is reused is a network interface configuration, not
-a BIOS nor code: it can be read in the clear for the most part.
-
-The save's Sony icon (33 KB) is included, for want of being able to remove
-it: the game reads the configuration without it, that is measured, but taking
-it out would mean rewriting the card, and therefore recomputing an ECC that this
-very choice exists to avoid implementing.
-
-Should this choice be revisited, the entry point is `Ps2NetworkProfile` and the
-`assets/ps2/emufii-ps2-net.ps2` asset; removing it would leave the feature in
-place and merely deprive the player of the ready-made configuration.
+The project licence does not grant rights to the Emufii name or logo, third-party trademarks, games, console firmware, artwork, manuals or music. Separately installed emulators and optional services have their own terms.

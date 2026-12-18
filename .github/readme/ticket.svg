@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 32 32" color="#5454bc">
+  <style>@media (prefers-color-scheme: dark) { svg { color: #acafff } }</style>
+  <rect width="32" height="32" rx="10" fill="currentColor" opacity=".14"/>
+  <g transform="translate(4 4)" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+    <path d="M3 8Q5 8 5 6H19Q19 8 21 8V16Q19 16 19 18H5Q5 16 3 16Z"/>
+    <path d="M9 6.5V17.5" stroke-dasharray="2 2.2"/>
+  </g>
+</svg>

@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://emufii.eu/schema/theme/tokens-1.json",
+  "title": "Emufii theme tokens",
+  "type": "object",
+  "$defs": {
+    "color": { "type": "string", "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$" },
+    "unit": { "type": "number", "minimum": 0, "maximum": 1 },
+    "glow": {
+      "type": "object",
+      "required": ["source"],
+      "properties": {
+        "x": { "type": "number", "minimum": -0.5, "maximum": 1.5 },
+        "y": { "type": "number", "minimum": -0.5, "maximum": 1.5 },
+        "rx": { "type": "number", "minimum": 0.05, "maximum": 1.5 },
+        "ry": { "type": "number", "minimum": 0.05, "maximum": 1.5 },
+        "source": { "enum": ["cover-a", "cover-b", "play", "social", "depth"] },
+        "alpha": { "type": "number", "minimum": 0, "maximum": 0.6 }
+      }
+    },
+    "glows": { "type": "array", "maxItems": 6, "items": { "$ref": "#/$defs/glow" } },
+    "path": { "type": ["string", "null"] }
+  },
+  "properties": {
+    "palette": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "shell.light", "shell.light-low", "shell.dark", "shell.dark-low", "shell.oled",
+          "plate.light", "plate.light-low", "plate.dark", "plate.dark-low", "plate.oled", "plate.oled-low",
+          "edge.light", "edge.dark", "edge.oled",
+          "ink.text", "ink.text-muted", "ink.dark-text", "ink.dark-text-muted",
+          "play.bright", "play.deep", "play.ink", "play.dark-bright", "play.on-bright",
+          "social.bright", "social.deep", "social.ink", "social.dark-bright", "social.on-bright",
+          "depth.light", "depth.dark", "sky.night-top",
+          "semantic.good-light", "semantic.good-dark", "semantic.warn-light", "semantic.warn-dark",
+          "semantic.error-light", "semantic.error-dark", "semantic.info-light", "semantic.info-dark",
+          "night.floor", "night.floor-low", "night.plate", "night.plate-low", "night.hairline", "night.ink",
+          "night.ink-secondary", "night.ink-tertiary", "night.label", "night.panel",
+          "day.floor", "day.floor-low", "day.plate", "day.hairline", "day.ink", "day.ink-secondary",
+          "day.ink-tertiary", "day.rail",
+          "oled.plate", "oled.plate-low", "oled.hairline"
+        ]
+      },
+      "additionalProperties": { "$ref": "#/$defs/color" }
+    },
+    "colors": {
+      "description": "Colours drawn in one place each. The template's tokens.json lists every slot this Emufii draws, at its default.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$" },
+      "additionalProperties": { "$ref": "#/$defs/color" }
+    },
+    "backdrop": {
+      "type": "object",
+      "properties": { "day": { "$ref": "#/$defs/glows" }, "night": { "$ref": "#/$defs/glows" } }
+    },
+    "material": {
+      "type": "object",
+      "properties": {
+        "shadow-ink": { "$ref": "#/$defs/color" },
+        "reach": { "type": "number", "minimum": 0, "maximum": 6 },
+        "spot-light": { "$ref": "#/$defs/unit" },
+        "spot-dark": { "$ref": "#/$defs/unit" },
+        "spot-tint-light": { "$ref": "#/$defs/unit" },
+        "spot-tint-dark": { "$ref": "#/$defs/unit" },
+        "ambient-light": { "$ref": "#/$defs/unit" },
+        "ambient-dark": { "$ref": "#/$defs/unit" },
+        "ambient-tint-light": { "$ref": "#/$defs/unit" },
+        "ambient-tint-dark": { "$ref": "#/$defs/unit" },
+        "shelf-light": { "type": "number", "minimum": 0, "maximum": 0.5 },
+        "shelf-dark": { "type": "number", "minimum": 0, "maximum": 0.5 },
+        "shelf-oled": { "type": "number", "minimum": 0, "maximum": 0.5 }
+      }
+    },
+    "cursor": {
+      "type": "object",
+      "properties": {
+        "start-light": { "anyOf": [{ "$ref": "#/$defs/color" }, { "type": "null" }] },
+        "start-dark": { "anyOf": [{ "$ref": "#/$defs/color" }, { "type": "null" }] },
+        "end": { "anyOf": [{ "$ref": "#/$defs/color" }, { "type": "null" }] },
+        "band": { "type": "number", "minimum": 0.06, "maximum": 0.3 },
+        "halo-far": { "$ref": "#/$defs/unit" },
+        "halo-near": { "$ref": "#/$defs/unit" },
+        "halo-core": { "type": "number", "minimum": 0.2, "maximum": 1 },
+        "edge-top": { "$ref": "#/$defs/unit" },
+        "edge-bottom": { "$ref": "#/$defs/unit" },
+        "edge-inner": { "$ref": "#/$defs/unit" },
+        "breath-ms": { "type": "number", "minimum": 600, "maximum": 4000 }
+      }
+    },
+    "fonts": {
+      "type": "object",
+      "properties": {
+        "body": { "$ref": "#/$defs/path", "pattern": "^fonts/[A-Za-z0-9_.-]+\\.(ttf|otf)$" },
+        "titles": { "$ref": "#/$defs/path", "pattern": "^fonts/[A-Za-z0-9_.-]+\\.(ttf|otf)$" }
+      }
+    },
+    "sounds": {
+      "type": "object",
+      "propertyNames": {
+        "enum": ["hover", "click", "confirm", "pop", "notify", "toggle", "tick", "card_touch", "card_seat", "disc_draw", "notch_open", "notch_close"]
+      },
+      "additionalProperties": { "type": "string", "pattern": "^sounds/[A-Za-z0-9_.-]+\\.(ogg|wav|mp3)$" }
+    }
+  }
+}

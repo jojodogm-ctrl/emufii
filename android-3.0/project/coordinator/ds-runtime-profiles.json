@@ -1,0 +1,849 @@
+{
+  "schema": 1,
+  "protocol": "emufii-ds-session-v1",
+  "profiles": [
+    {
+      "gameId": "mkds",
+      "title": "Mario Kart DS",
+      "productCode": "AMCE",
+      "profileId": "mkds-us-authority-v1",
+      "pipeline": "mkds-authority-menu-p8-q64-pair-v1",
+      "romSha256": "0ea8a91a0ae3e9db26337c25a6a8568f6737fa36c1e0761988c0fa0ecbf210ed",
+      "players": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "canonicalRomSha256": "0ea8a91a0ae3e9db26337c25a6a8568f6737fa36c1e0761988c0fa0ecbf210ed",
+      "sdkAdapter": "auto",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Validation Android via coordinateur TEST requise ; les preuves PC et modes existants restent distincts."
+      ],
+      "romBytes": 33554432,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "66ebb518ed2f26fa691d9a2609752116ab04e6f63d0986f0833ef874543d409e"
+    },
+    {
+      "gameId": "dkr",
+      "title": "Diddy Kong Racing DS",
+      "productCode": "AWDP",
+      "profileId": "dkr-eu-sdk-room-v1",
+      "pipeline": "dkr-awdp-sdk3-room-v1",
+      "romSha256": "c29bb5a082bc4c8507e08f7ab6fcb2ef825ba079897e32f487c872172cc9946d",
+      "players": [
+        2
+      ],
+      "canonicalRomSha256": "c29bb5a082bc4c8507e08f7ab6fcb2ef825ba079897e32f487c872172cc9946d",
+      "sdkAdapter": "auto",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Validation Android via coordinateur TEST requise ; les preuves PC et modes existants restent distincts."
+      ],
+      "romBytes": 33554432,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "9bc6b678ab387b09ae40943a63a35f9c73466c9ca84937a7c9a22768ae9d7f23"
+    },
+    {
+      "gameId": "experimental",
+      "title": "New Super Mario Bros.",
+      "productCode": "A2DP",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "dd2e519a9e46134e213e6e63dd2b478d9a258627769b777baddb2316dc21b81d",
+      "players": [
+        2,
+        4
+      ],
+      "canonicalRomSha256": "dd2e519a9e46134e213e6e63dd2b478d9a258627769b777baddb2316dc21b81d",
+      "sdkAdapter": "auto",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Mario contre Luigi à 2. À 4, Whack-a-Monty et Run, Bob-omb, Run! validés au banc."
+      ],
+      "romBytes": 33554432,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "ef280e9f5d9c5eef66be954aff13a9692921b53b2ba0e77ba1928f3b09b58d7f"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Mario Slam Basketball",
+      "productCode": "AB3P",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "ca4242d7f88a4b8c4c84e28adcebb3ff558e11863c31d3e83c848a4a230715dc",
+      "players": [
+        2
+      ],
+      "canonicalRomSha256": "ca4242d7f88a4b8c4c84e28adcebb3ff558e11863c31d3e83c848a4a230715dc",
+      "sdkAdapter": "auto",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Validation Android via coordinateur TEST requise ; les preuves PC et modes existants restent distincts."
+      ],
+      "romBytes": 67108864,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "7d781c76c49cea274a0b2352b5eb1f6de6456f6ad7f8fcb990fc7aa9342144a0"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Pokémon HeartGold",
+      "productCode": "IPKE",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "65f02a56842b75aa92d775d56d657a56fe3fa993550b04dc20704ab82d760105",
+      "players": [
+        2
+      ],
+      "canonicalRomSha256": "65f02a56842b75aa92d775d56d657a56fe3fa993550b04dc20704ab82d760105",
+      "sdkAdapter": "auto",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Validation Android via coordinateur TEST requise ; les preuves PC et modes existants restent distincts."
+      ],
+      "romBytes": 134217728,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "67d38bf0524e9957e2d41df703b5ac76916bdb8dea6e231f50fde10248dc8ff8"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Pokémon SoulSilver",
+      "productCode": "IPGE",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "51d0f94a16af7d77c067b4cb7d821ba890a13203a2e2c76049623332c0582e20",
+      "players": [
+        2
+      ],
+      "canonicalRomSha256": "51d0f94a16af7d77c067b4cb7d821ba890a13203a2e2c76049623332c0582e20",
+      "sdkAdapter": "auto",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Validation Android via coordinateur TEST requise ; les preuves PC et modes existants restent distincts."
+      ],
+      "romBytes": 134217728,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "4afde41cdf1c4a7c69e7728d934fdbcd32234b3fadfa812c6d6d6e78c12a9831"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Pokémon Diamond",
+      "productCode": "ADAE",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "e29bc6ebe431d7a6b238267b6b1521fec4a3bc14f2fa348798062f870c738454",
+      "players": [
+        2
+      ],
+      "canonicalRomSha256": "e29bc6ebe431d7a6b238267b6b1521fec4a3bc14f2fa348798062f870c738454",
+      "sdkAdapter": "auto",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Two-player Colosseum on the US revision 5 cartridge. Each player needs a local copy and save.",
+        "The PC cartridge pair passed at 0 and 300 ms and during the latency sweep. The Android TEST run measures this route separately."
+      ],
+      "romBytes": 67108864,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "e7a58bfd8d56c85d87aa85712c98345d07da39e409a9460f1dd9856e580a0841"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Pokémon Pearl",
+      "productCode": "APAE",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "2dcc471033d1757ee572415f5773a77af67b350ad59e2aeb3fc28c1402c3a84c",
+      "players": [
+        2
+      ],
+      "canonicalRomSha256": "2dcc471033d1757ee572415f5773a77af67b350ad59e2aeb3fc28c1402c3a84c",
+      "sdkAdapter": "auto",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Validation Android via coordinateur TEST requise ; les preuves PC et modes existants restent distincts."
+      ],
+      "romBytes": 67108864,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "cf93a1b80b811095ae426235f7ee79d7ebed93087c08dbcf919be6e271c1259b"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Pokémon Platinum",
+      "productCode": "CPUE",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "fbce4c4def0c7797f8dd238a3d7a5e48b4a7e3abd86890ac65f6321cef781bdb",
+      "players": [
+        2
+      ],
+      "canonicalRomSha256": "fbce4c4def0c7797f8dd238a3d7a5e48b4a7e3abd86890ac65f6321cef781bdb",
+      "sdkAdapter": "auto",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Validation Android via coordinateur TEST requise ; les preuves PC et modes existants restent distincts."
+      ],
+      "romBytes": 134217728,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "b1b6d2a651ac590f66f4b7a8bc7cbc9c9860b5b23283c66b4155a9d25ddef83f"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Pokémon Black",
+      "productCode": "IRBO",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "b9979189d299a0231d01c8885c0d054b706976ffc75427ca59d84e0ce1493034",
+      "players": [
+        2
+      ],
+      "canonicalRomSha256": "b9979189d299a0231d01c8885c0d054b706976ffc75427ca59d84e0ce1493034",
+      "sdkAdapter": "auto",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Validation Android via coordinateur TEST requise ; les preuves PC et modes existants restent distincts."
+      ],
+      "romBytes": 268435456,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "01501f59fef039871ea14370dfb1226f6faf727ed69a913185b144e732c4fad5"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Pokémon White",
+      "productCode": "IRAO",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "b288bb061fd646894f5059f55cd0a1efb13b4f0cfd3d9e06e9e42a5bd9431ac6",
+      "players": [
+        2
+      ],
+      "canonicalRomSha256": "b288bb061fd646894f5059f55cd0a1efb13b4f0cfd3d9e06e9e42a5bd9431ac6",
+      "sdkAdapter": "auto",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Validation Android via coordinateur TEST requise ; les preuves PC et modes existants restent distincts."
+      ],
+      "romBytes": 268435456,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "9978f741545b9fba4d85ab016123b6d7c17fb2af6544076335352fffb3cbfe8a"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Pokémon Black 2",
+      "productCode": "IREO",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "2e6b2415354aa41471bc7617068dce059a59931bf5c4348a264f8043f297683a",
+      "players": [
+        2
+      ],
+      "canonicalRomSha256": "2e6b2415354aa41471bc7617068dce059a59931bf5c4348a264f8043f297683a",
+      "sdkAdapter": "auto",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Validation Android via coordinateur TEST requise ; les preuves PC et modes existants restent distincts."
+      ],
+      "romBytes": 536870912,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "63ede8487e1ceaad40f518311e9067b63cfbbd150b4325823563296a553e39a2"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Pokémon White 2",
+      "productCode": "IRDO",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "3e50aec3db401332175a5d2b5fe2a68ac1a05ec63995dba9d1506b1b51837446",
+      "players": [
+        2
+      ],
+      "canonicalRomSha256": "3e50aec3db401332175a5d2b5fe2a68ac1a05ec63995dba9d1506b1b51837446",
+      "sdkAdapter": "auto",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Validation Android via coordinateur TEST requise ; les preuves PC et modes existants restent distincts."
+      ],
+      "romBytes": 536870912,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "cef0fbdfde0d90981b1c1d661bc5f61a2510616e33141ed915a4941cee1bbb75"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Advance Wars: Dual Strike",
+      "productCode": "AWRE",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "834860dd973b04984f1ed9cfdfb7e5cb0a108dad4ee37902baffb60ab7621743",
+      "players": [
+        2
+      ],
+      "canonicalRomSha256": "834860dd973b04984f1ed9cfdfb7e5cb0a108dad4ee37902baffb60ab7621743",
+      "sdkAdapter": "auto",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Validation Android via coordinateur TEST requise ; les preuves PC et modes existants restent distincts."
+      ],
+      "romBytes": 33554432,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "8f6f945fc2c07f7acc24c39ab36fe704f5136e4f2ba59dcaa02d66a4732b2406"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Mario Party DS",
+      "productCode": "A8TE",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "28ce638914e3304eab95167cd17dc1ef893d226c18f9395683d5cbdf2e35ee2f",
+      "players": [
+        2,
+        3,
+        4
+      ],
+      "canonicalRomSha256": "28ce638914e3304eab95167cd17dc1ef893d226c18f9395683d5cbdf2e35ee2f",
+      "sdkAdapter": "auto",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Validation Android via coordinateur TEST requise ; les preuves PC et modes existants restent distincts."
+      ],
+      "romBytes": 33554432,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "85aa514bac8d7a4a5573a2d76af1bf68d753b1c1a3aca7a442a4d355c5c5d0aa"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Mario Party DS",
+      "productCode": "A8TP",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "9e4864f6061792059ec10d51ead20908d4b92f537dd1d1023f28a391af6c7a3b",
+      "players": [
+        2,
+        3,
+        4
+      ],
+      "canonicalRomSha256": "9e4864f6061792059ec10d51ead20908d4b92f537dd1d1023f28a391af6c7a3b",
+      "sdkAdapter": "auto",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Validation Android via coordinateur TEST requise ; les preuves PC et modes existants restent distincts."
+      ],
+      "romBytes": 33554432,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "6cd8919acdfa2fc4446bf01396ef7ce92e5c3a5fd108cf3b2fe7f1ffc79a6640"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Metroid Prime Hunters",
+      "productCode": "AMHP",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "faac3ac98be17375b90916a3c12b5a9b8c220165fbb485cf179033f90839f97e",
+      "canonicalRomSha256": "faac3ac98be17375b90916a3c12b5a9b8c220165fbb485cf179033f90839f97e",
+      "players": [
+        2,
+        4
+      ],
+      "sdkAdapter": "mph-dev",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Combat à deux validé avec score et reconnexion. Score et reconnexion à quatre, et autres modes, à vérifier."
+      ],
+      "romBytes": 67108864,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "19a39ec35f7d22356bd3a80227027e93bc83b30befe7fc47ca95b9da257d6f02"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Star Fox Command",
+      "productCode": "ASFP",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "0f27773c22b4834b72b92aa72eb95b663a0bcd098f5aa4414e6b31241dde9db1",
+      "canonicalRomSha256": "0f27773c22b4834b72b92aa72eb95b663a0bcd098f5aa4414e6b31241dde9db1",
+      "players": [
+        2,
+        6
+      ],
+      "sdkAdapter": "sdk300-dev",
+      "guestBoot": "download-play",
+      "availableForLaunch": false,
+      "betaOnly": true,
+      "limitations": [
+        "Download Play fermé : chaque invité prépare déjà le programme depuis sa propre cartouche, mais Android doit encore prouver qu'aucun octet du jeu ne vient de l'hôte.",
+        "Batailles à deux ou six joueurs avec une seule cartouche. Score et retour au salon vérifiés à six sur émulateur Windows."
+      ],
+      "romBytes": 67108864,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "17682ef71f7cb77534cf13233e0f647ceab24174a55efd5c1338af725946dff4"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Super Mario 64 DS",
+      "productCode": "ASMP",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "ce5829aaa79f06c67140ed1f45cbca738b0a9d0180538c8c1498472d859db032",
+      "canonicalRomSha256": "ce5829aaa79f06c67140ed1f45cbca738b0a9d0180538c8c1498472d859db032",
+      "players": [
+        2,
+        4
+      ],
+      "sdkAdapter": "sm64-dev",
+      "guestBoot": "download-play",
+      "availableForLaunch": false,
+      "betaOnly": true,
+      "limitations": [
+        "Download Play désactivé : chaque invité doit préparer le programme depuis sa propre cartouche vérifiée, et ce runtime le reçoit encore de l'hôte.",
+        "Le chrono du Versus à quatre avance lentement sur le banc local."
+      ],
+      "romBytes": 16777216,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "9df39d9386998bc37d3cada7e4143873eee988e612cf41f2e4a4f3abcaccb48d"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Bomberman",
+      "productCode": "ABMP",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "e4dbab34fdaedbcfc17e10e6482528fb69ad79d1e12660860e7690d5bc60ef44",
+      "canonicalRomSha256": "e4dbab34fdaedbcfc17e10e6482528fb69ad79d1e12660860e7690d5bc60ef44",
+      "players": [
+        2
+      ],
+      "sdkAdapter": "sdk300-dev",
+      "guestBoot": "download-play",
+      "availableForLaunch": false,
+      "betaOnly": true,
+      "limitations": [
+        "Download Play fermé : chaque invité prépare déjà le programme depuis sa propre cartouche, mais Android doit encore prouver qu'aucun octet du jeu ne vient de l'hôte.",
+        "Bataille à deux : chaque console prépare le programme et les fichiers de bataille depuis sa propre cartouche vérifiée."
+      ],
+      "romBytes": 8388608,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "a7d7d9f000d3f7840b5dc4ec1fec09064e2a896c7e9730667d3baf46cdfd0708"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Jump Ultimate Stars",
+      "productCode": "AJUJ",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "a9c9bf89e6d99548b7c87e822b217c3fb74ef25186535b06193a6fb73d0d6d27",
+      "canonicalRomSha256": "a9c9bf89e6d99548b7c87e822b217c3fb74ef25186535b06193a6fb73d0d6d27",
+      "players": [
+        2,
+        3,
+        4
+      ],
+      "sdkAdapter": "auto",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Combats Nature à4 joueurs avec résultat et revanche. Les autres règles restent à vérifier."
+      ],
+      "romBytes": 67108864,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "4e9929b08bf16e3db1a53f6465e571b6bb4b515ace5cc00504fb5db8a7245fcb"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Custom Robo Arena",
+      "productCode": "ACLP",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "4e5517197cbf60c9784279e646c3d778e1ce34977fec730e97554aef4c428d31",
+      "canonicalRomSha256": "4e5517197cbf60c9784279e646c3d778e1ce34977fec730e97554aef4c428d31",
+      "players": [
+        2
+      ],
+      "sdkAdapter": "auto",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Combat à deux joueurs validé. Les autres règles restent à vérifier."
+      ],
+      "romBytes": 134217728,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "afe389eae95455d8b6e4c21bdfe62a8f3a9f8ba3635b7e537f81b9c077be8962"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Custom Robo Arena",
+      "productCode": "ACLP",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "4e5517197cbf60c9784279e646c3d778e1ce34977fec730e97554aef4c428d31",
+      "canonicalRomSha256": "4e5517197cbf60c9784279e646c3d778e1ce34977fec730e97554aef4c428d31",
+      "players": [
+        2
+      ],
+      "sdkAdapter": "auto",
+      "guestBoot": "download-play",
+      "availableForLaunch": false,
+      "betaOnly": true,
+      "limitations": [
+        "Download Play désactivé : chaque invité doit préparer le programme depuis sa propre cartouche vérifiée, et ce runtime le reçoit encore de l'hôte.",
+        "Combat à deux joueurs validé après téléchargement. Les autres règles restent à vérifier."
+      ],
+      "romBytes": 134217728,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "9c4a1f04ce8e3b9983ed695330f79f3edc3bffcbe26bfecd0abe49af095a6be1"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Contra 4",
+      "productCode": "YCTE",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "35c976c5e0037e4bc556a76311d8ac9c1b7eea8a29d5793235454bde2e2eeff8",
+      "canonicalRomSha256": "35c976c5e0037e4bc556a76311d8ac9c1b7eea8a29d5793235454bde2e2eeff8",
+      "players": [
+        2
+      ],
+      "sdkAdapter": "auto",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Coopération à2 et Continue. Le cycle Quitter puis rejoindre reste à vérifier."
+      ],
+      "romBytes": 33554432,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "92779ba24b783d74b77d5935af69b34e34b5f8e80d1ba66f4148c1798ae7bbde"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Dragon Quest IX",
+      "productCode": "YDQP",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "f305494b1059b2bea0b253777f660018b4cc5e74c43ac422732de6bbe7a63b1f",
+      "canonicalRomSha256": "f305494b1059b2bea0b253777f660018b4cc5e74c43ac422732de6bbe7a63b1f",
+      "players": [
+        2
+      ],
+      "sdkAdapter": "auto",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Deux joueurs avec deux cartouches YDQP identiques. L’hôte doit garder une place libre dans son groupe."
+      ],
+      "romBytes": 268435456,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "a1312c4218d491557a154df2494c3cb698aaaed8ca7e69252d17d835220bc33b"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Final Fantasy Crystal Chronicles: Ring of Fates",
+      "productCode": "AFXP",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "0e27f7eb39026549d40e376379c86831e651ed7c4efba0dd9f0930012a787fbb",
+      "canonicalRomSha256": "0e27f7eb39026549d40e376379c86831e651ed7c4efba0dd9f0930012a787fbb",
+      "players": [
+        2,
+        4
+      ],
+      "sdkAdapter": "sdk320-dev",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "À deux, parcours coopératif avec deux cartouches AFXP identiques. À quatre, seule la ville a été validée au banc."
+      ],
+      "romBytes": 134217728,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "a30910a01de57542ea8de71cd1720f9a68fe16d7457e19a19310c6b395c314ed"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Final Fantasy Crystal Chronicles: Echoes of Time",
+      "productCode": "CFIP",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "c9decacc7d2e864da8a44d93e2699a02acc652144903166293355e83ab73125e",
+      "canonicalRomSha256": "c9decacc7d2e864da8a44d93e2699a02acc652144903166293355e83ab73125e",
+      "players": [
+        2,
+        4
+      ],
+      "sdkAdapter": "auto",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Coopération à deux validée sur PC (village partagé). Android : moteur à mettre à jour."
+      ],
+      "romBytes": 134217728,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "a3c1db0bc3df6a4dc11f763fcdd98e68c25ab847e8fa9e9cc16ffa916a56fca6"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Kirby Super Star Ultra",
+      "productCode": "YKWP",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "b731aa1fe57951fe4acb4aa43122d6f29c955d400415f6cc73ca3c15e6464a4f",
+      "canonicalRomSha256": "b731aa1fe57951fe4acb4aa43122d6f29c955d400415f6cc73ca3c15e6464a4f",
+      "players": [
+        2
+      ],
+      "sdkAdapter": "sdk402-dev",
+      "guestBoot": "download-play",
+      "availableForLaunch": false,
+      "betaOnly": true,
+      "limitations": [
+        "Download Play désactivé : chaque invité doit préparer le programme depuis sa propre cartouche vérifiée, et ce runtime le reçoit encore de l'hôte.",
+        "Première coopération partielle Spring Breeze à2 vérifiée sur ordinateur avec une cartouche : Kirby et Helper contrôlés séparément.",
+        "Fin de niveau, boss, résultats, revanche et fermeture native restent à valider.",
+        "Acceptation Android sur appareils et WAN encore à effectuer ; le partage facultatif de l’écran de J1 est en cours de validation."
+      ],
+      "romBytes": 134217728,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "b6944b8163bd14a545d84bcfbd5991cdc392532416f28290dc24280b10adf995"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Castlevania: Portrait of Ruin",
+      "productCode": "ACBP",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "7e92d86c8d9b7eaa1cf23bbcc11d52f1307fb9cea9f014b48cfe0fc9abb26f9c",
+      "canonicalRomSha256": "7e92d86c8d9b7eaa1cf23bbcc11d52f1307fb9cea9f014b48cfe0fc9abb26f9c",
+      "players": [
+        2
+      ],
+      "sdkAdapter": "auto",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Défi coopératif à2 joueurs. Les résultats, la revanche et la reconnexion restent à vérifier."
+      ],
+      "romBytes": 67108864,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "1a4ba0b8986358c36802c420d39e36f03d1bb8f0a12803570add250064e804ca"
+    },
+    {
+      "gameId": "experimental",
+      "title": "The Legend of Zelda: Phantom Hourglass",
+      "productCode": "AZEP",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "b94a06935d0dc61780a8e1351b150492e63002042aa22b9f1895a62af6ee6b74",
+      "canonicalRomSha256": "b94a06935d0dc61780a8e1351b150492e63002042aa22b9f1895a62af6ee6b74",
+      "players": [
+        2
+      ],
+      "sdkAdapter": "sdk400-dev",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Matchs à2 joueurs avec résultat et revanche. La fermeture de la connexion reste à vérifier."
+      ],
+      "romBytes": 134217728,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "42e65ad621d12e92d2706b7da53f019cf91d4c5b44eec5bcb87b6330a265c37e"
+    },
+    {
+      "gameId": "experimental",
+      "title": "The Legend of Zelda: Spirit Tracks",
+      "productCode": "BKIP",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "b2bdc0ac110884ed8bca1326938523816926fbb905f1454e2bbfe6427cbfb18f",
+      "canonicalRomSha256": "b2bdc0ac110884ed8bca1326938523816926fbb905f1454e2bbfe6427cbfb18f",
+      "players": [
+        2
+      ],
+      "sdkAdapter": "sdk402-dev",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Mode bataille testé à deux, avec une cartouche par joueur.",
+        "Fin de match, revanche, quatre joueurs et Téléchargement DS restent à valider.",
+        "Validation du jeu sur Android encore à effectuer."
+      ],
+      "romBytes": 134217728,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "f251878a0040ae17b5ad4985ebe6153fd3803219ff8556d425bd565cdd3f74da"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Animal Crossing: Wild World",
+      "productCode": "ADMP",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "658a6f35f1f6e4cb29faaf9d3c2d2b73664f3ae8a68c0c16435ae20c4d2ab240",
+      "canonicalRomSha256": "658a6f35f1f6e4cb29faaf9d3c2d2b73664f3ae8a68c0c16435ae20c4d2ab240",
+      "players": [
+        2,
+        4
+      ],
+      "sdkAdapter": "auto",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Visite à deux validée sur PC (DS to DS chez Copper). Il faut une sauvegarde qui a fini le travail chez Tom Nook. Android : moteur à mettre à jour."
+      ],
+      "romBytes": 67108864,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "4445e630f7c2381e7a7b51772cdb20a8b3a566b4146a77b47336c8687373899e"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Clubhouse Games / 42 jeux indémodables",
+      "productCode": "ATDP",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "1544595c57ac1e1d8ac6b38d50a5a78e5428b5a6b4e788c2ea31718c60d3d30e",
+      "canonicalRomSha256": "1544595c57ac1e1d8ac6b38d50a5a78e5428b5a6b4e788c2ea31718c60d3d30e",
+      "players": [
+        2
+      ],
+      "sdkAdapter": "auto",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Quelques coups à2 joueurs ont été observés. Les parties complètes et les autres jeux restent à vérifier."
+      ],
+      "romBytes": 16777216,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "14328aa5a2417905df5f6f29bb7da5aa73293ed7eb243397dd16863d709915c2"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Tetris DS",
+      "productCode": "ATRP",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "b35a78102fb5a5249ae4f3cf06ae9bc747a596833eeec14ce14a9aed82f99b08",
+      "canonicalRomSha256": "b35a78102fb5a5249ae4f3cf06ae9bc747a596833eeec14ce14a9aed82f99b08",
+      "players": [
+        2
+      ],
+      "sdkAdapter": "auto",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Mode Standard à2 joueurs. Les résultats, revanches et autres modes restent à vérifier."
+      ],
+      "romBytes": 16777216,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "67f20c1a7d8c7ccab506d7cfd71e14880d3130d1a535007e7d32951623b6169b"
+    },
+    {
+      "gameId": "experimental",
+      "title": "Pokémon Donjon Mystère : Équipe de Secours Bleue",
+      "productCode": "APHP",
+      "profileId": "experimental-sdk-room-v2",
+      "pipeline": "experimental-wm-freedownload-v2",
+      "romSha256": "2540966e1e9cd722bf2ae401069df10b81875af03f0618d413b9d32511c14b05",
+      "canonicalRomSha256": "2540966e1e9cd722bf2ae401069df10b81875af03f0618d413b9d32511c14b05",
+      "players": [
+        2
+      ],
+      "sdkAdapter": "auto",
+      "guestBoot": "cartridge",
+      "availableForLaunch": true,
+      "betaOnly": true,
+      "limitations": [
+        "Échange d’un objet à2 joueurs observé avec sauvegardes relues à froid sur le runtime JSPI. La partie Android via le coordinateur TEST reste à vérifier.",
+        "Chaque joueur utilise sa propre sauvegarde cartouche. Les autres modes, régions et effectifs ne sont pas qualifiés."
+      ],
+      "romBytes": 33554432,
+      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
+      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "profileFingerprint": "7d79d9fa6d9d3e8e18c352e0a956c283faca7ee7291e42927b5137d2417b89d1"
+    }
+  ],
+  "silver": {
+    "available": true,
+    "maxPlayers": 4,
+    "runtimeVersion": "android-nemul-16e8287b2e4908e9",
+    "runtimeSha256": "16e8287b2e4908e99f7dbb673a483cf391a07097687427baffe3f81e51a2e9cc",
+    "protocol": "emufii-ds-session-v1",
+    "wireProtocol": "emufii-silver-udp-v2.2"
+  }
+}

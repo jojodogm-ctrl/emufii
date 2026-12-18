@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tickets_tally_none">Aucune salle publique</string>
+    <string name="tickets_list_age">liste d’il y a %1$s</string>
+    <string name="tickets_seconds">%1$d s</string>
+    <string name="tickets_refresh">Actualiser</string>
+    <string name="tickets_hint_rooms">Salles</string>
+    <string name="tickets_hint_counter_short">Code</string>
+    <string name="tickets_hint_type">Taper un code</string>
+    <string name="tickets_hint_search">Chercher</string>
+    <string name="tickets_friend_code">Code d’un ami</string>
+    <string name="tickets_kicker_open">Ouverte · %1$s</string>
+    <string name="tickets_kicker_friend">%1$s, ton ami</string>
+    <string name="tickets_hosts">héberge</string>
+    <string name="tickets_at_counter">Choisie</string>
+    <string name="tickets_closed_title">Sessions en maintenance</string>
+    <string name="tickets_closed_body">Les nouvelles sessions sont fermées pour le moment. Les parties en cours continuent.</string>
+    <string name="tickets_closing_in">Maintenance dans %1$s</string>
+    <string name="tickets_empty_title">Aucune salle ouverte</string>
+    <string name="tickets_empty_body">Les salles privées n’apparaissent jamais ici : il suffit de taper leur code.</string>
+</resources>

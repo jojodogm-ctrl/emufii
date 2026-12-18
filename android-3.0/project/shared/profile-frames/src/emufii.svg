@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" width="512" height="512" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+  <linearGradient id="left" gradientUnits="userSpaceOnUse" x1="258" y1="47" x2="144" y2="327">
+    <stop offset="0" stop-color="#f4559b"/>
+    <stop offset="0.5" stop-color="#e95488"/>
+    <stop offset="1" stop-color="#f98070"/>
+  </linearGradient>
+  <linearGradient id="right" gradientUnits="userSpaceOnUse" x1="90" y1="250" x2="254" y2="40">
+    <stop offset="0" stop-color="#68e6d6"/>
+    <stop offset="0.5" stop-color="#50b5e3"/>
+    <stop offset="1" stop-color="#656ee6"/>
+  </linearGradient>
+  <path id="shell" d="M99.02 402.9A215 215 0 0 1 41 256V136A95 95 0 0 1 136 41H256A215 215 0 0 1 402.9 99.02L385.82 117.27A190 190 0 0 0 117.27 385.82Z"/>
+</defs>
+<use xlink:href="#shell" fill="url(#left)"/>
+<path fill="url(#right)" transform="rotate(180 256 256)" d="M99.02 402.9A215 215 0 0 1 402.9 99.02L385.82 117.27A190 190 0 0 0 117.27 385.82Z"/>
+<g transform="translate(95 95) scale(0.195) translate(-372 -373)">
+  <path fill="#fff" d="M302 278H450.5A15.5 15.5 0 0 1 450.5 309H400V333H444A13 13 0 0 1 444 359H400V384H442A24 24 0 0 1 466 408V444A24 24 0 0 1 442 468H302A24 24 0 0 1 278 444V302A24 24 0 0 1 302 278Z"/>
+  <circle cx="424" cy="428" r="19" fill="#ed548d"/>
+</g>
+</svg>

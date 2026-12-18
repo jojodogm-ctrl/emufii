@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hle_room_checking">Vérification de ton jeu…</string>
+    <string name="hle_room_waiting_players">En attente des joueurs. Invite un ami ou partage le code du salon.</string>
+    <string name="hle_room_ready">Tout le monde est là. Tu peux démarrer la partie.</string>
+    <string name="hle_room_joining">Connexion aux joueurs…</string>
+    <string name="hle_room_waiting_host">En attente de l’hôte pour démarrer la partie.</string>
+    <string name="hle_room_selecting_saves">En attente du choix de sauvegarde de chaque joueur.</string>
+    <string name="hle_room_preparing">Préparation de la partie…</string>
+    <string name="hle_room_starting">Démarrage de la partie pour tous les joueurs…</string>
+    <string name="hle_room_playing">Partie en cours</string>
+    <string name="hle_room_closing">Fermeture de la partie…</string>
+    <string name="hle_room_prepare_failed">La préparation a échoué. Réessaie depuis le salon.</string>
+    <string name="hle_room_connection_lost">La connexion a été interrompue. Retourne au salon pour réessayer.</string>
+    <string name="hle_room_close_failed">La fermeture a échoué. Relance Emufii pour réessayer.</string>
+    <string name="hle_room_save_choice">Choisis une sauvegarde pour retrouver ta progression, ou commence sans sauvegarde.</string>
+    <string name="hle_room_save_file">Choisir un fichier</string>
+    <string name="hle_room_save_skip">Sans sauvegarde</string>
+    <string name="hle_room_save_failed">Impossible d’utiliser cette sauvegarde. Choisis un autre fichier ou joue sans sauvegarde.</string>
+</resources>

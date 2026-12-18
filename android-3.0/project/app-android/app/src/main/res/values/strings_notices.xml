@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notice_source_friends">Friends</string>
+    <string name="notice_source_error">Error</string>
+    <string name="notice_source_warning">Warning</string>
+    <string name="notice_source_done">Done</string>
+    <string name="notice_source_progress">In progress</string>
+    <string name="notice_now">now</string>
+</resources>

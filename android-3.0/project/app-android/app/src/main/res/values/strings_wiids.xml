@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wiids_companion">Companion</string>
+    <string name="wiids_close">Close</string>
+    <string name="wiids_preparing">Preparing companion resources from your disc…</string>
+    <string name="wiids_resources_failed">Companion resources unavailable: %1$s</string>
+    <string name="wiids_waiting">Your game information will appear here.</string>
+    <string name="wiids_map_unavailable">Course map unavailable</string>
+    <string name="wiids_mirror_unavailable">Map unavailable in mirror mode</string>
+    <string name="wiids_world">World</string>
+    <string name="wiids_score">Score: %1$s</string>
+    <string name="wiids_credits_button">Companion adapted from WiiDS · Credits and licences</string>
+    <string name="wiids_credits_title">Companion credits</string>
+    <string name="wiids_license">Open-source licences</string>
+    <string name="wiids_double_dash_credits">Double Dash companion — WiiDS contributors\nOwn-disc artwork generation and retail memory layouts. GNU GPL v3.\n\nmariokartdd-recomp / gcn-recomp — Ethan Nicholas and contributors\nUpstream Double Dash recompilation project. Emufii keeps its Dolphin engine.\nhttps://github.com/ethannicholas/mariokartdd-recomp</string>
+    <string name="wiids_credits_text">WiiDS — Maddex712 and contributors\nDual-screen companion, telemetry layouts and local resource generation. GNU GPL v3.\nhttps://github.com/Maddex712/WiiDS\nSource revision: c13ad40e4d93d54ec49514223f9fd6347a20df99\n\nDolphin Emulator — Dolphin contributors\nEmulation and disc reading. GNU GPL v2 or later.\nhttps://github.com/dolphin-emu/dolphin\n\nDriftDroid — dorPXP\nWiiCompiled — patchzyy\nNSMB Wii recompilation — WitherBlitz\nTelemetry and companion work retained with its original project credits. Their recompiled game binaries are not included in this companion.\n\ngclib — LagoLunatic (MIT)\nnoclip.website — Jasper St. Pierre and contributors (MIT)\nPillow — Pillow contributors (HPND)\nTexture, model and image-processing algorithms used by wiids_art.\n\nEmufii contributors\nDolphin integration, multiplayer-preserving snapshots and companion adaptation.\n\nNintendo and other respective rights holders\nGame artwork, characters and fonts remain their property. Companion resources are prepared locally from the disc supplied by the player. No endorsement is implied.</string>
+    <string name="wiids_sunshine_waiting">Welcome to Isle Delfino</string>
+    <string name="wiids_sunshine_files">Choose your save file</string>
+    <string name="wiids_sunshine_episodes">Choose an episode</string>
+    <string name="wiids_sunshine_movie">Cinematic</string>
+    <string name="wiids_sunshine_mapping">Charting the area…</string>
+    <string name="wiids_sunshine_map_unavailable">Map unavailable for this scene</string>
+    <string name="wiids_sunshine_map_partial">Partial map: triangle limit reached</string>
+    <string name="wiids_sunshine_health">Health</string>
+    <string name="wiids_sunshine_no_fludd">Without FLUDD</string>
+    <string name="wiids_sunshine_stage">Area %1$d</string>
+    <string name="wiids_sunshine_credits">Sunshine companion — Maddex712 and WiiDS contributors
+Original collision overview, framing and presentation, GPL v3.
+
+doldecomp/sms contributors — CC0
+Original PAL layouts and resource research. Game tables, names and images are read from your verified disc.
+https://github.com/doldecomp/sms</string>
+    <string-array name="wiids_sunshine_nozzles"><item>Spray</item><item>Rocket</item><item>Underwater</item><item>Yoshi</item><item>Hover</item><item>Turbo</item></string-array>
+    <string name="wiids_capture_test">TEST · experimental backgrounds</string>
+</resources>

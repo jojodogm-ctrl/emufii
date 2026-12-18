@@ -1,0 +1,17 @@
+diff --git a/Source/Core/CMakeLists.txt b/Source/Core/CMakeLists.txt
+index b1c5a3a..7ec83c3 100644
+--- a/Source/Core/CMakeLists.txt
++++ b/Source/Core/CMakeLists.txt
+@@ -11,6 +11,12 @@ if(ENABLE_NOGUI)
+   add_subdirectory(DolphinNoGUI)
+ endif()
+ 
++# An embedding frontend's harness, kept outside this tree (Emufii native/cores/dolphin/harness).
++set(EMUFII_LOCKSTEP_HARNESS_DIR "" CACHE PATH "Directory of the Emufii lockstep harness")
++if(EMUFII_LOCKSTEP_HARNESS_DIR)
++  add_subdirectory(${EMUFII_LOCKSTEP_HARNESS_DIR} ${CMAKE_BINARY_DIR}/emufii-lockstep)
++endif()
++
+ if(ENABLE_CLI_TOOL)
+   add_subdirectory(DolphinTool)
+ endif()

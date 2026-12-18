@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ds_player_checking_cartridge">Vérification du multijoueur…</string>
+    <string name="ds_player_local_required">Pour rejoindre le salon, ajoute à ta bibliothèque une copie compatible de ta propre cartouche DS.</string>
+    <string name="ds_player_prepare">Préparer la partie</string>
+    <string name="ds_player_preparing">Préparation de la partie…</string>
+    <string name="ds_player_stop_preparation">Arrêter la préparation</string>
+    <string name="ds_player_close_confirm">Fermer la session déconnectera tous les joueurs.</string>
+    <string name="ds_player_leave_confirm">Tu seras déconnecté des autres joueurs de cette session.</string>
+    <string name="ds_player_menu">Menu</string>
+    <string name="ds_player_start">Démarrer la partie</string>
+    <string name="ds_player_back_room">Retour au salon</string>
+    <string name="ds_player_members">Joueurs %1$d/%2$d</string>
+    <string name="ds_player_room">Salon %1$s</string>
+    <string name="ds_player_touch_controls">Commandes tactiles</string>
+    <string name="ds_player_move_controls">Déplacer les commandes</string>
+    <string name="ds_player_drag_hint">Glisse pour déplacer. Touche pour choisir.</string>
+    <string name="ds_player_drag_selected">%1$s · Glisse pour déplacer</string>
+    <string name="ds_player_dpad">Croix directionnelle</string>
+    <string name="ds_player_reset_positions">Réinitialiser les positions</string>
+    <string name="ds_player_resume">Continuer à jouer</string>
+    <string name="ds_player_saves">Mes sauvegardes</string>
+    <string name="ds_player_button">Bouton DS %1$s</string>
+    <string name="ds_player_connected">En ligne</string>
+    <string name="ds_player_disconnected">Déconnecté</string>
+    <string name="ds_player_syncing">Synchronisation des joueurs…</string>
+    <string name="ds_player_reconnecting">Reconnexion des joueurs…</string>
+</resources>

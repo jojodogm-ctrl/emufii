@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Night.floorLow: the system splash, the app's splash and the panel under it are one dark field. -->
+    <color name="launch_ink">#FF090711</color>
+    <!-- The other themes' fields: the system splash follows the theme chosen in Emufii from the next launch on. -->
+    <color name="launch_cream">#FFF1EFEA</color>
+    <color name="launch_oled">#FF000000</color>
+    <color name="launch_system">#FFF1EFEA</color>
+</resources>

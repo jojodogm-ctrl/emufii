@@ -1,0 +1,554 @@
+package eu.emufii.app.retro
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.net.Uri
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.util.Log
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.InputDevice
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.SurfaceHolder
+import android.view.SurfaceView
+import android.view.View
+import android.view.WindowManager
+import android.widget.FrameLayout
+import android.widget.TextView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import eu.emufii.app.BuildConfig
+import eu.emufii.app.R
+import eu.emufii.app.library.Console
+import eu.emufii.app.psp.HOST_SENTINEL
+import java.io.File
+import java.util.concurrent.Executors
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.zip.CRC32
+import java.util.zip.CheckedInputStream
+import android.provider.OpenableColumns
+import java.security.MessageDigest
+import java.security.DigestInputStream
+import eu.emufii.app.retro.companion.CompanionDisplay
+
+/**
+ * The game screen of a built-in console. Its own Activity: the pad goes to the game whole, and the
+ * shell's navigation never sees it. Alone, host or guest, as [launchIntent] said; it refuses rather
+ * than start a session it could not configure.
+ */
+class RetroActivity : Activity() {
+
+    private var engine: RetroEngine? = null
+    private var freshDialog: AlertDialog? = null
+    private lateinit var system: RetroSystem
+    private lateinit var surface: SurfaceView
+    private lateinit var status: TextView
+    private val ticker = Handler(Looper.getMainLooper())
+    private var keys = 0
+    private var hat = 0
+    private var stick = 0
+    private var isGuest = false
+    private val axes = FloatArray(6)
+    private val loading = Executors.newSingleThreadExecutor()
+    private val destroyed = AtomicBoolean(false)
+    private val surfaceReady = CountDownLatch(1)
+    private var touchPointer: WiiPointer.Position? = null
+    private var galaxyTrackpadHeld = false
+    private var galaxyIrPosition: DolphinPad.IrPosition? = null
+    private var touchId = MotionEvent.INVALID_POINTER_ID
+    private var touchButtons = 0
+    private var touchSecondary = 0
+    private var touchDownAt = 0L
+    private val releaseTouch = Runnable { touchButtons = 0; pushPad() }
+    private val shake = WiiShake()
+    private val updateShake = Runnable { pushPad() }
+    private var companionDisplay: CompanionDisplay? = null
+    private var companionResources: File? = null
+    private var companionProfile = 0
+    private var companionMessage: String? = null
+    private lateinit var companionButton: TextView
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+
+        val console = runCatching { Console.valueOf(intent.getStringExtra(EXTRA_CONSOLE)!!) }.getOrNull()
+        val found = console?.let(RetroSystem::of)
+        surface = SurfaceView(this)
+        status = TextView(this).apply {
+            setTextColor(Color.WHITE)
+            setShadowLayer(6f, 0f, 0f, Color.BLACK)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+            gravity = Gravity.CENTER
+        }
+        val root = object : FrameLayout(this) {
+            override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+                super.onLayout(changed, l, t, r, b)
+                fitSurface(r - l, b - t)
+            }
+        }
+        root.setBackgroundColor(Color.BLACK)
+        root.addView(surface, FrameLayout.LayoutParams(0, 0))
+        root.addView(status, FrameLayout.LayoutParams(-1, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+            topMargin = (24 * resources.displayMetrics.density).toInt()
+        })
+        if (BuildConfig.WIIDS_COMPANION) {
+            companionButton = TextView(this).apply {
+                text = getString(R.string.wiids_companion)
+                setTextColor(Color.WHITE)
+                setShadowLayer(6f, 0f, 0f, Color.BLACK)
+                setPadding(24, 20, 24, 20)
+                visibility = View.GONE
+                setOnClickListener { companionDisplay?.showOnMain() }
+            }
+            root.addView(companionButton, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.RIGHT))
+        }
+        setContentView(root)
+        // After setContentView: before it the decor view has no insets controller to hide the bars with.
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            hide(WindowInsetsCompat.Type.systemBars())
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+
+        if (found == null) return refuse(getString(R.string.retro_unknown_console))
+        system = found
+        if (BuildConfig.WIIDS_COMPANION && system.dolphin) companionDisplay = CompanionDisplay(this, intent.getIntExtra(EXTRA_SEAT, 1), surface, ::trackGalaxyPointer)
+        if (system == RetroSystem.WII) surface.setOnTouchListener { _, event -> pointWii(event) }
+        status.text = getString(R.string.retro_loading)
+        loading.execute {
+            val opened = runCatching {
+                if (system.dolphin) surfaceReady.await()
+                check(!destroyed.get()) { getString(R.string.retro_surface_unavailable) }
+                startEngine()
+            }
+            if (destroyed.get()) {
+                opened.getOrNull()?.close()
+                return@execute
+            }
+            runOnUiThread {
+                if (destroyed.get()) opened.getOrNull()?.close()
+                else opened.fold(
+                    onSuccess = { ready ->
+                        engine = ready
+                        if (BuildConfig.WIIDS_COMPANION) {
+                            companionDisplay?.ready(ready, companionResources, companionProfile, companionMessage)
+                            companionButton.visibility = if (companionProfile != 0 || companionMessage != null) View.VISIBLE else View.GONE
+                        }
+                        if (surface.holder.surface.isValid) ready.setSurface(surface.holder.surface)
+                        pushPad()
+                    },
+                    onFailure = { refuse(it.message ?: it.javaClass.simpleName) },
+                )
+            }
+        }
+
+        surface.holder.addCallback(object : SurfaceHolder.Callback {
+            override fun surfaceCreated(holder: SurfaceHolder) {
+                surfaceReady.countDown()
+                engine?.setSurface(holder.surface)
+            }
+            override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+                engine?.setSurface(holder.surface)
+            }
+            override fun surfaceDestroyed(holder: SurfaceHolder) = engine?.setSurface(null) ?: Unit
+        })
+        ticker.post(object : Runnable {
+            override fun run() {
+                showStatus()
+                ticker.postDelayed(this, 250)
+            }
+        })
+    }
+
+    private fun startEngine(): RetroEngine {
+        val uri = intent.data ?: error(getString(R.string.retro_no_rom))
+        val mode = intent.getStringExtra(EXTRA_MODE) ?: MODE_SOLO
+        val seats = intent.getIntExtra(EXTRA_SEATS, 1)
+        val seat = intent.getIntExtra(EXTRA_SEAT, 1)
+        val code = intent.getStringExtra(EXTRA_CODE)
+        isGuest = mode == MODE_GUEST
+        require(mode in setOf(MODE_SOLO, MODE_HOST, MODE_GUEST) && seats in 1..4 &&
+            (mode == MODE_SOLO || (!code.isNullOrBlank() && seat in 1..seats))) {
+            getString(R.string.retro_no_seat)
+        }
+        val classicOnline = !system.dolphin && mode != MODE_SOLO
+        val base = "retro/${system.name.lowercase()}"
+        val root = when {
+            classicOnline -> File(cacheDir, base)
+            mode != MODE_SOLO -> File(cacheDir, "$base/${code?.let(RetroSystem::sessionId)}")
+            else -> File(filesDir, base)
+        }
+        root.mkdirs()
+        val systemDir = if (system.dolphin) File(filesDir, "retro/dolphin-system").apply {
+            mkdirs()
+            prepareDolphinSys(this@RetroActivity, this)
+        } else null
+        val ext = if (system.dolphin) discExtension(uri) else system.console.extensions.first()
+        val rom = File.createTempFile("retro-rom-", ".$ext", cacheDir)
+        val crc = CRC32()
+        val sha256 = MessageDigest.getInstance("SHA-256")
+        runCatching {
+            contentResolver.openInputStream(uri)?.use { input ->
+                CheckedInputStream(DigestInputStream(input, sha256), crc).use { checked ->
+                    rom.outputStream().use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            check(!destroyed.get()) { getString(R.string.retro_surface_unavailable) }
+                            val count = checked.read(buffer)
+                            if (count < 0) break
+                            output.write(buffer, 0, count)
+                        }
+                    }
+                }
+            } ?: error(getString(R.string.retro_no_rom))
+        }.getOrElse { rom.delete(); throw it }
+        val identity = when {
+            system.dolphin -> "%08X".format(crc.value)
+            system == RetroSystem.N64 -> RetroSystem.productCode(system.console, crc.value)
+            else -> RetroSystem.productCode(system.console, rom.readBytes())
+        }
+        val digest = sha256.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
+        val dir = if (classicOnline) File(root, classicRoomPath(code!!, seats, digest)).apply { mkdirs() } else root
+        val save = File(dir, "$identity.srm")
+        if (system.dolphin && mode == MODE_SOLO) runCatching {
+            eu.emufii.app.library.ConsoleSetup.applyDolphin(this, system.console, dir, rom, intent.getStringExtra(EXTRA_PRODUCT_CODE))
+        }.onFailure { rom.delete(); throw it }
+        if (BuildConfig.WIIDS_COMPANION && system.dolphin) {
+            companionResources = File(filesDir, "retro/companions/$digest")
+            runOnUiThread { status.text = getString(R.string.wiids_preparing) }
+            RetroEngine.prepareCompanion(rom, companionResources!!) { destroyed.get() }.fold(
+                onSuccess = { companionProfile = it },
+                onFailure = { companionMessage = getString(R.string.wiids_resources_failed, it.message.orEmpty()) },
+            )
+            runOnUiThread { if (!destroyed.get()) status.text = getString(R.string.retro_loading) }
+        }
+        val initialSurface = if (system.dolphin) surface.holder.surface else null
+        if (destroyed.get() || initialSurface?.isValid == false) {
+            rom.delete()
+            error(getString(R.string.retro_surface_unavailable))
+        }
+        val opened = RetroEngine.open(File(applicationInfo.nativeLibraryDir, system.coreLibrary).path,
+            system, rom.path, (systemDir ?: dir).path, dir.path,
+            if (mode == MODE_SOLO) 1 else seats, crc.value, initialSurface).getOrElse { rom.delete(); throw it }
+        opened.releaseRomOnClose(rom)
+        val failure = opened.start(
+            RetroEngine.Start(
+                sessionId = code?.let(RetroSystem::sessionId) ?: 0,
+                seat = if (mode == MODE_SOLO) 1 else seat,
+                isHost = mode == MODE_HOST,
+                hub = if (isGuest) {
+                    (if (eu.emufii.app.BuildConfig.DEBUG) intent.getStringExtra("testHub") else null)
+                        ?: "$HOST_SENTINEL:${RetroSystem.LOCKSTEP_PORT}"
+                } else null,
+                port = RetroSystem.LOCKSTEP_PORT,
+                expectedSeats = (1 shl seats) - 1,
+                savePath = save.path,
+                persistSave = !isGuest || classicOnline,
+            )
+        )
+        if (failure != null) {
+            opened.close()
+            error(getString(R.string.retro_session_refused, failure))
+        }
+        return opened
+    }
+
+    private fun discExtension(uri: Uri): String {
+        val name = runCatching {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                if (it.moveToFirst()) it.getString(0) else null
+            }
+        }.getOrNull() ?: uri.lastPathSegment.orEmpty()
+        val ext = name.substringAfterLast('.', "iso").lowercase()
+        return ext.takeIf { it in setOf("iso", "gcm", "rvz", "wia", "wbfs", "dol", "elf") } ?: "iso"
+    }
+
+    private fun refuse(why: String) {
+        Log.w(TAG, "refused: $why")
+        status.text = why
+        engine?.close()
+        engine = null
+    }
+
+    private fun fitSurface(w: Int, h: Int) {
+        if (w == 0 || h == 0 || !::system.isInitialized) return
+        val sw: Int
+        val sh: Int
+        if (w.toFloat() / h > system.aspect) {
+            sh = h; sw = (h * system.aspect).toInt()
+        } else {
+            sw = w; sh = (w / system.aspect).toInt()
+        }
+        val lp = surface.layoutParams as FrameLayout.LayoutParams
+        // Upright the picture sits at the top, where the eye is, and the pad's hands are below it.
+        val gravity = if (h > w) Gravity.TOP or Gravity.CENTER_HORIZONTAL else Gravity.CENTER
+        if (lp.width == sw && lp.height == sh && lp.gravity == gravity) return
+        lp.width = sw
+        lp.height = sh
+        lp.gravity = gravity
+        surface.post { surface.layoutParams = lp }
+    }
+
+    private fun showStatus() {
+        val e = engine ?: return
+        val s = e.status()
+        if (s.phase == RetroEngine.Phase.CONFIRM_FRESH) {
+            if (freshDialog == null && !isFinishing && !destroyed.get()) {
+                freshDialog = AlertDialog.Builder(this)
+                    .setMessage(R.string.retro_progress_differs)
+                    .setPositiveButton(R.string.retro_play_unsaved) { _, _ -> engine?.voteForFreshStart(true) }
+                    .setNegativeButton(android.R.string.cancel) { _, _ -> engine?.voteForFreshStart(false) }
+                    .setCancelable(false)
+                    .show()
+            }
+        } else {
+            freshDialog?.dismiss()
+            freshDialog = null
+        }
+        status.text = when (s.phase) {
+            RetroEngine.Phase.CONFIRM_FRESH -> getString(R.string.retro_waiting_players)
+            RetroEngine.Phase.LOBBY -> if (isGuest) getString(R.string.retro_joining)
+                else getString(R.string.retro_waiting_players)
+            RetroEngine.Phase.STALLED -> if (s.frame > 0 && s.waitingOn != 0) getString(R.string.retro_waiting_seat, seatsOf(s.waitingOn)) else ""
+            RetroEngine.Phase.FAILED -> getString(R.string.retro_session_refused, e.error() ?: "?")
+            else -> ""
+        }
+        status.visibility = if (status.text.isNullOrEmpty()) View.GONE else View.VISIBLE
+    }
+
+    private fun seatsOf(mask: Int): String =
+        (1..4).filter { mask and (1 shl (it - 1)) != 0 }.joinToString(", ") { "P$it" }
+
+    private fun pushPad() {
+        ticker.removeCallbacks(updateShake)
+        if (::system.isInitialized && system.dolphin) {
+            val acceleration = if (system == RetroSystem.WII) {
+                shake.sample(keys and (1 shl 7) != 0 || axes[5] > 0.5f, SystemClock.uptimeMillis())
+            } else 0
+            engine?.setPad(DolphinPad.record(system == RetroSystem.WII, keys or hat or stick or touchButtons or touchSecondary, axes,
+                intent.getStringExtra(EXTRA_PRODUCT_CODE)?.startsWith("SMN") == true, touchPointer, acceleration,
+                productCode = if (DolphinPad.usesNunchuk(intent.getStringExtra(EXTRA_PRODUCT_CODE), companionProfile)) "RMG" else intent.getStringExtra(EXTRA_PRODUCT_CODE),
+                irPosition = galaxyIrPosition),
+                touchPointer.takeIf { galaxyIrPosition == null })
+            if (shake.active) ticker.postDelayed(updateShake, 16)
+        } else engine?.setPad(keys or hat or stick)
+    }
+
+    private fun trackGalaxyPointer(dx: Float, dy: Float, phase: Int) {
+        if (!::system.isInitialized || system != RetroSystem.WII) return
+        when (phase) {
+            0 -> {
+                galaxyTrackpadHeld = true
+                if (touchPointer == null && galaxyIrPosition == null) galaxyIrPosition = DolphinPad.irFromAxes(axes)
+            }
+            1 -> if (galaxyTrackpadHeld && dx.isFinite() && dy.isFinite()) {
+                val raw = galaxyIrPosition
+                if (raw != null) galaxyIrPosition = raw.move(dx, dy)
+                else {
+                    val old = touchPointer ?: WiiPointer.Position(.5f, .5f)
+                    touchPointer = WiiPointer.Position((old.x + dx / 2).coerceIn(0f, 1f),
+                        (old.y + dy / 2).coerceIn(0f, 1f))
+                }
+            }
+            else -> galaxyTrackpadHeld = false
+        }
+        // Relative cursor motion only; ordinary pad buttons still drive A/B.
+        // NativeSetPadBytes projects it into the existing lockstep Wii record.
+        pushPad()
+    }
+
+    private fun pointWii(event: MotionEvent): Boolean {
+        val ready = engine ?: return false
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                ticker.removeCallbacks(releaseTouch)
+                touchSecondary = 0
+                touchId = event.getPointerId(0)
+                touchDownAt = SystemClock.uptimeMillis()
+            }
+            MotionEvent.ACTION_UP -> {
+                touchId = MotionEvent.INVALID_POINTER_ID
+                touchSecondary = 0
+                ticker.postDelayed(releaseTouch, (80 - (SystemClock.uptimeMillis() - touchDownAt)).coerceAtLeast(0))
+                surface.performClick()
+                return true
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                ticker.removeCallbacks(releaseTouch)
+                touchId = MotionEvent.INVALID_POINTER_ID
+                touchButtons = 0
+                touchSecondary = 0
+                pushPad()
+                return true
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> touchSecondary = 1 shl 1
+            MotionEvent.ACTION_POINTER_UP -> {
+                if (event.pointerCount == 2) touchSecondary = 0
+                if (event.getPointerId(event.actionIndex) == touchId) {
+                    touchId = MotionEvent.INVALID_POINTER_ID
+                    touchButtons = 0
+                }
+                pushPad()
+                if (touchId == MotionEvent.INVALID_POINTER_ID) return true
+            }
+        }
+        val index = event.findPointerIndex(touchId)
+        if (index >= 0) {
+            galaxyIrPosition = null
+            touchPointer = WiiPointer.fromSurface(event.getX(index), event.getY(index),
+                surface.width, surface.height, ready.viewport()) ?: return true
+            touchButtons = 1
+            pushPad()
+        }
+        return true
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val code = event.keyCode
+        if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_BUTTON_MODE) {
+            if (event.action == KeyEvent.ACTION_UP) finish()
+            return true
+        }
+        if (!::system.isInitialized) return super.dispatchKeyEvent(event)
+        val bit = if (system == RetroSystem.WII && DolphinPad.usesNunchuk(intent.getStringExtra(EXTRA_PRODUCT_CODE), companionProfile)) {
+            when (code) {
+                KeyEvent.KEYCODE_BUTTON_L1 -> DolphinPad.NUNCHUK_C_BIT
+                KeyEvent.KEYCODE_BUTTON_R1 -> DolphinPad.NUNCHUK_Z_BIT
+                else -> system.bitOf(code)
+            }
+        } else system.bitOf(code)
+        if (bit < 0) return super.dispatchKeyEvent(event)
+        keys = when (event.action) {
+            KeyEvent.ACTION_DOWN -> keys or (1 shl bit)
+            KeyEvent.ACTION_UP -> keys and (1 shl bit).inv()
+            else -> keys
+        }
+        pushPad()
+        return true
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (!::system.isInitialized || event.source and InputDevice.SOURCE_JOYSTICK != InputDevice.SOURCE_JOYSTICK) {
+            return super.dispatchGenericMotionEvent(event)
+        }
+        hat = directions(event.getAxisValue(MotionEvent.AXIS_HAT_X), event.getAxisValue(MotionEvent.AXIS_HAT_Y))
+        val x = event.getAxisValue(MotionEvent.AXIS_X)
+        val y = event.getAxisValue(MotionEvent.AXIS_Y)
+        axes[0] = x; axes[1] = y
+        axes[2] = event.getAxisValue(MotionEvent.AXIS_Z)
+        axes[3] = event.getAxisValue(MotionEvent.AXIS_RZ)
+        axes[4] = maxOf(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE))
+        axes[5] = maxOf(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS))
+        if (kotlin.math.abs(axes[2]) > STICK_THRESHOLD || kotlin.math.abs(axes[3]) > STICK_THRESHOLD) {
+            touchPointer = null
+            galaxyIrPosition = null
+        }
+        stick = if (system.dolphin) {
+            // Galaxy moves with the Nunchuk; retain the physical Remote D-pad in keys/hat.
+            if (system == RetroSystem.WII && !DolphinPad.usesNunchuk(intent.getStringExtra(EXTRA_PRODUCT_CODE), companionProfile)) directions(x, y) else 0
+        } else if (system.analogStick) {
+            system.stickBytes(x, y) or
+                system.cButtons(event.getAxisValue(MotionEvent.AXIS_Z), event.getAxisValue(MotionEvent.AXIS_RZ)) or
+                system.triggerBits(
+                    maxOf(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE)),
+                    maxOf(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS)),
+                )
+        } else {
+            directions(x, y)
+        }
+        pushPad()
+        return true
+    }
+
+    private fun directions(x: Float, y: Float): Int {
+        var bits = 0
+        if (x < -STICK_THRESHOLD) bits = bits or (1 shl system.leftBit)
+        if (x > STICK_THRESHOLD) bits = bits or (1 shl system.rightBit)
+        if (y < -STICK_THRESHOLD) bits = bits or (1 shl system.upBit)
+        if (y > STICK_THRESHOLD) bits = bits or (1 shl system.downBit)
+        return bits
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (BuildConfig.WIIDS_COMPANION) companionDisplay?.resume()
+    }
+
+    override fun onPause() {
+        if (BuildConfig.WIIDS_COMPANION) companionDisplay?.pause()
+        releaseControls()
+        super.onPause()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) releaseControls()
+    }
+
+    private fun releaseControls() {
+        ticker.removeCallbacks(releaseTouch)
+        shake.reset()
+        keys = 0
+        hat = 0
+        stick = 0
+        axes.fill(0f)
+        touchId = MotionEvent.INVALID_POINTER_ID
+        touchButtons = 0
+        touchSecondary = 0
+        galaxyTrackpadHeld = false
+        pushPad()
+    }
+
+    override fun onDestroy() {
+        if (BuildConfig.WIIDS_COMPANION) companionDisplay?.close()
+        companionDisplay = null
+        ticker.removeCallbacksAndMessages(null)
+        destroyed.set(true)
+        freshDialog?.dismiss()
+        freshDialog = null
+        surfaceReady.countDown()
+        val closing = engine
+        engine = null
+        closing?.setSurface(null)
+        if (closing != null) loading.execute { closing.close() }
+        loading.shutdown()
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val TAG = "RetroActivity"
+        private const val STICK_THRESHOLD = 0.5f
+        private const val EXTRA_CONSOLE = "console"
+        private const val EXTRA_MODE = "mode"
+        private const val EXTRA_CODE = "code"
+        private const val EXTRA_SEAT = "seat"
+        private const val EXTRA_SEATS = "seats"
+        private const val EXTRA_PRODUCT_CODE = "productCode"
+        const val MODE_SOLO = "solo"
+        const val MODE_HOST = "host"
+        const val MODE_GUEST = "guest"
+
+        fun launchIntent(
+            context: Context, rom: Uri, console: Console, mode: String,
+            code: String? = null, seat: Int = 1, seats: Int = 1, productCode: String? = null,
+        ): Intent = Intent(context, RetroActivity::class.java)
+            .setData(rom)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            .putExtra(EXTRA_CONSOLE, console.name)
+            .putExtra(EXTRA_MODE, mode)
+            .putExtra(EXTRA_CODE, code)
+            .putExtra(EXTRA_SEAT, seat)
+            .putExtra(EXTRA_SEATS, seats)
+            .putExtra(EXTRA_PRODUCT_CODE, productCode)
+    }
+}

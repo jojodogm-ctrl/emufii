@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://emufii.eu/schema/theme/manifest-1.json",
+  "title": "Emufii theme manifest",
+  "type": "object",
+  "required": ["format", "schemaVersion", "id", "name", "author", "version", "files"],
+  "properties": {
+    "format": { "const": "emufii-theme" },
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "id": {
+      "description": "Unique and stable across versions: a new version with the same id replaces the old one.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$",
+      "not": { "const": "emufii.default" }
+    },
+    "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "author": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "version": { "type": "string", "minLength": 1, "maxLength": 16 },
+    "description": { "type": "string", "maxLength": 300 },
+    "licence": { "type": "string", "maxLength": 80 },
+    "minAppVersion": {
+      "description": "The lowest Emufii versionCode that may install the theme.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "files": {
+      "description": "Every file in the package except manifest.json, with its SHA-256 in lowercase hex.",
+      "type": "object",
+      "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+    }
+  }
+}

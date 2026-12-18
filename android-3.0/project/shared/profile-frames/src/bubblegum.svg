@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" width="512" height="512" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+  <linearGradient id="gum" x1=".2" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#ff96af"/><stop offset="0.333" stop-color="#ff559a"/><stop offset="0.667" stop-color="#f62e80"/><stop offset="1" stop-color="#b90b59"/></linearGradient>
+  <path id="drip" fill-rule="evenodd" d="M37 252C30 124 126 36 246 34C375 31 463 112 474 231C480 296 449 326 447 374Q446 402 423 409C400 416 413 449 390 450C373 450 381 418 361 433Q325 463 289 466C269 470 277 494 252 494C222 494 236 467 215 465Q167 460 125 425C113 412 114 453 94 445C73 437 98 403 70 380C21 342 37 310 37 252ZM70 252C67 357 141 439 253 440Q371 446 423 337Q446 285 439 244C432 193 409 217 409 188C410 143 396 128 379 129C352 128 375 171 347 166C325 162 356 103 312 85C244 60 196 80 192 108C188 133 198 180 173 182C145 184 169 133 150 131C125 128 135 151 113 172C88 196 72 192 70 252Z"/>
+</defs>
+<use xlink:href="#drip" fill="url(#gum)" stroke="#6b1646" stroke-width="8"/>
+<use xlink:href="#drip" fill="none" stroke="#ffbad0" stroke-width="3"/>
+<g fill="none" stroke="#fff1df" stroke-width="9">
+  <path d="M75 143Q88 124 101 111M119 94Q153 66 201 57M178 157V163M322 60Q349 68 377 88M54 291L55 306"/>
+</g>
+<path d="M308 435Q353 418 379 397Q366 429 308 435Z" fill="#ffb5be"/>
+<path d="M88 350Q121 414 211 437Q128 432 88 350" fill="#ff6fa4"/>
+<ellipse cx="46" cy="374" rx="11" ry="15" fill="#fc488c" stroke="#6b1646" stroke-width="4" transform="rotate(-21 46 374)"/>
+<circle cx="453" cy="128" r="13" fill="#ff769f" stroke="#6b1646" stroke-width="4"/>
+<circle cx="449" cy="124" r="4" fill="#ffead5"/>
+</svg>

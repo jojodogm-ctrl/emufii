@@ -1,0 +1,19 @@
+{
+  "reference": { "width": 833, "height": 468 },
+  "blocks": [
+    { "id": "shell.rail", "page": "all", "name": "Rail", "hideable": false, "rect": [14, 27, 76, 414] },
+    { "id": "shell.status", "page": "all", "name": "Status notch", "hideable": true, "rect": [614, 27, 211, 38] },
+    { "id": "home.logo", "page": "home", "name": "Game logo", "hideable": true, "rect": [135, 31, 552, 146] },
+    { "id": "home.info", "page": "home", "name": "Game facts", "hideable": true, "rect": [128, 187, 293, 28] },
+    { "id": "home.strip", "page": "home", "name": "Console tabs", "hideable": false, "rect": [128, 226, 517, 38] },
+    { "id": "home.options", "page": "home", "name": "Options button", "hideable": false, "rect": [658, 226, 96, 38] },
+    { "id": "home.apps", "page": "home", "name": "Apps button", "hideable": false, "rect": [768, 226, 36, 38] },
+    { "id": "home.shelf", "page": "home", "name": "Games row", "hideable": false, "rect": [104, 281, 729, 156] },
+    { "id": "sessions.title", "page": "sessions", "name": "Title", "hideable": true, "rect": [117, 31, 237, 24] },
+    { "id": "sessions.search", "page": "sessions", "name": "Room search", "hideable": false, "rect": [538, 27, 191, 34] },
+    { "id": "sessions.refresh", "page": "sessions", "name": "Refresh", "hideable": false, "rect": [741, 27, 81, 34] },
+    { "id": "sessions.tickets", "page": "sessions", "name": "Rooms", "hideable": false, "rect": [104, 73, 729, 314] },
+    { "id": "sessions.code", "page": "sessions", "name": "Friend's code", "hideable": false, "rect": [104, 401, 227, 37] },
+    { "id": "sessions.hints", "page": "sessions", "name": "Key hint", "hideable": true, "rect": [350, 410, 106, 20] }
+  ]
+}

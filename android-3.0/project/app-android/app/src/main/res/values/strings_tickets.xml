@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tickets_tally_none">No public room</string>
+    <string name="tickets_list_age">list from %1$s ago</string>
+    <string name="tickets_seconds">%1$d s</string>
+    <string name="tickets_refresh">Refresh</string>
+    <string name="tickets_hint_rooms">Rooms</string>
+    <string name="tickets_hint_counter_short">Code</string>
+    <string name="tickets_hint_type">Type a code</string>
+    <string name="tickets_hint_search">Search</string>
+    <string name="tickets_friend_code">Friend’s code</string>
+    <string name="tickets_kicker_open">Open · %1$s</string>
+    <string name="tickets_kicker_friend">%1$s, your friend</string>
+    <string name="tickets_hosts">hosts</string>
+    <string name="tickets_at_counter">Chosen</string>
+    <string name="tickets_closed_title">Sessions under maintenance</string>
+    <string name="tickets_closed_body">New sessions are closed for now. Games already running go on.</string>
+    <string name="tickets_closing_in">Maintenance in %1$s</string>
+    <string name="tickets_empty_title">No open room</string>
+    <string name="tickets_empty_body">Private rooms never show here: just type their code.</string>
+</resources>

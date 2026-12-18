@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="online_update_required_title">Update required</string>
+    <string name="online_update_required_message">Install the latest Emufii update to use online services.</string>
+    <string name="online_update_download">Download update</string>
+    <string name="online_update_copy_link">Copy download link</string>
+    <string name="online_rail_offline">Offline</string>
+    <string name="online_flow_off">Emufii Online is off. Turn it on in Settings → Emufii Online.</string>
+    <string name="online_value_on">On</string>
+    <string name="online_value_off">Off</string>
+    <string name="online_switch_body_on">Remote sessions, friends, invitations, and online multiplayer on supported consoles. Emufii uses its servers and a VPN while you play.</string>
+    <string name="online_switch_body_off">Your library and your games on your own, with no account and no game server. Box art and game details still download.</string>
+    <string name="online_off_plate">Turn on Emufii Online to play remotely with a 6-character code, find your friends and get their invitations.</string>
+    <string name="online_off_title">Turn off Emufii Online?</string>
+    <string name="online_off_body">Emufii stops contacting its game servers: no more sessions, friends or invitations, and you leave your party. Your friend code, your friends and your Discord account stay on the device; nothing is deleted on the server.</string>
+    <string name="online_off_confirm">Turn off</string>
+    <string name="online_off_refused_session">Leave the session first.</string>
+    <string name="online_off_refused_wfc">Leave DS online play first.</string>
+    <string name="online_profile_off">Emufii Online: off</string>
+
+    <string name="settings_sec_launch">Launch</string>
+    <string name="settings_launch_row">Seamless launch</string>
+    <string name="settings_launch_body_on">A black screen hides the emulator\'s start-up, then the game fades in.</string>
+    <string name="settings_launch_online_on">In a session, Emufii also fills in the multiplayer menu of Azahar, Eden and ARMSX2 for you.</string>
+    <string name="settings_launch_body_off">Games still launch, with no black screen.</string>
+    <string name="settings_launch_online_off">In a session you type the address by hand.</string>
+    <string name="settings_launch_embedded">NES, Super Nintendo and Nintendo 64 run inside Emufii and don\'t need it.</string>
+    <string name="settings_restricted_note">Greyed out, “restricted setting”? Tap it once in Android\'s list, then Emufii\'s App info → ⋮ → Allow restricted settings, and turn it on again.</string>
+    <string name="restricted_app_info">Open Emufii\'s App info</string>
+
+    <string name="settings_sec_access">Android access</string>
+    <string name="settings_access_allowed">Allowed</string>
+    <string name="settings_access_todo">To allow</string>
+    <string name="settings_listener_row">Other apps\' notifications</string>
+    <string name="settings_listener_body">Shows them in Emufii\'s quick settings (ZR), next to Wi-Fi and volume. They never leave the device.</string>
+    <string name="settings_brightness_row">Brightness from quick settings</string>
+    <string name="settings_brightness_body">Lets Emufii change the brightness from its quick settings. Android asks once, in its own settings.</string>
+    <string name="settings_battery_row">Battery optimisation</string>
+    <string name="settings_battery_exempt">Emufii excluded</string>
+    <string name="settings_battery_on">On</string>
+    <string name="settings_battery_body">On some devices Android cuts the network of apps in the background. Keep Emufii out of battery optimisation so the tunnel holds while you play.</string>
+</resources>

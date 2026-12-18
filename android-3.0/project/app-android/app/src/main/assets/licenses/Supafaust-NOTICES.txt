@@ -1,0 +1,10 @@
+Supafaust (Super Nintendo), as libmednafen_supafaust_libretro.so
+
+Supafaust is the libretro port of Mednafen's snes_faust module, Copyright (C)
+Mednafen Team. Licensed under the GNU General Public License,
+version 2 or (at your option) any later version; the licence text is in
+GPL-2.0.txt. This library is distributed WITHOUT ANY WARRANTY.
+
+Upstream source for this build:
+https://github.com/libretro/supafaust/tree/642d1d1b6684aa7e306a02a89885f3f5456a5157
+Corresponding source: see SOURCE-OFFER.txt in this folder (written offer, contact@emufii.com).

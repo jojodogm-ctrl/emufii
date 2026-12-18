@@ -1,0 +1,1159 @@
+Mesa Turnip, Android ARM64, KGSL
+
+Release driver and tests using the upstream build
+Source: https://gitlab.freedesktop.org/mesa/mesa/-/tree/e9a83d530cce
+Source archive SHA-256: ec41742cdaf36aadc70b784acaca94a7c9f966e7029034c0d3af183eab95408e
+Driver SHA-256: b6907c572bb8fa2631cf53e117aed670c85a18ec9eac64cf4dffde39ca88bf5d
+Built from the upstream tree with Android NDK r29. See build_turnip.py in
+the Android dependencies source kit.
+
+Alternative driver in development builds
+Mesa Turnip 26.0.0 R8, built by KIMCHI from Mesa base commit e9a83d530cce.
+https://github.com/K11MCH1/AdrenoToolsDrivers/releases/tag/v26.0.0-rc08
+Archive SHA-256: e634db0f929e2205e95511c769071817d0390180ec72c8e690bc76375e813715
+Driver SHA-256: fdd378520022f88b0363dd1f77f6989332730271712621523075fe4eb4de2a09
+
+Mesa includes components under several licenses. The notices below group
+common terms from the driver, its headers and build inputs. The mesa/
+directory includes the MIT, Apache-2.0, BSL-1.0 and SGI-B-2.0 texts.
+
+libadrenotools
+BSD 2-Clause License
+
+Copyright (c) 2021, Billy Laws
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+liblinkernsbypass
+BSD 2-Clause License
+
+Copyright (c) 2021, Billy Laws
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+Mesa components under the MIT license (see mesa/MIT)
+----------------------------------------------------
+
+Copyrigh 2016 Red Hat Inc.
+Copyright © 2015 Intel Corporation
+Copyright (C) 2010-2011 Chia-I Wu <olvaffe@gmail.com>
+Copyright (C) 2010-2011 LunarG Inc.
+Copyright (C) 2016 Linaro, Ltd., Rob Herring <robh@kernel.org>
+Copyright (C) 2018 Collabora, Robert Foss <robert.foss@collabora.com>
+Copyright (c) 2015 Intel Corporation
+Copyright (c) 2015 Intel Corporation
+Copyright (c) 2025 Yonggang Luo
+Copyright (C) 2022 Roman Stratiienko (r.stratiienko@gmail.com)
+Copyright (C) 2023 Roman Stratiienko (r.stratiienko@gmail.com)
+Copyright (C) 2025 Valve Corporation
+Copyright (c) Qualcomm Technologies, Inc. and/or its susidiaries.
+Copyright 1999-2006 Brian Paul
+Copyright 2008 VMware, Inc.
+Copyright 2022 Yonggang Luo
+Copyright 2008 VMware, Inc.
+Copyright 2013-2020 The Khronos Group Inc.
+Copyright 2014 Intel Corporation
+Copyright 2023 Advanced Micro Devices, Inc.
+Copyright 2015 Red Hat
+Copyright 2019 Intel Corporation
+Copyright 2019-2020 Valve Corporation
+Copyright 2020 Google, Inc.
+Copyright 2020 Intel Corporation
+Copyright 2020 Lag Free Games, LLC
+Copyright 2022 Yonggang Luo
+Copyright 2020 Valve Corporation
+Copyright 2021 Alyssa Rosenzweig
+Copyright 2021 Google LLC
+Copyright 2022 Alyssa Rosenzweig
+Copyright 2020 Collabora, Ltd.
+Copyright 2022 Collabora Ltd
+Copyright 2024 Google LLC
+Copyright 2022 Google LLC
+Copyright 2022 Yonggang Luo
+Copyright 2023 Advanced Micro Devices, Inc.
+Copyright 2023 Alyssa Rosenzweig
+Copyright 2021 Intel Corporation
+Copyright 2023 Bas Nieuwenhuizen
+Copyright 2023 Google LLC
+Copyright 2023 Igalia S.L.
+Copyright 2023 Intel Corporation
+Copyright 2023 Red Hat
+Copyright © Microsoft Corporation
+Copyright 2023 Valve Corpoation
+Copyright 2023 Valve Corpoation
+Copyright 2020 Raspberry Pi Ltd
+Copyright 2023 Valve Corporation
+Copyright 2023 Valve Corporation
+Copyright 2007 VMware, Inc.
+Copyright 2023 Valve Corporation
+Copyright 2014 Connor Abbott
+Copyright 2023 Valve Corporation
+Copyright 2014 Intel Corporation
+Copyright 2023 Valve Corporation
+Copyright 2020 Collabora, Ltd.
+Copyright 2023 Valve Corporation
+Copyright 2021 Collabora Ltd.
+Copyright 2024 Advanced Micro Devices, Inc.
+Copyright 2024 Igalia S.L.
+Copyright 2024 Intel Corporation
+Copyright 2024 Valve Corpoation
+Copyright 2024 Valve Corporation
+Copyright 2024 Valve Corporation
+Copyright 2019 Collabora, Ltd.
+Copyright 2024 Valve Corporation
+Copyright 2021 Intel Corporation
+Copyright 2025 Advanced Micro Devices, Inc.
+Copyright 2025 Collabora Ltd
+Copyright 2025 Igalia S.L.
+Copyright 2025 Valve Corporation
+Copyright © 2012 Rob Clark <robclark@freedesktop.org>
+Copyright © 2012 Rob Clark <robdclark@gmail.com>
+Copyright © 2012-2018 Rob Clark <robclark@freedesktop.org>
+Copyright © 2013 Intel Corporation
+Copyright © 2013 Rob Clark <robclark@freedesktop.org>
+Copyright © 2013 Rob Clark <robdclark@gmail.com>
+Copyright © 2014 Connor Abbott
+Copyright © 2014 Intel Corporation
+Copyright © 2014 Intel Corporation
+Copyright © 2021 Valve Corporation
+Copyright © 2014 Rob Clark <robclark@freedesktop.org>
+Copyright © 2014 Valentine Burley
+Copyright © 2014 Valve Corporation
+Copyright © 2015 Intel Corporation
+Copyright © 2015 Red Hat
+Copyright © 2015 Rob Clark <robclark@freedesktop.org>
+Copyright © 2015-2018 Rob Clark <robclark@freedesktop.org>
+Copyright © 2016 Bas Nieuwenhuizen
+Copyright © 2016 Intel Corporation
+Copyright © 2016 Red Hat.
+Copyright © 2016 Bas Nieuwenhuizen
+Copyright © 2016 Red Hat.
+Copyright © 2016 Bas Nieuwenhuizen
+Copyright © 2015 Intel Corporation
+Copyright © 2016 Red Hat.
+Copyright © 2016 Bas Nieuwenhuizen
+Copyright © 2021 Valve Corporation
+Copyright © 2016 Rob Clark <robclark@freedesktop.org>
+Copyright © 2018 Google, Inc.
+Copyright © 2017-2018 Rob Clark <robclark@freedesktop.org>
+Copyright © 2018 Jonathan Marek <jonathan@marek.ca>
+Copyright © 2018 Rob Clark <robclark@freedesktop.org>
+Copyright © 2018 Rob Clark <robclark@freedesktop.org>
+Copyright © 2018 Google, Inc.
+Copyright © 2018 Rob Clark <robclark@freedesktop.org>
+Copyright © 2018-2019 Google, Inc.
+Copyright © 2018-2019 Igalia S.L.
+Copyright © 2019 Google LLC
+Copyright © 2019 Google, Inc.
+Copyright © 2019 Google.
+Copyright © 2019 Igalia S.L.
+Copyright © 2019 Red Hat
+Copyright © 2019 Rob Clark <robclark@freedesktop.org>
+Copyright © 2019-2024 Google, Inc.
+Copyright © 2020 Google, Inc.
+Copyright © 2020 Igalia S.L.
+Copyright © 2020 Valve Corporation
+Copyright © 2021 Google, Inc.
+Copyright © 2021 Google, Inc.
+All Rights Reserved.
+Copyright © 2021 Igalia S.L.
+Copyright © 2021 Valve Corporation
+Copyright © 2021 Valve Corporation
+Copyright © 2014 Rob Clark <robclark@freedesktop.org>
+Copyright © 2021, Google Inc.
+Copyright © 2021, Google Inc.
+Copyright (C) 2023 Roman Stratiienko (r.stratiienko@gmail.com)
+Copyright © 2022 Collabora, Ltd.
+Copyright © 2022 Collabora, Ltd.
+Copyright © 2020 Valve Corporation
+Copyright © 2022 Google LLC
+Copyright © 2022 Google, Inc.
+Copyright © 2022 Igalia S.L.
+Copyright © 2022 Valve Corporation
+Copyright © 2023 Advanced Micro Devices, Inc.
+Copyright © 2023 Igalia S.L.
+Copyright © 2023 Intel Corporation
+Copyright © 2023 Valve Corporation
+Copyright © 2023 Valve Corporation.
+Copyright © 2024 Advanced Micro Devices, Inc.
+Copyright © 2024 Collabora, Ltd.
+Copyright © 2024 Google, Inc.
+Copyright © 2024 Igalia S.L.
+Copyright © 2024 Valentine Burley
+Copyright © 2024 Valve Corporation
+Copyright © 2025 Advanced Micro Devices, Inc.
+Copyright © 2025 Collabora Ltd
+Copyright © 2025 Igalia S.L.
+Copyright © 2025 Imagination Technologies Ltd.
+Copyright © 2025 Intel Corporation
+Copyright © 2025 Red Hat Inc.
+Copyright © 2025 Valve Corporation
+Copyright © Google, Inc.
+Copyright: 2014-2024 The Khronos Group Inc.
+SPDX-FileCopyrightText: 2014-2024 The Khronos Group Inc.
+SPDX-FileCopyrightText: 2015-2024 The Khronos Group Inc.
+SPDX-FileCopyrightText: 2018-2024 The Khronos Group Inc.
+
+Copyright: 2014-2024 The Khronos Group Inc.
+License: MIT
+
+MODIFICATIONS TO THIS FILE MAY MEAN IT NO LONGER ACCURATELY REFLECTS
+KHRONOS STANDARDS. THE UNMODIFIED, NORMATIVE VERSIONS OF KHRONOS
+SPECIFICATIONS AND HEADER INFORMATION ARE LOCATED AT
+https://www.khronos.org/registry/
+
+Apache-2.0 and dual-licensed inputs (see mesa/Apache-2.0)
+---------------------------------------------------------
+
+Copyright (C) 2005-2014 The Android Open Source Project
+Copyright (C) 2005-2017 The Android Open Source Project
+Copyright (C) 2006 The Android Open Source Project
+Copyright (C) 2008 The Android Open Source Project
+Copyright (C) 2009 The Android Open Source Project
+Copyright (C) 2010 The Android Open Source Project
+Copyright (C) 2011 The Android Open Source Project
+Copyright (C) 2012 The Android Open Source Project
+Copyright (C) 2017 The Android Open Source Project
+Copyright 2012 Google, Inc
+Copyright 2014-2025 The Khronos Group Inc.
+Copyright 2015 The Android Open Source Project
+Copyright 2015-2023 The Khronos Group Inc.
+Copyright 2015-2023 Valve Corporation
+Copyright 2015-2023 LunarG, Inc.
+Copyright 2015-2025 The Khronos Group Inc.
+Copyright 2017 The Android Open Source Project
+Copyright 2017-2020 The Khronos Group Inc.
+Copyright 2018 The Android Open Source Project
+
+Copyright 2015-2025 The Khronos Group Inc.
+
+SPDX-License-Identifier: Apache-2.0 OR MIT
+
+SGI-B-2.0 (see mesa/SGI-B-2.0)
+------------------------------
+
+This document is licensed under the SGI Free Software B License Version
+2.0. For details, see http://oss.sgi.com/projects/FreeB/ .
+
+Vulkan radix sort, src/vulkan/runtime/radix_sort/LICENSE
+--------------------------------------------------------
+
+Copyright 2019 The Fuchsia Authors. All rights reserved.
+Copyright 2021 The Fuchsia Authors. All rights reserved.
+
+Copyright 2019 The Fuchsia Authors.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+src/freedreno/vulkan/msm_kgsl.h (GPL-2.0 WITH Linux-syscall-note)
+-----------------------------------------------------------------
+
+SPDX-License-Identifier: GPL-2.0 WITH Linux-syscall-note
+Copyright (c) 2018-2021, The Linux Foundation. All rights reserved.
+Copyright (c) 2022-2023, Qualcomm Innovation Center, Inc. All rights reserved.
+
+See GPL-2.0.txt for the license.
+
+SPDX-Exception-Identifier: Linux-syscall-note
+SPDX-URL: https://spdx.org/licenses/Linux-syscall-note.html
+SPDX-Licenses: GPL-2.0, GPL-2.0+, GPL-1.0+, LGPL-2.0, LGPL-2.0+, LGPL-2.1, LGPL-2.1+, GPL-2.0-only, GPL-2.0-or-later
+Usage-Guide:
+  This exception is used together with one of the above SPDX-Licenses
+  to mark user space API (uapi) header files so they can be included
+  into non GPL compliant user space application code.
+  To use this exception add it with the keyword WITH to one of the
+  identifiers in the SPDX-Licenses tag:
+    SPDX-License-Identifier: <SPDX-License> WITH Linux-syscall-note
+License-Text:
+
+   NOTE! This copyright does *not* cover user programs that use kernel
+ services by normal system calls - this is merely considered normal use
+ of the kernel, and does *not* fall under the heading of "derived work".
+ Also note that the GPL below is copyrighted by the Free Software
+ Foundation, but the instance of code that it refers to (the Linux
+ kernel) is copyrighted by me and others who actually wrote it.
+
+ Also note that the only valid version of the GPL as far as the kernel
+ is concerned is _this_ particular version of the license (ie v2, not
+ v2.2 or v3.x or whatever), unless explicitly otherwise stated.
+
+			Linus Torvalds
+
+src/compiler/glsl/ir_expression_operation.py and related sources
+----------------------------------------------------------------
+
+Copyright (C) 2005-2007  Brian Paul   All Rights Reserved.
+Copyright (C) 2008  VMware, Inc.   All Rights Reserved.
+Copyright © 2014 Intel Corporation
+Copyright (C) 2011 LunarG, Inc.
+Copyright (C) 2011 Marek Olšák <maraeo@gmail.com>
+Copyright (C) 2011 Red Hat Inc.
+Copyright (C) 2004  Roland Scheidegger   All Rights Reserved.
+Copyright (c) 2013 Rob Clark <robclark@freedesktop.org>
+Copyright (C) 2014 Connor Abbott
+Copyright (C) 2014 Intel Corporation
+Copyright (C) 2015 Broadcom
+Copyright (C) 2015 Intel Corporation
+Copyright (C) 2017 Intel Corporation
+Copyright (C) 2018 Red Hat
+Copyright (C) 2018 Red Hat
+Copyright (C) 2020 Valve Corporation
+Copyright (C) 2018 Stefan Schake <stschake@gmail.com>
+Copyright (C) 2019 Alyssa Rosenzweig
+Copyright (C) 2019 Andreas Baierl
+Copyright (C) 2019 Collabora, Ltd.
+Copyright (C) 2019-2021 Collabora, Ltd.
+Copyright (C) 2019 Alyssa Rosenzweig
+Copyright (C) 2020 Google, Inc.
+Copyright (C) 2021 Advanced Micro Devices, Inc.
+Copyright (C) 2020 Valve Corporation
+Copyright (C) 2020-2021 Collabora, Ltd.
+Copyright © 2020 Valve Corporation
+Copyright (C) 2021 Google, Inc.
+Copyright (c) 2022 Collabora Ltd.
+Copyright © 2014 Intel Corporation
+Copyright (c) 2023 Valve Corporation
+Copyright 1998-1999 Precision Insight, Inc., Cedar Park, Texas.
+Copyright 2007-2008 Red Hat, Inc.
+(C) Copyright IBM Corporation 2004
+All Rights Reserved.
+Copyright © 2022 Google LLC
+Copyright 2015 Philip Taylor <philip@zaynar.co.uk>
+Copyright 2018 Advanced Micro Devices, Inc.
+Copyright 2017 Google
+Copyright 2017 Timothy Arceri
+Copyright 2018 Advanced Micro Devices, Inc.
+Copyright 2021 Red Hat, Inc.
+Copyright © 2007 Carl Worth
+Copyright © 2009 Jeremy Huddleston, Julien Cristau, and Matthieu Herrb
+Copyright © 2009-2010 Mikhail Gusarov
+Copyright © 2012 Yaakov Selkowitz and Keith Packard
+Copyright © 2014 Intel Corporation
+Copyright © 2008, 2010 Intel Corporation
+Copyright © 2009 Intel Corporation
+Copyright © 2009,2012 Intel Corporation
+Copyright © 2009-2012 Intel Corporation
+Copyright © 2010 Intel Corporation
+Copyright © 2010 Intel Corporation
+Copyright © 2018 Broadcom
+Copyright © 2010 Valve Software
+Copyright © 2012 Collabora, Ltd.
+Copyright © 2012 Collabora, Ltd.
+Copyright (C) 2025 Arm Ltd.
+Copyright © 2013 Intel Corporation
+Copyright © 2014 - 2015 Collabora, Ltd.
+Copyright © 2014 Connor Abbott
+Copyright © 2014 Intel Corporation
+Copyright © 2014 Red Hat
+Copyright © 2014-2015 Broadcom
+Copyright © 2014-2015 Broadcom
+Copyright © 2021 Google
+Copyright © 2015 Broadcom
+Copyright © 2015 Connor Abbott
+Copyright © 2015 Intel
+Copyright © 2015 Intel
+Copyright © 2022 Yonggang Luo
+Copyright © 2015 Intel Corporation
+Copyright © 2015 Intel Corporation
+Copyright © 2019 Valve Corporation
+Copyright © 2015 Intel Corporation
+Copyright © 2022 Collabora, LTD
+Copyright © 2015 Intel Corporation
+Copyright © 2022 Collabora, Ltd
+Copyright © 2015 Intel Corporation
+Copyright © 2025 Valve Corporation
+Copyright © 2015 Red Hat
+Copyright © 2015 Red Hat
+Copyright © 2016 Intel Corporation
+Copyright © 2015 Thomas Helland
+Copyright © 2015 Thomas Helland
+Copyright © 2019 Valve Corporation
+Copyright © 2015-2021 Intel Corporation
+Copyright © 2015-2021 Intel Corporation
+Copyright © 2021 Collabora, Ltd.
+Copyright © 2015-2023 Intel Corporation
+Copyright © 2016 Broadcom
+Copyright © 2016 Intel Corporation
+Copyright © 2016 Intel Corporation
+Copyright © 2019 Google LLC
+Copyright © 2016 Intel Corporation
+Copyright © 2019 Valve Corporation
+Copyright © 2016 Intel Corporation
+Copyright © 2020 Valve Corporation
+Copyright © 2016 Red Hat
+Copyright © 2016 Red Hat.
+Copyright © 2016 Bas Nieuwenhuizen
+Copyright © 2016 Red Hat.
+Copyright © 2016 Bas Nieuwenhuizen
+Copyright © 2017 Intel Corporation
+Copyright © 2017 Connor Abbott
+Copyright © 2017 Google, Inc.
+Copyright © 2017 Gražvydas Ignotas
+Copyright © 2017 Intel Corporation
+Copyright © 2017 Intel Corporation
+Copyright © 2022 Collabora, Ltd
+Copyright © 2017 Red Hat
+Copyright © 2017 Thomas Helland
+Copyright © 2017 Timothy Arceri
+Copyright © 2018 Advanced Micro Devices, Inc.
+Copyright © 2018 Intel Corporation
+Copyright © 2018 Intel Corporation
+Copyright © 2019 Vasily Khoruzhick <anarsoul@gmail.com>
+Copyright © 2018 Intel Corporation
+Copyright © 2023 Collabora, Ltd.
+Copyright © 2018 Red Hat
+Copyright © 2018 Red Hat
+Copyright © 2019 Valve Corporation
+Copyright © 2018 Red Hat Inc.
+Copyright © 2018 Red Hat Inc.
+Copyright © 2015 Intel Corporation
+Copyright © 2018 Valve Corporation
+Copyright © 2018 Valve Corporation
+Copyright © 2017 Red Hat
+Copyright © 2018, Google Inc.
+Copyright © 2017 Intel Corporation
+Copyright © 2019 Alyssa Rosenzweig
+Copyright © 2019 Broadcom
+Copyright © 2019 Google, Inc.
+Copyright © 2019 Intel Corporation
+Copyright © 2019 Raspberry Pi Ltd
+Copyright © 2019 Red Hat.
+Copyright © 2022 Collabora, LTD
+Copyright © 2019 Valve Corporation
+Copyright © 2020 Advanced Micro Devices, Inc.
+Copyright © 2020 Collabora Ltd.
+Copyright © 2020 Collabora, Ltd.
+Copyright © 2020 Google LLC
+Copyright © 2020 Google, Inc.
+Copyright © 2020 Igalia S.L.
+Copyright © 2020 Intel Corporation
+Copyright © 2020 Jonathan Marek
+Copyright © 2020 Julian Winkler
+Copyright © 2020 Microsoft Corporation
+Copyright © 2020 Mike Blumenkrantz
+Copyright © 2020 Red Hat Inc.
+Copyright © 2020 Valve Corporation
+Copyright © 2020 Valve Corporation
+Copyright © 2025 Arm Ltd
+Copyright © 2021 Advanced Micro Devices, Inc.
+Copyright © 2021 Bas Nieuwenhuizen
+Copyright © 2021 Bas Nieuwenhuizen
+Copyright © 2023 Valve Corporation
+Copyright © 2021 Bas Nieuwenhuizen
+Copyright © 2024 Valve Corporation
+Copyright © 2021 Collabora Ltd.
+Copyright © 2021 Google LLC
+Copyright © 2021 Google, Inc.
+Copyright © 2021 Igalia S.L.
+Copyright © 2021 Intel Corporation
+Copyright © 2021 Red Hat
+Copyright © 2021 Valve Corporation
+Copyright © 2022 Advanced Micro Devices, Inc.
+Copyright © 2022 Bas Nieuwenhuizen
+Copyright © 2022 Collabora Ltc.
+Copyright © 2022 Collabora Ltd
+Copyright © 2022 Collabora Ltd.
+Copyright © 2022 Collabora, LTD
+Copyright © 2022 Collabora, Ltd
+Copyright © 2022 Collabora, Ltd.
+Copyright © 2022 Friedrich Vock
+Copyright © 2022 Friedrich Vock
+Copyright (c) 2017-2022 Advanced Micro Devices, Inc.
+Copyright © 2022 Google, Inc.
+Copyright © 2022 Intel Corporation
+Copyright © 2022 Konstantin Seurer
+Copyright © 2022 Konstantin Seurer
+Copyright © 2024 Valve Corporation
+Copyright © 2022 Valve Corporation
+Copyright © 2023 Collabora Ltd.
+Copyright © 2023 Collabora, Ltd
+Copyright © 2023 Collabora, Ltd.
+Copyright © 2023 Collabora, Ltd.
+Copyright © 2017 Intel Corporation
+Copyright © 2023 Google, Inc.
+Copyright © 2023 Intel Corporation
+Copyright © 2023 Valve Corporation
+Copyright © 2023 Valve Corporation
+Copyright © 2015 Broadcom
+Copyright © 2024 Advanced Micro Devices, Inc.
+Copyright © 2024 Collabora, Ltd.
+Copyright © 2024 Igalia
+Copyright © 2024 Valve Corporation
+Copyright © 2025 Collabora Ltd.
+Copyright © 2025 Collabora Ltd. and Igalia S.L.
+Copyright © 2025 Collabora, Ltd.
+Copyright © 2025 Igalia SL
+Copyright © 2025 Valve Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions: The above copyright
+notice and this permission notice (including the next paragraph) shall be
+included in all copies or substantial portions of the Software. THE SOFTWARE
+IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+include/c99_alloca.h and related sources
+----------------------------------------
+
+Copyright 2007 VMware, Inc.
+Copyright (c) 2008 VMware, Inc.
+All Rights Reserved.
+Copyright 2007-2008 VMware, Inc.
+All Rights Reserved.
+Copyright 2007-2013 VMware, Inc.
+All Rights Reserved.
+Copyright 2008 VMware, Inc.
+All Rights Reserved.
+Copyright 2008 VMware, Inc.
+Copyright (c) 2008 VMware, Inc.
+All Rights Reserved.
+Copyright 2008-2010 VMware, Inc.
+All Rights Reserved.
+Copyright 2009 VMware, Inc.
+All Rights Reserved.
+Copyright 2009-2010 VMware, Inc.
+All Rights Reserved.
+Copyright 2010 VMware, Inc.
+All Rights Reserved.
+Copyright 2011 Christian König
+All Rights Reserved.
+Copyright 2011 Christian König.
+All Rights Reserved.
+Copyright 2015 VMware, Inc.
+All Rights Reserved.
+Copyright 2017 Intel Corporation
+Copyright 2020 Intel Corporation
+Copyright 2020 Lag Free Games, LLC
+All Rights Reserved.
+Copyright 2022 Yonggang Luo
+All Rights Reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sub license, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions: The above copyright
+notice and this permission notice (including the next paragraph) shall be
+included in all copies or substantial portions of the Software. THE SOFTWARE
+IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL VMWARE AND/OR ITS
+SUPPLIERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
+ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+include/GL/gl.h and related sources
+-----------------------------------
+
+Copyright (C) 1999-2006  Brian Paul   All Rights Reserved.
+Copyright (C) 2009  VMware, Inc.  All Rights Reserved.
+Copyright (C) 1999-2006  Brian Paul  All Rights Reserved.
+Copyright (C) 2014  Intel Corporation  All Rights Reserved.
+Copyright (C) 1999-2007  Brian Paul   All Rights Reserved.
+Copyright (c) 2008 VMware, Inc.
+Copyright (C) 1999-2007  Brian Paul   All Rights Reserved.
+Copyright (C) 2018-2019 Intel Corporation
+Copyright (C) 1999-2007  Brian Paul   All Rights Reserved.
+Copyright 2015 Philip Taylor <philip@zaynar.co.uk>
+Copyright 2018 Advanced Micro Devices, Inc.
+Copyright (C) 2018-2019 Intel Corporation
+Copyright (C) 1999-2008  Brian Paul   All Rights Reserved.
+Copyright (c) 2008 VMware, Inc.
+Copyright (C) 1999-2008  Brian Paul   All Rights Reserved.
+Copyright (C) 2009  VMware, Inc.  All Rights Reserved.
+Copyright (C) 1999-2008  Brian Paul   All Rights Reserved.
+Copyright (C) 2022  Yongang Luo       All Rights Reserved.
+Copyright (C) 2006  Brian Paul   All Rights Reserved.
+Copyright (c) 2007 Dave Airlie <airlied@linux.ie>
+Copyright (c) 2007 Jakob Bornecrantz <wallbraker@gmail.com>
+Copyright (c) 2008 Red Hat Inc.
+Copyright (c) 2007-2008 Tungsten Graphics, Inc., Cedar Park, TX., USA
+Copyright (c) 2007-2008 Intel Corporation
+Copyright (C) 2011 Red Hat Inc.
+Copyright (c) 2015-2019 Baldur Karlsson
+Copyright (c) 2017-2022 Hans-Kristian Arntzen
+Copyright (c) 2017-2023 Hans-Kristian Arntzen
+Copyright (C) 2018-2019 Intel Corporation
+Copyright (c) 2020-2022 Hans-Kristian Arntzen
+Copyright (c) 2022 Intel Corporation
+Copyright 1999-2006 Brian Paul
+Copyright 2008 VMware, Inc.
+All Rights Reserved.
+Copyright 2014 VMware, Inc.
+All Rights Reserved.
+Copyright 2015-2016 Collabora Ltd.
+Copyright 2012 Google, Inc
+Copyright 2020 Serge Martin
+Copyright 2021 Snap Inc.
+Copyright © 2017 Faith Ekstrand
+Copyright © 2017 Intel Corporation
+Copyright © 2022 Intel Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions: The above copyright
+notice and this permission notice shall be included in all copies or
+substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS",
+WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
+FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR
+THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+src/util/format/u_format_bptc.h and related sources
+---------------------------------------------------
+
+Copyright 2006 VMware, Inc., Bismarck, ND. USA.
+All Rights Reserved.
+Copyright 2009 VMware, Inc.
+All Rights Reserved.
+Copyright 2009 VMware, Inc.
+Copyright 1999-2008  Brian Paul
+All Rights Reserved.
+Copyright 2010 VMware, Inc.
+All Rights Reserved.
+Copyright 2011 LunarG, Inc.
+All Rights Reserved.
+Copyright 2011 Red Hat Inc.
+All Rights Reserved.
+Copyright © 2003 Felix Kuehling
+Copyright © 2018 Advanced Micro Devices, Inc.
+All Rights Reserved.
+Copyright © 2016 Advanced Micro Devices, Inc.
+All Rights Reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sub license, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions: THE SOFTWARE IS
+PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING
+BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDERS, AUTHORS
+AND/OR ITS SUPPLIERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+The above copyright notice and this permission notice (including the next
+paragraph) shall be included in all copies or substantial portions of the
+Software.
+
+src/compiler/nir/nir_lower_clip_halfz.c and related sources
+-----------------------------------------------------------
+
+Copyright 2010 Marek Olšák <maraeo@gmail.com>
+Copyright 2016 Advanced Micro Devices, Inc.
+Copyright 2017 Advanced Micro Devices, Inc.
+Copyright 2018 Collabora Ltd.
+Copyright 2018-2019 Collabora Ltd.
+Copyright © Microsoft Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation on the
+rights to use, copy, modify, merge, publish, distribute, sub license, and/or
+sell copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions: The above copyright
+notice and this permission notice (including the next paragraph) shall be
+included in all copies or substantial portions of the Software. THE SOFTWARE
+IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE AUTHOR(S)
+AND/OR THEIR SUPPLIERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Berkeley SoftFloat Release 3e, John R. Hauser
+---------------------------------------------
+
+Copyright 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018 The Regents of the
+University of California.  All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met: 1.
+Redistributions of source code must retain the above copyright notice, this
+list of conditions, and the following disclaimer. 2. Redistributions in binary
+form must reproduce the above copyright notice, this list of conditions, and
+the following disclaimer in the documentation and/or other materials provided
+with the distribution. 3. Neither the name of the University nor the names of
+its contributors may be used to endorse or promote products derived from this
+software without specific prior written permission. THIS SOFTWARE IS PROVIDED
+BY THE REGENTS AND CONTRIBUTORS "AS IS", AND ANY EXPRESS OR IMPLIED
+WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE, ARE DISCLAIMED. IN NO
+EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
+INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
+EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+src/util/driconf.h and related sources
+--------------------------------------
+
+Copyright (C) 2003 Felix Kuehling
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions: The above copyright
+notice and this permission notice shall be included in all copies or
+substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS",
+WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL FELIX KUEHLING, OR ANY OTHER CONTRIBUTORS
+BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+include/drm-uapi/drm.h and related sources
+------------------------------------------
+
+Copyright 1999 Precision Insight, Inc., Cedar Park, Texas.
+Copyright 2000 VA Linux Systems, Inc., Sunnyvale, California.
+All rights reserved.
+Copyright 2011 Intel Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions: The above copyright
+notice and this permission notice (including the next paragraph) shall be
+included in all copies or substantial portions of the Software. THE SOFTWARE
+IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL VA LINUX SYSTEMS
+AND/OR ITS SUPPLIERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+src/c11/impl/time.c and related sources
+---------------------------------------
+
+(C) Copyright yohhoy 2012.
+Copyright 2022 Yonggang Luo
+
+Permission is hereby granted, free of charge, to any person or organization
+obtaining a copy of the software and accompanying documentation covered by
+this license (the "Software") to use, reproduce, display, distribute, execute,
+and transmit the Software, and to prepare [[derivative work]]s of the
+Software, and to permit third-parties to whom the Software is furnished to do
+so, all subject to the following: The copyright notices in the Software and
+this entire statement, including the above license grant, this restriction and
+the following disclaimer, must be included in all copies of the Software, in
+whole or in part, and all derivative works of the Software, unless such copies
+or derivative works are solely in the form of machine-executable object code
+generated by a source language processor. THE SOFTWARE IS PROVIDED "AS IS",
+WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE AND
+NON-INFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR ANYONE
+DISTRIBUTING THE SOFTWARE BE LIABLE FOR ANY DAMAGES OR OTHER LIABILITY,
+WHETHER IN CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+src/freedreno/registers/freedreno_copyright.xml and related sources
+-------------------------------------------------------------------
+
+Copyright 2010 Luca Barbieri
+Copyright 2013 Rob Clark and Ilia Mirkin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions: The above copyright
+notice and this permission notice (including the next paragraph) shall be
+included in all copies or substantial portions of the Software. THE SOFTWARE
+IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT
+OWNER(S) AND/OR ITS SUPPLIERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+src/util/hash_table.c and related sources
+-----------------------------------------
+
+Copyright © 2009,2012 Intel Corporation
+Copyright © 1988-2004 Keith Packard and Bart Massey.
+Copyright © 2009-2012 Intel Corporation
+Copyright © 1988-2004 Keith Packard and Bart Massey.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions: The above copyright
+notice and this permission notice (including the next paragraph) shall be
+included in all copies or substantial portions of the Software. THE SOFTWARE
+IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+Except as contained in this notice, the names of the authors or their
+institutions shall not be used in advertising or otherwise to promote the
+sale, use or other dealings in this Software without prior written
+authorization from the authors. Authors: Eric Anholt <eric@anholt.net> Keith
+Packard <keithp@keithp.com>
+
+src/util/pb_slab.c and related sources
+--------------------------------------
+
+Copyright 2016 Advanced Micro Devices, Inc.
+All Rights Reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sub license, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions: The above copyright
+notice and this permission notice (including the next paragraph) shall be
+included in all copies or substantial portions of the Software. THE SOFTWARE
+IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT
+HOLDERS, AUTHORS AND/OR ITS SUPPLIERS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+IN THE SOFTWARE.
+
+src/util/u_cpu_detect.c and related sources
+-------------------------------------------
+
+Copyright 2008 Dennis Smit
+All Rights Reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation on the
+rights to use, copy, modify, merge, publish, distribute, sub license, and/or
+sell copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions: The above copyright
+notice and this permission notice (including the next paragraph) shall be
+included in all copies or substantial portions of the Software. THE SOFTWARE
+IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL AUTHORS, COPYRIGHT
+HOLDERS, AND/OR THEIR SUPPLIERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+src/util/u_idalloc.c and related sources
+----------------------------------------
+
+Copyright 2017 Valve Corporation
+All Rights Reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sub license, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions: The above copyright
+notice and this permission notice (including the next paragraph) shall be
+included in all copies or substantial portions of the Software. THE SOFTWARE
+IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE AUTHORS AND/OR
+ITS SUPPLIERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+include/KHR/khrplatform.h
+-------------------------
+
+Copyright (c) 2008-2018 The Khronos Group Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and/or associated documentation files (the "Materials"), to
+deal in the Materials without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+sell copies of the Materials, and to permit persons to whom the Materials are
+furnished to do so, subject to the following conditions: The above copyright
+notice and this permission notice shall be included in all copies or
+substantial portions of the Materials. THE MATERIALS ARE PROVIDED "AS IS",
+WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
+FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE MATERIALS OR
+THE USE OR OTHER DEALINGS IN THE MATERIALS.
+
+src/compiler/nir/nir_lower_fp16_conv.c
+--------------------------------------
+
+Copyright © Microsoft Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions: The above copyright
+notice and this permission notice (including the next paragraph) shall be
+included in all copies or substantial portions of the Software. THE SOFTWARE
+IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. The
+following float-to-half conversion routines are based on the "half" library:
+https://sourceforge.net/projects/half/ half - IEEE 754-based half-precision
+floating-point library. Copyright (c) 2012-2019 Christian Rau
+<rauy@users.sourceforge.net> Permission is hereby granted, free of charge, to
+any person obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the following
+conditions: The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software. THE SOFTWARE
+IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+Version 2.1.0
+
+src/compiler/spirv/GLSL.ext.AMD.h
+---------------------------------
+
+Copyright (c) 2014-2016 The Khronos Group Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and/or associated documentation files (the "Materials"), to
+deal in the Materials without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+sell copies of the Materials, and to permit persons to whom the Materials are
+furnished to do so, subject to the following conditions: The above copyright
+notice and this permission notice shall be included in all copies or
+substantial portions of the Materials. MODIFICATIONS TO THIS FILE MAY MEAN IT
+NO LONGER ACCURATELY REFLECTS KHRONOS STANDARDS. THE UNMODIFIED, NORMATIVE
+VERSIONS OF KHRONOS SPECIFICATIONS AND HEADER INFORMATION ARE LOCATED AT
+https://www.khronos.org/registry/ THE MATERIALS ARE PROVIDED "AS IS", WITHOUT
+WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
+FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM,OUT OF OR IN CONNECTION WITH THE MATERIALS OR
+THE USE OR OTHER DEALINGS IN THE MATERIALS.
+
+src/util/fast_idiv_by_const.c
+-----------------------------
+
+Copyright © 2018 Advanced Micro Devices, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions: The above copyright
+notice and this permission notice (including the next paragraph) shall be
+included in all copies or substantial portions of the Software. THE SOFTWARE
+IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+Imported from:
+https://raw.githubusercontent.com/ridiculousfish/libdivide/master/divide_by_constants_codegen_reference.c
+Paper:
+http://ridiculousfish.com/files/faster_unsigned_division_by_constants.pdf The
+author, ridiculous_fish, wrote: ''Reference implementations of computing and
+using the "magic number" approach to dividing by constants, including codegen
+instructions. The unsigned division incorporates the "round down" optimization
+per ridiculous_fish. This is free and unencumbered software. Any copyright is
+dedicated to the Public Domain.''
+
+src/util/format/texcompress_s3tc_tmp.h
+--------------------------------------
+
+Copyright (C) 2004  Roland Scheidegger   All Rights Reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions: The above copyright
+notice and this permission notice shall be included in all copies or
+substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS",
+WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL BRIAN PAUL BE LIABLE FOR ANY CLAIM, DAMAGES
+OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+src/util/u_mm.c
+---------------
+
+Copyright (C) 1999 Wittawat Yamwong
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions: The above copyright
+notice and this permission notice shall be included in all copies or
+substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS",
+WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL WITTAWAT YAMWONG, OR ANY OTHER CONTRIBUTORS
+BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+src/util/u_mm.h
+---------------
+
+Copyright (C) 1999 Wittawat Yamwong
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions: The above copyright
+notice and this permission notice shall be included in all copies or
+substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS",
+WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL KEITH WHITWELL, OR ANY OTHER CONTRIBUTORS
+BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+src/util/vl_rbsp.h
+------------------
+
+Copyright 2013 Advanced Micro Devices, Inc.
+All Rights Reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sub license, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions: The above copyright
+notice and this permission notice (including the next paragraph) shall be
+included in all copies or substantial portions of the Software. THE SOFTWARE
+IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT
+HOLDER(S) OR AUTHOR(S) BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+src/util/xxhash.h
+-----------------
+
+Copyright (C) 2012-2023 Yann Collet
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met: *
+Redistributions of source code must retain the above copyright notice, this
+list of conditions and the following disclaimer. * Redistributions in binary
+form must reproduce the above copyright notice, this list of conditions and
+the following disclaimer in the documentation and/or other materials provided
+with the distribution. THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND
+CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
+PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR
+BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER
+IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.
