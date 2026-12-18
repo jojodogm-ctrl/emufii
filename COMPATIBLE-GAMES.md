@@ -12,9 +12,9 @@ Emufii recognizes specific cartridge revisions. The lists show supported multipl
 | --- | --- | ---: |
 | [NES](#nes) | One controller per player | 315 |
 | [SNES](#snes) | One controller per player | 643 |
-| [Nintendo 64 (N64)](#n64) | One controller per player | 307 |
-| [Nintendo DS · Leap](#leap) | Local wireless on Android 13+ | 29 games, 30 profiles |
-| [Nintendo DS · Standard](#standard-wireless) | Local wireless on Android 13+ | Check your game card |
+| [N64](#n64) | One controller per player | 307 |
+| [DS · Leap](#leap) | Local wireless on Android 13+ | 29 games, 30 profiles |
+| [DS · Standard](#standard-wireless) | Local wireless on Android 13+ | Check your game card |
 
 ## With a separate emulator
 
@@ -22,13 +22,13 @@ These lists cover the multiplayer modes below. Some regional releases have diffe
 
 | Console | Emulator | Games |
 | --- | --- | ---: |
-| [Nintendo Switch](#nintendo-switch) | Eden | 231 |
-| [Nintendo 3DS](#nintendo-3ds) | Azahar | 212 |
+| [Sw](#sw) | Eden | 231 |
+| [3DS](#3ds) | Azahar | 212 |
 | [Wii](#wii) | Dolphin | 1314 |
 | [GameCube](#gamecube) | Dolphin | 433 |
 | [PSP](#psp) | PPSSPP | 239 |
 | [PlayStation 2](#playstation-2) | ARMSX2 | 64 |
-| [Nintendo DS](#nintendo-ds) | melonDS · Kaeru WFC | 1000 |
+| [DS](#ds) | melonDS · Kaeru WFC | 1000 |
 
 ## Leap
 
@@ -83,13 +83,13 @@ In a two-player Leap room, either player can host these pairs. For Mario Party D
 
 ## Standard wireless
 
-If the card offers standard DS wireless, two to four players can use identical, unmodified game files. Check the game for a local multiplayer mode that uses one cartridge per player. The [Nintendo Wi-Fi Connection list](#nintendo-ds) covers a separate online service.
+If the card offers standard DS wireless, two to four players can use identical, unmodified game files. Check the game for a local multiplayer mode that uses one cartridge per player. The [DS online game list](#ds) covers a separate online service.
 
 [Compare DS modes](https://github.com/jojodogm-ctrl/emufii/wiki/DS#which-mode-can-i-use) · [Troubleshoot a different copy](https://github.com/jojodogm-ctrl/emufii/wiki/DS#my-copy-doesnt-match)
 
 ## NES
 
-Nintendo Entertainment System · [Play with one controller per person](https://github.com/jojodogm-ctrl/emufii/wiki/Consoles#nes-snes-and-n64)
+[Play with one controller per person](https://github.com/jojodogm-ctrl/emufii/wiki/Consoles#nes-snes-and-n64)
 
 <details>
 <summary><b>Show the 315 games</b></summary>
@@ -266,7 +266,7 @@ Nintendo Entertainment System · [Play with one controller per person](https://g
 - Nightmare on Elm Street, A
 - Ninja Crusaders
 - Ninja Crusaders - Ryuuga
-- Nintendo World Cup
+- World Cup
 - North & South
 - North & South - Wakuwaku Nanboku Sensou
 - North and South
@@ -333,13 +333,13 @@ Nintendo Entertainment System · [Play with one controller per person](https://g
 - Super Mario Bros.
 - Super Mario Bros. + Duck Hunt
 - Super Mario Bros. + Duck Hunt + World Class Track Meet
-- Super Mario Bros. + Tetris + Nintendo World Cup
+- Super Mario Bros. + Tetris + World Cup
 - Super Mario Bros. - 25th Anniversary
 - Super Mario Bros. 3
 - Super Real Baseball '88
 - Super Rugby
 - Super Spike V'Ball
-- Super Spike V'Ball + Nintendo World Cup
+- Super Spike V'Ball + World Cup
 - Super Sprint
 - Superstar Pro Wrestling
 - Swords and Serpents
@@ -414,7 +414,7 @@ Nintendo Entertainment System · [Play with one controller per person](https://g
 
 ## SNES
 
-Super Nintendo Entertainment System · [Play with one controller per person](https://github.com/jojodogm-ctrl/emufii/wiki/Consoles#nes-snes-and-n64)
+[Play with one controller per person](https://github.com/jojodogm-ctrl/emufii/wiki/Consoles#nes-snes-and-n64)
 
 <details>
 <summary><b>Show the 643 games</b></summary>
@@ -1067,7 +1067,7 @@ Super Nintendo Entertainment System · [Play with one controller per person](htt
 
 ## N64
 
-Nintendo 64 · [Play with one controller per person](https://github.com/jojodogm-ctrl/emufii/wiki/Consoles#nes-snes-and-n64)
+[Play with one controller per person](https://github.com/jojodogm-ctrl/emufii/wiki/Consoles#nes-snes-and-n64)
 
 <details>
 <summary><b>Show the 307 games</b></summary>
@@ -1268,7 +1268,7 @@ Nintendo 64 · [Play with one controller per person](https://github.com/jojodogm
 - NHL Breakaway 98
 - NHL Breakaway 99
 - NHL Pro 99
-- Nintendo All-Star! Dairantou Smash Brothers
+- All-Star! Dairantou Smash Brothers
 - Off Road Challenge
 - Olympic Hockey 98
 - Operation WinBack
@@ -1382,7 +1382,7 @@ Nintendo 64 · [Play with one controller per person](https://github.com/jojodogm
 
 </details>
 
-## Nintendo Switch
+## Sw
 
 Games with local wireless play.
 
@@ -1490,7 +1490,7 @@ Games with local wireless play.
 - Kirby Fighters™ 2
 - Kirby’s Dream Buffet™
 - Knights and Bikes
-- KORG Gadget for Nintendo Switch
+- KORG Gadget for Sw
 - LEGO® 2K Drive
 - Let’s Play! Oink Games
 - LogiKing
@@ -1522,7 +1522,7 @@ Games with local wireless play.
 - MX vs ATV All Out
 - NAMCO MUSEUM
 - Nine Parchments
-- Nintendo Switch™ Sports
+- Sw Sports
 - OBAKEIDORO!
 - Overcooked! 2
 - Panty Party
@@ -1623,7 +1623,7 @@ Games with local wireless play.
 
 </details>
 
-## Nintendo 3DS
+## 3DS
 
 Games with local play or download play.
 
@@ -1742,7 +1742,7 @@ Games with local play or download play.
 - Mario Sports Superstars
 - Mario Tennis Open
 - Metroid Prime: Federation Force
-- Minecraft: New Nintendo 3DS Edition
+- Minecraft: New 3DS Edition
 - Monster 4x4 3D
 - MONSTER HUNTER 3 ULTIMATE
 - Monster Hunter 4 Ultimate
@@ -1754,7 +1754,7 @@ Games with local play or download play.
 - New Art Academy
 - New Super Mario Bros. 2
 - Nicktoons MLB 3D
-- Nintendo Pocket Football Club
+- Pocket Football Club
 - One Piece: Unlimited Cruise SP2
 - One Piece: Unlimited World Red
 - Pac-Man Party 3D
@@ -1805,7 +1805,7 @@ Games with local play or download play.
 - Sudoku Party
 - Super Monkey Ball 3D
 - Super Pokémon Rumble
-- Super Smash Bros. for Nintendo 3DS
+- Super Smash Bros. for 3DS
 - Super Street Fighter IV: 3D Edition
 - Survivor 3D: The Ultimate Adventure
 - Sushi Striker: The Way of Sushido
@@ -3436,7 +3436,7 @@ Any game with same-console multiplayer, played through Dolphin netplay. Games th
 - NHL Hitz Pro
 - Nicktoons Unite!
 - Nicktoons: Battle for Volcano Island
-- Nintendo Puzzle Collection
+- Puzzle Collection
 - One Piece: Grand Battle! 3
 - One Piece: Pirates Carnival
 - Open Season
@@ -3935,9 +3935,9 @@ Games with System Link / LAN play.
 
 </details>
 
-## Nintendo DS
+## DS
 
-This older list covers games that used Nintendo Wi-Fi Connection. For [Kaeru WFC](https://github.com/jojodogm-ctrl/emufii/wiki/DS#online-service), check whether your copy offers **Play on a revival server**. Service availability varies by game.
+This older list covers games that supported online play over Wi-Fi. For [Kaeru WFC](https://github.com/jojodogm-ctrl/emufii/wiki/DS#online-service), check whether your copy offers **Play on a revival server**. Service availability varies by game.
 
 For local wireless in Emufii, see [Leap](#leap) or [standard wireless](#standard-wireless).
 
