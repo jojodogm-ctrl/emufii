@@ -1,4 +1,4 @@
-Dolphin Emulator (GameCube and Wii), embedded as libemufii_dolphin.so
+Dolphin Emulator (GC and Wii), embedded as libemufii_dolphin.so
 
 Copyright the Dolphin Emulator Project and its contributors.
 Most of Dolphin's own code is under the GNU General Public License, version
@@ -14,7 +14,7 @@ Android release also adjusts key handling and save import/export, and
 selects system resources and active settings with android-system.mjs.
 For the matching sources see Settings > About and SOURCE-OFFER.txt.
 
-The RVL save code credits tachtig/twintig by Segher Boessenkool.
+The Wii save code credits tachtig/twintig by Segher Boessenkool.
 Copyright 2007,2008  Segher Boessenkool  <segher@kernel.crashing.org>
 Copyright 2010, 2018 Dolphin Emulator Project
 WiiSave.cpp and WiiSaveStructs.h identify GPL-2.0-or-later.

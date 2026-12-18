@@ -25,7 +25,7 @@ These lists cover the multiplayer modes below. Some regional releases have diffe
 | [Sw](#sw) | Eden | 231 |
 | [3DS](#3ds) | Azahar | 212 |
 | [Wii](#wii) | Dolphin | 1314 |
-| [GameCube](#gamecube) | Dolphin | 433 |
+| [GC](#gc) | Dolphin | 433 |
 | [PSP](#psp) | PPSSPP | 239 |
 | [PS2](#ps2) | ARMSX2 | 64 |
 | [DS](#ds) | melonDS · Kaeru WFC | 1000 |
@@ -3169,7 +3169,7 @@ Any game with same-console multiplayer, played through Dolphin netplay.
 
 </details>
 
-## GameCube
+## GC
 
 Any game with same-console multiplayer, played through Dolphin netplay. Games that need a GBA as a controller are left out.
 

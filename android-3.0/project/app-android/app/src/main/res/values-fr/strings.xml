@@ -360,7 +360,7 @@
         <item quantity="other">%1$d jeux vérifiés</item>
     </plurals>
     <string name="settings_library_rescan">Relancer le scan</string>
-    <string name="settings_about_body">Emufii réunit tes jeux et le multijoueur en ligne dans une seule bibliothèque. C’est un logiciel libre sous licence GNU AGPL 3.0. Tu fournis tes jeux et les éventuels BIOS d’origine nécessaires. Musique lit les clés RVL dans tes fichiers. Pour jouer aux jeux RVL ou GC, installe un émulateur compatible.</string>
+    <string name="settings_about_body">Emufii réunit tes jeux et le multijoueur en ligne dans une seule bibliothèque. C’est un logiciel libre sous licence GNU AGPL 3.0. Tu fournis tes jeux et les éventuels BIOS d’origine nécessaires. Musique lit les clés Wii dans tes fichiers. Pour jouer aux jeux Wii ou GC, installe un émulateur compatible.</string>
     <!-- Settings: the hub and its seven pages -->
     <string name="settings_page_profile">Profil</string>
     <string name="settings_page_library">Bibliothèque</string>
@@ -575,7 +575,7 @@
     <string name="hint_dolphin_host">Ouvre le salon, puis *choisis le jeu* dedans.</string>
     <string name="dolphin_host_title">Avant d’inviter sur Dolphin</string>
     <string name="dolphin_host_gamecube">Dolphin peut envoyer aux invités la carte mémoire GC entière ou les sauvegardes de ce jeu, ainsi que les codes de triche actifs.</string>
-    <string name="dolphin_host_wii">Dolphin peut envoyer aux invités les sauvegardes RVL, la base de données Mii et les codes de triche actifs.</string>
+    <string name="dolphin_host_wii">Dolphin peut envoyer aux invités les sauvegardes Wii, la base de données Mii et les codes de triche actifs.</string>
     <string name="dolphin_host_check">Pour limiter le partage, ferme Dolphin et vérifie la section [NetPlay] de Config/Dolphin.ini.\nSyncSaves = False\nSyncCodes = False\nDolphin peut encore partager des réglages et des identifiants de la console émulée.</string>
     <string name="dolphin_host_continue">Continuer</string>
     <string name="hint_dolphin_guest">Rejoins le salon et *attends que l\'hôte* choisisse le jeu.</string>
@@ -887,7 +887,7 @@
         <item quantity="other">%d pistes</item>
     </plurals>
     <string name="music_scanning">lecture de %1$d jeux</string>
-    <string name="music_empty">Aucune musique trouvée pour le moment. Certains jeux GC, RVL, WUP, GBA, DS, 3DS, PSP, PS1 et PS2 sont compatibles.</string>
+    <string name="music_empty">Aucune musique trouvée pour le moment. Certains jeux GC, Wii, Wii U, GBA, DS, 3DS, PSP, PS1 et PS2 sont compatibles.</string>
     <string name="music_nothing">Rien en lecture</string>
     <string name="music_previous">Piste précédente</string>
     <string name="music_next">Piste suivante</string>

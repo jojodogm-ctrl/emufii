@@ -365,7 +365,7 @@
         <item quantity="other">%1$d games checked</item>
     </plurals>
     <string name="settings_library_rescan">Rescan now</string>
-    <string name="settings_about_body">Emufii brings your games and online multiplayer into one library. It is free software under the GNU AGPL 3.0. You supply your games and any required original BIOS files. Music reads RVL keys from your own files. To play RVL or GC games, install a compatible emulator.</string>
+    <string name="settings_about_body">Emufii brings your games and online multiplayer into one library. It is free software under the GNU AGPL 3.0. You supply your games and any required original BIOS files. Music reads Wii keys from your own files. To play Wii or GC games, install a compatible emulator.</string>
     <!-- Settings screen sections and rows -->
     <string name="settings_row_identity">Name and photo</string>
     <string name="settings_row_folder">ROM folders</string>
@@ -556,7 +556,7 @@
     <string name="hint_dolphin_host">Open the room, then *pick the game* inside it.</string>
     <string name="dolphin_host_title">Before hosting in Dolphin</string>
     <string name="dolphin_host_gamecube">Dolphin can send guests the entire GC memory card or saves for this game, plus active cheat codes.</string>
-    <string name="dolphin_host_wii">Dolphin can send guests RVL saves, the Mii database and active cheat codes.</string>
+    <string name="dolphin_host_wii">Dolphin can send guests Wii saves, the Mii database and active cheat codes.</string>
     <string name="dolphin_host_check">To limit sharing, close Dolphin and check [NetPlay] in Config/Dolphin.ini.\nSyncSaves = False\nSyncCodes = False\nDolphin can still share settings and IDs from the emulated console.</string>
     <string name="dolphin_host_continue">Continue</string>
     <string name="hint_dolphin_guest">Join the room and *wait for the host* to pick the game.</string>
@@ -893,7 +893,7 @@
         <item quantity="other">%d tracks</item>
     </plurals>
     <string name="music_scanning">reading %1$d games</string>
-    <string name="music_empty">No music found yet. Supported games include GC, RVL, WUP, GBA, DS, 3DS, PSP, PS1 and PS2 titles.</string>
+    <string name="music_empty">No music found yet. Supported games include GC, Wii, Wii U, GBA, DS, 3DS, PSP, PS1 and PS2 titles.</string>
     <string name="music_nothing">Nothing playing</string>
     <string name="music_previous">Previous track</string>
     <string name="music_next">Next track</string>

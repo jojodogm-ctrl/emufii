@@ -33,7 +33,7 @@
 
     <string name="credit_intro_emulators">Built-in cores and apps launched separately</string>
     <string name="credit_emulators_0">Powers built-in DS emulation and local wireless play. On Android, Emufii can also launch the installed melonDS app.</string>
-    <string name="credit_emulators_1">Emufii uses Dolphin code for RVL banners and GC jingles. Games run in a separate emulator.</string>
+    <string name="credit_emulators_1">Emufii uses Dolphin code for Wii banners and GC jingles. Games run in a separate emulator.</string>
     <string name="credit_emulators_2">Runs NES games in the built-in player.</string>
     <string name="credit_emulators_3">Runs SNES games in the built-in player.</string>
     <string name="credit_emulators_4">Runs N64 games in the built-in player.</string>
@@ -72,11 +72,11 @@
     <string name="credit_cases_6">Printable shell adapted into the N64 cartridge model.</string>
 
     <string name="credit_intro_companion">Wii companion and locally generated artwork</string>
-    <string name="credit_companion_0">Maddex712 and contributors created the RVL companion adapted for Emufii’s second screen.</string>
+    <string name="credit_companion_0">Maddex712 and contributors created the Wii companion adapted for Emufii’s second screen.</string>
     <string name="credit_companion_1">WiiDS credits dorPXP’s work for its Mario Kart Wii companion.</string>
     <string name="credit_companion_2">WiiDS credits patchzyy’s work for its Brawl companion.</string>
     <string name="credit_companion_3">Credited by WiiDS for New Super Mario Bros. Wii companion work.</string>
-    <string name="credit_companion_4">LagoLunatic’s library reads GC and RVL resources for the companion artwork tools.</string>
+    <string name="credit_companion_4">LagoLunatic’s library reads GC and Wii resources for the companion artwork tools.</string>
     <string name="credit_companion_5">Jasper St. Pierre and contributors provide resource-reading code used by the artwork tools.</string>
     <string name="credit_companion_6">Processes textures for the companion’s artwork pipeline.</string>
     <string name="credit_companion_7">Documents Super Mario Galaxy layouts used by the planet companion.</string>
