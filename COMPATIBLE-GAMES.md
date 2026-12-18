@@ -4562,13 +4562,13 @@ For local wireless in Emufii, see [Leap](#leap) or [standard wireless](#standard
 - Ninja Reflex
 - Ninjatown
 - Nintama Rantarou: Nintama no Tame no Ninjutsu Training
-- Nintendogs Jack Russell Relay Mode (Demo)
-- Nintendogs: Best Friends
-- Nintendogs: Chihuahua & Friends
-- Nintendogs: Dachshund & Friends
-- Nintendogs: Dalmatian & Friends
-- Nintendogs: Download-Relay Version
-- Nintendogs: Lab & Friends
+- N-Dogs Jack Russell Relay Mode (Demo)
+- N-Dogs: Best Friends
+- N-Dogs: Chihuahua & Friends
+- N-Dogs: Dachshund & Friends
+- N-Dogs: Dalmatian & Friends
+- N-Dogs: Download-Relay Version
+- N-Dogs: Lab & Friends
 - Nobunaga no Yabou DS
 - Nounai Aesthe IQ Suppli DS
 - Nova Usagi no Game de Ryuugaku! DS
