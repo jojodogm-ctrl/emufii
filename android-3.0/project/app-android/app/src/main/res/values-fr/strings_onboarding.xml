@@ -116,10 +116,9 @@
 
     <string name="onb_artwork_label">Jaquettes</string>
     <string name="onb_jingle_busy">Une autre analyse est en cours. Relance la recherche de jingles quand elle sera terminée.</string>
-    <string name="onb_artwork_title">Jaquettes et jingles</string>
     <string name="onb_artwork_body">Les jeux qu\'EmufiiDB connaît reçoivent *boîtier, logo et image de fond* tout seuls. Tu peux aussi configurer d’autres sources ici.</string>
     <string name="onb_artwork_lb">Base LaunchBox</string>
-    <string name="onb_artwork_lb_sub">Environ 110 Mo à télécharger une fois, 40 Mo gardés. Sans compte. Le Wi-Fi est conseillé.</string>
+    <string name="onb_artwork_lb_sub">Environ 110 Mo à télécharger une fois. Sans compte. Le Wi-Fi est conseillé.</string>
     <string name="onb_artwork_lb_get">Télécharger</string>
     <string name="onb_artwork_key">Clé SteamGridDB</string>
     <string name="onb_artwork_key_sub">*steamgriddb.com* → Préférences → API</string>

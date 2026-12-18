@@ -392,6 +392,14 @@ internal suspend fun shelfFrontThumbnail(context: Context, rom: Rom): Bitmap? = 
     ShelfReleases.warm(context, listOf(rom))
     val lots = ShelfReleases.of(rom).orEmpty()
     ShelfFaces.frontFor(rom, lots, choice)?.let { return@withContext it }
+    shelfFrontThumbnail(context, rom.console, lots, choice) ?: PhysicalMediaArtwork.fallbackFronts(context, rom).firstNotNullOfOrNull { url ->
+        fetch(context, url, 160, alternatePx = FACE_FETCH_PX)
+    }
+}
+
+internal suspend fun shelfFrontThumbnail(
+    context: Context, console: Console, lots: List<ShelfLot>, choice: String? = null,
+): Bitmap? {
     var front: Bitmap? = null
     readShelfLots(lots, choice) { lot, local ->
         for (slot in listOf("front", "full")) {
@@ -401,11 +409,11 @@ internal suspend fun shelfFrontThumbnail(context: Context, rom: Rom): Bitmap? = 
                 if (EshopTemplates.known(context, url)) continue
                 val bitmap = fetch(context, url, if (wrap) 384 else 160, localOnly = local,
                     alternatePx = if (wrap) WRAP_PX else FACE_FETCH_PX) ?: continue
-                if (rom.console == Console.SWITCH && (!switchSleeveFits(bitmap.width, bitmap.height, wrap) ||
+                if (console == Console.SWITCH && (!switchSleeveFits(bitmap.width, bitmap.height, wrap) ||
                     EshopTemplates.looksLikeTemplate(bitmap, wrap))) continue
                 front = if (!wrap) bitmap else PhysicalMediaArtwork.withSleeveCrop(bitmap, url) { sheet ->
                     val width = sheet.width
-                    val spine = (width * wrapSpineShare(shelfModel(rom.console), width, sheet.height)).toInt().coerceAtLeast(1)
+                    val spine = (width * wrapSpineShare(shelfModel(console), width, sheet.height)).toInt().coerceAtLeast(1)
                     val left = ((width - spine) / 2 + spine).coerceIn(0, width - 1)
                     Bitmap.createBitmap(sheet, left, 0, width - left, sheet.height)
                 }
@@ -414,9 +422,7 @@ internal suspend fun shelfFrontThumbnail(context: Context, rom: Rom): Bitmap? = 
         }
         false
     }
-    front ?: PhysicalMediaArtwork.fallbackFronts(context, rom).firstNotNullOfOrNull { url ->
-        fetch(context, url, 160, alternatePx = FACE_FETCH_PX)
-    }
+    return front
 }
 
 // Coil hands every BitmapImage it decodes to Bitmap.prepareToDraw(), an upload on HWUI's RenderThread: a 2048 px

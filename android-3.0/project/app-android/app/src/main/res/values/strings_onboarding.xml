@@ -115,10 +115,9 @@
 
     <string name="onb_artwork_label">Box art</string>
     <string name="onb_jingle_busy">Another scan is running. Try downloading jingles again when it finishes.</string>
-    <string name="onb_artwork_title">Box art and jingles</string>
     <string name="onb_artwork_body">Games EmufiiDB knows get *their box, logo and background* on their own. You can also set up other sources here.</string>
     <string name="onb_artwork_lb">LaunchBox database</string>
-    <string name="onb_artwork_lb_sub">About 110 MB to download once, 40 MB kept. No account. Wi-Fi recommended.</string>
+    <string name="onb_artwork_lb_sub">About 110 MB to download once. No account. Wi-Fi recommended.</string>
     <string name="onb_artwork_lb_get">Download</string>
     <string name="onb_artwork_key">SteamGridDB key</string>
     <string name="onb_artwork_key_sub">*steamgriddb.com* → Preferences → API</string>

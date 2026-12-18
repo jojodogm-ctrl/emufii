@@ -42,7 +42,13 @@ internal object PhysicalMediaCatalogue {
 
     fun forRom(context: Context, rom: Rom): GameArtEntry? {
         val keys = physicalArtworkKeys(rom.console, rom.productCode, rom.titleIdHex, rom.filename, rom.artworkTitle)
-        val console = physicalConsole(rom.console)
+        return forKeys(context, physicalConsole(rom.console), keys)
+    }
+
+    fun forProduct(context: Context, console: Console, code: String): GameArtEntry? =
+        forKeys(context, physicalConsole(console), physicalArtworkKeys(console, code, null))
+
+    private fun forKeys(context: Context, console: String, keys: List<String>): GameArtEntry? {
         if (!looked.containsAll(keys)) synchronized(locks.getOrPut(console) { Any() }) {
             if (!looked.containsAll(keys)) scan(context, console, keys.toSet())
         }

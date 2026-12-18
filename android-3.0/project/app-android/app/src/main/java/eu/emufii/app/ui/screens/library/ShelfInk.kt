@@ -68,7 +68,9 @@ internal class ShelfInk(context: Context) {
         canvas.drawText(label, x - paint.measureText(label) / 2f, baseline, paint)
     }
 
-    fun face(rom: Rom, aspect: Float): Bitmap {
+    fun face(rom: Rom, aspect: Float): Bitmap = face(rom.console, aspect, rom.displayName)
+
+    fun face(console: Console, aspect: Float, name: String?): Bitmap {
         val h = 320f
         val w = (h * aspect).roundToInt().coerceAtLeast(1)
         val bitmap = Bitmap.createBitmap(w, h.toInt(), Bitmap.Config.ARGB_8888)
@@ -79,17 +81,21 @@ internal class ShelfInk(context: Context) {
         val width = w - 2f * margin
         // Neutral pixels are screened. Red marks keep lettering and registration lines solid.
         paint.color = Color.RED
-        paint.typeface = medium
-        paint.textSize = h * 0.038f
-        val platform = when (rom.console) {
-            Console.DS -> "Nintendo DS"
-            Console.THREE_DS -> "Nintendo 3DS"
-            Console.PS2 -> "PlayStation 2"
-            else -> rom.console.label
-        }.uppercase(Locale.ROOT)
-        canvas.drawText(TextUtils.ellipsize(platform, paint, width, TextUtils.TruncateAt.END).toString(), margin, h * 0.107f, paint)
+        if (name == null) {
+            canvas.translate(0f, h * 0.07f)
+        } else {
+            paint.typeface = medium
+            paint.textSize = h * 0.038f
+            val platform = when (console) {
+                Console.DS -> "Nintendo DS"
+                Console.THREE_DS -> "Nintendo 3DS"
+                Console.PS2 -> "PlayStation 2"
+                else -> console.label
+            }.uppercase(Locale.ROOT)
+            canvas.drawText(TextUtils.ellipsize(platform, paint, width, TextUtils.TruncateAt.END).toString(), margin, h * 0.107f, paint)
+        }
 
-        drawBadge(canvas, rom.console, w.toFloat(), h, paint)
+        drawBadge(canvas, console, w.toFloat(), h, paint)
         paint.color = Color.rgb(255, 128, 128)
         for (cx in floatArrayOf(margin, w - margin)) {
             for (cy in floatArrayOf(h * 0.19f, h * 0.68f)) {
@@ -97,13 +103,14 @@ internal class ShelfInk(context: Context) {
                 canvas.drawLine(cx, cy - 3f, cx, cy + 3f, paint)
             }
         }
+        if (name == null) return bitmap
         canvas.drawLine(margin, h * 0.74f, w - margin, h * 0.74f, paint)
 
         paint.color = Color.RED
         paint.typeface = bold
         paint.textSize = h * 0.126f
-        if (paint.measureText(rom.displayName) > width) paint.textSize = h * 0.079f
-        val title = StaticLayout.Builder.obtain(rom.displayName, 0, rom.displayName.length, paint, width.toInt().coerceAtLeast(1))
+        if (paint.measureText(name) > width) paint.textSize = h * 0.079f
+        val title = StaticLayout.Builder.obtain(name, 0, name.length, paint, width.toInt().coerceAtLeast(1))
             .setAlignment(Layout.Alignment.ALIGN_NORMAL).setIncludePad(false).setMaxLines(2)
             .setEllipsize(TextUtils.TruncateAt.END).build()
         canvas.translate(margin, h * 0.78f)

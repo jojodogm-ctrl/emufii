@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -389,7 +390,12 @@ internal fun OnbLine(
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(label, fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (sub != null) Text(accented(sub, accentInk()), fontSize = 11.5.sp, lineHeight = 14.5.sp, fontWeight = FontWeight.SemiBold, color = secondary, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            if (sub != null) Text(
+                accented(sub, accentInk()),
+                modifier = if (progress != null) Modifier.offset(y = (-3).dp) else Modifier,
+                fontSize = 11.5.sp, lineHeight = 14.5.sp, fontWeight = FontWeight.SemiBold,
+                color = secondary, maxLines = 3, overflow = TextOverflow.Ellipsis
+            )
         }
         when {
             loading && sheen != null -> Box(Modifier.width(92.dp).height(16.dp).skeleton(sheen, PillShape))
