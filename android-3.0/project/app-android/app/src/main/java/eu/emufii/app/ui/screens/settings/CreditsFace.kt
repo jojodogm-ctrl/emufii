@@ -119,7 +119,7 @@ private val creditCategories = listOfNotNull(
     CreditCategory(
         SettingsFace.CreditsData, R.string.credits_data, R.string.credit_intro_data, SettingGlyph.Database,
         listOfNotNull(
-            Credit("GameTDB", R.string.credit_data_0, "https://www.gametdb.com").takeUnless { appCatalogue.release },
+            Credit("GameTDB", R.string.credit_data_0, "https://www.gametdb.com"),
             Credit("titledb", R.string.credit_data_titledb, "https://github.com/blawar/titledb", "MIT"),
             Credit("PCSX2", R.string.credit_data_gameindex, "https://github.com/PCSX2/pcsx2", "GPL-3.0-or-later"),
             if (appCatalogue.release) Credit("Wikipedia", R.string.release_online_ps2, "https://en.wikipedia.org/wiki/Special:PermanentLink/1376139519", "CC BY-SA 4.0")
@@ -128,7 +128,7 @@ private val creditCategories = listOfNotNull(
             Credit("Dolphin", R.string.release_disc_ids, "https://github.com/dolphin-emu/dolphin", "GPL-2.0-or-later").takeIf { appCatalogue.release },
             Credit("No-Intro", R.string.release_handheld_ids, "https://datomatic.no-intro.org/terms.html").takeIf { appCatalogue.release },
             Credit("SteamGridDB", R.string.credit_data_1, "https://www.steamgriddb.com"),
-            Credit("LaunchBox Games Database", R.string.credit_data_2, "https://gamesdb.launchbox-app.com").takeUnless { appCatalogue.release },
+            Credit("LaunchBox Games Database", R.string.credit_data_2, "https://gamesdb.launchbox-app.com"),
             Credit("iiDB", R.string.credit_data_iidb, "https://iidb.iisu.network/"),
             Credit("RetroAchievements", R.string.credit_data_3, "https://github.com/RetroAchievements/RAWeb"),
             Credit("libretro-database", R.string.credit_data_4, "https://github.com/libretro/libretro-database", "CC BY-SA 4.0"),

@@ -160,6 +160,7 @@ internal class SettingsHost(
     var ps2Ready by mutableStateOf(false)
     var autofillOn by mutableStateOf(false)
     var artFor by mutableStateOf<Rom?>(null)
+    var reporting by mutableStateOf(false)
     var crashShown by mutableStateOf<CrashLog?>(null)
     var noticeShown by mutableStateOf<LicenceNotice?>(null)
     var themeShown by mutableStateOf<String?>(null)
@@ -518,6 +519,7 @@ fun SettingsScreen(
     }
 
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    if (host.reporting) ReportIssueDialog { host.reporting = false }
     eu.emufii.app.ui.components.Leaving(host.crashShown) { crash ->
         CrashLogsDetailView(
             crash = crash,

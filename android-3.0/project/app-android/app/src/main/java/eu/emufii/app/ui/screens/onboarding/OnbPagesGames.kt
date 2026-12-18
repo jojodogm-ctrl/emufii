@@ -23,8 +23,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -47,19 +45,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.emufii.app.R
 import eu.emufii.app.artwork.IiDb
 import eu.emufii.app.artwork.LaunchBoxDb
-import eu.emufii.app.appCatalogue
 import eu.emufii.app.artwork.LaunchBoxState
-import eu.emufii.app.artwork.LibraryScrape
-import eu.emufii.app.artwork.ScrapeTarget
+import eu.emufii.app.artwork.SteamGridDb
 import eu.emufii.app.library.Backend
 import eu.emufii.app.library.Console
 import eu.emufii.app.library.EmulatorInfo
-import eu.emufii.app.library.RomsRepository
-import eu.emufii.app.settings.Atmosphere
 import eu.emufii.app.library.emulatorInfo
 import eu.emufii.app.ps2.Ps2NetworkProfile
 import eu.emufii.app.psp.PpssppConfigStore
 import eu.emufii.app.ui.Motion
+import eu.emufii.app.ui.TrailerSpinner
 import eu.emufii.app.ui.components.Optional
 import eu.emufii.app.ui.components.fadingScroll
 import eu.emufii.app.ui.components.rememberSkeletonSheen
@@ -67,7 +62,6 @@ import eu.emufii.app.ui.components.skeleton
 import eu.emufii.app.ui.components.skeletonStage
 import eu.emufii.app.ui.controlRing
 import eu.emufii.app.ui.screens.library.wellInk
-import eu.emufii.app.ui.screens.settings.jingleSummary
 import eu.emufii.app.ui.screens.settings.SettingGlyph
 import eu.emufii.app.ui.sky.LocalSkyLayout
 import eu.emufii.app.ui.sky.SkyTone
@@ -76,9 +70,7 @@ import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
 import eu.emufii.app.ui.theme.LocalEmufiiOledTheme
 import eu.emufii.app.ui.theme.PillShape
 import eu.emufii.app.ui.theme.plate
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -328,89 +320,111 @@ internal fun ArtworkPage(s: OnbState, pages: List<OnbPage>, nav: OnbNav) {
     val context = LocalContext.current
     val key by s.settings.steamGridDbKey.collectAsStateWithLifecycle()
     val lb by LaunchBoxDb.state.collectAsStateWithLifecycle()
+    val canInstall = lb is LaunchBoxState.Missing || lb is LaunchBoxState.Failed
     val keyTitle = stringResource(R.string.onb_artwork_key)
     val keyHint = stringResource(R.string.onb_artwork_key_hint)
+    val compact = LocalSkyLayout.current.isCompact
     SplitPage(
-        s, OnbPage.ARTWORK, pages, Mark.of(SettingGlyph.Image), SkyTone.Teal, stringResource(R.string.onb_artwork_title),
+        s, OnbPage.ARTWORK, pages, Mark.of(SettingGlyph.Image), SkyTone.Teal, stringResource(R.string.onb_artwork_label),
         later = R.string.onb_artwork_later,
         left = {
-            BodyText(stringResource(R.string.onb_artwork_body))
+            BodyText(stringResource(if (pages.size == 1) R.string.onb_artwork_upgrade else R.string.onb_artwork_body))
             LibraryCases()
         },
     ) {
-        val sheen = rememberSkeletonSheen()
-        if (!appCatalogue.release) OnbLine(
-            label = stringResource(R.string.onb_artwork_lb),
-            mark = Mark.of(SettingGlyph.Database),
-            sub = stringResource(R.string.onb_artwork_lb_sub),
-            preferred = s.prefer("lb", true),
-            value = when (val state = lb) {
-                LaunchBoxState.Missing -> stringResource(R.string.onb_artwork_lb_get)
-                is LaunchBoxState.Downloading -> stringResource(R.string.lb_downloading, if (state.total > 0) (state.done * 100 / state.total).toInt() else 0)
-                is LaunchBoxState.Indexing -> stringResource(R.string.lb_indexing, state.games)
-                is LaunchBoxState.Ready -> stringResource(R.string.lb_ready, state.games)
-                is LaunchBoxState.Failed -> stringResource(R.string.lb_failed)
-            },
-            valueInk = when (lb) {
-                is LaunchBoxState.Ready -> goodInk()
-                is LaunchBoxState.Failed -> warnInk()
-                LaunchBoxState.Missing -> accentInk()
-                else -> null
-            },
-            progress = (lb as? LaunchBoxState.Downloading)?.let { if (it.total > 0) it.done.toFloat() / it.total else 0f },
-            onClick = {
-                s.returnTo = "lb"
-                if (lb is LaunchBoxState.Missing || lb is LaunchBoxState.Failed) LaunchBoxDb.update(context)
-            },
-        )
-        // The stamp sits half out of the line's top corner, in the gap above it: never over the label or the value.
-        Box(Modifier.fillMaxWidth()) {
-        OnbLine(
-            label = keyTitle,
-            mark = Mark.of(SettingGlyph.Key),
-            sub = stringResource(R.string.onb_artwork_key_sub),
-            value = if (key.isBlank()) stringResource(R.string.onb_artwork_key_enter) else "••••" + key.takeLast(4),
-            valueInk = if (key.isBlank()) accentInk() else goodInk(),
-            preferred = s.prefer("key", appCatalogue.release),
-            loading = false,
-            sheen = sheen,
-            onClick = {
-                s.type(OnbTyping("key", keyTitle, keyHint, paste = true, check = { null }) {
-                    s.settings.setSteamGridDbKey(it)
-                    true
-                }, key, KEY_MAX)
-            },
-        )
-        RecommendedStamp(Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-9).dp))
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val scroll = if (compact) Modifier else Modifier.weight(1f, fill = false).fadingScroll()
+            Column(scroll.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                RecommendedSource {
+                    val progress = (lb as? LaunchBoxState.Downloading)?.takeIf { it.total > 0 }?.let { it.done.toFloat() / it.total }
+                    OnbLine(
+                        label = stringResource(R.string.onb_artwork_lb),
+                        mark = Mark.of(SettingGlyph.Database),
+                        sub = when (val state = lb) {
+                            is LaunchBoxState.Downloading -> if (progress != null) stringResource(R.string.lb_downloading, (progress * 100).toInt())
+                                else stringResource(R.string.shop_downloading)
+                            is LaunchBoxState.Indexing -> stringResource(R.string.lb_indexing, state.games)
+                            is LaunchBoxState.Ready -> stringResource(R.string.lb_ready, state.games)
+                            else -> stringResource(R.string.onb_artwork_lb_sub)
+                        },
+                        preferred = canInstall && s.prefer("lb", true),
+                        value = when (lb) {
+                            LaunchBoxState.Missing -> stringResource(R.string.onb_artwork_lb_get)
+                            is LaunchBoxState.Failed -> stringResource(R.string.lb_failed)
+                            else -> null
+                        },
+                        valueInk = if (lb is LaunchBoxState.Failed) warnInk() else accentInk(),
+                        progress = progress,
+                        onClick = if (!canInstall) null else ({
+                            s.returnTo = null
+                            LaunchBoxDb.update(context)
+                        }),
+                        trailing = {
+                            if (lb is LaunchBoxState.Ready) MarkIcon(OnbGlyph.Tick.mark, goodInk(), 18.dp)
+                            else if (!canInstall) TrailerSpinner(accentInk(), size = 18.dp, stroke = 2.dp)
+                        },
+                    )
+                }
+                RecommendedSource {
+                    ArtworkAccountLink(s, "key", SteamGridDb.API_KEY_URL,
+                        R.string.open_steamgriddb, R.string.onb_artwork_key_sub, R.string.open_steamgriddb_failed)
+                }
+                OnbLine(
+                    label = keyTitle,
+                    mark = Mark.of(SettingGlyph.Key),
+                    value = if (key.isBlank()) stringResource(R.string.onb_artwork_key_enter) else "••••" + key.takeLast(4),
+                    valueInk = if (key.isBlank()) accentInk() else goodInk(),
+                    preferred = s.prefer("key", false),
+                    onClick = {
+                        s.type(OnbTyping("key", keyTitle, keyHint, paste = true, check = { null }) {
+                            s.settings.setSteamGridDbKey(it)
+                            true
+                        }, key, KEY_MAX)
+                    },
+                )
+                OnboardingIiDb(s)
+            }
+            PagePrimary(OnbPage.ARTWORK, s, stringResource(R.string.onb_next), preferred = !canInstall) { nav.next() }
         }
-        OnboardingIiDb(s)
-        OnboardingJingles(s)
-        PagePrimary(OnbPage.ARTWORK, s, stringResource(R.string.onb_next), preferred = false) { nav.next() }
     }
+}
+
+@Composable
+private fun RecommendedSource(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxWidth().padding(top = 11.dp)) {
+        content()
+        RecommendedStamp(Modifier.align(Alignment.TopEnd).offset(x = (-8).dp, y = (-10).dp))
+    }
+}
+
+@Composable
+private fun ArtworkAccountLink(s: OnbState, field: String, url: String, title: Int, hint: Int, failure: Int) {
+    val context = LocalContext.current
+    val browser = LocalUriHandler.current
+    OnbLine(
+        label = stringResource(title),
+        mark = Mark.of(SettingGlyph.Database),
+        sub = stringResource(hint),
+        onClick = {
+            s.returnTo = field
+            runCatching { browser.openUri(url) }.onFailure {
+                Toast.makeText(context, failure, Toast.LENGTH_SHORT).show()
+            }
+        },
+    )
 }
 
 @Composable
 private fun OnboardingIiDb(s: OnbState) {
     val context = LocalContext.current
-    val browser = LocalUriHandler.current
     val revision by IiDb.keyRevision.collectAsStateWithLifecycle()
     val enabled = remember(context, revision) { IiDb.enabled(context) }
     val title = stringResource(R.string.settings_iidb_key)
     val hint = stringResource(R.string.settings_iidb_key_hint)
     val invalid = stringResource(R.string.settings_iidb_key_invalid)
     val saveFailed = stringResource(R.string.settings_iidb_key_failed)
-    val openFailed = stringResource(R.string.onb_iidb_account_failed)
-    OnbLine(
-        label = stringResource(R.string.onb_iidb_account),
-        mark = Mark.of(SettingGlyph.Database),
-        sub = stringResource(R.string.settings_iidb_body),
-        onClick = {
-            s.returnTo = "iidb-key"
-            runCatching { browser.openUri("https://accounts.iisu.network/account") }.onFailure {
-                Toast.makeText(context, openFailed, Toast.LENGTH_SHORT).show()
-            }
-        },
-    )
+    ArtworkAccountLink(s, "iidb-key", "https://accounts.iisu.network/account",
+        R.string.onb_iidb_account, R.string.settings_iidb_body, R.string.onb_iidb_account_failed)
     OnbLine(
         label = title,
         mark = Mark.of(SettingGlyph.Key),
@@ -429,67 +443,6 @@ private fun OnboardingIiDb(s: OnbState) {
             }, "", 256)
         },
     )
-}
-
-@Composable
-private fun OnboardingJingles(s: OnbState) {
-    val context = LocalContext.current
-    val atmosphere = Atmosphere.get(context)
-    val enabled by atmosphere.music.collectAsStateWithLifecycle()
-    val progress by LibraryScrape.progress.collectAsStateWithLifecycle()
-    val results by LibraryScrape.results.collectAsStateWithLifecycle()
-    val active = progress?.takeIf { !it.finished }
-    val result = results[ScrapeTarget.JINGLES]
-    var checking by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<Int?>(null) }
-    OnbLine(
-        label = stringResource(R.string.jingle_group),
-        mark = Mark.of(SettingGlyph.Music),
-        toggle = enabled,
-        preferred = s.prefer("jingles", false),
-        onClick = {
-            s.returnTo = "jingles"
-            atmosphere.setMusic(!enabled)
-        },
-    )
-    if (enabled && s.grants.folder) {
-        OnbLine(
-            label = stringResource(R.string.jingle_scrape_library),
-            mark = Mark.of(SettingGlyph.Database),
-            preferred = s.prefer("jingle-download", false),
-            sub = when {
-                checking || active?.target == ScrapeTarget.JINGLES -> stringResource(R.string.jingle_checking)
-                error != null -> stringResource(requireNotNull(error))
-                active != null -> null
-                result != null -> jingleSummary(result)
-                else -> stringResource(R.string.jingle_pack_default)
-            },
-            progress = active?.takeIf { it.target == ScrapeTarget.JINGLES && it.total > 0 }
-                ?.let { it.done.toFloat() / it.total },
-            onClick = if (checking || active != null) null else {
-                {
-                    s.returnTo = "jingle-download"
-                    s.scope?.launch {
-                        checking = true
-                        error = null
-                        try {
-                            val roms = withContext(Dispatchers.IO) { RomsRepository.get(context).cachedOrScan() }
-                            if (roms.isEmpty()) error = R.string.library_empty_title
-                            else if (atmosphere.music.value && !LibraryScrape.start(context, roms, ScrapeTarget.JINGLES)) {
-                                error = R.string.onb_jingle_busy
-                            }
-                        } catch (cancel: CancellationException) {
-                            throw cancel
-                        } catch (_: Exception) {
-                            error = R.string.settings_library_scan_failed
-                        } finally {
-                            checking = false
-                        }
-                    }
-                }
-            },
-        )
-    }
 }
 
 @Composable

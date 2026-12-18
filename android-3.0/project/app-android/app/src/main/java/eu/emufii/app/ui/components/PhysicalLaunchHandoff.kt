@@ -1,17 +1,11 @@
 package eu.emufii.app.ui.components
 
-internal class PhysicalLaunchHandoff(private var inserted: Boolean = false) {
+internal class PhysicalLaunchHandoff {
     private enum class Phase { ANIMATING, PREPARING, STARTING, ACCEPTED, DEPARTED, ENDED }
     private var phase = Phase.ANIMATING
 
     val preparing: Boolean get() = phase == Phase.PREPARING
     val departed: Boolean get() = phase == Phase.DEPARTED
-
-    fun inserted(): Boolean {
-        if (phase != Phase.ANIMATING || inserted) return false
-        inserted = true
-        return true
-    }
 
     fun begin(isCurrent: Boolean): Boolean {
         if (phase != Phase.ANIMATING) return false
@@ -26,15 +20,11 @@ internal class PhysicalLaunchHandoff(private var inserted: Boolean = false) {
         return true
     }
 
-    fun accepted(onMissingInsertion: () -> Unit = {}): Boolean {
+    fun accepted(): Boolean {
         when (phase) {
             Phase.STARTING -> phase = Phase.ACCEPTED
             Phase.DEPARTED -> Unit
             else -> return false
-        }
-        if (!inserted) {
-            inserted = true
-            onMissingInsertion()
         }
         return true
     }

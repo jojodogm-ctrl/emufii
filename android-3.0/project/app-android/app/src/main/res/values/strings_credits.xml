@@ -48,7 +48,7 @@
     <string name="credit_network_2">Enables Discord friends and voice chat in builds that include the SDK.</string>
 
     <string name="credit_intro_data">Game artwork, metadata and achievements</string>
-    <string name="credit_data_0">Provides covers directly for supported game codes, and the DS, 3DS, Wii and GC titles behind the compatibility badges.</string>
+    <string name="credit_data_0">Provides covers directly for supported game codes.</string>
     <string name="credit_data_titledb">Supplies the Sw titles behind the compatibility badges.</string>
     <string name="credit_data_gameindex">Its game index supplies the PS2 serials and titles behind the compatibility badges.</string>
     <string name="credit_summary_excerpt">Wikipedia excerpt (%1$s)</string>

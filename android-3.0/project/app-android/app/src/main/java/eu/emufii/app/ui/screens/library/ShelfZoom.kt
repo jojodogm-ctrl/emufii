@@ -50,7 +50,6 @@ import eu.emufii.app.ui.components.InspectSession
 import eu.emufii.app.ui.components.InspectState
 import eu.emufii.app.ui.components.InspectView
 import eu.emufii.app.ui.components.ManualBackHandler
-import eu.emufii.app.ui.components.PhysicalBootSound
 import eu.emufii.app.ui.components.drawBookGlyph
 import eu.emufii.app.ui.components.drawBoxGlyph
 import eu.emufii.app.ui.components.drawCardGlyph
@@ -220,8 +219,6 @@ internal fun ShelfZoom(
     var playing by remember { mutableStateOf(false) }
     var broken by remember { mutableStateOf(false) }
     val play by rememberUpdatedState(onPlay)
-    var insertSound by remember(key) { mutableStateOf<PhysicalBootSound?>(null) }
-    DisposableEffect(key) { onDispose { insertSound?.finishAnimation() } }
     // The box viewer's page is put in once the case has landed: a WebView built mid-flight held the main thread and
     // the flight stuttered. Its scans are made from the start, off the main thread.
     var landed by remember { mutableStateOf(false) }
@@ -233,10 +230,7 @@ internal fun ShelfZoom(
     ) { name, _ ->
         when (name) {
             "unavailable" -> broken = true
-            "inserted" -> if (playing) {
-                insertSound?.play()
-                play?.invoke()
-            }
+            "inserted" -> if (playing) play?.invoke()
         }
     }
     // The page shows over the zoom's own case before that one is taken away under it, and the other way back:
@@ -532,8 +526,6 @@ internal fun ShelfZoom(
                     Sfx.confirm()
                     run {
                         if (toPage(s)) {
-                            insertSound?.release()
-                            insertSound = PhysicalBootSound(view.context.applicationContext, rom.console).also { it.prepare() }
                             playing = true
                             s.command("insert()")
                             delay(INSERT_TIMEOUT_MS)

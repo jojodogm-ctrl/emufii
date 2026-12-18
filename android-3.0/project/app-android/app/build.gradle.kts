@@ -13,6 +13,27 @@ val keystoreProperties = Properties().apply {
 }
 val hasSigningConfig = keystoreProperties.getProperty("storeFile") != null
 
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.isFile) file.inputStream().use { load(it) }
+}
+
+fun glitchTipDsn(channel: String): String {
+    val name = "EMUFII_GLITCHTIP_${channel}_DSN"
+    val dsn = (providers.environmentVariable(name).orNull ?: localProperties.getProperty(name))
+        ?.trim().orEmpty().removeSuffix("/")
+    require(dsn.isEmpty() || dsn.matches(Regex("https://[a-zA-Z0-9_-]+@[a-zA-Z0-9.-]+/[1-9][0-9]*"))) {
+        "$name must be a public HTTPS project DSN"
+    }
+    return dsn
+}
+
+val betaDsn = glitchTipDsn("BETA")
+val prodDsn = glitchTipDsn("PROD")
+require(betaDsn.isEmpty() || !betaDsn.substringAfter('@').equals(prodDsn.substringAfter('@'), ignoreCase = true)) {
+    "GlitchTip needs separate beta and production projects"
+}
+
 val testCoordinator = "https://coord-test-194-163-153-229.sslip.io"
 val testSigningKey = providers.environmentVariable("EMUFII_TEST_CLIENT_SECRET")
     .orElse(providers.gradleProperty("emufii.testClientSecret"))
@@ -114,6 +135,7 @@ android {
 
     buildTypes {
         debug {
+            buildConfigField("String", "GLITCHTIP_DSN", "\"$betaDsn\"")
             buildConfigField("boolean", "WIIDS_COMPANION", "true")
             externalNativeBuild.cmake.arguments += "-DEMUFII_WIIDS_COMPANION=ON"
             // A test build installed next to another thread's debug build, never over it.
@@ -148,6 +170,7 @@ android {
             }
         }
         release {
+            buildConfigField("String", "GLITCHTIP_DSN", "\"$prodDsn\"")
             if (hasSigningConfig) signingConfig = signingConfigs.getByName("release")
 
             isMinifyEnabled = true
@@ -160,6 +183,7 @@ android {
         }
         create("preview") {
             initWith(getByName("release"))
+            buildConfigField("String", "GLITCHTIP_DSN", "\"$betaDsn\"")
             proguardFile("preview-rules.pro")
             if (thorPreviewTests) {
                 isMinifyEnabled = false
@@ -241,36 +265,26 @@ androidComponents.onVariants(androidComponents.selector().withBuildType("release
         BuildConfigField("boolean", includeLinks.toString(), null)
     })
     variant.outputs.forEach {
-        it.versionCode.set(168)
-        it.versionName.set("3.0.0")
+        it.versionCode.set(169)
+        it.versionName.set("3.0.1")
     }
     variant.sources.assets?.addGeneratedSourceDirectory(dsRegistry) { it.assetsDirectory }
 }
 
 val physicalMediaRoot = rootProject.file("../shared/physical-media")
-fun physicalMediaTask(name: String, release: Boolean) = tasks.register<GenerateAssets>(name) {
+val buildReleasePhysicalMedia = tasks.register<GenerateAssets>("buildReleasePhysicalMedia") {
     inputs.files(fileTree(physicalMediaRoot) {
-        include("src/**", "assets/**", "build.mjs", "android-catalogue.mjs", "shelf.mjs", "jingle-titles.mjs", "startup-sounds.mjs", "package.json", "package-lock.json")
-        if (!release) include("catalogue/**", "releases/**", "manuals.json", "asset-crops.json")
+        include("src/**", "assets/**", "build.mjs", "android-catalogue.mjs", "shelf.mjs", "jingle-titles.mjs", "package.json", "package-lock.json")
     })
     inputs.file(rootProject.file("../coordinator/art-source-policy.mjs"))
+    inputs.dir(rootProject.file("../shared/release-catalogue"))
     workingDir(physicalMediaRoot)
-    if (release) {
-        inputs.dir(rootProject.file("../shared/release-catalogue"))
-        assetsDirectory.set(layout.buildDirectory.dir("generated/releasePhysicalMediaAssets"))
-        commandLine("node", "build.mjs", "--android-release-output", assetsDirectory.get().asFile.absolutePath)
-    } else {
-        inputs.file(rootProject.file("../coordinator/compat.json"))
-        assetsDirectory.set(layout.buildDirectory.dir("generated/physicalMediaAssets"))
-        commandLine("node", "build.mjs", "--android-output", assetsDirectory.dir("physical-media").get().asFile.absolutePath)
-    }
+    assetsDirectory.set(layout.buildDirectory.dir("generated/releasePhysicalMediaAssets"))
+    commandLine("node", "build.mjs", "--android-release-output", assetsDirectory.get().asFile.absolutePath)
 }
-val buildPhysicalMedia = physicalMediaTask("buildPhysicalMedia", release = false)
-val buildReleasePhysicalMedia = physicalMediaTask("buildReleasePhysicalMedia", release = true)
-buildReleasePhysicalMedia.configure { mustRunAfter(buildPhysicalMedia) }
+tasks.register("buildPhysicalMedia") { dependsOn(buildReleasePhysicalMedia) }
 androidComponents.onVariants { variant ->
-    val task = if (variant.buildType == "release") buildReleasePhysicalMedia else buildPhysicalMedia
-    variant.sources.assets?.addGeneratedSourceDirectory(task) { it.assetsDirectory }
+    variant.sources.assets?.addGeneratedSourceDirectory(buildReleasePhysicalMedia) { it.assetsDirectory }
 }
 
 abstract class CopyProfileFrames : DefaultTask() {
@@ -337,18 +351,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
 
-abstract class SyncAssets : Sync() {
-    @get:OutputDirectory abstract val assetsDirectory: DirectoryProperty
-}
-
-val copyCompat = tasks.register<SyncAssets>("copyCompat") {
-    from(rootProject.file("../coordinator/compat.json"))
-    assetsDirectory.set(layout.buildDirectory.dir("generated/compatAssets"))
-    into(assetsDirectory)
-}
-
 androidComponents.onVariants { variant ->
-    if (variant.buildType != "release") variant.sources.assets?.addGeneratedSourceDirectory(copyCompat) { it.assetsDirectory }
     val capitalized = variant.name.replaceFirstChar { it.uppercase() }
     val cores = (project.findProperty("emufii.coreSrc") as String?)
         ?: File(System.getProperty("user.home"), ".cache/emufii-cores").path
@@ -382,12 +385,11 @@ androidComponents.onVariants { variant ->
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
     inputs.file(layout.projectDirectory.file("src/main/assets/ds-runtime-profiles.json"))
     inputs.file(layout.projectDirectory.file("src/main/assets/retro-multiplayer.json"))
-    val media = if (name.contains("Release")) buildReleasePhysicalMedia else buildPhysicalMedia
-    if (name.contains("Release")) inputs.file(media.flatMap { it.assetsDirectory.file("compat.json") })
-    val jingleTitles = media.flatMap { it.assetsDirectory.dir("physical-media/jingle-titles") }
+    inputs.file(buildReleasePhysicalMedia.flatMap { it.assetsDirectory.file("compat.json") })
+    val jingleTitles = buildReleasePhysicalMedia.flatMap { it.assetsDirectory.dir("physical-media/jingle-titles") }
     inputs.dir(jingleTitles)
     systemProperty("emufii.jingleTitles", jingleTitles.get().asFile.absolutePath)
-    val catalogue = media.flatMap { it.assetsDirectory.dir("physical-media/catalogue") }
-    inputs.files(catalogue.map { listOf(it.file("3ds.idx"), it.file("3ds.json.gz")) })
+    val catalogue = buildReleasePhysicalMedia.flatMap { it.assetsDirectory.dir("physical-media/catalogue") }
+    inputs.dir(catalogue)
     systemProperty("emufii.catalogue", catalogue.get().asFile.absolutePath)
 }

@@ -125,9 +125,9 @@ object LibraryScrape {
             mode == ScrapeMode.ALL -> ScrapeField.entries.toSet()
             else -> settings.scrapeFields.value
         }
-        val fields = requested - ScrapeField.JINGLE
+        val fields = requested.intersect(appCatalogue.scrapeFields) - ScrapeField.JINGLE
         val repository = Atmosphere.get(app).jingleSource.takeIf { ScrapeField.JINGLE in requested }
-        val useLaunchBox = !appCatalogue.release && fields.isNotEmpty() && settings.artSources.value != ArtSourceOrder.SGDB_ONLY
+        val useLaunchBox = fields.isNotEmpty() && settings.artSources.value != ArtSourceOrder.SGDB_ONLY
         val store = ArtworkStore(app)
         val loader = SingletonImageLoader.get(app)
         val done = AtomicInteger()

@@ -31,18 +31,26 @@ internal object PhysicalMediaCatalogue {
     @Volatile private var catalogueRevision: String? = null
 
     fun cacheStamp(context: Context, format: String): String {
-        val revision = catalogueRevision ?: runCatching {
+        return "$format|${physicalLanguage(context)}|${physicalCountry().orEmpty()}|${revision(context)}"
+    }
+
+    fun revision(context: Context): String =
+        catalogueRevision ?: runCatching {
             context.assets.open("physical-media/catalogue/revision.txt").bufferedReader().use { it.readLine() }
                 .also { require(it?.length == 64) }
         }.getOrElse {
             "install-" + context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
         }.also { catalogueRevision = it }
-        return "$format|${physicalLanguage(context)}|${physicalCountry().orEmpty()}|$revision"
-    }
 
     fun forRom(context: Context, rom: Rom): GameArtEntry? {
         val keys = physicalArtworkKeys(rom.console, rom.productCode, rom.titleIdHex, rom.filename, rom.artworkTitle)
-        val console = physicalConsole(rom.console)
+        return forKeys(context, physicalConsole(rom.console), keys)
+    }
+
+    fun forProduct(context: Context, console: Console, code: String): GameArtEntry? =
+        forKeys(context, physicalConsole(console), physicalArtworkKeys(console, code, null))
+
+    private fun forKeys(context: Context, console: String, keys: List<String>): GameArtEntry? {
         if (!looked.containsAll(keys)) synchronized(locks.getOrPut(console) { Any() }) {
             if (!looked.containsAll(keys)) scan(context, console, keys.toSet())
         }

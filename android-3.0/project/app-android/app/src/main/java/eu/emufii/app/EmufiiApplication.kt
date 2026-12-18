@@ -89,7 +89,7 @@ class EmufiiApplication : Application(), SingletonImageLoader.Factory {
                         .addInterceptor(eu.emufii.app.artwork.PhysicalHostGate())
                         .addNetworkInterceptor { chain ->
                             val request = chain.request()
-                            if (appCatalogue.blocked(request.url.host, request.url.pathSegments.firstOrNull().orEmpty())) {
+                            if (appCatalogue.blocked(request.url.host, request.url.encodedPath)) {
                                 throw java.io.IOException("Unavailable artwork source")
                             }
                             chain.proceed(request)

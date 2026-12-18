@@ -162,7 +162,7 @@ private fun OnlineLines(host: SettingsHost) {
         id = "incompatible",
         label = stringResource(R.string.settings_incompatible_title),
         glyph = SettingGlyph.Ban,
-        toggle = hideIncompatible,
+        toggle = !hideIncompatible,
         onClick = { store.setHideIncompatible(!hideIncompatible) },
         sub = pluralStringResource(R.plurals.settings_incompatible_count, host.incompatibleCount, host.incompatibleCount),
         body = stringResource(R.string.settings_incompatible_note),

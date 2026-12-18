@@ -72,12 +72,14 @@ object ArtworkPreload {
         val memo = File(app.filesDir, TILE_COVERS)
         runCatching {
             val (stamp, covers) = readTileCovers(memo.readText()) ?: return@runCatching
-            if (stamp != tileStamp(app)) return@runCatching
+            val current = tileStamp(app)
+            if (stamp.substringBeforeLast('|') != current.substringBeforeLast('|')) return@runCatching
             val apiKey = SettingsStore.get(app).steamGridDbKey.value
             val accepted = covers.filterValues { url ->
-                (apiKey.isNotBlank() || !SteamGridDb.isArtworkUrl(url)) && !MissingArtwork.contains(app, url)
+                (stamp == current || url.isNotEmpty() && CoverThumbs.saved(app, url)) &&
+                    (apiKey.isNotBlank() || !SteamGridDb.isArtworkUrl(url)) && !MissingArtwork.contains(app, url)
             }
-            remembered.putAll(accepted)
+            if (stamp == current) remembered.putAll(accepted)
             accepted.forEach { (uri, url) -> if (url.isNotEmpty()) seedTileArt(android.net.Uri.parse(uri), url) }
         }
         // A pick changes a cover: the memo would show the old one first on the next launch.

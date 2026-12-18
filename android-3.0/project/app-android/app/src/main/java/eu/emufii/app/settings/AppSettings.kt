@@ -12,6 +12,7 @@ import android.media.MediaFormat
 import android.net.Uri
 import android.os.LocaleList
 import androidx.core.content.edit
+import eu.emufii.app.BuildConfig
 import eu.emufii.app.artwork.ArtworkPreload
 import eu.emufii.app.artwork.ArtworkStore
 import eu.emufii.app.artwork.GameArt
@@ -342,9 +343,6 @@ class SettingsStore private constructor(context: Context) {
     @Synchronized
     fun setSteamGridDbKey(key: String) {
         val cleaned = key.trim()
-        if (eu.emufii.app.appCatalogue.release && cleaned.isNotBlank() && _artSources.value == ArtSourceOrder.LAUNCHBOX_ONLY) {
-            setArtSources(ArtSourceOrder.SGDB_ONLY)
-        }
         if (_steamGridDbKey.value == cleaned) return
         prefs.edit { putString(KEY_SGDB, cleaned) }
         steamGridDbVersion++
@@ -384,7 +382,18 @@ class SettingsStore private constructor(context: Context) {
     /** Here and not in the library store: clearing a ROM folder must not replay onboarding. */
     var onboardingDone: Boolean
         get() = prefs.getBoolean(KEY_ONBOARDING_DONE, false)
-        set(value) = prefs.edit { putBoolean(KEY_ONBOARDING_DONE, value) }
+        set(value) = prefs.edit {
+            putBoolean(KEY_ONBOARDING_DONE, value)
+            if (value) putBoolean(KEY_ARTWORK_UPGRADE_SEEN, true)
+        }
+
+    val showArtworkUpgrade: Boolean
+        get() = OnboardingMigration.showArtworkUpgrade(
+            onboardingDone, prefs.getBoolean(KEY_ARTWORK_UPGRADE_SEEN, false),
+            BuildConfig.APPLICATION_ID, BuildConfig.VERSION_CODE,
+        )
+
+    fun markArtworkUpgradeSeen() = prefs.edit { putBoolean(KEY_ARTWORK_UPGRADE_SEEN, true) }
 
     var shelfPrintSeen: Boolean
         get() = prefs.getBoolean(KEY_SHELF_PRINT_SEEN, false)
@@ -469,6 +478,7 @@ class SettingsStore private constructor(context: Context) {
         private const val KEY_LANGUAGE = "language"
         private const val KEY_THEME = "theme"
         private const val KEY_ONBOARDING_DONE = "onboarding_done"
+        private const val KEY_ARTWORK_UPGRADE_SEEN = "artwork_upgrade_169_seen"
         private const val KEY_SHELF_PRINT_SEEN = "shelf_print_seen"
         private const val KEY_ONLINE = "emufii_online"
         private const val KEY_ONBOARDING_PAGE = "onboarding_page"
@@ -502,6 +512,9 @@ internal object OnboardingMigration {
     fun online(onboardingDone: Boolean, stored: Boolean?): Boolean? = stored ?: if (onboardingDone) true else null
 
     fun showOnboarding(onboardingDone: Boolean): Boolean = !onboardingDone
+
+    fun showArtworkUpgrade(onboardingDone: Boolean, seen: Boolean, packageName: String, build: Int): Boolean =
+        onboardingDone && !seen && packageName == "eu.emufii.app" && build == 169
 
     fun secondScreen(onboardingDone: Boolean): Boolean = onboardingDone
 }

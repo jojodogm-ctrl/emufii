@@ -29,6 +29,7 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -376,9 +377,11 @@ private fun EmufiiAppContent(settings: SettingsStore) {
     }
     DisposableEffect(Unit) { onDispose { SecondScreen.clear() } }
 
-    var onboarding by remember { mutableStateOf(!settingsStore.onboardingDone) }
+    var artworkUpgrade by retain { mutableStateOf(settingsStore.showArtworkUpgrade) }
+    var firstRun by remember { mutableStateOf(!settingsStore.onboardingDone) }
+    val onboarding = firstRun || artworkUpgrade
 
-    val splashing = SplashGate.pending && settingsStore.onboardingDone
+    val splashing = SplashGate.pending && !onboarding
     // Set before onboarding and the account choice return early: the navigator starts veiled.
     SideEffect { eu.emufii.app.ui.nav.Nav.veiled = splashing }
 
@@ -1602,12 +1605,14 @@ private fun EmufiiAppContent(settings: SettingsStore) {
                 onPickFolder = { uri -> changeLibraryFolder(uri) },
                 onPickSecondFolder = { uri -> changeSecondLibraryFolder(uri) },
                 onlineOnly = !onboarding,
+                artworkOnly = artworkUpgrade,
                 onDone = {
                     if (onboarding) {
                         SplashGate.pending = true
-                        SplashGate.fromOnboarding = true
-                        settingsStore.onboardingDone = true
-                        onboarding = false
+                        SplashGate.fromOnboarding = firstRun
+                        if (firstRun) settingsStore.onboardingDone = true
+                        artworkUpgrade = false
+                        firstRun = false
                     }
                 },
             )
@@ -2216,6 +2221,10 @@ private fun EmufiiAppContent(settings: SettingsStore) {
                 onAccept = { eu.emufii.discord.DiscordSocial.accept(d) },
                 onLater = { eu.emufii.discord.DiscordSocial.dismiss(d) })
         }
+    }
+
+    if (!splashing && screen == Screen.Library && versionGate == null && conflict == null) {
+        eu.emufii.app.ui.components.crashlogs.CrashPrompt()
     }
 
     versionGate?.let { (console, theirs, mine, answer) ->

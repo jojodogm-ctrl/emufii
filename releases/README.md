@@ -6,8 +6,11 @@ For the complete sources, match the version and build number in **Settings → A
 
 ## Publishing a build
 
-1. Put the complete source ZIP and `emufii-android-release.json` in `releases/v<version>/` on `main`. Keep the ZIP name in the form `Emufii-<version>-<build>-sources.zip`.
-2. Attach only the signed `Emufii-<version>-<build>.apk` to the matching GitHub release. Link to the corresponding source archive beside the download.
-3. Check that the manifest matches the APK name, version, package, signing certificate, size and SHA-256. Verify the download links without signing in.
+Keep the original 3.0.0 release intact. Starting with 3.0.1, **attach only the signed APK** to GitHub Releases. The app reads the update manifest from the matching version folder on `main`.
 
-Build 168 and earlier clients that look for a manifest in release assets need a manual APK update to switch to this layout.
+1. Put the final signed APK in an empty staging directory. Use a new version and a higher version code. For 3.0.1 the filename is `Emufii-3.0.1-169.apk`.
+2. From the repository root, run `python tools/prepare_android_release.py <apk> --build-tools <sdk>/build-tools/37.0.0` with Java on the path. This verifies the signer and package and writes `releases/v<version>/emufii-android-release.json`. Run the same command with `--check` to verify it against the APK.
+3. Publish that manifest and the complete `Emufii-<version>-<build>-sources.zip` in the same version folder on `main`. Before publishing the release, check that `https://raw.githubusercontent.com/jojodogm-ctrl/emufii/main/releases/v<version>/emufii-android-release.json` is readable without signing in and matches the local manifest.
+4. Create a draft release tagged `v<version>`. Upload the APK, link the source archive in the notes and check the uploaded APK size and SHA-256 against the manifest. Mark it as the latest stable release when the upload is complete.
+
+Build 168 only checks release attachments. For 3.0.1, tell 3.0.0 users to open the new APK once and choose **Update**, keeping the existing installation. From build 169 onward, verify that the previous build offers the new version in the app.

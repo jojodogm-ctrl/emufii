@@ -126,11 +126,6 @@ accuracy limits accompany each asset. Console identification marks retain
 their respective trademark ownership. Game artwork is resolved from the
 player's existing sources and cache; no game covers are bundled in the renderer.
 
-Emufii synthesizes eleven startup sounds from mechanical cues such as card
-insertion, latch clicks and disc spin-up. The sounds and their generator in
-`tools/startup-sounds/` share the project's AGPL-3.0 license. The clients'
-`physical-media/LICENSES.txt` includes the audio notice.
-
 ## Emulator components
 
 Emufii includes native emulator components, including Dolphin under

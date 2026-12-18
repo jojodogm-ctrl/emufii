@@ -258,6 +258,7 @@ fun OnboardingScreen(
     onPickSecondFolder: (Uri) -> Unit,
     onDone: () -> Unit,
     onlineOnly: Boolean = false,
+    artworkOnly: Boolean = false,
     onCancel: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -268,13 +269,13 @@ fun OnboardingScreen(
     val display by rememberPresentationDisplay()
     val s = remember {
         OnbState(context, settings, profileStore, friendStore, onlineOnly, savedRefused, savedReturn).apply {
-            val first = OnbInputs(online, hidden, PartyVoice.available, display != null, onlineOnly)
+            val first = OnbInputs(online, hidden, PartyVoice.available, display != null, onlineOnly, artworkOnly)
             page = if (onlineOnly) OnbPage.ACCOUNT else OnboardingFlow.resume(first, OnboardingFlow.parse(settings.onboardingPage))
-            grants = OnboardingChecks.read(context)
+            if (!artworkOnly) grants = OnboardingChecks.read(context)
         }
     }
     s.scope = rememberCoroutineScope()
-    val inputs = OnbInputs(s.online, hidden, PartyVoice.available, display != null, onlineOnly)
+    val inputs = OnbInputs(s.online, hidden, PartyVoice.available, display != null, onlineOnly, artworkOnly)
     val pages = OnboardingFlow.pages(inputs)
 
     val moving = rememberAnimationsEnabled()
@@ -288,12 +289,13 @@ fun OnboardingScreen(
     // A page that stops applying (its console unticked, the panel unplugged) gives way to the next one.
     if (s.page !in pages) s.page = OnboardingFlow.resume(inputs, s.page)
     LaunchedEffect(s.page) {
-        if (!onlineOnly) settings.setOnboardingPage(s.page.name)
+        if (artworkOnly) settings.markArtworkUpgradeSeen()
+        else if (!onlineOnly) settings.setOnboardingPage(s.page.name)
     }
 
     // Resumed from Android's pages: every grant is read again, none is assumed.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(lifecycle) {
+    if (!artworkOnly) DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) s.refresh() }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
@@ -373,7 +375,7 @@ fun OnboardingScreen(
         if (onlineOnly) {
             settings.setOnboardingOnlineDone()
             settings.setOnboardingOnlineOnlyRequested(false)
-        } else {
+        } else if (!artworkOnly) {
             if (s.online == true) settings.setOnboardingOnlineDone()
             settings.setOnboardingVersion(ONBOARDING_VERSION)
             settings.setOnboardingPage(null)
@@ -390,7 +392,7 @@ fun OnboardingScreen(
     }
 
     fun next() {
-        if (s.page == OnbPage.DONE) finish() else go(OnboardingFlow.next(inputs, s.page))
+        if (artworkOnly || s.page == OnbPage.DONE) finish() else go(OnboardingFlow.next(inputs, s.page))
     }
 
     val account = remember { DiscordAccount.get(context) }
@@ -407,6 +409,7 @@ fun OnboardingScreen(
         }
         val previous = OnboardingFlow.previous(inputs, s.page)
         if (previous != null) go(previous)
+        else if (artworkOnly) finish()
         else if (onlineOnly) {
             if (!wasOnline) EmufiiOnline.set(context, false)
             settings.setOnboardingOnlineOnlyRequested(false)
@@ -414,13 +417,13 @@ fun OnboardingScreen(
         }
     }
 
-    val nav = OnbNav(next = ::next, skip = { go(OnboardingFlow.next(inputs, s.page)) }, chooseMode = { on ->
+    val nav = OnbNav(next = ::next, skip = ::next, chooseMode = { on ->
         EmufiiOnline.set(context, on)
         s.online = on
         go(OnboardingFlow.next(inputs.copy(online = on), OnbPage.MODE))
     })
 
-    val canBack = s.typing != null || OnboardingFlow.previous(inputs, s.page) != null || onlineOnly ||
+    val canBack = s.typing != null || OnboardingFlow.previous(inputs, s.page) != null || onlineOnly || artworkOnly ||
         (s.page == OnbPage.ACCOUNT && step !is DiscordAccount.Step.Idle && step !is DiscordAccount.Step.Failed)
     NavBack(enabled = canBack) { back() }
     // Held even with nowhere to go: Emufii may be the home app, and the first page must not close it.

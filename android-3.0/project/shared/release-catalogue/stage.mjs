@@ -7,6 +7,8 @@ import { gunzipSync } from 'node:zlib';
 const root = dirname(fileURLToPath(import.meta.url));
 const edition = 'android-3';
 const services = ['art', 'compat', 'meta', 'titles'];
+const scanHosts = new Set(['thumbnails.libretro.com', 'archive.org', 'web.archive.org', 'photos.imageevent.com', 'psxdatacenter.com']);
+const scanSlots = new Set(['front', 'back', 'spine', 'full', 'media']);
 const sha256 = input => createHash('sha256').update(input).digest('hex');
 
 function regular(file) {
@@ -22,6 +24,12 @@ function entries(root, kind, expected) {
     throw new Error('Review ' + kind + ' catalogue inputs');
   }
   return names.map(name => kind + '/' + name);
+}
+
+function caseScan(asset) {
+  const url = new URL(asset.url);
+  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) return false;
+  return scanHosts.has(url.host) || url.href.startsWith('https://raw.githubusercontent.com/xlenore/ps2-covers/');
 }
 
 function member(dir, name, proof) {
@@ -41,7 +49,16 @@ function member(dir, name, proof) {
   if (data.catalogue !== edition || !Array.isArray(rows) || rows.length !== proof.rows) {
     throw new Error('Unexpected catalogue format in ' + name);
   }
-  if (((name.startsWith('catalogue/') || name === 'art.json.gz') && rows.length) ||
+  if (name.startsWith('catalogue/')) {
+    const prefix = name.slice('catalogue/'.length, -'.json.gz'.length) + ':';
+    for (const game of rows) {
+      if (Object.keys(game).some(key => key !== 'keys' && key !== 'candidates') ||
+          !game.keys.length || !game.keys.every(key => key.startsWith(prefix)) ||
+          !Object.entries(game.candidates).every(([slot, assets]) => scanSlots.has(slot) && assets.every(caseScan))) {
+        throw new Error('Unexpected case scan in ' + name);
+      }
+    }
+  } else if ((name === 'art.json.gz' && rows.length) ||
       /https?:\/\/|"(?:screenshots|candidates|manuals|url)"\s*:/i.test(JSON.stringify(data))) {
     throw new Error('Unapproved media in ' + name);
   }

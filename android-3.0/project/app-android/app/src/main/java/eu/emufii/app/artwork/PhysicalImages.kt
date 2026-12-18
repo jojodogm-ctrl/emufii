@@ -3,6 +3,7 @@ package eu.emufii.app.artwork
 import eu.emufii.app.appCatalogue
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.graphics.Bitmap
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -196,9 +197,28 @@ internal fun stageImageName(url: String, suffix: String): String = "${manualCach
 /** Every picture the loader fetches, so a host can tell who asks. */
 internal val ART_USER_AGENT = "Emufii/${eu.emufii.app.BuildConfig.VERSION_NAME} (Android)"
 
+internal fun isScanMiss(key: String): Boolean =
+    key.startsWith("https://") && physicalArtHost(key.substringAfter("://").substringBefore('/'))
+
 internal object MissingArtwork {
     private const val WEEK_MS = 7L * 24 * 60 * 60 * 1000
-    private fun prefs(context: Context) = context.getSharedPreferences("artwork_not_found", Context.MODE_PRIVATE)
+    @Volatile private var ready = false
+
+    private fun prefs(context: Context): SharedPreferences {
+        val prefs = context.getSharedPreferences("artwork_not_found", Context.MODE_PRIVATE)
+        if (!ready) synchronized(this) {
+            if (!ready) {
+                val revision = PhysicalMediaCatalogue.revision(context)
+                if (prefs.getString(CATALOGUE_REVISION, null) != revision) {
+                    val editor = prefs.edit()
+                    prefs.all.keys.filter(::isScanMiss).forEach(editor::remove)
+                    editor.putString(CATALOGUE_REVISION, revision).apply()
+                }
+                ready = true
+            }
+        }
+        return prefs
+    }
 
     fun contains(context: Context, url: String): Boolean =
         System.currentTimeMillis() - prefs(context).getLong(url, 0L) < WEEK_MS
@@ -250,7 +270,7 @@ internal class PhysicalHostGate : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         val host = request.url.host
-        if (appCatalogue.blocked(host, request.url.pathSegments.firstOrNull().orEmpty())) throw java.io.IOException("Unavailable artwork source")
+        if (appCatalogue.blocked(host, request.url.encodedPath)) throw java.io.IOException("Unavailable artwork source")
         val gate = if (physicalArtHost(host)) gates.getOrPut(host) { Semaphore(perHost(host)) } else null
         val progress = ScanTransfers.progress(request.url)
         if (gate == null && progress == null) return chain.proceed(request)

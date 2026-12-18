@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.viewinterop.AndroidView
 import eu.emufii.app.library.Rom
+import eu.emufii.app.ui.Sfx
 import eu.emufii.app.ui.dual.PanelStage
 import eu.emufii.app.ui.screens.library.CaseZoom
 import kotlinx.coroutines.CancellationException
@@ -59,7 +60,6 @@ internal class OpeningRun(
     val kind: OpeningKind,
     private val onBack: () -> Unit,
     val back: Boolean = false,
-    val sound: PhysicalBootSound? = null,
 ) {
     private val main = Handler(Looper.getMainLooper())
     var upperWeb: WebView? = null
@@ -88,19 +88,17 @@ internal class OpeningRun(
 
     val upperBridge = LaunchBridge(
         done = { main.post { ended.complete(Unit) } },
-        inserted = { main.post { if (playing) sound?.play() } },
         ready = { main.post {
             val renderer = upperWeb ?: return@post
             renderer.revealLaunchFrame({ upperWeb === renderer }) { upperReady.complete(Unit) }
         } },
         cue = { name -> main.post {
-            if (name == "returned") returned.complete(Unit) else if (playing) sound?.cue(name)
+            if (name == "returned") returned.complete(Unit) else if (playing && !back) Sfx.physicalCue(name)
         } },
         handover = { data -> main.post { handed.complete(data) } },
     )
     val lowerBridge = LaunchBridge(
         done = {},
-        inserted = {},
         ready = { main.post {
             val renderer = lowerWeb ?: return@post
             renderer.revealLaunchFrame({ lowerWeb === renderer }) {

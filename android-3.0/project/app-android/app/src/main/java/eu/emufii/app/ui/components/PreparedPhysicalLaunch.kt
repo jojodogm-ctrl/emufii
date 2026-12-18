@@ -2,7 +2,6 @@ package eu.emufii.app.ui.components
 
 internal class PreparedPhysicalLaunch(
     private val isCurrent: () -> Boolean,
-    private val playSound: () -> Unit,
     private val transfer: (onBlackReady: () -> Unit, onCancelled: () -> Unit) -> Boolean,
     private val release: () -> Unit,
 ) {
@@ -16,7 +15,6 @@ internal class PreparedPhysicalLaunch(
         if (state != State.PREPARED || inserted) return false
         if (!isCurrent()) { cancel(); return false }
         inserted = true
-        playSound()
         return true
     }
 

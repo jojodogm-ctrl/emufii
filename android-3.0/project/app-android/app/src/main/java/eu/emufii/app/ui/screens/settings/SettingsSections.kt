@@ -57,12 +57,14 @@ import eu.emufii.app.artwork.IiDb
 import eu.emufii.app.artwork.LaunchBoxDb
 import eu.emufii.app.appCatalogue
 import eu.emufii.app.artwork.LaunchBoxState
+import eu.emufii.app.artwork.SteamGridDb
 import eu.emufii.app.artwork.LibraryScrape
 import eu.emufii.app.artwork.ScrapeProgress
 import eu.emufii.app.artwork.ScrapeTarget
 import eu.emufii.app.artwork.jingleRepository
 import eu.emufii.app.crashlogger.CrashLog
 import eu.emufii.app.crashlogger.CrashLogger
+import eu.emufii.app.crashlogger.CrashReporting
 import eu.emufii.app.library.Console
 import eu.emufii.app.library.ConsoleSetup
 import eu.emufii.app.ui.components.ConsoleSetupDialog
@@ -272,7 +274,7 @@ private fun HomeFace(host: SettingsHost) {
         label = stringResource(R.string.settings_page_artwork),
         glyph = SettingGlyph.Image,
         opens = SettingsFace.Artwork,
-        value = if (appCatalogue.release) "EmufiiDB" else stringResource(sources.labelRes),
+        value = stringResource(sources.labelRes),
         body = stringResource(R.string.settings_sub_artwork),
     )
     SettingLine(
@@ -928,7 +930,7 @@ private fun ArtworkFace(host: SettingsHost, back: () -> Unit) {
         onClick = editRepo,
     )
     Caption(stringResource(R.string.settings_group_sources))
-    if (!appCatalogue.release) SettingLine(
+    SettingLine(
         id = "sources",
         label = stringResource(R.string.settings_sources),
         glyph = SettingGlyph.List,
@@ -937,13 +939,7 @@ private fun ArtworkFace(host: SettingsHost, back: () -> Unit) {
         options = ArtSourceOrder.entries.map { stringResource(it.labelRes) },
         body = stringResource(R.string.set_sub_sources) + "\n" + stringResource(R.string.settings_sources_body),
     )
-    if (appCatalogue.release) SettingLine(
-        id = "physical-credits",
-        label = stringResource(R.string.settings_physical_credits),
-        glyph = SettingGlyph.Image,
-        body = stringResource(R.string.release_artwork_sources),
-        opens = SettingsFace.CreditsData,
-    ) else SettingLine(
+    SettingLine(
         id = "physical-credits",
         label = stringResource(R.string.settings_physical_credits),
         glyph = SettingGlyph.Image,
@@ -951,7 +947,7 @@ private fun ArtworkFace(host: SettingsHost, back: () -> Unit) {
         body = stringResource(R.string.settings_physical_credits_body),
         onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(GAMETDB_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
     )
-    if (!appCatalogue.release && sources != ArtSourceOrder.SGDB_ONLY) {
+    if (sources != ArtSourceOrder.SGDB_ONLY) {
         val lb = launchBox
         SettingLine(
             id = "launchbox",
@@ -975,7 +971,18 @@ private fun ArtworkFace(host: SettingsHost, back: () -> Unit) {
             onClick = { LaunchBoxDb.update(context) },
         )
     }
-    if (appCatalogue.release || sources != ArtSourceOrder.LAUNCHBOX_ONLY) {
+    if (sources != ArtSourceOrder.LAUNCHBOX_ONLY) {
+        SettingLine(
+            id = "sgdb-account",
+            label = stringResource(R.string.open_steamgriddb),
+            glyph = SettingGlyph.Database,
+            chevron = true,
+            onClick = {
+                if (!host.openUrl(SteamGridDb.API_KEY_URL)) {
+                    android.widget.Toast.makeText(context, R.string.open_steamgriddb_failed, android.widget.Toast.LENGTH_SHORT).show()
+                }
+            },
+        )
         SettingLine(
             id = "key",
             label = keyTitle,
@@ -1243,8 +1250,11 @@ private fun SystemFace(host: SettingsHost, back: () -> Unit) {
         label = stringResource(R.string.crash_logs_report_issue),
         glyph = SettingGlyph.Flag,
         chevron = true,
-        body = stringResource(R.string.set_sub_report) + "\n" + stringResource(R.string.crash_logs_description),
-        onClick = { host.openUrl(context.getString(R.string.crash_logs_report_issue_url)) },
+        body = stringResource(if (CrashReporting.available) R.string.report_in_app else R.string.set_sub_report),
+        onClick = {
+            if (CrashReporting.available) host.reporting = true
+            else host.openUrl(context.getString(R.string.crash_logs_report_issue_url))
+        },
     )
     SettingLine(
         id = "logs",
@@ -1344,6 +1354,21 @@ private fun LogsFace(host: SettingsHost, back: () -> Unit) {
     val format = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
     val list = logs.orEmpty()
     FaceHeader(stringResource(R.string.settings_page_crash_logs), stringResource(R.string.crash_logs_description), back)
+    if (CrashReporting.available) {
+        var enabled by remember { mutableStateOf(CrashReporting.enabled) }
+        SettingLine(
+            id = "auto-reports",
+            label = stringResource(R.string.crash_logs_send),
+            glyph = SettingGlyph.Flag,
+            first = true,
+            toggle = enabled,
+            body = stringResource(R.string.crash_logs_send_note),
+            onClick = {
+                CrashReporting.setEnabled(host.context, !enabled)
+                enabled = CrashReporting.enabled
+            },
+        )
+    }
     if (logs != null && list.isEmpty()) {
         PlateNote(stringResource(R.string.crash_logs_empty_title) + ". " + stringResource(R.string.crash_logs_empty_description))
     }
@@ -1352,7 +1377,7 @@ private fun LogsFace(host: SettingsHost, back: () -> Unit) {
             id = "log-${log.fileName}",
             label = format.format(Date(log.timestamp)),
             glyph = SettingGlyph.Bug,
-            first = i == 0,
+            first = i == 0 && !CrashReporting.available,
             chevron = true,
             sub = log.preview,
             body = log.preview,
@@ -1364,7 +1389,7 @@ private fun LogsFace(host: SettingsHost, back: () -> Unit) {
         label = stringResource(R.string.crash_logs_clear_all),
         glyph = SettingGlyph.Trash,
         tone = RowTone.DANGER,
-        first = list.isEmpty() && logs != null && !BuildConfig.DEBUG,
+        first = !CrashReporting.available && list.isEmpty() && logs != null && !BuildConfig.DEBUG,
         blocked = list.isEmpty(),
         opens = SettingsFace.LogsClear,
         chevron = false,
@@ -1375,7 +1400,7 @@ private fun LogsFace(host: SettingsHost, back: () -> Unit) {
             label = stringResource(R.string.crash_logs_test_crash),
             glyph = SettingGlyph.Flag,
             tone = RowTone.DANGER,
-            first = list.isEmpty() && logs != null,
+            first = !CrashReporting.available && list.isEmpty() && logs != null,
             onClick = { throw RuntimeException("Test crash from the settings") },
         )
     }

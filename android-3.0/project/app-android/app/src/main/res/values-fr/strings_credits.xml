@@ -48,7 +48,7 @@
     <string name="credit_network_2">Permet de retrouver ses amis Discord et de discuter en vocal dans les versions qui intègrent le SDK.</string>
 
     <string name="credit_intro_data">Images, fiches des jeux et succès</string>
-    <string name="credit_data_0">Fournit directement les jaquettes des jeux dont le code est pris en charge, et les titres DS, 3DS, Wii et GC des badges de compatibilité.</string>
+    <string name="credit_data_0">Fournit directement les jaquettes des jeux dont le code est pris en charge.</string>
     <string name="credit_data_titledb">Fournit les titres Sw des badges de compatibilité.</string>
     <string name="credit_data_gameindex">Son index de jeux fournit les numéros de série et les titres PS2 des badges de compatibilité.</string>
     <string name="credit_summary_excerpt">Extrait de Wikipédia (%1$s)</string>

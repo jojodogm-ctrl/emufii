@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updated": "2026-12-15",
+  "updated": "2026-12-18",
   "catalogue": "android-3",
   "files": {
     "catalogue/3ds.json.gz": {
-      "packed": "ffda165369c4f2e87a8f19d306ac2c8c3526950052f7b1863711554a752462a1",
-      "sha256": "5aa9ee825d930a58040df072ea4dc3c2d0414aad7d12987bc60a51a4fac806b7",
-      "bytes": 71,
-      "rows": 0
+      "packed": "84cab8ff0fbc7a633861d6de68619c7e8873441cf5d087399e3c72338a55a66c",
+      "sha256": "2e2c1332223bf043b795a85f34a6cc399d5bac521f763648a286658cc9680dab",
+      "bytes": 566254,
+      "rows": 525
     },
     "catalogue/arcade.json.gz": {
       "packed": "ffda165369c4f2e87a8f19d306ac2c8c3526950052f7b1863711554a752462a1",
@@ -34,10 +34,10 @@
       "rows": 0
     },
     "catalogue/ds.json.gz": {
-      "packed": "ffda165369c4f2e87a8f19d306ac2c8c3526950052f7b1863711554a752462a1",
-      "sha256": "5aa9ee825d930a58040df072ea4dc3c2d0414aad7d12987bc60a51a4fac806b7",
-      "bytes": 71,
-      "rows": 0
+      "packed": "9e458766113d20f6d981c09a922841e9e45964619691acab1fdd58fc5cdcb394",
+      "sha256": "a4af2cfebce9c778233bb7792d49eee3356a1b2f2b943ba2f3661c92c3bff50a",
+      "bytes": 3248088,
+      "rows": 3698
     },
     "catalogue/fds.json.gz": {
       "packed": "ffda165369c4f2e87a8f19d306ac2c8c3526950052f7b1863711554a752462a1",
@@ -70,10 +70,10 @@
       "rows": 0
     },
     "catalogue/gc.json.gz": {
-      "packed": "ffda165369c4f2e87a8f19d306ac2c8c3526950052f7b1863711554a752462a1",
-      "sha256": "5aa9ee825d930a58040df072ea4dc3c2d0414aad7d12987bc60a51a4fac806b7",
-      "bytes": 71,
-      "rows": 0
+      "packed": "a57531c1830a40651bb044545d3694e68872dc3d3d4044146672a4d9feafa6df",
+      "sha256": "29608f0a9dd11e901a7f361f3c567bcca84b9dc4619f5d8f2444a956dc5e1928",
+      "bytes": 1103399,
+      "rows": 749
     },
     "catalogue/mastersystem.json.gz": {
       "packed": "ffda165369c4f2e87a8f19d306ac2c8c3526950052f7b1863711554a752462a1",
@@ -88,10 +88,10 @@
       "rows": 0
     },
     "catalogue/n64.json.gz": {
-      "packed": "ffda165369c4f2e87a8f19d306ac2c8c3526950052f7b1863711554a752462a1",
-      "sha256": "5aa9ee825d930a58040df072ea4dc3c2d0414aad7d12987bc60a51a4fac806b7",
-      "bytes": 71,
-      "rows": 0
+      "packed": "85e2799fa2d09f15f227ef4bbfc359cfe3b5c3671e2a31cc2ad12566d1870f86",
+      "sha256": "31e53cdc44cd25f5e09caed63e668d4b9cf2b0313debbf0a9879418c6d75f82b",
+      "bytes": 205414,
+      "rows": 404
     },
     "catalogue/naomi.json.gz": {
       "packed": "ffda165369c4f2e87a8f19d306ac2c8c3526950052f7b1863711554a752462a1",
@@ -112,10 +112,10 @@
       "rows": 0
     },
     "catalogue/nes.json.gz": {
-      "packed": "ffda165369c4f2e87a8f19d306ac2c8c3526950052f7b1863711554a752462a1",
-      "sha256": "5aa9ee825d930a58040df072ea4dc3c2d0414aad7d12987bc60a51a4fac806b7",
-      "bytes": 71,
-      "rows": 0
+      "packed": "43c56247c3c4597cacc842ac9a0a0f058b4903b3a1ac90471126b107bbebda68",
+      "sha256": "ca607cf30707e00e11701ebd87d4f6820b78ecc3435ec144ce1e25c4cff11ca4",
+      "bytes": 1535886,
+      "rows": 2746
     },
     "catalogue/ngp.json.gz": {
       "packed": "ffda165369c4f2e87a8f19d306ac2c8c3526950052f7b1863711554a752462a1",
@@ -130,10 +130,10 @@
       "rows": 0
     },
     "catalogue/ps2.json.gz": {
-      "packed": "ffda165369c4f2e87a8f19d306ac2c8c3526950052f7b1863711554a752462a1",
-      "sha256": "5aa9ee825d930a58040df072ea4dc3c2d0414aad7d12987bc60a51a4fac806b7",
-      "bytes": 71,
-      "rows": 0
+      "packed": "baaa5e0e9154aa68f8cd08e67c77831ef7601779a8f893ea1dfbab05edebac2a",
+      "sha256": "d160fb1295093326fa7901fd1b2ba56a752916c8322585469e8e23ec23d2fba8",
+      "bytes": 14393151,
+      "rows": 8148
     },
     "catalogue/ps3.json.gz": {
       "packed": "ffda165369c4f2e87a8f19d306ac2c8c3526950052f7b1863711554a752462a1",
@@ -142,10 +142,10 @@
       "rows": 0
     },
     "catalogue/psp.json.gz": {
-      "packed": "ffda165369c4f2e87a8f19d306ac2c8c3526950052f7b1863711554a752462a1",
-      "sha256": "5aa9ee825d930a58040df072ea4dc3c2d0414aad7d12987bc60a51a4fac806b7",
-      "bytes": 71,
-      "rows": 0
+      "packed": "d53a278b3ab666fd28ea712f120302563724fc2c812f12537b44803abeea9b45",
+      "sha256": "7399e22b23418675b93efe96e75e2acf87b180b3583e4e5d84daeb2d75b96e01",
+      "bytes": 481562,
+      "rows": 539
     },
     "catalogue/psvita.json.gz": {
       "packed": "ffda165369c4f2e87a8f19d306ac2c8c3526950052f7b1863711554a752462a1",
@@ -184,10 +184,10 @@
       "rows": 0
     },
     "catalogue/snes.json.gz": {
-      "packed": "ffda165369c4f2e87a8f19d306ac2c8c3526950052f7b1863711554a752462a1",
-      "sha256": "5aa9ee825d930a58040df072ea4dc3c2d0414aad7d12987bc60a51a4fac806b7",
-      "bytes": 71,
-      "rows": 0
+      "packed": "a71e791ab51a3492b26b858a1fb0fdb2981afea0bbcac58235502e192c263240",
+      "sha256": "cb895fdf4e371d77466d30ea72c2643f576d412069f958be956ac651399df47d",
+      "bytes": 737834,
+      "rows": 1317
     },
     "catalogue/switch.json.gz": {
       "packed": "ffda165369c4f2e87a8f19d306ac2c8c3526950052f7b1863711554a752462a1",
@@ -196,10 +196,10 @@
       "rows": 0
     },
     "catalogue/wii.json.gz": {
-      "packed": "ffda165369c4f2e87a8f19d306ac2c8c3526950052f7b1863711554a752462a1",
-      "sha256": "5aa9ee825d930a58040df072ea4dc3c2d0414aad7d12987bc60a51a4fac806b7",
-      "bytes": 71,
-      "rows": 0
+      "packed": "44f10de29e1d4b200aa00c85ad3454176141e6e67d2ac8d73efda45fbebd2de0",
+      "sha256": "936d8cc8f0262bb114aa05c453e07fa7bef6e817620e1d7bbc2578bf1ad21004",
+      "bytes": 1969826,
+      "rows": 1961
     },
     "catalogue/wiiu.json.gz": {
       "packed": "ffda165369c4f2e87a8f19d306ac2c8c3526950052f7b1863711554a752462a1",
