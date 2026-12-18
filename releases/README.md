@@ -6,8 +6,10 @@ For the complete sources, match the version and build number in **Settings → A
 
 ## Publishing a build
 
-1. Put the complete source ZIP and `emufii-android-release.json` in `releases/v<version>/` on `main`. Keep the ZIP name in the form `Emufii-<version>-<build>-sources.zip`.
-2. Attach only the signed `Emufii-<version>-<build>.apk` to the matching GitHub release. Link to the corresponding source archive beside the download.
-3. Check that the manifest matches the APK name, version, package, signing certificate, size and SHA-256. Verify the download links without signing in.
+Build 168 reads the manifest from GitHub release assets. Keep both copies identical so installed 3.0.0 clients can upgrade directly.
 
-Build 168 and earlier clients that look for a manifest in release assets need a manual APK update to switch to this layout.
+1. Put the final signed APK in an empty staging directory. Use a new version and a higher version code. For 3.0.1 the filename is `Emufii-3.0.1-169.apk`.
+2. From the repository root, run `python tools/prepare_android_release.py <apk> --build-tools <sdk>/build-tools/37.0.0` with Java on the path. This verifies the signer and package and writes `emufii-android-release.json` beside the APK.
+3. Copy that manifest and the complete `Emufii-<version>-<build>-sources.zip` to `releases/v<version>/` on `main`. Run the same command with `--check` to verify both manifests against the signed APK.
+4. Attach **both the signed APK and the manifest** to a draft GitHub release tagged `v<version>`. Link the source archive in the notes. Wait until both assets finish uploading and check their SHA-256 digests before marking the release as the latest stable version.
+5. Verify the downloads without signing in. Check that 3.0.0 offers the update, that Android installs it in place and that the updated app no longer offers the same build.

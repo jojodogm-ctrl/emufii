@@ -10,6 +10,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.Lifecycle
+import eu.emufii.app.BuildConfig
 import eu.emufii.app.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -299,7 +300,7 @@ internal class AppUpdates private constructor(
     private fun finishInstall(message: Int? = null) {
         val previous = pendingInstall
         pendingInstall = null
-        prefs.edit().remove(SESSION_ID).remove(SESSION_VERSION).remove(SESSION_LABEL).apply()
+        clearSavedInstall()
         mutable.value = when {
             message == null -> AppUpdateState.Hidden
             previous?.release != null -> AppUpdateState.Offer(previous.release, message)
@@ -318,9 +319,17 @@ internal class AppUpdates private constructor(
         pendingInstall = pending
     }
 
+    private fun clearSavedInstall() {
+        prefs.edit().remove(SESSION_ID).remove(SESSION_VERSION).remove(SESSION_LABEL).apply()
+    }
+
     private fun restoredInstall(): PendingInstall? {
-        val id = prefs.getInt(SESSION_ID, NO_SESSION)
         val version = prefs.getLong(SESSION_VERSION, 0)
+        if (version in 1L..BuildConfig.VERSION_CODE.toLong()) {
+            clearSavedInstall()
+            return null
+        }
+        val id = prefs.getInt(SESSION_ID, NO_SESSION)
         val label = prefs.getString(SESSION_LABEL, null)
         return if (id == NO_SESSION || version <= 0L || label == null) null else PendingInstall(id, version, label)
     }
