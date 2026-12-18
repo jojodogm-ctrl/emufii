@@ -24,7 +24,7 @@
     <string name="settings_launch_online_on">En session, Emufii remplit aussi le menu multijoueur d\'Azahar, d\'Eden et d\'ARMSX2 à ta place.</string>
     <string name="settings_launch_body_off">Les jeux se lancent quand même, sans écran noir.</string>
     <string name="settings_launch_online_off">En session, l\'adresse se tape à la main.</string>
-    <string name="settings_launch_embedded">NES, Super Nintendo et Nintendo 64 tournent dans Emufii et n\'en ont pas besoin.</string>
+    <string name="settings_launch_embedded">NES, SNES et N64 tournent dans Emufii et n\'en ont pas besoin.</string>
     <string name="settings_restricted_note">Option grisée, « paramètre restreint » ? Touche-la une fois dans la liste d\'Android, puis Infos de l\'appli Emufii → ⋮ → Autoriser les paramètres restreints, et réactive-la.</string>
     <string name="restricted_app_info">Ouvrir les infos de l\'appli Emufii</string>
 

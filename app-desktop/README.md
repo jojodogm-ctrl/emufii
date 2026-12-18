@@ -65,7 +65,7 @@ Emufii Desktop directly configures and launches desktop emulators across Windows
    - Writes `inis/gamesettings/<SERIAL>_<ELF_CRC>.ini` with `[DEV9/Eth]` Local Link settings and assigns slot 1 memory card.
    - Launches PCSX2 with `-batch` and the ROM path.
 
-3. **GameCube / Wii (Dolphin)**:
+3. **GC / RVL (Dolphin)**:
    - Auto-detects `Dolphin.exe`, `dolphin-emu`, or `/Applications/Dolphin.app`.
    - Displays Netplay room connection details and copyable parameters.
 
@@ -76,8 +76,8 @@ Emufii Desktop directly configures and launches desktop emulators across Windows
 5. **3DS (Azahar / Citra / Lime3DS)**:
    - Auto-detects Azahar, Citra, or Lime3DS desktop installations.
 
-6. **Switch (Eden / Ryujinx)**:
-   - Auto-detects Eden or Ryujinx with Switch LDN multiplayer.
+6. **Sw (Eden / Ryujinx)**:
+   - Auto-detects Eden or Ryujinx with Sw LDN multiplayer.
 
 ---
 

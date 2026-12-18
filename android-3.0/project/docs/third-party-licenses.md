@@ -66,9 +66,9 @@ under GNU GPL version 3. In November 2026 Emufii contributors adapted
 physical panel detection and reattachment in `HleGameActivity.kt`.
 See `melonDS-GPL-3.0.txt` and `melonDS-NOTICES.txt`.
 
-For GameCube and Wii system resources, including Dolphin's replacement
+For GC and RVL system resources, including Dolphin's replacement
 DSP ROM, see `resources/BUILD.md`. The embedded Dolphin code
-reads Wii banners and generates GameCube audio. Externally installed
+reads RVL banners and generates GC audio. Externally installed
 emulators have their own licences. Music support depends on the selected
 decoders and the user's files. See `music-source/BUILD.md` for excluded
 formats and the player-supplied key paths.

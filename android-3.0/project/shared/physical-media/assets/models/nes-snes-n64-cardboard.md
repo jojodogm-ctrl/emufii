@@ -1,6 +1,6 @@
-# NES, Super Nintendo and Nintendo 64 packaging
+# NES, SNES and N64 packaging
 
-Emufii reconstructed the PAL Super Nintendo shell, the folding cartons
+Emufii reconstructed the PAL SNES shell, the folding cartons
 and the inserts from photographs. The three cartons have separately
 movable tuck tabs, dust flaps and cardboard inserts. The viewer adds
 the cover and label artwork. See [credits](../LICENSES.md) for the

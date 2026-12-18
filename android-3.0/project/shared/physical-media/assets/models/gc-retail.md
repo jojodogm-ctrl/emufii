@@ -1,4 +1,4 @@
-# GameCube single-disc case
+# GC single-disc case
 
 Emufii reconstructed the Western black retail case from
 [interior views](https://www.ebay.com/itm/167377347655) and
@@ -14,7 +14,7 @@ The `tray_relief` function in [the case generator](../../tools/blender-gamecube.
 constructs the triangles directly. The `moulded_disc_ribs` mesh is
 attached to the body and hidden from the closed shelf model. It
 requires no external artwork. The spine retains the case's model
-identification. Nintendo owns the GameCube name.
+identification. The console manufacturer retains ownership of the name.
 
 The Android build uses `gc-disc.glb` and `gc-retail.glb` directly.
 For a source edit, use a separate working copy and follow the

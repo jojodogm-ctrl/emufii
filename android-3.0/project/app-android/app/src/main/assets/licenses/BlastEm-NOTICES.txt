@@ -1,4 +1,4 @@
-BlastEm libretro for Sega Master System and Mega Drive jingle capture
+BlastEm libretro for SMS and MD jingle capture
 
 Copyright Michael Pavone and the BlastEm contributors. Licensed under GNU GPL version 3 or later. The full license is included in GPL-3.0.txt.
 

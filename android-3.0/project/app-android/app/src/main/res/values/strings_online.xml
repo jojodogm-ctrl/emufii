@@ -24,7 +24,7 @@
     <string name="settings_launch_online_on">In a session, Emufii also fills in the multiplayer menu of Azahar, Eden and ARMSX2 for you.</string>
     <string name="settings_launch_body_off">Games still launch, with no black screen.</string>
     <string name="settings_launch_online_off">In a session you type the address by hand.</string>
-    <string name="settings_launch_embedded">NES, Super Nintendo and Nintendo 64 run inside Emufii and don\'t need it.</string>
+    <string name="settings_launch_embedded">NES, SNES and N64 run inside Emufii and don\'t need it.</string>
     <string name="settings_restricted_note">Greyed out, “restricted setting”? Tap it once in Android\'s list, then Emufii\'s App info → ⋮ → Allow restricted settings, and turn it on again.</string>
     <string name="restricted_app_info">Open Emufii\'s App info</string>
 

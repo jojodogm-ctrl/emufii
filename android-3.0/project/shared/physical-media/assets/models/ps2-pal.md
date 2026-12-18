@@ -1,4 +1,4 @@
-# Blue PAL PlayStation 2 case
+# Blue PAL PS2 case
 
 Emufii modelled the disc hub, retaining arms, memory card holder,
 booklet clips and clear sleeve using views of an

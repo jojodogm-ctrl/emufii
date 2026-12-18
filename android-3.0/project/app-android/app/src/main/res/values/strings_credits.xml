@@ -5,11 +5,11 @@
     <string name="credit_link_unavailable">Android could not open this link.\n%1$s</string>
     <string name="credit_pdfjs">Renders game manuals in the physical media viewer.</string>
     <string name="credit_electron">Hosts the Emufii desktop interface and its native integrations.</string>
-    <string name="credit_moltenvk">Runs the Nintendo 64 Vulkan renderer on top of Metal on iPhone.</string>
-    <string name="credit_nsogc">Adds Bluetooth support for the Nintendo Switch Online GameCube controller on iPhone.</string>
-    <string name="credit_lrps2">Runs PlayStation 2 games in the desktop embedded player.</string>
+    <string name="credit_moltenvk">Runs the N64 Vulkan renderer on top of Metal on iPhone.</string>
+    <string name="credit_nsogc">Adds Bluetooth support for the NSO GC controller on iPhone.</string>
+    <string name="credit_lrps2">Runs PS2 games in the desktop embedded player.</string>
     <string name="credit_express">Handles HTTP requests to the Emufii Online coordinator.</string>
-    <string name="credit_qrcode">Generates QR codes for pairing real Nintendo DSi systems.</string>
+    <string name="credit_qrcode">Generates QR codes for pairing real DSi systems.</string>
     <string name="credit_sax">Reads the LaunchBox XML catalogue on desktop.</string>
     <string name="credit_ws">Handles desktop WebSocket connections.</string>
     <string name="credit_yauzl">Reads ZIP archives used by the desktop app.</string>
@@ -32,25 +32,25 @@
     <string name="credit_team_4">Implemented automatic PSP and PS2 network configuration.</string>
 
     <string name="credit_intro_emulators">Built-in cores and apps launched separately</string>
-    <string name="credit_emulators_0">Powers built-in Nintendo DS emulation and local wireless play. On Android, Emufii can also launch the installed melonDS app.</string>
-    <string name="credit_emulators_1">Emufii uses Dolphin code for Wii banners and GameCube jingles. Games run in a separate emulator.</string>
+    <string name="credit_emulators_0">Powers built-in DS emulation and local wireless play. On Android, Emufii can also launch the installed melonDS app.</string>
+    <string name="credit_emulators_1">Emufii uses Dolphin code for RVL banners and GC jingles. Games run in a separate emulator.</string>
     <string name="credit_emulators_2">Runs NES games in the built-in player.</string>
-    <string name="credit_emulators_3">Runs Super Nintendo games in the built-in player.</string>
-    <string name="credit_emulators_4">Runs Nintendo 64 games in the built-in player.</string>
-    <string name="credit_emulators_5">Runs Nintendo 3DS games in the desktop embedded player. Android launches the installed app for compatible games and rooms.</string>
-    <string name="credit_emulators_6">External Switch emulator used for compatible local wireless rooms.</string>
+    <string name="credit_emulators_3">Runs SNES games in the built-in player.</string>
+    <string name="credit_emulators_4">Runs N64 games in the built-in player.</string>
+    <string name="credit_emulators_5">Runs 3DS games in the desktop embedded player. Android launches the installed app for compatible games and rooms.</string>
+    <string name="credit_emulators_6">External Sw emulator used for compatible local wireless rooms.</string>
     <string name="credit_emulators_7">Runs PSP games in the desktop embedded player. Android configures the installed app for ad hoc multiplayer.</string>
     <string name="credit_emulators_8">External PS2 emulator fed the network profile for LAN games.</string>
 
     <string name="credit_intro_network">Tunnels and online play</string>
     <string name="credit_network_0">Creates the Android VPN tunnel that carries emulator LAN traffic between players.</string>
-    <string name="credit_network_1">Provides a replacement online service for compatible Nintendo DS games.</string>
+    <string name="credit_network_1">Provides a replacement online service for compatible DS games.</string>
     <string name="credit_network_2">Enables Discord friends and voice chat in builds that include the SDK.</string>
 
     <string name="credit_intro_data">Game artwork, metadata and achievements</string>
-    <string name="credit_data_0">Provides covers directly for supported game codes, and the Nintendo DS, 3DS, Wii and GameCube titles behind the compatibility badges.</string>
-    <string name="credit_data_titledb">Supplies the Nintendo Switch titles behind the compatibility badges.</string>
-    <string name="credit_data_gameindex">Its game index supplies the PlayStation 2 serials and titles behind the compatibility badges.</string>
+    <string name="credit_data_0">Provides covers directly for supported game codes, and the DS, 3DS, RVL and GC titles behind the compatibility badges.</string>
+    <string name="credit_data_titledb">Supplies the Sw titles behind the compatibility badges.</string>
+    <string name="credit_data_gameindex">Its game index supplies the PS2 serials and titles behind the compatibility badges.</string>
     <string name="credit_summary_excerpt">Wikipedia excerpt (%1$s)</string>
     <string name="credit_summary_shortened">Shortened Wikipedia excerpt (%1$s)</string>
     <string name="credit_summary_current">Current article</string>
@@ -65,18 +65,18 @@
     <string name="credit_intro_cases">Models for the game launch animation</string>
     <string name="credit_cases_0">Renders the interactive cases, discs and cartridges shown when launching a game.</string>
     <string name="credit_cases_1">Cozy Electronics Kit models provide the CD jewel case and the base for optical discs.</string>
-    <string name="credit_cases_2">Original Nintendo DS cartridge model adapted for the launch animation.</string>
-    <string name="credit_cases_3">Reference photographs for the European Nintendo DS case reconstruction.</string>
+    <string name="credit_cases_2">Original DS cartridge model adapted for the launch animation.</string>
+    <string name="credit_cases_3">Reference photographs for the European DS case reconstruction.</string>
     <string name="credit_cases_4">Original PSP UMD mesh adapted for the optical caddy and launch animation.</string>
     <string name="credit_cases_5">Original NES cartridge mesh adapted for swappable labels and contacts.</string>
-    <string name="credit_cases_6">Printable shell adapted into the Nintendo 64 cartridge model.</string>
+    <string name="credit_cases_6">Printable shell adapted into the N64 cartridge model.</string>
 
-    <string name="credit_intro_companion">Wii companion and locally generated artwork</string>
-    <string name="credit_companion_0">Maddex712 and contributors created the Wii companion adapted for Emufii’s second screen.</string>
+    <string name="credit_intro_companion">RVL companion and locally generated artwork</string>
+    <string name="credit_companion_0">Maddex712 and contributors created the RVL companion adapted for Emufii’s second screen.</string>
     <string name="credit_companion_1">WiiDS credits dorPXP’s work for its Mario Kart Wii companion.</string>
     <string name="credit_companion_2">WiiDS credits patchzyy’s work for its Brawl companion.</string>
     <string name="credit_companion_3">Credited by WiiDS for New Super Mario Bros. Wii companion work.</string>
-    <string name="credit_companion_4">LagoLunatic’s library reads GameCube and Wii resources for the companion artwork tools.</string>
+    <string name="credit_companion_4">LagoLunatic’s library reads GC and RVL resources for the companion artwork tools.</string>
     <string name="credit_companion_5">Jasper St. Pierre and contributors provide resource-reading code used by the artwork tools.</string>
     <string name="credit_companion_6">Processes textures for the companion’s artwork pipeline.</string>
     <string name="credit_companion_7">Documents Super Mario Galaxy layouts used by the planet companion.</string>
@@ -96,8 +96,8 @@
     <string name="credit_libraries_6">Renders glTF models for native Android game launch animations.</string>
     <string name="credit_libraries_7">Plays media through ExoPlayer in the Android client.</string>
     <string name="credit_libraries_8">Matches optional patterns from community jingle packs.</string>
-    <string name="credit_libraries_9">Decodes Zstandard hunks to identify PlayStation 2 CHD files.</string>
-    <string name="credit_libraries_10">Decodes LZMA hunks to identify PlayStation 2 CHD files.</string>
+    <string name="credit_libraries_9">Decodes Zstandard hunks to identify PS2 CHD files.</string>
+    <string name="credit_libraries_10">Decodes LZMA hunks to identify PS2 CHD files.</string>
     <string name="credit_libraries_11">Vulkan driver for the built-in N64 renderer on supported Adreno devices.</string>
     <string name="credit_libraries_12">Loads the bundled Vulkan driver without root on supported Android devices.</string>
     <string name="credit_libraries_13">Lets the driver loader reach the needed Android linker namespace.</string>

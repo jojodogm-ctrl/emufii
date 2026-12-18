@@ -1,4 +1,4 @@
-# Perforated Nintendo 3DS case
+# Perforated 3DS case
 
 The [Panmer](https://www.panmer.com/products/nintendo-3ds-official-replacement-game-case-1-5-10)
 and [eStarland](https://www.estarland.com/product-description/Nintendo3DS/3DS-OEM-Replacement-Game-Case-by-Nintendo/82309)
