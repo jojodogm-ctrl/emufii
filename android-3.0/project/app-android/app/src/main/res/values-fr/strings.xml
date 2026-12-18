@@ -1714,7 +1714,7 @@
     <string name="credits_data_body">Emufii recherche les visuels des jeux directement chez [[GameTDB]], [[SteamGridDB]] et [[LaunchBox Games Database]]. [[RetroAchievements]] fournit les succès.</string>
     <string name="credits_cases">Boîtiers et disques 3D</string>
     <string name="credits_cases_body">[[Three.js]] ((MIT)). Boîtier CD et disques tirés du Cozy Electronics Kit de [[Grab3D]] ((CC0)). Cartouche DS d\'après [[satchii_]] ((CC BY 4.0)). Boîtier DS européen d\'après les photos de [[Multicherry]] ((CC BY-SA 4.0)).</string>
-    <string name="credits_companion">Compagnon RVL et DS</string>
+    <string name="credits_companion">Compagnon Wii et DS</string>
     <string name="credits_companion_body">Adapté de [[WiiDS]], de [[Maddex712]] et ses contributeurs ((GPL 3.0)), avec [[dorPXP]] (DriftDroid), [[patchzyy]] (WiiCompiled), [[WitherBlitz]] (NSMB Wii), [[LagoLunatic]] (gclib), [[Jasper St. Pierre]] et les contributeurs de noclip.website, et Pillow.</string>
     <string name="credits_type">Police</string>
     <string name="credits_type_body">[[Figtree]], d\'[[Erik Kennedy]] ((SIL Open Font License 1.1)).</string>

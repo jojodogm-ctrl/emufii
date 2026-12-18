@@ -1,4 +1,4 @@
-# GC single-disc case
+# GameCube single-disc case
 
 Emufii reconstructed the Western black retail case from
 [interior views](https://www.ebay.com/itm/167377347655) and

@@ -1,4 +1,4 @@
-# GB and GBA packaging
+# Game Boy and Game Boy Advance packaging
 
 Emufii reconstructed folded cardboard cartons and central paperboard
 inserts from European packaging. References include the

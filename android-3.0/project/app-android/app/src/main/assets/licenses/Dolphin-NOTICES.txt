@@ -1,4 +1,4 @@
-Dolphin Emulator (GC and RVL), embedded as libemufii_dolphin.so
+Dolphin Emulator (GameCube and Wii), embedded as libemufii_dolphin.so
 
 Copyright the Dolphin Emulator Project and its contributors.
 Most of Dolphin's own code is under the GNU General Public License, version

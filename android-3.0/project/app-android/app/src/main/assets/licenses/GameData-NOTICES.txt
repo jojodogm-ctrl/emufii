@@ -36,7 +36,7 @@ PS2 online service selection
   The adapted list is distributed under CC BY-SA 4.0.
   https://creativecommons.org/licenses/by-sa/4.0/
 
-Game descriptions, genres, release dates, RVL and GC disc identifiers
+Game descriptions, genres, release dates, Wii and GameCube disc identifiers
   Based on structured data by Wikidata contributors, CC0 1.0.
   https://www.wikidata.org/wiki/Wikidata:Licensing
   Additional disc identifiers and titles from the game settings in Dolphin.
