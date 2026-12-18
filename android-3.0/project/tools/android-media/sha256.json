@@ -6,9 +6,9 @@
     "sfx_pop.mp3": "1a6a1d23bb4c75d68aaec80aff6a82b19dc131144c80f6fbeb08b0fb67acc525",
     "sfx_tick.mp3": "6da72e4333a8e6a08d5fb280b6c14ac6789c3bf204506d53f694cd924bf9e1e3",
     "sfx_toggle.mp3": "2f52c2aadd4c680621d28d2bb4b2757a1cb5ba139ff22de432300c1cb42fd623",
-    "emufii_wallpaper_loop.mp4": "8cc68746658e8bdc62227874303938530f64442ce340f6bc00def5cfed9c7be4",
-    "emufii_wallpaper_loop_dark.mp4": "19bea141d84f9555d06696927beaf3a4d614cc7e3e03b1f9f728f1ade0b354eb",
-    "emufii_wallpaper_loop_oled.mp4": "8fa63b651f9d2657d587c54169a30b78d9ad8552abe243cef9e44f3be998e8bf"
+    "emufii_wallpaper_loop.mp4": "47bec1b94ab6ce0353102dd6e631f6452c742e9312a94b72e5b57b5c3ffcf040",
+    "emufii_wallpaper_loop_dark.mp4": "69e2b65dccb24382faaaa5a2d01addcf66ae76e9bf9632d65bed7ec73e3abedc",
+    "emufii_wallpaper_loop_oled.mp4": "0df062a253bb879726b7389ce4c655bd145c13b03bfd5fd8d5ae0ddcc16bf676"
   },
   "retired": {
     "sfx_click.mp3": "f9b4bd9bbd39524514ebb387e58677abb7c4081bd38ef9a740714e96bdc67828",
@@ -17,9 +17,9 @@
     "sfx_pop.mp3": "88bcde6eb7033981de00643574bd032d4fdb05870b40452f44a454892d887b8f",
     "sfx_tick.mp3": "235bb06f3656c8393251a2e6bd37adcdec141dbfd535ef638203e0ca03df28f7",
     "sfx_toggle.mp3": "798fafd0debae4f2068a96ff8ca9b3e706aa4506da8bcde1d421d60378372c4e",
-    "emufii_wallpaper_loop.mp4": "47bec1b94ab6ce0353102dd6e631f6452c742e9312a94b72e5b57b5c3ffcf040",
-    "emufii_wallpaper_loop_dark.mp4": "69e2b65dccb24382faaaa5a2d01addcf66ae76e9bf9632d65bed7ec73e3abedc",
-    "emufii_wallpaper_loop_oled.mp4": "0df062a253bb879726b7389ce4c655bd145c13b03bfd5fd8d5ae0ddcc16bf676"
+    "emufii_wallpaper_loop.mp4": "8cc68746658e8bdc62227874303938530f64442ce340f6bc00def5cfed9c7be4",
+    "emufii_wallpaper_loop_dark.mp4": "19bea141d84f9555d06696927beaf3a4d614cc7e3e03b1f9f728f1ade0b354eb",
+    "emufii_wallpaper_loop_oled.mp4": "8fa63b651f9d2657d587c54169a30b78d9ad8552abe243cef9e44f3be998e8bf"
   },
   "interface": {
     "sfx_card_seat.wav": "cac1860deb7cb9781d8fa508289e3ffeb0982119ea7258f6a19ff12037082606",

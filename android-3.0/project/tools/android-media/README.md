@@ -1,29 +1,21 @@
 # Android interface media
 
-The six original interface cues in `app-android/app/src/release/res/raw`
-are the source MP3s. The build copies them without re-encoding. The
-wallpaper generator draws shapes with periodic motion on a plain board.
+The six original interface cues and the light, dark and OLED versions of
+Emufii Wallpaper Loop are in `app-android/app/src/release/res/raw`.
+The script copies the MP3s and 40-second MP4s without re-encoding.
 
 The `release` and `interface` sections of [sha256.json](sha256.json) list
 the expected release resources and shared WAVs. The `retired` section
-lists the superseded sounds and the excluded wallpaper files.
+lists the superseded sounds and wallpaper renders.
 
 ## Rebuild
 
-Use an empty output folder. Generation uses Python 3.13.14, NumPy 2.4.4
-and Pillow 12.1.1. Verification with `--decode` additionally uses PyAV
-17.1.0. The archive checks use only the Python 3.11+ standard library.
-
-The reference encoder was FFmpeg 9.0.2, Windows x86-64 essentials build
-from imageio-ffmpeg 0.8.2, SHA-256
-`3256173f3f8bffd7df12227c68adf68025edb1832273a9530688a7bb1ed8edec`.
-Pass its executable with `--ffmpeg` or put it on the path. Only the MP3
-and H.264 outputs ship. The external encoder requires libx264.
-Other encoders or builds can change the bytes. Do not refresh pins to
-accept unexplained differences.
+Use an empty output folder. Copying the files and checking archives use
+only the Python 3.11+ standard library. Verification with `--decode` also
+uses NumPy and PyAV.
 
 ```sh
-python tools/android-media/generate.py --out review/interface --ffmpeg ffmpeg
+python tools/android-media/generate.py --out review/interface
 python tools/android-media/verify.py --raw review/interface --decode
 python tools/android-media/verify.py --apk Emufii.apk --sources android.tar.gz
 ```
