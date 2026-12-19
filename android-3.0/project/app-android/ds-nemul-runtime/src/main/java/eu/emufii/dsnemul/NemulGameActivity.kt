@@ -36,6 +36,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,15 +65,15 @@ class NemulGameActivity : ComponentActivity() {
     private var touchScreen: Screens? = null
     private val topLcd by lazy { Bitmap.createBitmap(256, 192, Bitmap.Config.ARGB_8888) }
     private val bottomLcd by lazy { Bitmap.createBitmap(256, 192, Bitmap.Config.ARGB_8888) }
-    private lateinit var status: TextView
-    private lateinit var microphone: Button
-    @Volatile private var keys = 0
+    private var status: TextView? = null
+    private var microphone: Button? = null
+    private val player = MutableStateFlow(DsNemulRuntime.PlayerState())
+    private val buttons = SilverButtons()
     @Volatile private var touchX = 0
     @Volatile private var touchY = 0
     @Volatile private var touchDown = false
-    @Volatile private var micEnabled = false
+    private val micEnabled get() = player.value.microphone == DsNemulRuntime.Microphone.Active
     @Volatile private var mic = 0
-    @Volatile private var muted = false
 
     private val death = IBinder.DeathRecipient { handler.post { retired() } }
     private val connection = object : ServiceConnection {
@@ -99,35 +100,60 @@ class NemulGameActivity : ComponentActivity() {
         handle = intent.getStringExtra(DsNemulRuntime.EXTRA_HANDLE).orEmpty()
         request = DsNemulRuntime.claim(handle)
         if (request == null) { finish(); return }
-        val root = gameLayout(this, Color.rgb(17, 21, 29))
-        status = TextView(this).apply { setTextColor(Color.WHITE); text = "Préparation de la partie…"; setPadding(16, 12, 16, 8) }
-        root.addView(status)
         screens = Screens(this)
-        root.addView(screens, LinearLayout.LayoutParams(-1, 0, 1f))
-        val controls = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        addRow(controls, listOf("◀" to 5, "▲" to 6, "▼" to 7, "▶" to 4, "L" to 9, "R" to 8))
-        addRow(controls, listOf("Select" to 2, "Start" to 3, "X" to 10, "Y" to 11, "B" to 1, "A" to 0))
-        val tools = LinearLayout(this)
-        tools.addView(Button(this).apply { text = "Quitter"; setOnClickListener { closeRound(); finish() } }, LinearLayout.LayoutParams(0, -2, 1f))
-        tools.addView(Button(this).apply { text = "Son"; setOnClickListener {
-            muted = !muted; text = if (muted) "Son coupé" else "Son"
-        } }, LinearLayout.LayoutParams(0, -2, 1f))
-        microphone = Button(this).apply { text = "Micro"; setOnClickListener {
-            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 77)
-            } else toggleMicrophone()
-        } }
-        tools.addView(microphone, LinearLayout.LayoutParams(0, -2, 1f))
-        controls.addView(tools)
-        root.addView(controls)
+        val root = FrameLayout(this)
+        onBackPressedDispatcher.addCallback(this) { leave() }
         setContentView(withLaunchView(root, lower = false))
-        root.post { if (!closing.get() && !isFinishing) showTouchPanel(root, controls) }
+        root.post {
+            if (!closing.get() && !isFinishing) {
+                showTouchPanel(root)
+                showPlayer(root)
+            }
+        }
         DsNemulRuntime.attachCloser(handle) { handler.post { closeRound(); finish() } }
         bound = runCatching {
             val flags = BIND_AUTO_CREATE or BIND_IMPORTANT or BIND_ADJUST_WITH_ACTIVITY
             bindService(Intent(this, NemulEngineService::class.java), connection, flags)
         }.getOrDefault(false)
         if (!bound) retired()
+    }
+
+    private fun leave() {
+        closeRound()
+        finish()
+    }
+
+    private fun showPlayer(root: FrameLayout) {
+        val create = DsNemulRuntime.singleScreenView
+        if (touchScreen == null && create != null) {
+            status = null
+            microphone = null
+            val controls = DsNemulRuntime.PlayerControls(screens, launch, player, ::touchButton, ::stylus,
+                ::setMenu, ::toggleSound, ::requestMicrophone, ::leave)
+            root.addView(create(this, controls))
+        } else {
+            root.addView(gameLayout(this, Color.rgb(17, 21, 29)).apply {
+                status = TextView(context).apply { setTextColor(Color.WHITE); setPadding(16, 12, 16, 8) }
+                addView(status)
+                addView(screens, LinearLayout.LayoutParams(-1, 0, 1f))
+                if (touchScreen == null) addView(panelControls())
+            })
+        }
+    }
+
+    private fun panelControls(): View {
+        val controls = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        addRow(controls, listOf("◀" to 5, "▲" to 6, "▼" to 7, "▶" to 4, "L" to 9, "R" to 8))
+        addRow(controls, listOf("Select" to 2, "Start" to 3, "X" to 10, "Y" to 11, "B" to 1, "A" to 0))
+        val tools = LinearLayout(this)
+        tools.addView(Button(this).apply { text = "Quitter"; setOnClickListener { leave() } }, LinearLayout.LayoutParams(0, -2, 1f))
+        tools.addView(Button(this).apply { text = "Son"; setOnClickListener {
+            toggleSound(); text = if (player.value.muted) "Son coupé" else "Son"
+        } }, LinearLayout.LayoutParams(0, -2, 1f))
+        microphone = Button(this).apply { text = "Micro"; setOnClickListener { requestMicrophone() } }
+        tools.addView(microphone, LinearLayout.LayoutParams(0, -2, 1f))
+        controls.addView(tools)
+        return controls
     }
 
     private fun withLaunchView(game: View, lower: Boolean): View {
@@ -151,7 +177,7 @@ class NemulGameActivity : ComponentActivity() {
         }
     }
 
-    private fun showTouchPanel(root: LinearLayout, controls: LinearLayout) {
+    private fun showTouchPanel(root: FrameLayout) {
         val id = intent.getIntExtra(DsNemulRuntime.EXTRA_TOUCH_DISPLAY, Display.INVALID_DISPLAY)
         if (id == Display.INVALID_DISPLAY || id == display?.displayId) return
         val target = getSystemService(DisplayManager::class.java)
@@ -168,6 +194,7 @@ class NemulGameActivity : ComponentActivity() {
         val lower = Screens(dialog.context, lower = true)
         val stack = gameLayout(dialog.context, Color.BLACK).apply {
             addView(lower, LinearLayout.LayoutParams(-1, 0, 1f))
+            addView(panelControls())
         }
         dialog.window?.decorView?.apply {
             setViewTreeLifecycleOwner(this@NemulGameActivity)
@@ -181,12 +208,12 @@ class NemulGameActivity : ComponentActivity() {
             panel = null
             launch.value = launch.value.copy(dual = false)
             touchScreen = null
-            touchDown = false
-            keys = 0
-            sendInput()
-            stack.removeView(controls)
-            root.addView(controls)
-            screens.fit()
+            releaseInput()
+            if (!closing.get() && !isFinishing) {
+                root.removeAllViews()
+                screens = Screens(this)
+                showPlayer(root)
+            }
         }
         try {
             dialog.show()
@@ -197,10 +224,7 @@ class NemulGameActivity : ComponentActivity() {
         }
         panel = dialog
         launch.value = launch.value.copy(dual = true)
-        root.removeView(controls)
-        stack.addView(controls)
         touchScreen = lower
-        screens.fit()
     }
 
     private fun addRow(root: LinearLayout, buttons: List<Pair<String, Int>>) {
@@ -214,8 +238,8 @@ class NemulGameActivity : ComponentActivity() {
                 setAutoSizeTextTypeUniformWithConfiguration(9, 14, 1, TypedValue.COMPLEX_UNIT_SP)
                 setOnTouchListener { _, event ->
                     when (event.actionMasked) {
-                        MotionEvent.ACTION_DOWN -> { keys = keys or (1 shl bit); sendInput() }
-                        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { keys = keys and (1 shl bit).inv(); sendInput() }
+                        MotionEvent.ACTION_DOWN -> touchButton(1 shl bit, true)
+                        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> touchButton(1 shl bit, false)
                     }
                     true
                 }
@@ -224,14 +248,61 @@ class NemulGameActivity : ComponentActivity() {
         root.addView(row)
     }
 
-    private fun toggleMicrophone() {
-        micEnabled = !micEnabled
-        if (!micEnabled) { mic = 0; sendInput() }
-        microphone.text = if (micEnabled) "Micro actif" else "Micro"
+    private val playing get() = !closing.get() && !player.value.menuOpen &&
+        (!launch.value.visible || DsNemulRuntime.launchView == null)
+
+    private fun touchButton(mask: Int, down: Boolean) {
+        if (playing && buttons.touch(mask, down)) sendInput()
     }
+
+    private fun stylus(x: Int, y: Int, down: Boolean) {
+        if (!playing) return
+        touchX = x
+        touchY = y
+        touchDown = down
+        sendInput()
+    }
+
+    private fun releaseInput() {
+        touchDown = false
+        buttons.clear()
+        sendInput()
+    }
+
+    private fun setMenu(open: Boolean) {
+        player.value = player.value.copy(menuOpen = open)
+        if (open) releaseInput()
+    }
+
+    private fun toggleSound() {
+        player.value = player.value.copy(muted = !player.value.muted)
+    }
+
+    private fun requestMicrophone() {
+        when {
+            micEnabled -> setMicrophone(DsNemulRuntime.Microphone.Off)
+            checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED ->
+                setMicrophone(DsNemulRuntime.Microphone.Active)
+            else -> requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 77)
+        }
+    }
+
+    private fun setMicrophone(state: DsNemulRuntime.Microphone) {
+        player.value = player.value.copy(microphone = state)
+        if (!micEnabled) { mic = 0; sendInput() }
+        microphone?.text = when (state) {
+            DsNemulRuntime.Microphone.Active -> "Micro actif"
+            DsNemulRuntime.Microphone.Unavailable -> "Micro indisponible"
+            else -> "Micro"
+        }
+    }
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 77 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) toggleMicrophone()
+        if (requestCode == 77 && !closing.get()) {
+            setMicrophone(if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+                DsNemulRuntime.Microphone.Active else DsNemulRuntime.Microphone.Denied)
+        }
     }
 
     private val tick = object : Choreographer.FrameCallback {
@@ -255,7 +326,9 @@ class NemulGameActivity : ComponentActivity() {
                         2 -> current.error.ifBlank { "La partie a été interrompue." }
                         else -> "Préparation de la partie…"
                     }
-                    if (status.text != message) status.text = message
+                    status?.let { if (it.text != message) it.text = message }
+                    val notice = message.takeIf { current.state == 4 && it.isNotBlank() }
+                    if (player.value.notice != notice) player.value = player.value.copy(notice = notice)
                     if (current.state == 2) {
                         showFailure(message)
                         return
@@ -268,7 +341,7 @@ class NemulGameActivity : ComponentActivity() {
 
     private fun sendInput() {
         if (closing.get()) return
-        remote?.let { runCatching { NemulRpc.input(it, keys, touchX, touchY, touchDown, mic) } }
+        remote?.let { runCatching { NemulRpc.input(it, buttons.mask, touchX, touchY, touchDown, mic) } }
     }
 
     private fun startAudio(service: IBinder) {
@@ -301,8 +374,9 @@ class NemulGameActivity : ComponentActivity() {
                             } catch (failure: Exception) { candidate.release(); throw failure }
                         }.getOrElse {
                             // A busy/revoked microphone must not also stop game audio.
-                            micEnabled = false; mic = 0; sendInput()
-                            handler.post { microphone.text = "Micro indisponible" }
+                            handler.post {
+                                if (micEnabled && !closing.get()) setMicrophone(DsNemulRuntime.Microphone.Unavailable)
+                            }
                             null
                         }
                     }
@@ -317,7 +391,7 @@ class NemulGameActivity : ComponentActivity() {
                     }
                     val samples = NemulRpc.audio(service)
                     if (samples.isNotEmpty()) {
-                        if (muted) samples.fill(0)
+                        if (player.value.muted) samples.fill(0)
                         playback.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
                     } else Thread.sleep(6)
                 }
@@ -343,7 +417,7 @@ class NemulGameActivity : ComponentActivity() {
         if (!closing.compareAndSet(false, true)) return
         Choreographer.getInstance().removeFrameCallback(tick)
         audioLive.set(false)
-        micEnabled = false
+        setMicrophone(DsNemulRuntime.Microphone.Off)
         request?.destroySecrets(); request = null
         val service = remote
         if (service == null) {
@@ -379,16 +453,14 @@ class NemulGameActivity : ComponentActivity() {
     override fun onPause() {
         // Android may revoke microphone access in the background. Also release
         // held buttons/touch when another Activity takes focus.
-        micEnabled = false; mic = 0; keys = 0; touchDown = false
-        if (::microphone.isInitialized) microphone.text = "Micro"
-        sendInput()
+        setMicrophone(DsNemulRuntime.Microphone.Off)
+        releaseInput()
         super.onPause()
     }
     override fun onResume() {
         super.onResume()
         if (!closing.get()) remote?.let(::startAudio)
     }
-    @Suppress("DEPRECATION") override fun onBackPressed() { closeRound(); super.onBackPressed() }
     private fun keyBit(code: Int): Int? = when (code) {
         KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_Z -> 0
         KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_X -> 1
@@ -405,21 +477,23 @@ class NemulGameActivity : ComponentActivity() {
         else -> null
     }
     override fun onKeyDown(code: Int, event: KeyEvent): Boolean = keyBit(code)?.let {
-        keys = keys or (1 shl it); sendInput(); true
+        if (playing && buttons.key(1 shl it, true)) sendInput()
+        true
     } ?: super.onKeyDown(code, event)
     // The Thor's d-pad reports HAT axes, and the on-screen buttons are focusable: read the pad before the view tree,
     // or the focus search takes the d-pad and the game never sees it (same rule as GOLD's HleGameActivity).
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
         if (!event.isFromSource(android.view.InputDevice.SOURCE_JOYSTICK) &&
             !event.isFromSource(android.view.InputDevice.SOURCE_GAMEPAD)) return super.dispatchGenericMotionEvent(event)
-        val next = PadAxes.withAxes(keys, event.getAxisValue(MotionEvent.AXIS_HAT_X), event.getAxisValue(MotionEvent.AXIS_HAT_Y),
+        val next = PadAxes.withAxes(0, event.getAxisValue(MotionEvent.AXIS_HAT_X), event.getAxisValue(MotionEvent.AXIS_HAT_Y),
             event.getAxisValue(MotionEvent.AXIS_X), event.getAxisValue(MotionEvent.AXIS_Y))
-        if ((!launch.value.visible || DsNemulRuntime.launchView == null) && next != keys) { keys = next; sendInput() }
+        if (playing && buttons.axes(next)) sendInput()
         return true
     }
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (keyBit(event.keyCode) == null) return super.dispatchKeyEvent(event)
-        if (launch.value.visible && DsNemulRuntime.launchView != null) return true
+        if (player.value.menuOpen) return super.dispatchKeyEvent(event)
+        if (!playing) return true
         return when (event.action) {
             KeyEvent.ACTION_DOWN -> onKeyDown(event.keyCode, event)
             KeyEvent.ACTION_UP -> onKeyUp(event.keyCode, event)
@@ -427,7 +501,8 @@ class NemulGameActivity : ComponentActivity() {
         }
     }
     override fun onKeyUp(code: Int, event: KeyEvent): Boolean = keyBit(code)?.let {
-        keys = keys and (1 shl it).inv(); sendInput(); true
+        if (buttons.key(1 shl it, false)) sendInput()
+        true
     } ?: super.onKeyUp(code, event)
 
     private inner class Screens(context: Context, private val lower: Boolean = false) : View(context) {
@@ -467,7 +542,7 @@ class NemulGameActivity : ComponentActivity() {
             if (lower || touchScreen == null) canvas.drawBitmap(bottomLcd, null, targetBottom, paint)
         }
         override fun onTouchEvent(event: MotionEvent): Boolean {
-            if (!lower && touchScreen != null || targetBottom.isEmpty) return false
+            if (!playing || targetBottom.isEmpty || !lower && (touchScreen != null || DsNemulRuntime.singleScreenView != null)) return false
             if (event.actionMasked == MotionEvent.ACTION_DOWN && !targetBottom.contains(event.x, event.y)) return false
             touchX = ((event.x - targetBottom.left) * 256 / targetBottom.width()).toInt().coerceIn(0, 255)
             touchY = ((event.y - targetBottom.top) * 192 / targetBottom.height()).toInt().coerceIn(0, 191)

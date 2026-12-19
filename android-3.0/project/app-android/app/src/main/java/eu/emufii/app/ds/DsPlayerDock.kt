@@ -64,6 +64,7 @@ import eu.emufii.dshle.DsMicState
 import eu.emufii.dshle.DsRuntimeAction
 import eu.emufii.dshle.DsRuntimeControls
 import eu.emufii.dshle.DsRuntimeUiState
+import eu.emufii.dsnemul.DsNemulRuntime
 import java.text.DateFormat
 import java.util.Date
 import kotlin.math.roundToInt
@@ -224,6 +225,46 @@ private fun DockShortcut(modifier: Modifier, glyph: SettingGlyph, label: Int, ta
 }
 
 @Composable
+internal fun SilverDock(state: DsNemulRuntime.PlayerState, controls: DsNemulRuntime.PlayerControls,
+    layout: DsTouchLayoutStore, wide: Boolean, move: () -> Unit) {
+    val resume = { controls.menu(false) }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(Modifier.matchParentSize().background(PopupTokens.veilInk.copy(alpha = .5f))
+            .pointerInput(controls) { detectTapGestures { resume() } })
+        Surface(Modifier.padding(10.dp).widthIn(max = 590.dp).fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = controls.leave) {
+                        Text(stringResource(R.string.fp_leave_game), color = MaterialTheme.colorScheme.error)
+                    }
+                    DockButton(stringResource(R.string.ds_player_resume), resume, "ds-resume", play = true)
+                }
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                    val mic = when (state.microphone) {
+                        DsNemulRuntime.Microphone.Off -> R.string.ds_player_microphone
+                        DsNemulRuntime.Microphone.Active -> R.string.ds_player_mic_active
+                        DsNemulRuntime.Microphone.Denied -> R.string.ds_player_mic_denied
+                        DsNemulRuntime.Microphone.Unavailable -> R.string.ds_player_mic_unavailable
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Box(Modifier.weight(1f)) {
+                            DockSwitch(stringResource(R.string.settings_group_sound), !state.muted, "ds-dock-sound",
+                                change = controls.toggleSound)
+                        }
+                        Box(Modifier.weight(1f)) {
+                            DockSwitch(stringResource(mic), state.microphone == DsNemulRuntime.Microphone.Active,
+                                "ds-dock-microphone", change = controls.toggleMicrophone)
+                        }
+                    }
+                    DockControlSettings(layout, wide, move)
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun DockControlSettings(store: DsTouchLayoutStore, wide: Boolean, move: () -> Unit) {
     val layout = store.value
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(PopupTokens.itemCorner))
@@ -251,7 +292,7 @@ private fun DockControlSettings(store: DsTouchLayoutStore, wide: Boolean, move: 
         PlacementButton(true, layout.raised) { store.update(layout.copy(raised = true)) }
     }
     DockSwitch("D-pad  ⇄  ABXY", layout.mirrored, "ds-dock-mirror") { store.update(layout.copy(mirrored = !layout.mirrored)) }
-    TextButton(onClick = { store.update(DsTouchLayout()) }, modifier = Modifier.focusProperties { canFocus = false }.testTag("ds-dock-reset")) {
+    TextButton(onClick = { store.update(store.defaults) }, modifier = Modifier.focusProperties { canFocus = false }.testTag("ds-dock-reset")) {
         SettingGlyphIcon(SettingGlyph.Refresh, accentUi(), size = 16.dp)
         Spacer(Modifier.width(6.dp))
         Text(stringResource(R.string.console_order_hint_reset), color = accentUi())

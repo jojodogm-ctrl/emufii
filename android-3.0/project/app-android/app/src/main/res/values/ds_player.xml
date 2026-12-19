@@ -14,6 +14,7 @@
     <string name="ds_player_mic_active">DS microphone on</string>
     <string name="ds_player_mic_denied">Allow microphone access</string>
     <string name="ds_player_mic_unavailable">Microphone unavailable · Retry</string>
+    <string name="ds_player_multiplayer_hint">Open multiplayer mode in the game.</string>
     <string name="ds_player_start">Start the game</string>
     <string name="ds_player_back_room">Return to the room</string>
     <string name="ds_player_members">%1$d of %2$d players</string>

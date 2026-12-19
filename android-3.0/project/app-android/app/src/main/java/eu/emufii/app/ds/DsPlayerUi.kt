@@ -1,5 +1,6 @@
 package eu.emufii.app.ds
 
+import android.view.Window
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -47,7 +48,27 @@ import eu.emufii.dshle.DsScreenArrangement
 import eu.emufii.dsnemul.DsNemulRuntime
 
 object DsPlayerUi {
+    private fun immersive(window: Window) {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            hide(WindowInsetsCompat.Type.systemBars())
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+    }
+
     fun install() {
+        DsNemulRuntime.singleScreenView = { activity, controls ->
+            immersive(activity.window)
+            ComposeView(activity).apply {
+                setContent {
+                    val settings = remember { SettingsStore.get(activity) }
+                    val theme by settings.theme.collectAsStateWithLifecycle()
+                    EmufiiTheme(darkTheme = theme.isDark(isSystemInDarkTheme()), oled = theme.isOled) {
+                        SilverPlayer(controls)
+                    }
+                }
+            }
+        }
         DsNemulRuntime.launchView = { context, launch, lower, cancel ->
             ComposeView(context).apply {
                 setContent {
@@ -66,11 +87,7 @@ object DsPlayerUi {
             }
         }
         DsHleRuntime.installUi(factory = { activity, controls ->
-            WindowCompat.setDecorFitsSystemWindows(activity.window, false)
-            WindowCompat.getInsetsController(activity.window, activity.window.decorView).apply {
-                hide(WindowInsetsCompat.Type.systemBars())
-                systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            }
+            immersive(activity.window)
             ComposeView(activity).apply {
                 setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
                 setContent {
