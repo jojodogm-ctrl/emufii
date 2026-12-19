@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="self_update_title">Mise à jour d’Emufii</string>
+    <string name="self_update_channel">Mises à jour de l’application</string>
+    <string name="self_update_notification">Ouvre Emufii pour faire la mise à jour après ta partie.</string>
     <string name="self_update_check">Rechercher une mise à jour d’Emufii</string>
     <string name="self_update_available">Emufii %1$s est disponible</string>
     <string name="self_update_checking">Recherche de mises à jour…</string>

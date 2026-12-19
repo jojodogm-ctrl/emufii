@@ -1549,7 +1549,10 @@ private fun EmufiiAppContent(settings: SettingsStore) {
     LaunchedEffect(notifyFriends, friends.size, foreground, emufiiOnline) {
         if (!foreground) return@LaunchedEffect
         // A call into the system each: 60 ms of the main thread while the library was coming in.
-        withContext(Dispatchers.IO) { Notifications.ensureChannels(context) }
+        withContext(Dispatchers.IO) {
+            Notifications.ensureChannels(context)
+            eu.emufii.app.update.UpdateCheckJob.sync(context)
+        }
         FriendWatchJob.sync(context, notifyFriends)
     }
     val launcherVisible by AppForeground.launcherVisible.collectAsStateWithLifecycle()

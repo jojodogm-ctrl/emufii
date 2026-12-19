@@ -92,18 +92,55 @@ internal class AppUpdates private constructor(
     val state = mutable.asStateFlow()
     private val permission = MutableStateFlow(false)
     val canInstall = permission.asStateFlow()
-    private var lastCheckedAt: Long? = null
+    private val checks = UpdateChecks(scope, SystemClock::elapsedRealtime, installer::findRelease)
+    private var firstCheck = true
     private var checking = false
     private var accessChanged = false
 
     suspend fun monitorForeground(): Unit = coroutineScope {
         refreshPermission()
+        if (prefs.getLong(NOTIFIED, 0L) in 1L..BuildConfig.VERSION_CODE.toLong()) {
+            UpdateNotification.cancel(context)
+            prefs.edit().remove(NOTIFIED).apply()
+        }
         if (mutable.value == AppUpdateState.Hidden) reconcileInstall()
         launch { monitorInstallSessions(state) { reconcileInstall() } }
         while (true) {
-            val last = lastCheckedAt
-            if (last == null || SystemClock.elapsedRealtime() - last >= CHECK_INTERVAL) check(manual = false)
-            delay(CHECK_INTERVAL)
+            check(manual = false)
+            delay(UPDATE_INTERVAL)
+        }
+    }
+
+    suspend fun checkInBackground() {
+        val current = mutable.value
+        if (pendingInstall != null || !current.canRefresh()) return
+        val result = checks.find(background = true) ?: return
+        if (mutable.value !== current || pendingInstall != null) return
+        result.onSuccess { release ->
+            notifyAvailable(release)
+            if (current is AppUpdateState.Offer) mutable.value = automaticOffer(release)
+        }
+    }
+
+    private fun AppUpdateState.canRefresh() =
+        this == AppUpdateState.Hidden || (this is AppUpdateState.Offer && automatic)
+
+    private fun automaticOffer(release: AndroidRelease?): AppUpdateState =
+        if (release != null && release.identity.versionCode > prefs.getLong(DISMISSED, 0L)) {
+            AppUpdateState.Offer(release, automatic = true)
+        } else AppUpdateState.Hidden
+
+    private fun notifyAvailable(release: AndroidRelease?) {
+        if (release == null) {
+            if (prefs.contains(NOTIFIED)) UpdateNotification.cancel(context)
+            return
+        }
+        val version = release.identity.versionCode
+        val dismissed = prefs.getLong(DISMISSED, 0L)
+        val notified = prefs.getLong(NOTIFIED, 0L)
+        if (!shouldNotifyUpdate(version, BuildConfig.VERSION_CODE.toLong(), dismissed, notified)) return
+        if (UpdateNotification.post(context, release)) {
+            prefs.edit().putLong(NOTIFIED, version).apply()
         }
     }
 
@@ -118,7 +155,7 @@ internal class AppUpdates private constructor(
             mutable.value = current.copy(automatic = false)
             return
         }
-        if (current != AppUpdateState.Hidden) return
+        if (!current.canRefresh()) return
         pendingInstall?.let {
             if (manual) {
                 mutable.value = AppUpdateState.Installing(it.versionName, recovered = true)
@@ -129,13 +166,12 @@ internal class AppUpdates private constructor(
         if (manual) mutable.value = AppUpdateState.Checking
         if (checking) return
         checking = true
-        val firstCheck = lastCheckedAt == null
-        lastCheckedAt = SystemClock.elapsedRealtime()
         scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                if (firstCheck) runCatching { installer.cleanup() }
-                runCatching { installer.findRelease() }
+            if (firstCheck) {
+                firstCheck = false
+                withContext(Dispatchers.IO) { runCatching { installer.cleanup() } }
             }
+            val result = checkNotNull(checks.find(background = false))
             checking = false
             val requested = mutable.value == AppUpdateState.Checking
             if (accessChanged) {
@@ -144,15 +180,18 @@ internal class AppUpdates private constructor(
                 if (access?.saved?.value == true) check(manual = requested)
                 return@launch
             }
-            if (!requested && mutable.value != AppUpdateState.Hidden) return@launch
+            if (!requested && mutable.value !== current) return@launch
+            if (!requested && result.isFailure) return@launch
             val release = result.getOrNull()
             mutable.value = when {
-                release != null && (requested || release.identity.versionCode > prefs.getLong(DISMISSED, 0L)) ->
-                    AppUpdateState.Offer(release, automatic = !requested)
-                requested && result.exceptionOrNull() is GitHubAccessRequired -> AppUpdateState.Message(R.string.preview_access_required)
-                requested && result.isFailure -> AppUpdateState.Message(R.string.self_update_check_failed)
-                requested -> AppUpdateState.Message(R.string.self_update_none)
-                else -> AppUpdateState.Hidden
+                !requested -> {
+                    notifyAvailable(release)
+                    automaticOffer(release)
+                }
+                release != null -> AppUpdateState.Offer(release)
+                result.exceptionOrNull() is GitHubAccessRequired -> AppUpdateState.Message(R.string.preview_access_required)
+                result.isFailure -> AppUpdateState.Message(R.string.self_update_check_failed)
+                else -> AppUpdateState.Message(R.string.self_update_none)
             }
         }
     }
@@ -167,6 +206,7 @@ internal class AppUpdates private constructor(
             return
         }
         val staging = AppUpdateState.Staging(offer.release)
+        UpdateNotification.cancel(context)
         mutable.value = staging
         scope.launch {
             try {
@@ -212,6 +252,7 @@ internal class AppUpdates private constructor(
         when (val current = mutable.value) {
             is AppUpdateState.Offer -> {
                 prefs.edit().putLong(DISMISSED, current.release.identity.versionCode).apply()
+                UpdateNotification.cancel(context)
                 mutable.value = AppUpdateState.Hidden
             }
             is AppUpdateState.Confirm -> cancelPendingInstall(current, R.string.self_update_cancelled)
@@ -343,7 +384,7 @@ internal class AppUpdates private constructor(
 
     companion object {
         private const val NO_SESSION = -1
-        private const val CHECK_INTERVAL = 30 * 60_000L
+        private const val NOTIFIED = "notified_version"
         private const val CALLBACK_TIMEOUT = 30_000L
         private const val DISMISSED = "dismissed_version"
         private const val SESSION_ID = "install_session_id"
