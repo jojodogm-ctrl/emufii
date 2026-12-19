@@ -11,6 +11,7 @@ import android.content.IntentFilter
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
+import android.os.Build
 import android.os.Looper
 import android.os.SystemClock
 import android.view.Gravity
@@ -65,13 +66,13 @@ internal class LaunchMaskController(private val service: AccessibilityService) {
         var state = LaunchMaskState(service.packageName, target)
         val nonce = nonces.incrementAndGet()
         val timing = LaunchMaskTiming(nonce, SystemClock.uptimeMillis(), if (ValueAnimator.areAnimatorsEnabled()) LaunchMaskTiming.FADE_MILLIS else 0)
-        val visible = CompletableDeferred<Unit>()
+        val visible = CompletableDeferred<Boolean>()
         val commits = LaunchMaskCommitGate(nonce, surfaces.map { it.displayId }.toSet())
         var job: Job? = null
         var returning = false
         var lastObserved = 0L
 
-        override suspend fun awaitVisible(): Boolean = withTimeoutOrNull(1_500) { visible.await(); true } == true
+        override suspend fun awaitVisible(): Boolean = withTimeoutOrNull(1_500) { visible.await() } == true
 
         override fun starting(packageName: String): Boolean {
             if (Looper.myLooper() != Looper.getMainLooper()) return false
@@ -98,15 +99,17 @@ internal class LaunchMaskController(private val service: AccessibilityService) {
         }
     }
 
-    fun prepare(packageName: String, console: Console, displayId: Int, romUri: String, onCancel: () -> Unit): LaunchMaskTicket? {
+    fun prepare(packageName: String, console: Console, displayId: Int, onCancel: () -> Unit): LaunchMaskTicket? {
         if (Looper.myLooper() != Looper.getMainLooper()) return null
         close(cancel = true)
         val uid = runCatching { service.packageManager.getApplicationInfo(packageName, 0).uid }.getOrNull() ?: return null
         val displays = service.getSystemService(DisplayManager::class.java)
         val surfaces = runCatching {
-            (LaunchMaskBridge.participatingDisplays(displayId) + displayId).map { id ->
+            LaunchMaskBridge.participatingDisplays(displayId).map { id ->
                 val display = requireNotNull(displays.getDisplay(id))
-                val context = service.createWindowContext(display, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, null)
+                // Android 12 only supplies the accessibility overlay token on the display context.
+                val context = if (Build.VERSION.SDK_INT == Build.VERSION_CODES.S) service.createDisplayContext(display)
+                    else service.createWindowContext(display, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, null)
                 val manager = context.getSystemService(WindowManager::class.java)
                 val view = FrameLayout(context).apply {
                     setBackgroundColor(Color.BLACK)
@@ -143,7 +146,7 @@ internal class LaunchMaskController(private val service: AccessibilityService) {
                 surface.view.doOnAttach {
                     it.viewTreeObserver.registerFrameCommitCallback {
                         if (active === session && !session.state.closed) {
-                            if (session.commits.committed(session.nonce, surface.displayId)) session.visible.complete(Unit)
+                            if (session.commits.committed(session.nonce, surface.displayId)) session.visible.complete(true)
                         }
                     }
                 }
@@ -173,7 +176,7 @@ internal class LaunchMaskController(private val service: AccessibilityService) {
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (_: Exception) {
-                        if (active === session) close(cancel = true)
+                        if (active === session) close(cancel = session.visible.isCompleted)
                     }
                 }
             }
@@ -186,7 +189,7 @@ internal class LaunchMaskController(private val service: AccessibilityService) {
 
     fun onWindowsChanged() {
         val session = active ?: return
-        runCatching { observeWindow(session) }.onFailure { if (active === session) close(cancel = true) }
+        runCatching { observeWindow(session) }.onFailure { if (active === session) close(cancel = session.visible.isCompleted) }
     }
 
     fun onKeyEvent(event: KeyEvent): Boolean {
@@ -236,7 +239,7 @@ internal class LaunchMaskController(private val service: AccessibilityService) {
         session.timing.close()
         session.commits.close()
         session.job?.cancel()
-        session.visible.cancel()
+        if (cancel) session.visible.cancel() else session.visible.complete(false)
         session.surfaces.forEach { runCatching { it.manager.removeViewImmediate(it.view) } }
         runCatching {
             service.serviceInfo = service.serviceInfo.apply {
@@ -253,7 +256,7 @@ internal class LaunchMaskController(private val service: AccessibilityService) {
     }
 
     fun destroy() {
-        close(cancel = true)
+        close(cancel = active?.visible?.isCompleted == true)
         scope.cancel()
     }
 

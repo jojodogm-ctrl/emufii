@@ -135,7 +135,7 @@
     <string name="onb_launch_title">A smooth launch</string>
     <string name="onb_launch_why">Between Emufii and the emulator, *a black screen* hides the start-up, then the game fades in.</string>
     <string name="onb_launch_why_online">In a session, Emufii also fills in *the multiplayer menu* of %1$s for you.</string>
-    <string name="onb_launch_without">Without it, Emufii asks again at launch, and the game can start without the black screen.</string>
+    <string name="onb_launch_without">Without it, games start normally and you see the emulator\'s startup.</string>
     <string name="onb_launch_without_online">In a session, you type the address by hand.</string>
     <string name="onb_launch_scope">The emulator\'s picture is read *on the device*, at launch only, never saved or sent.</string>
     <string name="onb_launch_step1">Open the settings, then *Downloaded apps*.</string>
@@ -143,7 +143,7 @@
     <string name="onb_launch_on">On</string>
     <string name="onb_launch_off">Off</string>
     <string name="onb_launch_mute">On, not responding</string>
-    <string name="onb_launch_mute_note">Android silenced it after an update: turn *Emufii* off and on again.</string>
+    <string name="onb_launch_mute_note">If the service stays disconnected, turn Emufii off and back on in Android Accessibility settings.</string>
     <string name="onb_launch_android">Android\'s Accessibility screen</string>
     <string name="onb_launch_later">Settings → Consoles</string>
 

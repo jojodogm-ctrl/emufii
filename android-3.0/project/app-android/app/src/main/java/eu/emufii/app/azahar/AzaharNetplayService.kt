@@ -573,11 +573,20 @@ class AzaharNetplayService : AccessibilityService() {
 
     override fun onKeyEvent(event: KeyEvent): Boolean = launchMask?.onKeyEvent(event) == true
 
-    override fun onDestroy() {
+    private fun disconnect() {
         if (eu.emufii.app.party.PartyGameStopper.service === this) eu.emufii.app.party.PartyGameStopper.service = null
         if (LaunchMaskBridge.controller === launchMask) LaunchMaskBridge.controller = null
         launchMask?.destroy()
         launchMask = null
+    }
+
+    override fun onUnbind(intent: Intent): Boolean {
+        disconnect()
+        return super.onUnbind(intent)
+    }
+
+    override fun onDestroy() {
+        disconnect()
         super.onDestroy()
         handler.removeCallbacksAndMessages(null)
         // In-memory only: the service dies on process recycle, the stored plan must survive.
