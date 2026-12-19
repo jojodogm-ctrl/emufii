@@ -40,6 +40,8 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardOptions
 import eu.emufii.app.ui.CONFIRM_KEYS
@@ -139,6 +141,7 @@ fun PadTextField(
                 singleLine = singleLine,
                 shape = shape,
                 keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+                visualTransformation = if (keyboardType == KeyboardType.Password) PasswordVisualTransformation() else VisualTransformation.None,
                 colors = OutlinedTextFieldDefaults.colors(
                     cursorColor = ringColor(),
                     focusedBorderColor = ringColor(),

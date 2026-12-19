@@ -51,7 +51,7 @@ import kotlinx.coroutines.CancellationException
 @Composable
 internal fun AddGameSheet(
     games: List<Rom>, anchor: Rect?, importFile: suspend (Uri) -> Rom?,
-    onDismiss: () -> Unit, onAdded: (Rom) -> Unit,
+    onRomm: () -> Unit, onDismiss: () -> Unit, onAdded: (Rom) -> Unit,
 ) {
     val open = LocalDialogOpen.current
     val dual = dualScreen()
@@ -108,6 +108,8 @@ internal fun AddGameSheet(
                         } else {
                             CardLine(stringResource(R.string.library_file), { drawFolderGlyph(it) },
                                 { choosing = true }, enabled, preferred = true, sub = stringResource(R.string.library_add_hint), maxSubLines = 2)
+                            CardLine(stringResource(R.string.romm_title), { drawFolderGlyph(it) },
+                                onRomm, enabled, sub = stringResource(R.string.romm_hint), maxSubLines = 2)
                             PopupFooter("A" to stringResource(R.string.panel_hint_choose), "B" to stringResource(R.string.panel_hint_back))
                         }
                     }

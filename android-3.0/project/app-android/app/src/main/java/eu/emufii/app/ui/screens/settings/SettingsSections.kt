@@ -401,6 +401,14 @@ private fun LibraryFace(host: SettingsHost, back: () -> Unit) {
         tone = RowTone.DANGER,
         blocked = host.secondFolder == null,
     )
+    SettingLine(
+        id = "romm",
+        label = stringResource(R.string.romm_title),
+        glyph = SettingGlyph.Download,
+        onClick = { host.rommOpen = true },
+        chevron = true,
+        body = stringResource(R.string.romm_hint),
+    )
     val scanReady = !host.scanning && !host.libraryScanFailed && host.libraryCount != null
     SettingLine(
         id = "rescan",

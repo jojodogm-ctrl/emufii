@@ -80,6 +80,7 @@ import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import eu.emufii.app.R
+import eu.emufii.app.ui.controlRing
 import eu.emufii.app.library.Console
 import eu.emufii.app.ui.Beat
 import eu.emufii.app.ui.Ease
@@ -294,6 +295,7 @@ internal fun ConsoleStripTabs(
     peek: Dp = 14.dp,
     away: Boolean = false,
     apps: AppTabs? = null,
+    onRomm: (() -> Unit)? = null,
     backdrop: Backdrop? = null,
 ) {
     val tabs = remember(consoles, total, favorites, order) { tabEntries(consoles, total, favorites, order) }
@@ -338,6 +340,10 @@ internal fun ConsoleStripTabs(
                     ChipPlate(chip, Modifier.matchParentSize())
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         tabs.forEachIndexed { i, entry ->
+                            if (i == minOf(1, tabs.lastIndex) && onRomm != null) {
+                                StripTab(stringResource(R.string.romm_title), null, false, fontSize, !away, onRomm,
+                                    Modifier.controlRing(PillShape, enabled = !away, onActivate = onRomm))
+                            }
                             key(entry.tab) {
                                 StripTab(
                                     label = entry.label(),
@@ -503,7 +509,7 @@ private fun StripRest(sheen: SkeletonSheen) {
 }
 
 @Composable
-private fun StripTab(label: String, count: Int, selected: Boolean, fontSize: TextUnit, enabled: Boolean, onClick: () -> Unit, modifier: Modifier) {
+private fun StripTab(label: String, count: Int?, selected: Boolean, fontSize: TextUnit, enabled: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val ink = MaterialTheme.colorScheme.onSurface
     val accent = accentUi()
     val text by animateColorAsState(if (selected) ink else ink.copy(alpha = STRIP_REST), beat(200), label = "strip-tab-ink")
@@ -521,7 +527,7 @@ private fun StripTab(label: String, count: Int, selected: Boolean, fontSize: Tex
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(label, fontSize = fontSize, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold, color = text, maxLines = 1)
-            Text(
+            if (count != null) Text(
                 count.toString(),
                 fontSize = fontSize * 0.85f,
                 fontWeight = FontWeight.Bold,
