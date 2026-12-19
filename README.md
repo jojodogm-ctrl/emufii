@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/jojodogm-ctrl/emufii/releases/download/v3.0.1/Emufii-3.0.1-169.apk"><img src=".github/readme/download.svg" alt="Download the Android 3.0.1 APK"></a>
+  <a href="https://github.com/jojodogm-ctrl/emufii/releases/latest"><img src=".github/readme/download.svg" alt="Download the Android 3.0.2 APK"></a>
   <a href="https://github.com/jojodogm-ctrl/emufii/wiki"><img src=".github/readme/wiki.svg" alt="Player wiki"></a>
   <a href="https://discord.gg/emufii"><img src=".github/readme/discord.svg" alt="Join the Emufii Discord"></a>
   <a href="https://ko-fi.com/emufii"><img src=".github/readme/ko-fi.svg" alt="Support Emufii on Ko-fi"></a><br>
@@ -100,9 +100,9 @@ Choose a system for its setup guide. Check that your game edition, region, updat
 
 ## Install
 
-<img src=".github/readme/apk.svg" align="absmiddle" alt=""> **[Get the APK](https://github.com/jojodogm-ctrl/emufii/releases/download/v3.0.1/Emufii-3.0.1-169.apk)** · Android&nbsp;12+ · ARM64
+<img src=".github/readme/apk.svg" align="absmiddle" alt=""> **[Get the APK](https://github.com/jojodogm-ctrl/emufii/releases/latest)** · Android&nbsp;12+ · ARM64
 
-**Updating from 3.0.0?** Choose **Settings → About → Check for Emufii updates** and confirm the update in Android. On 2.0.x, or if no update appears, open the APK above and choose **Update**. Keep the existing app installed. If you already finished setup, Emufii shows the box art options once after the update.
+**Updating from 3.0.1 or later?** Choose **Settings → About → Check for Emufii updates** and confirm the update in Android. On 3.0.0 or earlier, or if no update appears, download the APK from Releases, open it and choose **Update**. Keep the existing app installed.
 
 1. **Install Emufii.** Open the APK and add [a separate emulator](https://github.com/jojodogm-ctrl/emufii/wiki/Consoles#what-do-i-need-to-install) if your system needs one.
 2. **Choose a mode.** Pick **With Emufii Online** or **Offline**. You can play online as a guest.
@@ -126,7 +126,7 @@ Choose a system for its setup guide. Check that your game edition, region, updat
 
 <a href="LICENSE"><img src=".github/readme/license.svg" align="absmiddle" alt="GNU AGPL-3.0 license"></a> &nbsp; [Notices](docs/android-distribution-notices.md) · [Sources](https://github.com/jojodogm-ctrl/emufii/wiki/Sources-and-licenses)
 
-[Browse the Android 3.0 project](android-3.0/README.md) or download the [complete build 169 sources](https://raw.githubusercontent.com/jojodogm-ctrl/emufii/main/releases/v3.0.1/Emufii-3.0.1-169-sources.zip). The [online service sources](https://coord.emufii.xyz/source) are also available in **Settings → About**.
+[Browse the Android 3.0 project](android-3.0/README.md) or download the [complete build 170 sources](https://raw.githubusercontent.com/jojodogm-ctrl/emufii/main/releases/v3.0.2/Emufii-3.0.2-170-sources.zip). The [online service sources](https://coord.emufii.xyz/source) are also available in **Settings → About**.
 
 ## Credits
 

@@ -4952,7 +4952,7 @@ For local wireless in Emufii, see [Leap](#leap) or [standard wireless](#standard
 ## About these lists
 
 - **NES, SNES and N64** — The [multiplayer catalogue](android-3.0/project/app-android/app/src/main/assets/retro-multiplayer.json) groups recognized cartridge revisions by title. The 1,265 entries identify games with multiplayer support. Individual releases and controller counts can vary.
-- **Leap** — The [DS profiles](android-3.0/project/app-android/app/src/main/assets/ds-runtime-profiles.json) supply the launchable cartridge editions and player counts for [Android 3.0.1 build 169](https://github.com/jojodogm-ctrl/emufii/releases/tag/v3.0.1).
+- **Leap** — The [DS profiles](android-3.0/project/app-android/app/src/main/assets/ds-runtime-profiles.json) supply the launchable cartridge editions and player counts for [Android 3.0.2 build 170](https://github.com/jojodogm-ctrl/emufii/releases/tag/v3.0.2).
 - **Separate emulators** — These lists retain the September 2026 selection. Use the game card to check current options. If a game fails, [tell us where it stopped](https://github.com/jojodogm-ctrl/emufii/wiki/Troubleshooting#ask-for-help).
 
 Cartridge data adapted from No-Intro and Libretro contributors, grouped by console and title under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). [Data sources and notices](android-3.0/project/app-android/app/src/main/assets/licenses/GameData-NOTICES.txt)
