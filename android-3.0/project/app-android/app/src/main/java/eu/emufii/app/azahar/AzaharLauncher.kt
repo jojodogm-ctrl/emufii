@@ -9,6 +9,8 @@ import android.net.Uri
 import android.provider.Settings
 import android.text.TextUtils
 import eu.emufii.app.R
+import eu.emufii.app.handoff.LaunchMaskBridge
+import eu.emufii.app.handoff.LaunchServiceState
 import eu.emufii.app.netplay.NetplayUiSupport
 import eu.emufii.app.library.Console
 import eu.emufii.app.library.EmulatorPick
@@ -87,8 +89,15 @@ class AzaharLauncher(private val context: Context) {
         return launchHome(pkg, plan.copy(targetPackage = pkg, azaharCartridge = cartridge))
     }
 
+    fun isNetplayAutomationEnabled(): Boolean = launchServiceState().ready
+
+    internal fun launchServiceState() = LaunchServiceState(
+        enabled = runCatching { serviceEnabled() }.getOrDefault(false),
+        connected = LaunchMaskBridge.controller != null,
+    )
+
     /** Compare ComponentNames: Android stores this setting in long or short form. */
-    fun isNetplayAutomationEnabled(): Boolean {
+    private fun serviceEnabled(): Boolean {
         val enabled = Settings.Secure.getString(
             context.contentResolver,
             Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES

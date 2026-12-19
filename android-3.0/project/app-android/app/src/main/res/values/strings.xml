@@ -28,9 +28,8 @@
     <string name="physical_mask_show">Show the emulator</string>
     <string name="physical_mask_return">Return to Emufii</string>
     <string name="physical_mask_permission_title">Hide the emulator startup</string>
-    <string name="physical_mask_permission_body">Enable the Emufii accessibility service to cover the launch, then automatically fade into the emulator.</string>
+    <string name="physical_mask_permission_body">Enable Emufii in Accessibility, or choose Launch normally to stop these prompts. You can enable it later in Settings → Consoles.</string>
     <string name="physical_mask_turn_on">Turn on the service</string>
-    <string name="physical_mask_unavailable">The startup mask could not be displayed. The game was not started.</string>
     <string name="physical_mask_manual_body">Automatic game image detection is not available for this launch. A manual mask stays black until you choose Show the emulator. You can also launch normally.</string>
     <string name="physical_mask_manual">Use a manual black screen</string>
     <string name="physical_mask_normal">Launch normally</string>

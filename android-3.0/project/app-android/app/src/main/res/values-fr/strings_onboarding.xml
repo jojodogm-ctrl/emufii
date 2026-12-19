@@ -136,7 +136,7 @@
     <string name="onb_launch_title">Un lancement en douceur</string>
     <string name="onb_launch_why">Entre Emufii et l\'émulateur, *un écran noir* cache le démarrage, puis le jeu apparaît en fondu.</string>
     <string name="onb_launch_why_online">En session, Emufii remplit aussi *le menu multijoueur* de %1$s à ta place.</string>
-    <string name="onb_launch_without">Sans ça, Emufii te le redemande au lancement, et le jeu peut partir sans l\'écran noir.</string>
+    <string name="onb_launch_without">Sans ça, les jeux se lancent normalement et tu vois le démarrage de l\'émulateur.</string>
     <string name="onb_launch_without_online">En session, tu tapes l\'adresse à la main.</string>
     <string name="onb_launch_scope">L\'image de l\'émulateur est analysée *sur l\'appareil*, au lancement seulement, sans être enregistrée ni envoyée.</string>
     <string name="onb_launch_step1">Ouvre les réglages, puis *Applications téléchargées*.</string>
@@ -144,7 +144,7 @@
     <string name="onb_launch_on">Activé</string>
     <string name="onb_launch_off">Désactivé</string>
     <string name="onb_launch_mute">Activé, sans réponse</string>
-    <string name="onb_launch_mute_note">Android l\'a coupé après une mise à jour : désactive puis réactive *Emufii*.</string>
+    <string name="onb_launch_mute_note">Si le service reste déconnecté, désactive puis réactive Emufii dans les paramètres d\'accessibilité d\'Android.</string>
     <string name="onb_launch_android">L\'écran Accessibilité d\'Android</string>
     <string name="onb_launch_later">Réglages → Consoles</string>
 

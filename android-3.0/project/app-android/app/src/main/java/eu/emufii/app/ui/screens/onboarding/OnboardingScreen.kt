@@ -628,7 +628,7 @@ internal fun pageDone(s: OnbState, page: OnbPage): Boolean {
         OnbPage.FOLDER -> g.folder
         OnbPage.ARTWORK -> IiDb.enabled(s.context) || s.settings.steamGridDbKey.value.isNotBlank() ||
             LaunchBoxDb.state.value !is LaunchBoxState.Missing && LaunchBoxDb.state.value !is LaunchBoxState.Failed
-        OnbPage.LAUNCH -> g.launchService
+        OnbPage.LAUNCH -> g.launchBound
         OnbPage.PSP -> g.ppsspp
         OnbPage.PS2 -> g.ps2
         OnbPage.VPN -> g.vpn

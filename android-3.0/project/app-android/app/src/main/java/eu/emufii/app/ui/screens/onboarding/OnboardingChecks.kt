@@ -7,7 +7,6 @@ import android.net.VpnService
 import android.provider.Settings
 import androidx.core.content.ContextCompat
 import eu.emufii.app.azahar.AzaharLauncher
-import eu.emufii.app.handoff.LaunchMaskBridge
 import eu.emufii.app.library.RomsRepository
 import eu.emufii.app.notify.Notifications
 import eu.emufii.app.notify.SystemNotes
@@ -36,18 +35,18 @@ data class Grants(
 
 object OnboardingChecks {
     fun launch(context: Context): Pair<Boolean, Boolean> {
-        val service = runCatching { AzaharLauncher(context).isNetplayAutomationEnabled() }.getOrDefault(false)
-        return service to (service && LaunchMaskBridge.controller != null)
+        val service = AzaharLauncher(context).launchServiceState()
+        return service.enabled to service.ready
     }
 
     fun read(context: Context): Grants {
-        val service = runCatching { AzaharLauncher(context).isNetplayAutomationEnabled() }.getOrDefault(false)
+        val (enabled, bound) = launch(context)
         return Grants(
             folder = RomsRepository.get(context).savedFolderUri() != null,
             ppsspp = runCatching { PpssppConfigStore(context).isReady() }.getOrDefault(false),
             ps2 = Ps2NetworkProfile.isReadyQuick(context),
-            launchService = service,
-            launchBound = service && LaunchMaskBridge.controller != null,
+            launchService = enabled,
+            launchBound = bound,
             notifications = Notifications.allowed(context),
             listener = SystemNotes.allowed(context),
             vpn = runCatching { VpnService.prepare(context) == null }.getOrDefault(false),

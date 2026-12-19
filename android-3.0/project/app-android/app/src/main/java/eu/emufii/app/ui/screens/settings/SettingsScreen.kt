@@ -54,6 +54,7 @@ import eu.emufii.app.azahar.AzaharLauncher
 import eu.emufii.app.compat.LocalCompatDb
 import eu.emufii.app.crashlogger.CrashLog
 import eu.emufii.app.crashlogger.CrashLogger
+import eu.emufii.app.handoff.LaunchServiceState
 import eu.emufii.app.library.HiddenRoms
 import eu.emufii.app.library.Rom
 import eu.emufii.app.library.RomsRepository
@@ -158,7 +159,7 @@ internal class SettingsHost(
     var ppssppReady by mutableStateOf(false)
     var ppssppRoot by mutableStateOf<String?>(null)
     var ps2Ready by mutableStateOf(false)
-    var autofillOn by mutableStateOf(false)
+    var launchService by mutableStateOf(LaunchServiceState(enabled = false, connected = false))
     var artFor by mutableStateOf<Rom?>(null)
     var reporting by mutableStateOf(false)
     var crashShown by mutableStateOf<CrashLog?>(null)
@@ -300,7 +301,7 @@ fun SettingsScreen(
 
     LaunchedEffect(Unit) {
         while (true) {
-            host.autofillOn = withContext(Dispatchers.IO) { autofill.isNetplayAutomationEnabled() }
+            host.launchService = withContext(Dispatchers.IO) { autofill.launchServiceState() }
             delay(700.milliseconds)
         }
     }

@@ -281,6 +281,10 @@ class SettingsStore private constructor(context: Context) {
         _boxOpening.value = enabled
     }
 
+    var normalLaunchChosen: Boolean
+        get() = prefs.getBoolean(KEY_NORMAL_LAUNCH_CHOSEN, false)
+        set(value) = prefs.edit { putBoolean(KEY_NORMAL_LAUNCH_CHOSEN, value) }
+
     private val _notifyFriends = MutableStateFlow(prefs.getBoolean(KEY_NOTIFY_FRIENDS, true))
     val notifyFriends: StateFlow<Boolean> = _notifyFriends.asStateFlow()
 
@@ -497,6 +501,7 @@ class SettingsStore private constructor(context: Context) {
         private const val KEY_NOW_PLAYING = "now_playing"
         private const val KEY_DISCREET_BUBBLES = "discreet_bubbles"
         private const val KEY_BOX_OPENING = "box_opening"
+        private const val KEY_NORMAL_LAUNCH_CHOSEN = "normal_launch_chosen"
         private const val KEY_LIBRARY_WALLPAPER = "library_wallpaper"
         private const val KEY_HIDE_INCOMPATIBLE = "hide_incompatible"
         private const val KEY_NOTIFY_FRIENDS = "notify_friends"

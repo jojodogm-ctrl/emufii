@@ -28,9 +28,8 @@
     <string name="physical_mask_show">Afficher l\'émulateur</string>
     <string name="physical_mask_return">Revenir à Emufii</string>
     <string name="physical_mask_permission_title">Masquer le démarrage de l\'émulateur</string>
-    <string name="physical_mask_permission_body">Active le service d\'accessibilité Emufii pour masquer le lancement, puis passer automatiquement à l\'émulateur avec un fondu.</string>
+    <string name="physical_mask_permission_body">Active Emufii dans Accessibilité ou choisis « Lancer normalement » pour ne plus voir ce message. Tu peux l\'activer plus tard dans Réglages → Consoles.</string>
     <string name="physical_mask_turn_on">Activer le service</string>
-    <string name="physical_mask_unavailable">Le masque de démarrage n\'a pas pu être affiché. Le jeu n\'a pas été lancé.</string>
     <string name="physical_mask_manual_body">La détection automatique de l\'image du jeu est indisponible pour ce lancement. Le masque manuel reste noir jusqu\'à ton choix « Afficher l\'émulateur ». Tu peux aussi lancer normalement.</string>
     <string name="physical_mask_manual">Utiliser un écran noir manuel</string>
     <string name="physical_mask_normal">Lancer normalement</string>

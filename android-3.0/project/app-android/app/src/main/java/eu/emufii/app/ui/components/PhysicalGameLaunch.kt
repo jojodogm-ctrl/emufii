@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.core.view.doOnAttach
 import eu.emufii.app.R
 import eu.emufii.app.artwork.PhysicalMediaArtwork
+import eu.emufii.app.azahar.AzaharLauncher
 import eu.emufii.app.library.Rom
 import eu.emufii.app.library.EmulatorLaunchGuard
 import eu.emufii.app.library.EmulatorPick
@@ -88,7 +89,7 @@ private class PhysicalLaunchRequest(
     val handoff = PhysicalLaunchHandoff()
     var launching by mutableStateOf(false)
     var mask: LaunchMaskTicket? = null
-    var useMask = true
+    var tryMask = false
     var prepared: PreparedPhysicalLaunch? = null
     var onPrepared: ((PreparedPhysicalLaunch?) -> Unit)? = null
     var onBlackReady: (() -> Unit)? = null
@@ -160,10 +161,10 @@ internal fun rememberPhysicalGameLaunch(carousel: Boolean = false): PhysicalGame
             preparedCallback(prepared)
         }
     }
-    val accept: (PhysicalLaunchRequest, Boolean) -> Unit = { pending, useMask ->
+    fun launchNormally(pending: PhysicalLaunchRequest) {
         choice = null
         if (pending.destination.isCurrent && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-            pending.useMask = useMask
+            SettingsStore.get(context).normalLaunchChosen = true
             deliver(pending)
         } else cancel(pending)
     }
@@ -179,10 +180,10 @@ internal fun rememberPhysicalGameLaunch(carousel: Boolean = false): PhysicalGame
                 PromptChoice(stringResource(R.string.physical_mask_turn_on), { drawSlidersGlyph(it) }, {
                     if (asked()) {
                         cancel(pending)
-                        eu.emufii.app.azahar.AzaharLauncher(context).openAccessibilitySettings()
+                        AzaharLauncher(context).openAccessibilitySettings()
                     }
                 }, primary = true),
-                PromptChoice(stringResource(R.string.physical_mask_normal), { drawPlayGlyph(it) }, { if (asked()) accept(pending, false) }),
+                PromptChoice(stringResource(R.string.physical_mask_normal), { drawPlayGlyph(it) }, { if (asked()) launchNormally(pending) }),
             ),
             hints = listOf("A" to stringResource(R.string.panel_hint_choose), "B" to stringResource(R.string.common_cancel)),
             onDismiss = { cancel(pending) },
@@ -247,9 +248,10 @@ internal fun rememberPhysicalGameLaunch(carousel: Boolean = false): PhysicalGame
             val pending = PhysicalLaunchRequest(rom, reduced || skipScene || rom.console !in CASED_CONSOLES,
                 keepPanelShade, destination, launch)
             pending.onPrepared = onReady
-            pending.useMask = EmulatorPick.leavesApp(context, rom)
-            if (!pending.useMask || LaunchMaskBridge.controller != null) deliver(pending)
-            else choice = pending
+            val service = if (EmulatorPick.leavesApp(context, rom)) AzaharLauncher(context).launchServiceState() else null
+            pending.tryMask = service?.enabled == true
+            if (service?.shouldPrompt(SettingsStore.get(context).normalLaunchChosen) == true) choice = pending
+            else deliver(pending)
         } else onReady?.invoke(null)
     }
 }
@@ -357,23 +359,15 @@ private fun PhysicalGameLaunch(request: PhysicalLaunchRequest, carousel: Boolean
             request.onBlackReady = null
             callback()
         }
-        if (request.useMask) {
-        val target = EmulatorPick.targetFor(context, request.rom.console, request.rom)
-        if (target == null) {
-            Notices.error(context.getString(R.string.err_not_installed, request.rom.console.label))
-            cancel()
-            return@LaunchedEffect
-        }
-        request.mask = runCatching {
-            LaunchMaskBridge.prepare(target, request.rom.console, runCatching { context.display?.displayId }.getOrNull() ?: 0,
-                request.rom.uri.toString(), cancel)
-        }.getOrNull()
-        val mask = request.mask
-        if (mask == null || !mask.awaitVisible()) {
-            Notices.error(context.getString(R.string.physical_mask_unavailable))
-            cancel()
-            return@LaunchedEffect
-        }
+        if (request.tryMask) {
+            val target = EmulatorPick.targetFor(context, request.rom.console, request.rom)
+            if (target == null) {
+                Notices.error(context.getString(R.string.err_not_installed, request.rom.console.label))
+                cancel()
+                return@LaunchedEffect
+            }
+            val displayId = runCatching { context.display?.displayId }.getOrNull() ?: 0
+            request.mask = LaunchMaskBridge.prepare(target, request.rom.console, displayId, cancel)
         }
         val mask = request.mask
         withFrameNanos { }
@@ -386,7 +380,7 @@ private fun PhysicalGameLaunch(request: PhysicalLaunchRequest, carousel: Boolean
         val accepted = try {
             val result = withTimeoutOrNull(30_000) {
                 EmulatorLaunchGuard.during(allowed, request.handoff::starting,
-                    target = { actual -> !request.useMask || actual != null && mask?.starting(actual) == true },
+                    target = { actual -> mask == null || actual != null && mask.starting(actual) },
                     displayId = mask?.displayId, launched = { main.post { mask?.launched() } }) { request.launch() }
             }
             if (result == null) Notices.error(context.getString(R.string.err_launch))
@@ -401,7 +395,7 @@ private fun PhysicalGameLaunch(request: PhysicalLaunchRequest, carousel: Boolean
             cancel()
             return@LaunchedEffect
         }
-        delay(if (request.useMask) 8_000 else 4_000)
+        delay(if (mask != null) 8_000 else 4_000)
         if (request.handoff.expire()) {
             Notices.error(context.getString(R.string.err_launch))
             cancel()

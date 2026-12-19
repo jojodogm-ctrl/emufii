@@ -540,7 +540,9 @@ private fun onlineNote(picked: eu.emufii.app.library.EmulatorVariant, all: List<
 /** The accessibility service, offline too: it holds the launch mask of every external emulator. */
 @Composable
 private fun LaunchLine(host: SettingsHost) {
-    val on = host.autofillOn
+    val service = host.launchService
+    val on = service.ready
+    val disconnected = service.enabled && !on
     val online by eu.emufii.app.settings.EmufiiOnline.enabled.collectAsStateWithLifecycle()
     Caption(stringResource(R.string.settings_sec_launch))
     SettingLine(
@@ -549,16 +551,20 @@ private fun LaunchLine(host: SettingsHost) {
         glyph = SettingGlyph.Magic,
         chevron = true,
         onClick = host.openAutofill,
-        value = stringResource(if (on) R.string.settings_value_autofill_on else R.string.settings_value_autofill_off),
+        value = stringResource(when {
+            disconnected -> R.string.onb_launch_mute
+            on -> R.string.settings_value_autofill_on
+            else -> R.string.settings_value_autofill_off
+        }),
         tone = if (on) RowTone.GOOD else RowTone.WARN,
         body = listOfNotNull(
             stringResource(if (on) R.string.settings_launch_body_on else R.string.settings_launch_body_off),
             if (online) stringResource(if (on) R.string.settings_launch_online_on else R.string.settings_launch_online_off) else null,
             stringResource(R.string.settings_launch_embedded),
-            stringResource(R.string.settings_autofill_note),
+            stringResource(if (disconnected) R.string.onb_launch_mute_note else R.string.settings_autofill_note),
         ).joinToString("\n"),
     )
-    if (!on && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+    if (!service.enabled && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
         val context = LocalContext.current
         SettingLine(
             id = "autofill-restricted",
