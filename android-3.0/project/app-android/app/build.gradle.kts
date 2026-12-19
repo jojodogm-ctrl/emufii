@@ -265,8 +265,8 @@ androidComponents.onVariants(androidComponents.selector().withBuildType("release
         BuildConfigField("boolean", includeLinks.toString(), null)
     })
     variant.outputs.forEach {
-        it.versionCode.set(169)
-        it.versionName.set("3.0.1")
+        it.versionCode.set(170)
+        it.versionName.set("3.0.2")
     }
     variant.sources.assets?.addGeneratedSourceDirectory(dsRegistry) { it.assetsDirectory }
 }

@@ -8,6 +8,13 @@
     <string name="ds_player_close_confirm">Fermer la session déconnectera tous les joueurs.</string>
     <string name="ds_player_leave_confirm">Tu seras déconnecté des autres joueurs de cette session.</string>
     <string name="ds_player_menu">Menu</string>
+    <string name="ds_player_menu_mic">Menu · Micro actif</string>
+    <string name="ds_player_microphone">Micro DS</string>
+    <string name="ds_player_mic_starting">Activation du micro…</string>
+    <string name="ds_player_mic_active">Micro DS actif</string>
+    <string name="ds_player_mic_denied">Autoriser l’accès au micro</string>
+    <string name="ds_player_mic_unavailable">Micro indisponible · Réessayer</string>
+    <string name="ds_player_multiplayer_hint">Ouvre le mode multijoueur du jeu.</string>
     <string name="ds_player_start">Démarrer la partie</string>
     <string name="ds_player_back_room">Retour au salon</string>
     <string name="ds_player_members">Joueurs %1$d/%2$d</string>

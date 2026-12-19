@@ -147,12 +147,12 @@ internal data class DsTouchLayout(
     val positions: Map<DsControl, Offset> = emptyMap(),
 )
 
-internal class DsTouchLayoutStore(context: Context, profile: String) {
+internal class DsTouchLayoutStore(context: Context, profile: String, val defaults: DsTouchLayout = DsTouchLayout()) {
     private val prefs = context.getSharedPreferences("ds-touch-$profile", Context.MODE_PRIVATE)
     var value by mutableStateOf(DsTouchLayout(
         visible = prefs.getBoolean("visible", true),
-        opacity = prefs.getInt("opacity", 64).coerceIn(30, 90),
-        scale = prefs.getInt("scale", 100).coerceIn(75, 125),
+        opacity = prefs.getInt("opacity", defaults.opacity).coerceIn(30, 90),
+        scale = prefs.getInt("scale", defaults.scale).coerceIn(75, 125),
         raised = prefs.getBoolean("raised", false),
         mirrored = prefs.getBoolean("mirrored", false),
         positions = buildMap {
@@ -200,7 +200,8 @@ internal fun DsStylus(modifier: Modifier, stylus: (Int, Int, Boolean) -> Unit) {
 
 @Composable
 internal fun DsTouchOverlay(modifier: Modifier, store: DsTouchLayoutStore, pad: DpSize, margin: Dp,
-    editor: DsPlacementEditor?, tryingLayout: Boolean, button: (Int, Boolean) -> Unit, openMenu: () -> Unit) {
+    editor: DsPlacementEditor?, tryingLayout: Boolean, microphoneActive: Boolean,
+    button: (Int, Boolean) -> Unit, stacked: Boolean = false, openMenu: () -> Unit) {
     BoxWithConstraints(modifier, contentAlignment = AbsoluteAlignment.TopLeft) {
         val layout = store.value
         val screen = DpSize(maxWidth, maxHeight)
@@ -232,11 +233,21 @@ internal fun DsTouchOverlay(modifier: Modifier, store: DsTouchLayoutStore, pad: 
         val left = (maxWidth - pad.width) / 2 + inset
         val right = left + width
         val top = maxHeight - margin - pad.height + inset
-        val groupY = top + height - lift - cluster
-        val faceX = if (layout.mirrored) left else right - cluster
+        val rail = (maxWidth - maxHeight * 2f / 3) / 2
+        val beside = stacked && rail >= cluster + inset * 2 && height >= cluster + hit * 3 + gap * 2 + 10.dp
+        val systemY = maxHeight - inset - hit - 10.dp
+        val middleY = (maxHeight * .585f - lift).coerceAtLeast(inset + hit * 2 + gap * 2 + cluster / 2)
+        val groupY = if (beside) minOf(middleY - cluster / 2, systemY - gap - cluster)
+            else top + height - lift - cluster
+        val leftCenter = minOf(rail / 2, 136.dp)
+        val rightCenter = maxWidth - leftCenter
+        val groupLeft = if (beside) leftCenter - cluster / 2 else left
+        val groupRight = if (beside) rightCenter + cluster / 2 else right
+        val shoulderY = if (beside) (groupY - hit - 24.dp).coerceAtLeast(inset + hit) else top
+        val faceX = if (layout.mirrored) groupLeft else groupRight - cluster
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             if (layout.visible || editor != null) {
-                val dpadX = if (layout.mirrored) right - cluster else left
+                val dpadX = if (layout.mirrored) groupRight - cluster else groupLeft
                 OverlayItem(DsControl.Dpad, store, editor, screen, DpSize(cluster, cluster), DpOffset(dpadX, groupY)) {
                     DsDpad(Modifier.size(cluster), alpha, cap, step, hit, button)
                 }
@@ -250,10 +261,12 @@ internal fun DsTouchOverlay(modifier: Modifier, store: DsTouchLayoutStore, pad: 
                         DsControl.Y -> DpOffset(faceX, groupY + step)
                         DsControl.A -> DpOffset(faceX + step * 2, groupY + step)
                         DsControl.B -> DpOffset(faceX + step, groupY + step * 2)
-                        DsControl.L -> DpOffset(left, top)
-                        DsControl.R -> DpOffset(right - keyWidth, top)
-                        DsControl.Select -> DpOffset(maxWidth / 2 - gap / 2 - keyWidth, top)
-                        DsControl.Start -> DpOffset(maxWidth / 2 + gap / 2, top)
+                        DsControl.L -> DpOffset(if (beside) leftCenter - keyWidth / 2 else left, shoulderY)
+                        DsControl.R -> DpOffset(if (beside) rightCenter - keyWidth / 2 else right - keyWidth, shoulderY)
+                        DsControl.Select -> if (beside) DpOffset(leftCenter - keyWidth / 2, systemY)
+                            else DpOffset(maxWidth / 2 - gap / 2 - keyWidth, top)
+                        DsControl.Start -> if (beside) DpOffset(rightCenter - keyWidth / 2, systemY)
+                            else DpOffset(maxWidth / 2 + gap / 2, top)
                         else -> error("Not a DS key")
                     }
                     key(id) {
@@ -264,8 +277,10 @@ internal fun DsTouchOverlay(modifier: Modifier, store: DsTouchLayoutStore, pad: 
                     }
                 }
             }
-            OverlayItem(DsControl.Menu, store, editor, screen, tab, DpOffset((maxWidth - tab.width) / 2, maxHeight - tab.height)) {
-                DsDockTab(Modifier.onSizeChanged { measuredTab = it }, tryingLayout && editor == null, openMenu)
+            OverlayItem(DsControl.Menu, store, editor, screen, tab,
+                if (beside) DpOffset(maxWidth - inset - tab.width, inset / 2)
+                else DpOffset((maxWidth - tab.width) / 2, maxHeight - tab.height)) {
+                DsDockTab(Modifier.onSizeChanged { measuredTab = it }, tryingLayout && editor == null, microphoneActive, openMenu)
             }
             if (editor != null) {
                 Box(Modifier.matchParentSize().zIndex(5f).pointerInput(editor, screen, LocalDensity.current) {

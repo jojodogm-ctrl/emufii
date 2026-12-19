@@ -23,13 +23,24 @@ val testEnvironment=providers.gradleProperty("emufii.test").orNull=="true"
 // pipelines. The flags below are derived from the build environment.
 // TEST builds can also bundle the pinned x86_64 runtime for an Android emulator seat.
 val goldX86_64Dir=providers.gradleProperty("emufii.goldX86_64Dir").orNull?.let { file(it) }
+val pins = JsonSlurper().parse(file("upstream-pins.json")) as Map<*, *>
+val goldBinaries = mutableMapOf(file("src/main/jniLibs/arm64-v8a/libmelonjni.so") to pins["runtimeSha256"])
 if (goldX86_64Dir != null) {
     require(testEnvironment) { "The x86_64 GOLD runtime is for TEST builds only" }
-    val binary = goldX86_64Dir.resolve("x86_64/libmelonjni.so")
-    val pins = JsonSlurper().parse(file("upstream-pins.json")) as Map<*, *>
-    val digest = MessageDigest.getInstance("SHA-256").digest(binary.readBytes()).joinToString("") { "%02x".format(it) }
-    require(digest == pins["testX86Sha256"]) { "The x86_64 GOLD runtime must match the TEST catalogue" }
+    goldBinaries[goldX86_64Dir.resolve("x86_64/libmelonjni.so")] = pins["testX86Sha256"]
 }
+val verifyGoldRuntime = tasks.register("verifyGoldRuntime") {
+    val binaries = goldBinaries.toMap()
+    inputs.files(binaries.keys)
+    inputs.property("runtimePins", binaries.values.toList())
+    doLast {
+        for ((binary, pin) in binaries) {
+            val digest = MessageDigest.getInstance("SHA-256").digest(binary.readBytes()).joinToString("") { "%02x".format(it) }
+            require(digest == pin) { "Unexpected GOLD runtime: $binary" }
+        }
+    }
+}
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(verifyGoldRuntime) }
 val testOrigin = "https://coord-test-194-163-153-229.sslip.io"
 val releaseOrigin = "https://coord.emufii.xyz"
 val coordinatorOrigin=providers.gradleProperty("emufii.coordinatorUrl").orElse(if(testEnvironment)testOrigin else releaseOrigin).get().trim().removeSuffix("/")

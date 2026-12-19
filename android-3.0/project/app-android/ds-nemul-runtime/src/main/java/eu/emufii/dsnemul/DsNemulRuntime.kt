@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import androidx.activity.ComponentActivity
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,6 +29,29 @@ object DsNemulRuntime {
     }
 
     var launchView: ((Context, StateFlow<LaunchState>, Boolean, () -> Unit) -> View)? = null
+
+    enum class Microphone { Off, Active, Denied, Unavailable }
+
+    data class PlayerState(
+        val muted: Boolean = false,
+        val microphone: Microphone = Microphone.Off,
+        val notice: String? = null,
+        val menuOpen: Boolean = false,
+    )
+
+    class PlayerControls(
+        val surface: View,
+        val launch: StateFlow<LaunchState>,
+        val state: StateFlow<PlayerState>,
+        val button: (Int, Boolean) -> Unit,
+        val stylus: (Int, Int, Boolean) -> Unit,
+        val menu: (Boolean) -> Unit,
+        val toggleSound: () -> Unit,
+        val toggleMicrophone: () -> Unit,
+        val leave: () -> Unit,
+    )
+
+    var singleScreenView: ((ComponentActivity, PlayerControls) -> View)? = null
 
     enum class LaunchResult { Started, AlreadyRunning, InvalidRequest, UnsupportedDevice, Failed }
     private val running = MutableStateFlow(false)

@@ -464,12 +464,16 @@ object RoomEngine {
 
     internal class MpdsFrames(private val owner: Closeable, private val memory: MpdsFrameMemory) : Closeable {
         fun run(buttons: Int, x: Int, y: Int, down: Boolean, top: IntArray, bottom: IntArray,
-                counters: LongArray? = null): Boolean =
+                counters: LongArray? = null, microphone: ByteArray? = null): Boolean =
             synchronized(emulator) {
                 require(top.size == RoomWire.PIXELS && bottom.size == RoomWire.PIXELS)
                 val ready = callOwner(owner, RoomWire.MPDS_FRAME, {
                     writeInt(buttons); writeInt(x); writeInt(y); writeInt(if (down) 1 else 0)
-                    if (counters != null) { check(BuildConfig.DEBUG && BuildConfig.TEST_HLE); writeInt(1) }
+                    if (counters != null) check(BuildConfig.DEBUG && BuildConfig.TEST_HLE)
+                    if (counters != null || microphone != null) {
+                        writeInt(if (counters != null) 1 else 0)
+                        if (microphone != null) writeByteArray(microphone)
+                    }
                 }) {
                     val available = readInt() != 0
                     if (available && counters != null) readLongArray(counters)
@@ -483,7 +487,11 @@ object RoomEngine {
         override fun close() = synchronized(emulator) { memory.close() }
     }
 
-    fun nativeRunFrame() { synchronized(emulator) { call(RoomWire.FRAME) { } } }
+    fun nativeRunFrame(microphone: ByteArray? = null) {
+        synchronized(emulator) {
+            call(RoomWire.FRAME, { if (microphone != null) writeByteArray(microphone) }) { }
+        }
+    }
 
     fun campaignUnionPair(): Int = synchronized(emulator) {
         check(BuildConfig.TEST_HLE && BuildConfig.DEBUG)

@@ -27,8 +27,8 @@
         "Validation Android via coordinateur TEST requise ; les preuves PC et modes existants restent distincts."
       ],
       "romBytes": 33554432,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "66ebb518ed2f26fa691d9a2609752116ab04e6f63d0986f0833ef874543d409e"
     },
     {
@@ -50,8 +50,8 @@
         "Validation Android via coordinateur TEST requise ; les preuves PC et modes existants restent distincts."
       ],
       "romBytes": 33554432,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "9bc6b678ab387b09ae40943a63a35f9c73466c9ca84937a7c9a22768ae9d7f23"
     },
     {
@@ -74,8 +74,8 @@
         "Mario contre Luigi à 2. À 4, Whack-a-Monty et Run, Bob-omb, Run! validés au banc."
       ],
       "romBytes": 33554432,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "ef280e9f5d9c5eef66be954aff13a9692921b53b2ba0e77ba1928f3b09b58d7f"
     },
     {
@@ -97,8 +97,8 @@
         "Validation Android via coordinateur TEST requise ; les preuves PC et modes existants restent distincts."
       ],
       "romBytes": 67108864,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "7d781c76c49cea274a0b2352b5eb1f6de6456f6ad7f8fcb990fc7aa9342144a0"
     },
     {
@@ -120,8 +120,8 @@
         "Validation Android via coordinateur TEST requise ; les preuves PC et modes existants restent distincts."
       ],
       "romBytes": 134217728,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "67d38bf0524e9957e2d41df703b5ac76916bdb8dea6e231f50fde10248dc8ff8"
     },
     {
@@ -143,8 +143,8 @@
         "Validation Android via coordinateur TEST requise ; les preuves PC et modes existants restent distincts."
       ],
       "romBytes": 134217728,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "4afde41cdf1c4a7c69e7728d934fdbcd32234b3fadfa812c6d6d6e78c12a9831"
     },
     {
@@ -167,8 +167,8 @@
         "The PC cartridge pair passed at 0 and 300 ms and during the latency sweep. The Android TEST run measures this route separately."
       ],
       "romBytes": 67108864,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "e7a58bfd8d56c85d87aa85712c98345d07da39e409a9460f1dd9856e580a0841"
     },
     {
@@ -190,8 +190,8 @@
         "Validation Android via coordinateur TEST requise ; les preuves PC et modes existants restent distincts."
       ],
       "romBytes": 67108864,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "cf93a1b80b811095ae426235f7ee79d7ebed93087c08dbcf919be6e271c1259b"
     },
     {
@@ -213,8 +213,8 @@
         "Validation Android via coordinateur TEST requise ; les preuves PC et modes existants restent distincts."
       ],
       "romBytes": 134217728,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "b1b6d2a651ac590f66f4b7a8bc7cbc9c9860b5b23283c66b4155a9d25ddef83f"
     },
     {
@@ -236,8 +236,8 @@
         "Validation Android via coordinateur TEST requise ; les preuves PC et modes existants restent distincts."
       ],
       "romBytes": 268435456,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "01501f59fef039871ea14370dfb1226f6faf727ed69a913185b144e732c4fad5"
     },
     {
@@ -259,8 +259,8 @@
         "Validation Android via coordinateur TEST requise ; les preuves PC et modes existants restent distincts."
       ],
       "romBytes": 268435456,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "9978f741545b9fba4d85ab016123b6d7c17fb2af6544076335352fffb3cbfe8a"
     },
     {
@@ -282,8 +282,8 @@
         "Validation Android via coordinateur TEST requise ; les preuves PC et modes existants restent distincts."
       ],
       "romBytes": 536870912,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "63ede8487e1ceaad40f518311e9067b63cfbbd150b4325823563296a553e39a2"
     },
     {
@@ -305,8 +305,8 @@
         "Validation Android via coordinateur TEST requise ; les preuves PC et modes existants restent distincts."
       ],
       "romBytes": 536870912,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "cef0fbdfde0d90981b1c1d661bc5f61a2510616e33141ed915a4941cee1bbb75"
     },
     {
@@ -328,8 +328,8 @@
         "Validation Android via coordinateur TEST requise ; les preuves PC et modes existants restent distincts."
       ],
       "romBytes": 33554432,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "8f6f945fc2c07f7acc24c39ab36fe704f5136e4f2ba59dcaa02d66a4732b2406"
     },
     {
@@ -353,8 +353,8 @@
         "Validation Android via coordinateur TEST requise ; les preuves PC et modes existants restent distincts."
       ],
       "romBytes": 33554432,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "85aa514bac8d7a4a5573a2d76af1bf68d753b1c1a3aca7a442a4d355c5c5d0aa"
     },
     {
@@ -378,8 +378,8 @@
         "Validation Android via coordinateur TEST requise ; les preuves PC et modes existants restent distincts."
       ],
       "romBytes": 33554432,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "6cd8919acdfa2fc4446bf01396ef7ce92e5c3a5fd108cf3b2fe7f1ffc79a6640"
     },
     {
@@ -402,8 +402,8 @@
         "Combat à deux validé avec score et reconnexion. Score et reconnexion à quatre, et autres modes, à vérifier."
       ],
       "romBytes": 67108864,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "19a39ec35f7d22356bd3a80227027e93bc83b30befe7fc47ca95b9da257d6f02"
     },
     {
@@ -427,8 +427,8 @@
         "Batailles à deux ou six joueurs avec une seule cartouche. Score et retour au salon vérifiés à six sur émulateur Windows."
       ],
       "romBytes": 67108864,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "17682ef71f7cb77534cf13233e0f647ceab24174a55efd5c1338af725946dff4"
     },
     {
@@ -452,8 +452,8 @@
         "Le chrono du Versus à quatre avance lentement sur le banc local."
       ],
       "romBytes": 16777216,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "9df39d9386998bc37d3cada7e4143873eee988e612cf41f2e4a4f3abcaccb48d"
     },
     {
@@ -476,8 +476,8 @@
         "Bataille à deux : chaque console prépare le programme et les fichiers de bataille depuis sa propre cartouche vérifiée."
       ],
       "romBytes": 8388608,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "a7d7d9f000d3f7840b5dc4ec1fec09064e2a896c7e9730667d3baf46cdfd0708"
     },
     {
@@ -501,8 +501,8 @@
         "Combats Nature à4 joueurs avec résultat et revanche. Les autres règles restent à vérifier."
       ],
       "romBytes": 67108864,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "4e9929b08bf16e3db1a53f6465e571b6bb4b515ace5cc00504fb5db8a7245fcb"
     },
     {
@@ -524,8 +524,8 @@
         "Combat à deux joueurs validé. Les autres règles restent à vérifier."
       ],
       "romBytes": 134217728,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "afe389eae95455d8b6e4c21bdfe62a8f3a9f8ba3635b7e537f81b9c077be8962"
     },
     {
@@ -548,8 +548,8 @@
         "Combat à deux joueurs validé après téléchargement. Les autres règles restent à vérifier."
       ],
       "romBytes": 134217728,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "9c4a1f04ce8e3b9983ed695330f79f3edc3bffcbe26bfecd0abe49af095a6be1"
     },
     {
@@ -571,8 +571,8 @@
         "Coopération à2 et Continue. Le cycle Quitter puis rejoindre reste à vérifier."
       ],
       "romBytes": 33554432,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "92779ba24b783d74b77d5935af69b34e34b5f8e80d1ba66f4148c1798ae7bbde"
     },
     {
@@ -594,8 +594,8 @@
         "Deux joueurs avec deux cartouches YDQP identiques. L’hôte doit garder une place libre dans son groupe."
       ],
       "romBytes": 268435456,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "a1312c4218d491557a154df2494c3cb698aaaed8ca7e69252d17d835220bc33b"
     },
     {
@@ -618,8 +618,8 @@
         "À deux, parcours coopératif avec deux cartouches AFXP identiques. À quatre, seule la ville a été validée au banc."
       ],
       "romBytes": 134217728,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "a30910a01de57542ea8de71cd1720f9a68fe16d7457e19a19310c6b395c314ed"
     },
     {
@@ -642,8 +642,8 @@
         "Coopération à deux validée sur PC (village partagé). Android : moteur à mettre à jour."
       ],
       "romBytes": 134217728,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "a3c1db0bc3df6a4dc11f763fcdd98e68c25ab847e8fa9e9cc16ffa916a56fca6"
     },
     {
@@ -668,8 +668,8 @@
         "Acceptation Android sur appareils et WAN encore à effectuer ; le partage facultatif de l’écran de J1 est en cours de validation."
       ],
       "romBytes": 134217728,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "b6944b8163bd14a545d84bcfbd5991cdc392532416f28290dc24280b10adf995"
     },
     {
@@ -691,8 +691,8 @@
         "Défi coopératif à2 joueurs. Les résultats, la revanche et la reconnexion restent à vérifier."
       ],
       "romBytes": 67108864,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "1a4ba0b8986358c36802c420d39e36f03d1bb8f0a12803570add250064e804ca"
     },
     {
@@ -714,8 +714,8 @@
         "Matchs à2 joueurs avec résultat et revanche. La fermeture de la connexion reste à vérifier."
       ],
       "romBytes": 134217728,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "42e65ad621d12e92d2706b7da53f019cf91d4c5b44eec5bcb87b6330a265c37e"
     },
     {
@@ -739,8 +739,8 @@
         "Validation du jeu sur Android encore à effectuer."
       ],
       "romBytes": 134217728,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "f251878a0040ae17b5ad4985ebe6153fd3803219ff8556d425bd565cdd3f74da"
     },
     {
@@ -763,8 +763,8 @@
         "Visite à deux validée sur PC (DS to DS chez Copper). Il faut une sauvegarde qui a fini le travail chez Tom Nook. Android : moteur à mettre à jour."
       ],
       "romBytes": 67108864,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "4445e630f7c2381e7a7b51772cdb20a8b3a566b4146a77b47336c8687373899e"
     },
     {
@@ -786,8 +786,8 @@
         "Quelques coups à2 joueurs ont été observés. Les parties complètes et les autres jeux restent à vérifier."
       ],
       "romBytes": 16777216,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "14328aa5a2417905df5f6f29bb7da5aa73293ed7eb243397dd16863d709915c2"
     },
     {
@@ -809,8 +809,8 @@
         "Mode Standard à2 joueurs. Les résultats, revanches et autres modes restent à vérifier."
       ],
       "romBytes": 16777216,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "67f20c1a7d8c7ccab506d7cfd71e14880d3130d1a535007e7d32951623b6169b"
     },
     {
@@ -833,8 +833,8 @@
         "Chaque joueur utilise sa propre sauvegarde cartouche. Les autres modes, régions et effectifs ne sont pas qualifiés."
       ],
       "romBytes": 33554432,
-      "runtimeSha256": "95c0a501d9557b8ac2d95a2142e33a757abe6d4d286c20b71973036d2d431337",
-      "runtimeVersion": "android-hle-95c0a501d9557b8a",
+      "runtimeSha256": "50e890af9d196b9e72da1cb3b9b840fc17119a374c187257b7477fdd5c32acb1",
+      "runtimeVersion": "android-hle-50e890af9d196b9e",
       "profileFingerprint": "7d79d9fa6d9d3e8e18c352e0a956c283faca7ee7291e42927b5137d2417b89d1"
     }
   ],

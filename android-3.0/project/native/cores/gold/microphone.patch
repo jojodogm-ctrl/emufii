@@ -1,0 +1,50 @@
+--- a/android/app/src/main/cpp/melonjni.cpp
++++ b/android/app/src/main/cpp/melonjni.cpp
+@@ -1435,8 +1435,7 @@
+     return JNI_TRUE;
+ }
+
+-JNIEXPORT void JNICALL
+-Java_com_mpds_online_NativeBridge_nativeRunFrame(JNIEnv*env, jobject) {
++static void runFrame(JNIEnv* env, jbyteArray microphone) {
+     BulkFlush flush{env};
+     std::lock_guard<std::mutex> g(g_emu.lock);
+     if (!g_emu.booted || !g_emu.nds) return;
+@@ -1452,6 +1451,20 @@
+     nds.SetKeyMask(~g_emu.buttons & 0xfff);   // active-low: clear bits for pressed buttons
+     if (g_emu.touchDown) nds.TouchScreen((u16)g_emu.touchX, (u16)g_emu.touchY);
+     else                 nds.ReleaseScreen();
++
++    if (microphone) {
++        const jsize bytes = env->GetArrayLength(microphone);
++        std::array<s16, 1024> samples;
++        if (bytes <= 0 || bytes % 2 || bytes > static_cast<jsize>(sizeof(samples))) {
++            nds.MicInputFrame(nullptr, 0);
++            return;
++        }
++        env->GetByteArrayRegion(microphone, 0, bytes, reinterpret_cast<jbyte*>(samples.data()));
++        if (env->ExceptionCheck()) return;
++        nds.MicInputFrame(samples.data(), bytes / 2);
++    } else {
++        nds.MicInputFrame(nullptr, 0);
++    }
+
+     try { nds.RunFrame();if(auto bulkOwner=bulkFor(g_carrierTicket))bulkOwner->drain(nds);observeBulkNativePhases(nds); }
+     catch (const std::exception& e) {
+@@ -1481,6 +1494,16 @@
+         nds.SPU.ReadOutput(audioBuf, pairs);
+         g_audio.push(audioBuf, static_cast<unsigned>(pairs));
+     }
++}
++
++JNIEXPORT void JNICALL
++Java_com_mpds_online_NativeBridge_nativeRunFrame(JNIEnv* env, jobject) {
++    runFrame(env, nullptr);
++}
++
++JNIEXPORT void JNICALL
++Java_com_mpds_online_NativeBridge_nativeRunFrameWithMic(JNIEnv* env, jobject, jbyteArray microphone) {
++    runFrame(env, microphone);
+ }
+
+ JNIEXPORT jint JNICALL

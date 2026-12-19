@@ -17,6 +17,14 @@ import java.util.concurrent.atomic.AtomicBoolean
 /** One native round per process. Never load this service in the activity process. */
 class RoomEngineService : Service() {
     private val stopping = AtomicBoolean(false)
+
+    private fun readMicrophone(data: Parcel): ByteArray? {
+        if (data.dataAvail() == 0) return null
+        val microphone = ByteArray(MicFrames.BYTES)
+        data.readByteArray(microphone)
+        require(data.dataAvail() == 0)
+        return microphone
+    }
     private val configuring = Any()
     private val admission = Semaphore(1)
     private val worker = Executors.newSingleThreadExecutor { task -> Thread(task, "room-native") }
@@ -371,15 +379,16 @@ class RoomEngineService : Service() {
                     val x = data.readInt()
                     val y = data.readInt()
                     val down = data.readInt() != 0
-                    val counters = if (data.dataAvail() == 0) null else {
-                        require(BuildConfig.DEBUG && BuildConfig.TEST_HLE && data.readInt() == 1)
-                        LongArray(8)
+                    val counters = if (data.dataAvail() == 0) null else when (data.readInt()) {
+                        0 -> null
+                        1 -> { require(BuildConfig.DEBUG && BuildConfig.TEST_HLE); LongArray(8) }
+                        else -> error("Invalid frame options")
                     }
-                    require(data.dataAvail() == 0)
+                    val microphone = readMicrophone(data)
                     val ready = emulation {
                         if (NativeBridge.nativeIsBooted() == 0) false else {
                             NativeBridge.nativeSetInput(buttons, x, y, down)
-                            NativeBridge.nativeRunFrame()
+                            NativeBridge.runFrame(microphone)
                             check(NativeBridge.nativeIsBooted() == 1) { "native-frame-stopped" }
                             NativeBridge.nativeGetFramebuffer(frameTop, frameBottom)
                             counters == null || NativeBridge.nativeReadCampaignFrame(counters)
@@ -389,7 +398,10 @@ class RoomEngineService : Service() {
                     output.writeInt(if (ready) 1 else 0)
                     if (ready && counters != null) output.writeLongArray(counters)
                 }
-                RoomWire.FRAME -> emulation { NativeBridge.nativeRunFrame() }
+                RoomWire.FRAME -> {
+                    val microphone = readMicrophone(data)
+                    emulation { NativeBridge.runFrame(microphone) }
+                }
                 RoomWire.CAMPAIGN_UNION_PAIR -> {
                     require(data.dataAvail() == 0)
                     output.writeInt(emulation { NativeBridge.nativeCampaignUnionPair() })

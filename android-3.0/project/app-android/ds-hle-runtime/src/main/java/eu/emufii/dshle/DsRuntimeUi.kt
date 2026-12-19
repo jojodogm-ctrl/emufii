@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.update
 data class DsRuntimePlayer(val seat: Int, val name: String, val connected: Boolean = true)
 data class DsCartridgeSave(val name: String, val modified: Long, val bytes: Long)
 
+enum class DsMicState { Off, Starting, Active, Denied, Unavailable }
+
 data class DsRuntimeUiState(
     val title: String = "Nintendo DS",
     val roomCode: String = "",
@@ -27,6 +29,7 @@ data class DsRuntimeUiState(
     val notice: String? = null,
     val dualScreen: Boolean = false,
     val menuOpen: Boolean = false,
+    val microphone: DsMicState = DsMicState.Off,
     val playerSeat: Int? = null,
     val saves: List<DsCartridgeSave> = emptyList(),
 )
@@ -34,6 +37,7 @@ data class DsRuntimeUiState(
 sealed interface DsRuntimeAction {
     data object Main : DsRuntimeAction
     data object Menu : DsRuntimeAction
+    data object Microphone : DsRuntimeAction
     data object SavedGames : DsRuntimeAction
     data class ExportSave(val name: String, val destination: android.net.Uri) : DsRuntimeAction
     data object ChooseSave : DsRuntimeAction

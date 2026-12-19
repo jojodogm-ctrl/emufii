@@ -1,5 +1,6 @@
 package eu.emufii.app.ds
 
+import android.view.Window
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -39,6 +40,7 @@ import eu.emufii.app.ui.notify.NoticeHost
 import eu.emufii.app.ui.sky.ProvideSkyLayout
 import eu.emufii.app.ui.theme.EmufiiTheme
 import eu.emufii.dshle.DsHleRuntime
+import eu.emufii.dshle.DsMicState
 import eu.emufii.dshle.DsRuntimeAction
 import eu.emufii.dshle.DsRuntimeControls
 import eu.emufii.dshle.DsRuntimeUiState
@@ -46,7 +48,27 @@ import eu.emufii.dshle.DsScreenArrangement
 import eu.emufii.dsnemul.DsNemulRuntime
 
 object DsPlayerUi {
+    private fun immersive(window: Window) {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            hide(WindowInsetsCompat.Type.systemBars())
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+    }
+
     fun install() {
+        DsNemulRuntime.singleScreenView = { activity, controls ->
+            immersive(activity.window)
+            ComposeView(activity).apply {
+                setContent {
+                    val settings = remember { SettingsStore.get(activity) }
+                    val theme by settings.theme.collectAsStateWithLifecycle()
+                    EmufiiTheme(darkTheme = theme.isDark(isSystemInDarkTheme()), oled = theme.isOled) {
+                        SilverPlayer(controls)
+                    }
+                }
+            }
+        }
         DsNemulRuntime.launchView = { context, launch, lower, cancel ->
             ComposeView(context).apply {
                 setContent {
@@ -65,11 +87,7 @@ object DsPlayerUi {
             }
         }
         DsHleRuntime.installUi(factory = { activity, controls ->
-            WindowCompat.setDecorFitsSystemWindows(activity.window, false)
-            WindowCompat.getInsetsController(activity.window, activity.window.decorView).apply {
-                hide(WindowInsetsCompat.Type.systemBars())
-                systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            }
+            immersive(activity.window)
             ComposeView(activity).apply {
                 setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
                 setContent {
@@ -179,7 +197,7 @@ internal fun DsPlayerScene(state: DsRuntimeUiState, controls: DsRuntimeControls)
                 if (editing) Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = .33f)))
                 if (ownsTouch && !state.awaitingFrame && (!state.menuOpen || editing)) {
                     DsTouchOverlay(Modifier.matchParentSize(), layout, DpSize(padWidth, padHeight), margin,
-                        editor, tryingLayout, controls.button) {
+                        editor, tryingLayout, state.microphone == DsMicState.Active, controls.button) {
                         if (!editing) {
                             page = if (tryingLayout) DockPage.Controls else DockPage.Home
                             tryingLayout = false
