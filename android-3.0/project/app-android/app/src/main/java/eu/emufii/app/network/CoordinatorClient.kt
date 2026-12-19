@@ -41,6 +41,7 @@ sealed class CoordinatorError(message: String) : Exception(message) {
 
     /** [detail] is the coordinator's own word for the refusal, when it gave one. */
     open class Http(val status: Int, val detail: String? = null, message: String = "HTTP $status") : CoordinatorError(message)
+    class RetryLater(status: Int, detail: String?, val seconds: Int) : Http(status, detail)
 
     class Maintenance(val service: String, val notice: String, val until: Long?) : Http(503, "maintenance")
     class UpdateRequired : Http(426, "update_required", "Update Emufii to use online services.")
@@ -169,6 +170,7 @@ data class SparkProfile(
     val banner: String?,
     val bannerAnimated: String?,
     val frame: String?,
+    val checkAfter: Long = 0L,
 )
 
 /** [animatedRefused]: the still was kept, the GIF dropped, the owner not being Spark+. */
@@ -576,14 +578,15 @@ class CoordinatorClient internal constructor(private val baseUrl: String, privat
     ).mapCatching { parseUploadReply(JSONObject(it)) }
 
     /** 404 from a coordinator without Spark+: the banner stays on the device, frames are not offered. */
-    suspend fun profileMe(id: String, key: String): Result<SparkProfile> = request(
-        path = "/profile/me",
+    suspend fun profileMe(id: String, key: String, checkSpark: Boolean = false): Result<SparkProfile> = request(
+        path = if (checkSpark) "/profile/spark/check" else "/profile/me",
         method = "POST",
         body = JSONObject().apply {
             put("id", id)
             put("key", key)
         },
-        readTimeout = 8000
+        readTimeout = if (checkSpark) 18000 else 8000,
+        userInitiated = checkSpark
     ).mapCatching { parseSparkProfile(JSONObject(it)) }
 
     suspend fun uploadBanner(id: String, key: String, webp: ByteArray, gif: ByteArray? = null): Result<UploadReply> = request(
@@ -1065,7 +1068,10 @@ class CoordinatorClient internal constructor(private val baseUrl: String, privat
             }
         }.getOrNull()
         val detail = body?.optString("error")?.takeIf { it.isNotBlank() }
+        val retry = conn.getHeaderField("Retry-After")?.toIntOrNull()?.takeIf { it in 1..3600 }
         return when {
+            retry != null && detail in setOf("spark_cooldown", "spark_unavailable") ->
+                CoordinatorError.RetryLater(status, detail, retry)
             status == 404 -> CoordinatorError.NotFound(detail)
             status == 503 && detail == "maintenance" ->
                 CoordinatorError.Maintenance(body.optString("service"), body.optString("message"), body.optLong("until").takeIf { it > 0 })
@@ -1159,6 +1165,8 @@ internal fun parseSparkProfile(json: JSONObject): SparkProfile = SparkProfile(
     banner = json.textOrNull("banner")?.takeIf { HASH.matches(it) },
     bannerAnimated = json.textOrNull("banner_animated")?.takeIf { HASH.matches(it) },
     frame = frameIdOrNull(json.textOrNull("frame")),
+    checkAfter = json.optInt("spark_retry_after").takeIf { it in 1..3600 }
+        ?.let { System.currentTimeMillis() + it * 1000L } ?: 0L,
 )
 
 /** Older coordinators answer the avatar with its hash alone. */

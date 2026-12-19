@@ -402,6 +402,59 @@ private fun ProfileFooter(frames: FrameTransition, rail: Boolean, modifier: Modi
 }
 
 @Composable
+private fun SparkCheck(menu: ProfileMenu, live: Boolean, checkAfter: Long) {
+    val context = LocalContext.current
+    val sync = remember(context) { ProfileSync.get(context) }
+    val profile by menu.store.profile.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var pending by remember(profile.id) { mutableStateOf(false) }
+    var feedback by remember(profile.id) { mutableStateOf<Int?>(null) }
+    var remaining by remember(checkAfter) { mutableStateOf(sparkWaitSeconds(checkAfter)) }
+    LaunchedEffect(checkAfter) {
+        while (remaining > 0) {
+            delay(1000)
+            remaining = sparkWaitSeconds(checkAfter)
+        }
+        feedback = null
+    }
+    val ready = !pending && remaining == 0
+    val hint = when {
+        pending -> R.string.spark_check_pending
+        feedback != null -> feedback
+        remaining > 0 -> R.string.spark_check_wait
+        else -> R.string.spark_check_hint
+    }
+    CardLine(
+        stringResource(R.string.spark_check), glyph(SettingGlyph.Refresh), {
+            if (live && !pending && sparkWaitSeconds(checkAfter) == 0) {
+                pending = true
+                scope.launch {
+                    try {
+                        feedback = sync.checkSpark(menu.client, profile).fold(
+                            onSuccess = { if (it.spark) R.string.spark_check_active else R.string.spark_check_inactive },
+                            onFailure = {
+                                when {
+                                    it is CoordinatorError.NotFound -> R.string.spark_check_unsupported
+                                    it is CoordinatorError.Http && it.status == 429 -> R.string.spark_check_wait
+                                    else -> R.string.spark_check_failed
+                                }
+                            },
+                        )
+                    } finally {
+                        pending = false
+                    }
+                }
+            }
+        }, enabled = live && ready, blocked = !ready,
+        sub = hint?.let { stringResource(it) }, maxSubLines = 2,
+        value = if (remaining > 0) "%d:%02d".format(remaining / 60, remaining % 60) else "",
+    )
+}
+
+internal fun sparkWaitSeconds(checkAfter: Long, now: Long = System.currentTimeMillis()): Int =
+    ((checkAfter - now).coerceIn(0L, 3_600_000L) + 999L).div(1000L).toInt()
+
+@Composable
 private fun MainFace(
     menu: ProfileMenu,
     live: Boolean,
@@ -437,6 +490,7 @@ private fun MainFace(
                 me?.relink == true -> CardLine(stringResource(R.string.spark_relink), sparkGlyph, menu::relink, live, sub = stringResource(R.string.spark_relink_sub), value = "", maxSubLines = 2)
                 known?.spark != true -> CardLine(stringResource(R.string.spark_inactive), sparkGlyph, { openKofi(context) }, live, sub = stringResource(R.string.spark_inactive_sub), value = "", maxSubLines = 2)
             }
+            if (me?.account == true && !me.relink) SparkCheck(menu, live, me.checkAfter)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Box(Modifier.weight(1f)) {
                     CardLine(stringResource(R.string.profile_popup_photo), glyph(SettingGlyph.Photo), pictures::pickPhoto, live, preferred = (!rail || !online) && !menu.returnToFrame)

@@ -50,6 +50,7 @@ class ProfileSync private constructor(context: Context) {
     private val prefs = appContext.getSharedPreferences(coordinatorStorageName("profile_sync"), Context.MODE_PRIVATE)
     private val bannerDir = File(appContext.filesDir, coordinatorStorageName("friend_banners")).apply { mkdirs() }
     private val fetching = Mutex()
+    private val profileRequests = Mutex()
     private val uploading = Mutex()
     private val rejected: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
@@ -81,7 +82,10 @@ class ProfileSync private constructor(context: Context) {
     private var askedFor: String? = null
 
     private fun restore(): ServerProfile = prefs.getString(KEY_STATE, null)
-        ?.let { runCatching { ServerProfile.Known(parseSparkProfile(JSONObject(it))) }.getOrNull() }
+        ?.let { runCatching {
+            val saved = JSONObject(it)
+            ServerProfile.Known(parseSparkProfile(saved).copy(checkAfter = saved.optLong("spark_check_after")))
+        }.getOrNull() }
         ?: ServerProfile.Unknown
 
     @Synchronized
@@ -93,6 +97,7 @@ class ProfileSync private constructor(context: Context) {
             if (state is ServerProfile.Known) putString(KEY_STATE, JSONObject().apply {
                 put("account", state.me.account)
                 put("spark", state.me.spark)
+                put("spark_check_after", state.me.checkAfter)
                 put("relink", state.me.relink)
                 put("banner", state.me.banner ?: JSONObject.NULL)
                 put("banner_animated", state.me.bannerAnimated ?: JSONObject.NULL)
@@ -110,10 +115,36 @@ class ProfileSync private constructor(context: Context) {
         askedAt = now
         askedFor = profile.id
         val key = AvatarSync.get(appContext).ownerKey()
-        client.profileMe(profile.id, key)
-            .onSuccess { publish(ServerProfile.Known(it), generation) }
-            .onFailure { if (it is CoordinatorError.NotFound) publish(ServerProfile.Unsupported, generation) }
+        profileRequests.withLock {
+            if (generation == accountGeneration) client.profileMe(profile.id, key)
+                .onSuccess { publish(ServerProfile.Known(it), generation) }
+                .onFailure { if (it is CoordinatorError.NotFound) publish(ServerProfile.Unsupported, generation) }
+        }
         return _server.value
+    }
+
+    suspend fun checkSpark(client: CoordinatorClient, profile: Profile): Result<SparkProfile> {
+        val generation = accountGeneration
+        val key = AvatarSync.get(appContext).ownerKey()
+        return profileRequests.withLock {
+            val current = (_server.value as? ServerProfile.Known)?.me
+            if (generation != accountGeneration || !signedIn || current?.account != true) {
+                return@withLock Result.failure(IllegalStateException("Discord account changed"))
+            }
+            client.profileMe(profile.id, key, checkSpark = true)
+                .onSuccess { publish(ServerProfile.Known(it), generation) }
+                .onFailure { error ->
+                    val latest = (_server.value as? ServerProfile.Known)?.me ?: return@onFailure
+                    val updated = when {
+                        error is CoordinatorError.RetryLater ->
+                            latest.copy(checkAfter = System.currentTimeMillis() + error.seconds * 1000L)
+                        error is CoordinatorError.Http && error.detail == "spark_relink" ->
+                            latest.copy(relink = true, spark = false, frame = null, bannerAnimated = null)
+                        else -> return@onFailure
+                    }
+                    publish(ServerProfile.Known(updated), generation)
+                }
+        }
     }
 
     /** Sent again when the file, the account or the right to animate it changes; deleted only if this device sent it. */

@@ -1,0 +1,10 @@
+<resources>
+    <string name="spark_check">Check Spark+ status</string>
+    <string name="spark_check_hint">Check your Discord role now. You can check again after 5 minutes.</string>
+    <string name="spark_check_pending">Checking with Discord…</string>
+    <string name="spark_check_active">Checked. Spark+ is active.</string>
+    <string name="spark_check_inactive">Checked. No Spark+ role found on Discord.</string>
+    <string name="spark_check_wait">Please wait before checking again.</string>
+    <string name="spark_check_failed">Could not verify your status. Try again later.</string>
+    <string name="spark_check_unsupported">Manual checks are unavailable on this server.</string>
+</resources>

@@ -1,0 +1,10 @@
+<resources>
+    <string name="spark_check">Vérifier mon statut Spark+</string>
+    <string name="spark_check_hint">Vérifie ton rôle Discord maintenant. Tu peux réessayer après 5 minutes.</string>
+    <string name="spark_check_pending">Vérification auprès de Discord…</string>
+    <string name="spark_check_active">Vérification terminée. Spark+ est actif.</string>
+    <string name="spark_check_inactive">Vérification terminée. Aucun rôle Spark+ trouvé sur Discord.</string>
+    <string name="spark_check_wait">Patiente avant de relancer la vérification.</string>
+    <string name="spark_check_failed">Vérification impossible. Réessaie plus tard.</string>
+    <string name="spark_check_unsupported">La vérification manuelle est indisponible sur ce serveur.</string>
+</resources>
