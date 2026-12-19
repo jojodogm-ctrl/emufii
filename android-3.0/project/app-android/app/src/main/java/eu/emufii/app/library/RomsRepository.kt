@@ -148,15 +148,15 @@ class RomsRepository private constructor(private val context: Context) {
 
     fun cachedOrScan(): List<Rom> = scan()
 
-    internal fun addFile(uri: Uri): Rom? = synchronized(scanLock) {
+    internal fun addFile(uri: Uri, libraryFolder: String? = null): Rom? = synchronized(scanLock) {
         require(uri.scheme == "content")
         if (cachedRoms == null || scannedLanguage != TitleLanguage.tag) scan()
         val key = documentKey(uri)
         val known = cachedRoms.orEmpty().firstOrNull { documentKey(it.uri) == key }
         val stamps = listed.orEmpty().toMutableSet()
         context.contentResolver.openInputStream(uri)?.use { } ?: throw IOException("Cannot read the selected game")
-        val rom = known ?: pickedFile(uri, stamps)?.toRom() ?: return null
-        retainFile(uri)
+        val rom = known ?: pickedFile(uri, stamps, folder = libraryFolder)?.toRom() ?: return null
+        if (libraryFolder == null) retainFile(uri) else require(treeOf(uri) in folderUris())
         if (known == null) publish(cachedRoms.orEmpty() + rom, stamps)
         val entry = named(listOf(rom), includeHidden = true).single()
         if (hiddenRoms.isHidden(entry)) hiddenRoms.restore(entry)
@@ -274,7 +274,7 @@ class RomsRepository private constructor(private val context: Context) {
     private fun treeOf(uri: Uri): Uri? = if (DocumentsContract.isTreeUri(uri))
         DocumentsContract.buildTreeDocumentUri(requireNotNull(uri.authority), DocumentsContract.getTreeDocumentId(uri)) else null
 
-    private fun pickedFile(uri: Uri, files: MutableSet<String>, light: Boolean = false): Candidate? {
+    private fun pickedFile(uri: Uri, files: MutableSet<String>, light: Boolean = false, folder: String? = null): Candidate? {
         val parent = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull()
             ?.substringAfter(':')?.substringBeforeLast('/', "")?.substringAfterLast('/').orEmpty()
         val columns = arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_LAST_MODIFIED,
@@ -285,7 +285,7 @@ class RomsRepository private constructor(private val context: Context) {
             fun number(column: String) = row.getColumnIndex(column).takeIf { it >= 0 && !row.isNull(it) }?.let(row::getLong) ?: 0L
             if (string(DocumentsContract.Document.COLUMN_MIME_TYPE) == DocumentsContract.Document.MIME_TYPE_DIR) return null
             val name = string(DocumentsContract.Document.COLUMN_DISPLAY_NAME) ?: return null
-            candidate(uri, name, parent, number(DocumentsContract.Document.COLUMN_LAST_MODIFIED),
+            candidate(uri, name, folder ?: parent, number(DocumentsContract.Document.COLUMN_LAST_MODIFIED),
                 number(DocumentsContract.Document.COLUMN_SIZE), files, light)
         }
     }
