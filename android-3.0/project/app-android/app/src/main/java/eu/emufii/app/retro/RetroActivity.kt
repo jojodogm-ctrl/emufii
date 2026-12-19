@@ -27,7 +27,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import eu.emufii.app.BuildConfig
 import eu.emufii.app.R
-import eu.emufii.app.romm.RommLibrary
 import eu.emufii.app.library.Console
 import eu.emufii.app.psp.HOST_SENTINEL
 import java.io.File
@@ -49,7 +48,6 @@ import eu.emufii.app.retro.companion.CompanionDisplay
 class RetroActivity : Activity() {
 
     private var engine: RetroEngine? = null
-    private var soloSave: File? = null
     private var freshDialog: AlertDialog? = null
     private lateinit var system: RetroSystem
     private lateinit var surface: SurfaceView
@@ -222,10 +220,6 @@ class RetroActivity : Activity() {
         val digest = sha256.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
         val dir = if (classicOnline) File(root, classicRoomPath(code!!, seats, digest)).apply { mkdirs() } else root
         val save = File(dir, "$identity.srm")
-        if (mode == MODE_SOLO && !system.dolphin) {
-            RommLibrary(this).sync(uri, save, beforePlay = true)
-            soloSave = save
-        }
         if (system.dolphin && mode == MODE_SOLO) runCatching {
             eu.emufii.app.library.ConsoleSetup.applyDolphin(this, system.console, dir, rom, intent.getStringExtra(EXTRA_PRODUCT_CODE))
         }.onFailure { rom.delete(); throw it }
@@ -526,11 +520,7 @@ class RetroActivity : Activity() {
         val closing = engine
         engine = null
         closing?.setSurface(null)
-        if (closing != null) loading.execute {
-            closing.close()
-            val uri = intent.data
-            if (uri != null) soloSave?.let { RommLibrary(this).sync(uri, it, beforePlay = false) }
-        }
+        if (closing != null) loading.execute { closing.close() }
         loading.shutdown()
         super.onDestroy()
     }

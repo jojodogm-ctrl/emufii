@@ -161,7 +161,6 @@ internal class SettingsHost(
     var autofillOn by mutableStateOf(false)
     var artFor by mutableStateOf<Rom?>(null)
     var reporting by mutableStateOf(false)
-    var rommOpen by mutableStateOf(false)
     var crashShown by mutableStateOf<CrashLog?>(null)
     var noticeShown by mutableStateOf<LicenceNotice?>(null)
     var themeShown by mutableStateOf<String?>(null)
@@ -520,9 +519,6 @@ fun SettingsScreen(
     }
 
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    if (host.rommOpen) RommDialog(
-        pickFolder = host.pickFolder, onImported = { host.rescan() }, dismiss = { host.rommOpen = false }
-    )
     if (host.reporting) ReportIssueDialog { host.reporting = false }
     eu.emufii.app.ui.components.Leaving(host.crashShown) { crash ->
         CrashLogsDetailView(

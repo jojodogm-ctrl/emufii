@@ -6,28 +6,6 @@ For the exact project used to build the APK, download the
 [complete source ZIP](https://raw.githubusercontent.com/jojodogm-ctrl/emufii/main/releases/v3.0.0/Emufii-3.0.0-168-sources.zip).
 The top-level `app-android` directory in this repository belongs to the previous release series.
 
-## RomM on the beta branch
-
-Open **Settings → Library → RomM** or **Library → Add games → RomM**.
-Enter the HTTPS address of your server, including its reverse proxy path if needed.
-Create a [client API token](https://docs.romm.app/5.5.0/developers/api-authentication/)
-in RomM with `platforms.read` and `roms.read`. Add `assets.read` and `assets.write` for saves.
-Emufii encrypts the connection details using Android Keystore.
-
-The RomM tab lists the server catalogue. Select a game to download it into a writable
-library folder or download and play it immediately. Emufii imports supported single-file
-games and keeps their covers on the device. Existing files and custom artwork are preserved.
-Disconnecting leaves local games and saves available.
-
-**Saved games** lets everyone upload a separate backup or export a save to a folder
-of their choice. External emulators need to expose their files through the Android picker.
-
-Spark+ members can enable **Automatic saves** for imported NES, SNES and N64 games played
-solo with the built-in cores. Emufii checks the `emufii` slot on the connected RomM server
-before launch and after closing the game. If both copies changed, both are kept.
-Open **Saved games** to back up the local copy and choose a version to restore.
-The automatic option starts off and is cleared on disconnect.
-
 ## Build from source
 
 1. Download the [source ZIP](https://raw.githubusercontent.com/jojodogm-ctrl/emufii/main/releases/v3.0.0/Emufii-3.0.0-168-sources.zip) and check its digest against [SHA256SUMS.txt](SHA256SUMS.txt).

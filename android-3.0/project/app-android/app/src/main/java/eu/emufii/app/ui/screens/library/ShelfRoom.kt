@@ -282,7 +282,6 @@ internal fun ShelfRayons(
     appsEnabled: Boolean,
     appsShown: Boolean,
     apps: AppTabs?,
-    onRomm: (() -> Unit)?,
     modifier: Modifier = Modifier,
     viewport: Dp = RAYON_VIEWPORT,
 ) {
@@ -299,7 +298,6 @@ internal fun ShelfRayons(
             peek = RAYON_PEEK,
             away = appsShown,
             apps = apps,
-            onRomm = onRomm,
         )
         Spacer(Modifier.width(6.dp))
         AppsButton(enabled = appsEnabled, shown = appsShown, onClick = onApps, strip = false)

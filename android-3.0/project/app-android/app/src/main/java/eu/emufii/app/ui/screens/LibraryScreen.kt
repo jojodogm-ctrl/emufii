@@ -547,25 +547,9 @@ internal fun LibraryScreen(
             physicalLaunch(rom, keepPanelShade = fromCard) { runSolo(rom) }
         }
     }
-    var rommOpen by remember { mutableStateOf(false) }
-    val openRomm = { adding = false; rommOpen = true }
-    val rommAccount = remember(context) { eu.emufii.app.romm.RommAccount(context) }
-    val rommTab = openRomm.takeIf { rommAccount.saved }
-    if (rommOpen) eu.emufii.app.ui.screens.settings.RommDialog(
-        pickFolder = { folderPicker.launch(null) },
-        onImported = { state.refresh() },
-        dismiss = { rommOpen = false },
-        play = { rom ->
-            rommOpen = false
-            state.closeSearch()
-            browseTab(LibraryTab(rom.console))
-            selectedKey = rom.libraryKey
-            playSolo(rom)
-        }
-    )
     val addGames = { adding = true }
     eu.emufii.app.ui.components.Leaving(Unit.takeIf { adding }) {
-        AddGameSheet(ui.shown, panelOptionsHint.value.takeIf { dual }, state::addFile, onRomm = openRomm,
+        AddGameSheet(ui.shown, panelOptionsHint.value.takeIf { dual }, state::addFile,
             onDismiss = { adding = false },
             onAdded = { rom ->
                 state.closeSearch()
@@ -897,7 +881,6 @@ internal fun LibraryScreen(
                 appsOpen = appsOpen,
                 appsShelf = appsShelf,
                 appTabs = appTabs,
-                onRomm = rommTab,
                 onApps = { openMenu = null; showApps(!appsOpen) },
                 onOpenApp = launchApp,
                 onAppMenu = openAppMenu,
@@ -953,7 +936,6 @@ internal fun LibraryScreen(
                 body = stringResource(R.string.lib_no_folder_body),
                 onAdd = addGames,
                 onPickFolder = { folderPicker.launch(null) },
-                onRomm = rommTab,
                 onRescan = null,
             )
 
@@ -966,7 +948,6 @@ internal fun LibraryScreen(
                 body = stringResource(R.string.library_empty_body),
                 onAdd = addGames,
                 onPickFolder = { folderPicker.launch(null) },
-                onRomm = rommTab,
                 onRescan = { state.refresh() },
             )
 
@@ -991,7 +972,6 @@ internal fun LibraryScreen(
                 appsOpen = appsOpen,
                 appsShelf = appsShelf,
                 appTabs = appTabs,
-                onRomm = rommTab,
                 onApps = { showApps(!appsOpen) },
                 onOpenApp = launchApp,
                 onAppMenu = openAppMenu,
@@ -1018,7 +998,6 @@ internal fun LibraryScreen(
                     onPickLayout = settings::setLibraryLayout,
                     onPickSort = settings::setLibrarySort,
                     onAdd = addGames,
-                    onRomm = rommTab,
                     modifier = Modifier.padding(horizontal = gutter).padding(top = Spacing.s)
                 )
                 if (ui.games.isEmpty() && ui.query.isNotBlank()) {
@@ -1151,7 +1130,6 @@ private fun SingleStage(
     appsOpen: Boolean,
     appsShelf: eu.emufii.app.ui.screens.library.AppsShelf,
     appTabs: eu.emufii.app.ui.screens.library.AppTabs,
-    onRomm: (() -> Unit)?,
     onApps: () -> Unit,
     onOpenApp: (eu.emufii.app.ui.screens.library.LauncherApp) -> Unit,
     onAppMenu: (eu.emufii.app.ui.screens.library.LauncherApp) -> Unit,
@@ -1252,7 +1230,6 @@ private fun SingleStage(
                 onApps = onApps,
                 appsShown = appsOpen,
                 appTabs = appTabs,
-                onRomm = onRomm,
                 optionsLabel = !stacked,
                 modifier = Modifier
                     .padding(horizontal = layout.gutter)
@@ -1476,7 +1453,6 @@ private fun ConsoleStrip(
     onApps: () -> Unit,
     appsShown: Boolean,
     appTabs: eu.emufii.app.ui.screens.library.AppTabs,
-    onRomm: (() -> Unit)?,
     optionsLabel: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -1490,7 +1466,7 @@ private fun ConsoleStrip(
                 SearchField(value = ui.query, onValueChange = onQuery, onClose = onCloseSearch, modifier = Modifier.fillMaxWidth().aboveKeyboard())
             } else {
                 ConsoleStripTabs(
-                    consoles = ui.consoles, total = ui.total, favorites = ui.favorites, order = ui.tabOrder, selected = ui.tab, onSelect = onTab, away = appsShown, apps = appTabs, onRomm = onRomm,
+                    consoles = ui.consoles, total = ui.total, favorites = ui.favorites, order = ui.tabOrder, selected = ui.tab, onSelect = onTab, away = appsShown, apps = appTabs,
                     backdrop = backdrop,
                 )
             }
@@ -1524,7 +1500,6 @@ private fun PanelCarousel(
     appsOpen: Boolean,
     appsShelf: eu.emufii.app.ui.screens.library.AppsShelf,
     appTabs: eu.emufii.app.ui.screens.library.AppTabs,
-    onRomm: (() -> Unit)?,
     onApps: () -> Unit,
     onOpenApp: (eu.emufii.app.ui.screens.library.LauncherApp) -> Unit,
     onAppMenu: (eu.emufii.app.ui.screens.library.LauncherApp) -> Unit,
@@ -1648,7 +1623,6 @@ private fun PanelCarousel(
                 appsEnabled = !overlay && !zoomActive,
                 appsShown = appsOpen,
                 apps = appTabs,
-                onRomm = onRomm,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             )
             Spacer(Modifier.height(10.dp))
@@ -1829,7 +1803,6 @@ private fun TopRow(
     onPickLayout: (LibraryLayout) -> Unit,
     onPickSort: (LibrarySort) -> Unit,
     onAdd: () -> Unit,
-    onRomm: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -1841,7 +1814,7 @@ private fun TopRow(
             if (ui.searchOpen) {
                 SearchField(value = ui.query, onValueChange = onQuery, onClose = onCloseSearch, modifier = Modifier.fillMaxWidth())
             } else {
-                ConsoleStripTabs(consoles = ui.consoles, total = ui.total, favorites = ui.favorites, order = ui.tabOrder, selected = ui.tab, onSelect = onTab, fontSize = 15.sp, onRomm = onRomm)
+                ConsoleStripTabs(consoles = ui.consoles, total = ui.total, favorites = ui.favorites, order = ui.tabOrder, selected = ui.tab, onSelect = onTab, fontSize = 15.sp)
             }
         }
         ToolBank {
@@ -1871,7 +1844,7 @@ private fun NoMatch(query: String, onClear: () -> Unit, modifier: Modifier = Mod
 }
 
 @Composable
-private fun EmptyLibrary(title: String, body: String, onAdd: () -> Unit, onPickFolder: () -> Unit, onRomm: (() -> Unit)?, onRescan: (() -> Unit)?) {
+private fun EmptyLibrary(title: String, body: String, onAdd: () -> Unit, onPickFolder: () -> Unit, onRescan: (() -> Unit)?) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1901,7 +1874,6 @@ private fun EmptyLibrary(title: String, body: String, onAdd: () -> Unit, onPickF
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.riseIn(3)) {
             SkyPrimaryButton(label = stringResource(R.string.library_add_games), onClick = onAdd, large = true)
-            if (onRomm != null) SkyGhostButton(label = stringResource(R.string.romm_title), onClick = onRomm)
             SkyGhostButton(label = stringResource(R.string.lib_choose_folder), onClick = onPickFolder)
             if (onRescan != null) SkyGhostButton(label = stringResource(R.string.library_rescan), onClick = onRescan)
         }
