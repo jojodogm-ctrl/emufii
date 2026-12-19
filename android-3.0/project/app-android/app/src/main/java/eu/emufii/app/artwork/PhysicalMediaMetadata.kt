@@ -183,7 +183,7 @@ internal fun physicalArtworkKeys(console: Console, productCode: String?, titleId
 private fun releaseArtworkKeys(console: Console, productCode: String?, titleId: String?, filename: String?, title: String?): List<String> {
     val original = compatKeys(console, productCode, titleId)
     if (console == Console.SWITCH) {
-        val stem = filename?.replace(Regex("\\.(?:nsp|nsz|xci|xcz)$", RegexOption.IGNORE_CASE), "")
+        val stem = filename?.replace(Regex("\\.(?:nsp|nsz|xci|xcz|nup)$", RegexOption.IGNORE_CASE), "")
         val titles = listOfNotNull(title, stem).map {
             physicalTitle(it.replace(Regex("\\([^)]*\\)|\\[[^\\]]*\\]"), ""))
         }.filter { it.any(Char::isLetter) }

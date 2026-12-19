@@ -533,6 +533,8 @@
     <string name="edit_favorite">Favori</string>
     <string name="edit_favorite_sub">Affiché en premier dans la bibliothèque</string>
     <string name="edit_track">Compter le temps de jeu</string>
+    <string name="edit_launch_with">Lancer avec</string>
+    <string name="edit_peanuts_default">Auto (Peanuts Native)</string>
     <string name="edit_emulator">Émulateur pour ce jeu</string>
     <string name="edit_emulator_default">Celui de la console</string>
     <string name="info_description">Description</string>

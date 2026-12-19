@@ -76,6 +76,13 @@ data class LaunchSpec(
 )
 
 object PlayerLaunch {
+    // A regular Switch dump is not a Peanuts pack. Ask for its installed title instead.
+    fun gameSpec(player: ExternalPlayer, uri: String, path: String?, id: String?, filename: String, titleId: String?): LaunchSpec? {
+        val launch = spec(player, uri, path, id, filename) ?: return null
+        if (player.pkg != PlayerCatalog.PEANUTS || filename.endsWith(".nup", true)) return launch
+        return launch.copy(data = null, grant = null, strings = mapOf("title_id" to (titleId ?: return null)))
+    }
+
     /** Null when the emulator wants a path and the game has none (a document outside the device's own storage). */
     fun spec(player: ExternalPlayer, uri: String, path: String?, id: String? = null, filename: String = uri): LaunchSpec? {
         val strings = LinkedHashMap<String, String>()

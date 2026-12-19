@@ -557,7 +557,7 @@ class RomsRepository private constructor(private val context: Context) {
             }
         }
 
-        val key = switchReader.titleId(uri)
+        val key = (if (fallback.isNup) null else switchReader.titleId(uri))
             ?: eu.emufii.app.library.switchfs.SwitchReader.titleIdFromName(name)
             ?: return fallback
         ndsKeyCache[uri.toString()] = key

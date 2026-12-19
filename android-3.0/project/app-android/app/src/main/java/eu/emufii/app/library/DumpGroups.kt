@@ -10,7 +10,7 @@ import android.content.Context
 object DumpGroups {
     /** What makes two dumps one game, or null for a dump that never shares its entry. */
     fun key(rom: Rom): String? =
-        key(rom.console, rom.productCode, rom.titleIdHex, rom.ownName || rom.emufiiEdition)
+        key(rom.console, rom.productCode, rom.titleIdHex, rom.ownName || rom.emufiiEdition || rom.isNup)
 
     internal fun key(console: Console, productCode: String?, titleIdHex: String?, alone: Boolean): String? {
         if (alone) return null

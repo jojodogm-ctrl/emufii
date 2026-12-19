@@ -17,8 +17,8 @@ class PlayerLauncher(private val context: Context) {
     fun launchGame(rom: Rom): LaunchResult {
         val player = PlayerCatalog.player(rom.console, EmulatorPick.keyFor(context, rom.console)) ?: return LaunchResult.NotInstalled
         val id = if (PlayerLaunch.wantsId(player)) idIn(rom.uri) else null
-        val spec = PlayerLaunch.spec(player, rom.uri.toString(), pathOf(rom.uri), id, rom.filename) ?: return LaunchResult.Error(
-            if (PlayerLaunch.wantsId(player)) "${rom.filename} does not hold an identifier ${player.name} can open: the game itself is installed in ${player.name}"
+        val spec = PlayerLaunch.gameSpec(player, rom.uri.toString(), pathOf(rom.uri), id, rom.filename, rom.titleIdHex) ?: return LaunchResult.Error(
+            if (player.pkg == PlayerCatalog.PEANUTS || PlayerLaunch.wantsId(player)) "${rom.filename} does not hold an identifier ${player.name} can open: the game itself is installed in ${player.name}"
             else "${player.name} opens a file by its path, and this game's folder gives none"
         )
         return runCatching {

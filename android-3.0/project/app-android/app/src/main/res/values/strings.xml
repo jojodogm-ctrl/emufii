@@ -515,6 +515,8 @@
     <string name="edit_favorite">Favourite</string>
     <string name="edit_favorite_sub">Shown first in the library</string>
     <string name="edit_track">Count playtime</string>
+    <string name="edit_launch_with">Launch with</string>
+    <string name="edit_peanuts_default">Auto (Peanuts Native)</string>
     <string name="edit_emulator">Emulator for this game</string>
     <string name="edit_emulator_default">The console\'s</string>
     <string name="info_description">Description</string>
