@@ -228,7 +228,7 @@ internal fun BannerPlayer(track: BedTrack?, playback: State<Soundtrack.NowPlayin
 private data class PlayerArt(val painter: Painter?, val tint: Color)
 
 @Composable
-internal fun PlayerArtwork(game: Rom?, active: Boolean) {
+private fun PlayerArtwork(game: Rom?, active: Boolean) {
     val context = LocalContext.current
     val resolved = remember(game?.libraryKey) { mutableStateOf(false) }
     val model by rememberHeroArt(game, fallbackToCover = false) { resolved.value = true }

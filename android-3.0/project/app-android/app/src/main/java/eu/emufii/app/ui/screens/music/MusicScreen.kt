@@ -370,7 +370,7 @@ internal fun MusicIndex(library: JukeboxLibrary, faces: Map<String, Rom>, active
         reveal = false
     } else Modifier
     BoxWithConstraints(Modifier.fillMaxSize().then(cancelOnTouch).then(touchOnly {})) {
-        val wide = maxWidth >= 700.dp
+        val wide = !dual && maxWidth >= 700.dp
         Row(Modifier.fillMaxSize()) {
             Column(Modifier.weight(if (wide) .59f else 1f).fillMaxHeight().padding(horizontal = 10.dp, vertical = 6.dp)) {
                 MusicSwap(view, view, Modifier.fillMaxWidth(), direction = if (view == MusicView.Browse) -1 else 1) { page, live ->
@@ -404,10 +404,7 @@ internal fun MusicIndex(library: JukeboxLibrary, faces: Map<String, Rom>, active
             }
             if (wide) {
                 Box(Modifier.weight(.41f).fillMaxHeight()) {
-                    if (dual) {
-                        PlayerArtwork(album?.rom ?: playerGame, active)
-                        UpcomingPanel(controls, faces, active)
-                    } else BannerPlayer(playing, playback, playerGame, active, queue.isNotEmpty(), toggle, controls) { 1f }
+                    BannerPlayer(playing, playback, playerGame, active, queue.isNotEmpty(), toggle, controls) { 1f }
                 }
             }
         }
@@ -435,7 +432,7 @@ private fun MusicHeader(view: MusicView, active: Boolean, back: () -> Unit, show
         MusicView.Hidden -> R.string.music_hidden
         MusicView.Queue -> R.string.music_up_next
     }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         MusicButton(MusicGlyph.Back, stringResource(R.string.panel_hint_back), active, back)
         Text(stringResource(title), Modifier.weight(1f), fontSize = 20.sp, lineHeight = 23.sp, fontWeight = FontWeight.Black,
             maxLines = 1, overflow = TextOverflow.Ellipsis)

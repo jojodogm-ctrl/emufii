@@ -540,7 +540,11 @@ private fun Rail(
     )
     val frameWidth = availableWidth.coerceIn(RAIL_FOLDED, FRAME_PICKER_WIDTH)
     val frames = FrameTransition(framePhase, header, frameWidth)
-    val musicWidth = if (availableWidth >= 700.dp) minOf(availableWidth, 1120.dp) else minOf(availableWidth, MUSIC_WIDTH)
+    val musicWidth = when {
+        dual -> minOf(availableWidth, 480.dp)
+        availableWidth >= 700.dp -> minOf(availableWidth, 1120.dp)
+        else -> minOf(availableWidth, MUSIC_WIDTH)
+    }
     val expansion = rail.unfold.floatValue.coerceIn(0f, 1f)
     val phase = rail.panel
     // Remove the profile's share of the expansion so even an interrupted fold keeps the tabs at their own width.
@@ -592,7 +596,7 @@ private fun Rail(
         val identityHeight = if (profile.bannerFile != null) with(density) { 34.sp.toDp() } + 4.dp else 0.dp
         val friendsHeader = if (short) 48.dp else 58.dp
         val friendsExtent = profileExtent(rail.friends.floatValue)
-        val musicHeader = musicHeaderHeight(short, profile.bannerFile != null)
+        val musicHeader = musicHeaderHeight(short, !dual && profile.bannerFile != null)
         Box(
             Modifier.fillMaxWidth().clip(RAIL_SHAPE)
                 .animateContentSize(
@@ -804,17 +808,18 @@ private fun RailHead(
     val banner = frames.header.banner
     val context = LocalContext.current
     val phase = rail.music.floatValue
-    if (banner != null) {
+    val opacity = musicIdentityOpacity(phase) * frames.headerAlpha
+    val bannerAlpha = if (musicHeader == 0.dp) opacity else frames.headerAlpha
+    if (banner != null && bannerAlpha > 0f) {
         val reveal = smoothStep(0f, 0.65f, phase)
         val artHeight = lerp(height, friendsHeader, friendsExtent)
         val visibleHeight = lerp(artHeight, musicHeader + 6.dp, reveal)
         val strip = if (frames.progress > 0f) Modifier.width(profileWidth) else Modifier.fillMaxWidth()
-        banner(strip.graphicsLayer { alpha = frames.headerAlpha }
+        banner(strip.graphicsLayer { alpha = bannerAlpha }
             .height(visibleHeight).bannerTrim(reveal)
             .wrapContentHeight(Alignment.Top, unbounded = true).height(artHeight),
             if (frames.progress > 0f) profileWidth else cropWidth)
     }
-    val opacity = musicIdentityOpacity(phase) * frames.headerAlpha
     if (musicOpen && opacity == 0f) return
     val profilePhase = rail.profile
     val labels = smoothStep(0.18f, 0.90f, opened)

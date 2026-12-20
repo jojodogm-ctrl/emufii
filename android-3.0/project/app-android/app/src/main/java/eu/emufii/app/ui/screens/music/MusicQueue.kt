@@ -1,7 +1,5 @@
 package eu.emufii.app.ui.screens.music
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,9 +43,7 @@ import eu.emufii.app.ui.nav.NavKey
 import eu.emufii.app.ui.nav.NavShortcut
 import eu.emufii.app.ui.screens.settings.SettingGlyph
 import eu.emufii.app.ui.screens.settings.SettingGlyphIcon
-import eu.emufii.app.ui.sky.skyTap
 import eu.emufii.app.ui.tap
-import eu.emufii.app.ui.theme.InsetShape
 import eu.emufii.app.ui.theme.accentUi
 
 internal class PlayerControls(
@@ -76,37 +72,6 @@ private fun RowScope.QueueTitle(track: BedTrack, game: Rom?) {
         val origin = game?.displayName ?: track.gameTitle
         if (origin.isNotBlank()) Text(origin, fontSize = 12.sp, lineHeight = 15.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-@Composable
-internal fun UpcomingPanel(controls: PlayerControls, faces: Map<String, Rom>, active: Boolean) {
-    val preview = controls.state.upcoming.take(2)
-    Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.BottomCenter) {
-        Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface.copy(alpha = .94f), InsetShape)
-            .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = .12f), InsetShape).padding(12.dp)) {
-            Row(Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.music_up_next), Modifier.weight(1f), fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
-                Text(controls.state.mode.label(), fontSize = 12.sp, color = accentUi(), maxLines = 1)
-                MusicButton(MusicGlyph.Queue, stringResource(R.string.music_up_next), active, controls.openQueue,
-                    selected = controls.queueOpen, count = controls.state.manual.size)
-            }
-            MusicSwap(preview, preview, Modifier.fillMaxWidth()) { tracks, current ->
-                Column {
-                    if (tracks.isEmpty()) Text(stringResource(R.string.music_queue_empty), fontSize = 13.sp, lineHeight = 16.sp)
-                    tracks.forEachIndexed { index, track ->
-                        Row(Modifier.fillMaxWidth().skyTap(InsetShape, enabled = active && current) {
-                            val entry = controls.state.manual.getOrNull(index)?.takeIf { controls.state.mode == Mode.Manual }
-                            if (entry == null) Soundtrack.jump(track) else Soundtrack.take(entry.id)
-                        }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            QueueTitle(track, faces[track.game])
-                            Text(duration(track.seconds), fontSize = 12.sp)
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 

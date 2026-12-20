@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -16,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -74,13 +76,16 @@ internal fun MusicAction(
     val ink = if (primary) onAccentUi() else MaterialTheme.colorScheme.onSurface
     val fill = if (primary) accentUi() else ink.copy(alpha = .08f)
     val title = stringResource(label)
-    Box(Modifier.skyTap(InsetShape, enabled = active, preferred = preferred, onClick = onClick), contentAlignment = Alignment.Center) {
-        Row(Modifier.background(fill, InsetShape).padding(horizontal = 10.dp, vertical = 7.dp),
-            horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (glyph != null) SettingGlyphIcon(glyph, ink, size = 15.dp) else SkyIcon(SkyGlyph.Add, ink, size = 15.dp)
-            Text(title, color = ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 16.sp,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+    Row(
+        Modifier.minimumInteractiveComponentSize().heightIn(min = 34.dp)
+            .skyTap(InsetShape, enabled = active, preferred = preferred, ringWidth = 3.dp, ringMax = 3.dp, onClick = onClick)
+            .background(fill).padding(horizontal = 10.dp, vertical = 7.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (glyph != null) SettingGlyphIcon(glyph, ink, size = 15.dp) else SkyIcon(SkyGlyph.Add, ink, size = 15.dp)
+        Text(title, color = ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 16.sp,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
