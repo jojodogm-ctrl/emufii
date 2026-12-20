@@ -674,8 +674,9 @@ private fun FramesFace(menu: ProfileMenu, live: Boolean, frames: FrameTransition
     var failed by remember(menu.face) { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
 
-    fun choose(entry: FrameEntry?) {
-        if (!live || saving || me == null) return
+    // A local function reference compares equal even when it still captures live = false from precomposition.
+    val choose: (FrameEntry?) -> Unit = choose@{ entry ->
+        if (!live || saving || me == null) return@choose
         menu.previewFrame = entry
         failed = false
         if (!spark && entry != null) {
@@ -695,7 +696,7 @@ private fun FramesFace(menu: ProfileMenu, live: Boolean, frames: FrameTransition
     FramePicker(
         profile, choices, current, if (preparing) current else menu.previewFrame, spark, live, saving, failed, frames, footerHeight,
         onPreview = { menu.previewFrame = it },
-        onChoose = ::choose,
+        onChoose = choose,
     )
 }
 
