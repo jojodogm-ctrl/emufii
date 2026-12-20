@@ -104,6 +104,7 @@ object PlayerCatalog {
             ExternalPlayer("Borked 3DS", "io.github.borked3ds.android", ".activities.EmulationActivity", GamePass.ViewUri),
             ExternalPlayer("Mandarine", "io.github.mandarine3ds.mandarine", ".activities.EmulationActivity", GamePass.ViewUri),
             ExternalPlayer("Citra", "org.citra.citra_emu", CITRA, GamePass.ViewUri),
+            ExternalPlayer("Thread3D", "org.thread3d.app", ".LaunchActivity", GamePass.ViewUri),
         ),
         Console.DS to listOf(
             melon("melonDS Nightly", "me.magnum.melonds.nightly"),
