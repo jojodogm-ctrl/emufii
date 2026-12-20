@@ -66,13 +66,8 @@ import eu.emufii.app.crashlogger.CrashLog
 import eu.emufii.app.crashlogger.CrashLogger
 import eu.emufii.app.crashlogger.CrashReporting
 import eu.emufii.app.library.Console
-import eu.emufii.app.library.ConsoleSetup
-import eu.emufii.app.ui.components.ConsoleSetupDialog
-import eu.emufii.app.ui.components.Leaving
-import eu.emufii.app.library.EmulatorPick
 import eu.emufii.app.library.LibrarySort
 import eu.emufii.app.library.Rom
-import eu.emufii.app.library.allEmulators
 import eu.emufii.app.notify.Notifications
 import eu.emufii.app.profile.Profile
 import eu.emufii.app.profile.playerDisplayName
@@ -121,6 +116,8 @@ internal fun ColumnScope.SettingsFaceContent(face: SettingsFace, host: SettingsH
         SettingsFace.Online -> OnlineFace(host, back)
         SettingsFace.Library -> LibraryFace(host, back)
         SettingsFace.Consoles -> ConsolesFace(host, back)
+        SettingsFace.ConsoleDetail -> ConsoleDetail(host, back)
+        SettingsFace.SoloEmulator, SettingsFace.MultiEmulator -> EmulatorFace(host, face, back)
         SettingsFace.Appearance -> AppearanceFace(host, back)
         SettingsFace.Artwork -> ArtworkFace(host, back)
         SettingsFace.System -> SystemFace(host, back)
@@ -208,7 +205,7 @@ internal fun SettingsFaceFooter(face: SettingsFace) {
     }
 }
 
-private val TURNING = setOf(SettingsFace.Online, SettingsFace.Library, SettingsFace.Consoles, SettingsFace.Appearance, SettingsFace.Artwork, SettingsFace.Themes)
+private val TURNING = setOf(SettingsFace.Online, SettingsFace.Library, SettingsFace.Appearance, SettingsFace.Artwork, SettingsFace.Themes)
 
 @Composable
 private fun HomeFace(host: SettingsHost) {
@@ -452,94 +449,9 @@ private fun LibraryFace(host: SettingsHost, back: () -> Unit) {
     )
 }
 
-@Composable
-private fun ConsolesFace(host: SettingsHost, back: () -> Unit) {
-    val context = LocalContext.current
-    val hidden by host.settingsStore.hiddenConsoles.collectAsStateWithLifecycle()
-    var revision by remember { mutableIntStateOf(0) }
-    var setupFor by remember { mutableStateOf<Console?>(null) }
-    val emulators = remember(revision) { allEmulators(context, icons = false) }
-    val absent = stringResource(R.string.emulators_absent_short)
-    FaceHeader(stringResource(R.string.settings_page_consoles), stringResource(R.string.settings_sub_consoles), back)
-    Caption(stringResource(R.string.settings_consoles_block))
-    val all = hidden.isEmpty()
-    SettingLine(
-        id = "consoles-all",
-        label = stringResource(if (all) R.string.consoles_none else R.string.consoles_all),
-        glyph = SettingGlyph.Grid,
-        onClick = { host.settingsStore.setAllConsolesVisible(!all) },
-        body = stringResource(R.string.consoles_pick_body),
-    )
-    emulators.forEachIndexed { i, info ->
-        val shown = info.console !in hidden
-        SettingLine(
-            id = "console-${info.console.name}",
-            label = info.console.label,
-            glyph = SettingGlyph.Console,
-            first = i == 0,
-            toggle = shown,
-            onClick = { host.settingsStore.setConsoleVisible(info.console, !shown) },
-            sub = if (info.installed || info.variant != null) listOfNotNull(info.variant?.label ?: info.name, info.variant?.version ?: info.version).joinToString(" · ") else "${info.name} · $absent",
-            body = stringResource(R.string.consoles_pick_body),
-        )
-        if (info.variants.size >= 2) {
-            val variants = info.variants
-            val at = variants.indexOfFirst { it == info.variant }.coerceAtLeast(0)
-            SettingLine(
-                id = "emulator-${info.console.name}",
-                label = stringResource(R.string.settings_emulator_for, info.console.label),
-                glyph = SettingGlyph.Sliders,
-                blocked = !shown,
-                cycle = CardCycle(variants[at].label, at, variants.size.takeIf { it <= MAX_DOTS } ?: 0) { step ->
-                    Sfx.click()
-                    EmulatorPick.choose(context, info.console, variants[(at + step).mod(variants.size)].key)
-                    revision++
-                },
-                options = variants.map { listOfNotNull(it.label, it.version, onlineTag(it, variants)).joinToString(" · ") },
-                body = stringResource(R.string.settings_emulator_for_body) + onlineNote(variants[at], variants),
-            )
-        }
-        if (info.console in ConsoleSetup.consoles) {
-            val set = remember(revision) { ConsoleSetup.done(context, info.console) }
-            val values = remember(revision) { ConsoleSetup.load(context, info.console, "") }
-            SettingLine(
-                id = "setup-${info.console.name}",
-                label = stringResource(R.string.console_setup_line),
-                glyph = SettingGlyph.Globe,
-                blocked = !shown,
-                onClick = { setupFor = info.console },
-                sub = if (!set) stringResource(R.string.console_setup_not_yet) else listOfNotNull(
-                    values.name.takeIf { info.console == Console.DS },
-                    ConsoleSetup.languageNames[ConsoleSetup.languages(info.console).getOrNull(values.language)],
-                ).joinToString(" · "),
-                body = stringResource(R.string.console_setup_line_body),
-            )
-        }
-    }
-    LaunchLine(host)
-    Leaving(setupFor) { console ->
-        ConsoleSetupDialog(console, stringResource(R.string.console_setup_save), onDone = { setupFor = null; revision++ }, onDismiss = { setupFor = null })
-    }
-}
-
-/** "online" or "solo" after an emulator's name, only where the console has both kinds installed. */
-@Composable
-internal fun onlineTag(variant: eu.emufii.app.library.EmulatorVariant, all: List<eu.emufii.app.library.EmulatorVariant>): String? {
-    if (all.all { it.online } || all.none { it.online }) return null
-    return stringResource(if (variant.online) R.string.emulator_online else R.string.emulator_solo)
-}
-
-/** What Emufii Online will open when the emulator picked only plays alone. */
-@Composable
-private fun onlineNote(picked: eu.emufii.app.library.EmulatorVariant, all: List<eu.emufii.app.library.EmulatorVariant>): String {
-    if (picked.online) return ""
-    val driven = all.firstOrNull { it.online } ?: return ""
-    return "\n" + stringResource(R.string.emulator_online_note, picked.label, driven.label)
-}
-
 /** The accessibility service, offline too: it holds the launch mask of every external emulator. */
 @Composable
-private fun LaunchLine(host: SettingsHost) {
+internal fun LaunchLine(host: SettingsHost) {
     val service = host.launchService
     val on = service.ready
     val disconnected = service.enabled && !on

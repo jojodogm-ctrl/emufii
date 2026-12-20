@@ -21,8 +21,8 @@ class EdenLauncher(private val context: Context) {
 
     fun isInstalled(): Boolean = installedPackage() != null
 
-    fun launchGame(romUri: Uri, plan: NetplayPlan? = null, automationOn: Boolean = false): LaunchResult {
-        val pkg = installedPackage() ?: return LaunchResult.NotInstalled
+    fun launchGame(romUri: Uri, plan: NetplayPlan? = null, automationOn: Boolean = false, pkg: String? = installedPackage()): LaunchResult {
+        pkg ?: return LaunchResult.NotInstalled
         val intent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(romUri, "application/octet-stream")
             component = ComponentName(pkg, ACTIVITY)

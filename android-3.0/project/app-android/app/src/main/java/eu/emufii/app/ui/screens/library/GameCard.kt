@@ -653,8 +653,7 @@ private fun ColumnScope.EditFace(rom: Rom, enabled: Boolean, actions: GameCardAc
         val options = listOf<eu.emufii.app.library.EmulatorVariant?>(null) + variants
         val at = options.indexOfFirst { it?.key == emulator }.coerceAtLeast(0)
         val picked = options[at]
-        val label = picked?.let { listOfNotNull(it.label, eu.emufii.app.ui.screens.settings.onlineTag(it, variants)).joinToString(" · ") }
-            ?: stringResource(R.string.edit_emulator_default)
+        val label = picked?.label ?: stringResource(R.string.edit_emulator_default)
         val turn: (Int) -> Unit = { step ->
             GameOverrides.setEmulator(rom, options[(at + step + options.size) % options.size]?.key)
         }

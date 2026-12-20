@@ -26,6 +26,8 @@ object MelonDsPackage {
 
     val candidates = listOf(DUALS_EMUFII, DUALS_DEV, MAIN, DEBUG, DUALS)
 
+    fun supportsNetplay(pkg: String?) = pkg == DUALS_EMUFII || pkg == DUALS_DEV
+
     const val NETPLAY_PORT = 8070
 
     const val EXTRA_NETPLAY_ROLE = "eu.emufii.netplay.role"
@@ -44,18 +46,18 @@ object MelonDsPackage {
 
 class MelonDs(private val context: Context) {
 
-    fun installedPackage(): String? = EmulatorPick.packageFor(context, Console.DS)
+    fun installedPackage(): String? = EmulatorPick.wfcPackage(context)
 
     fun launchNetplay(romUri: Uri, isHost: Boolean, hostAddress: String, players: Int): LaunchResult =
-        launchGame(romUri) {
+        launchGame(romUri, EmulatorPick.packageFor(context, Console.DS)) {
             putExtra(MelonDsPackage.EXTRA_NETPLAY_ROLE, if (isHost) "host" else "guest")
             if (!isHost) putExtra(MelonDsPackage.EXTRA_NETPLAY_ADDRESS, hostAddress)
             if (isHost && players in 2..MelonDsPackage.MAX_NETPLAY_PLAYERS)
                 putExtra(MelonDsPackage.EXTRA_NETPLAY_PLAYERS, players)
         }
 
-    fun launchGame(romUri: Uri, extras: Intent.() -> Unit = {}): LaunchResult {
-        val pkg = installedPackage() ?: return LaunchResult.NotInstalled
+    fun launchGame(romUri: Uri, pkg: String? = installedPackage(), extras: Intent.() -> Unit = {}): LaunchResult {
+        pkg ?: return LaunchResult.NotInstalled
         val intent = Intent(MelonDsPackage.actionLaunchRom(pkg)).apply {
             if (pkg == MelonDsPackage.DUALS_EMUFII) {
                 ConsoleSetup.dsExtras(context).forEach { (key, value) -> putExtra(key, value) }

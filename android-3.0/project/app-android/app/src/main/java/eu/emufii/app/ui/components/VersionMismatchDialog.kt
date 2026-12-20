@@ -67,7 +67,7 @@ fun VersionMismatchDialog(
     val scope = rememberCoroutineScope()
 
     val emulator by produceState<EmulatorInfo?>(null, console) {
-        value = withContext(Dispatchers.IO) { runCatching { emulatorInfo(context, console) }.getOrNull() }
+        value = withContext(Dispatchers.IO) { runCatching { emulatorInfo(context, console, multiplayer = true) }.getOrNull() }
     }
 
     val scale = remember { Animatable(if (animate) 0.9f else 1f) }

@@ -359,7 +359,7 @@ private fun ConsoleSheet(console: Console, dark: Boolean) {
     // Read from the package manager off the main thread: an icon decode is not free.
     val emulator by produceState<eu.emufii.app.library.EmulatorInfo?>(null, console) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching { eu.emufii.app.library.emulatorInfo(context, console) }.getOrNull()
+            runCatching { eu.emufii.app.library.emulatorInfo(context, console, multiplayer = true) }.getOrNull()
         }
     }
     Column(

@@ -273,11 +273,6 @@
     <string name="settings_photo_change">Change</string>
     <string name="settings_row_folder_main">ROM folder</string>
     <string name="settings_row_folder_second">Second folder</string>
-    <string name="settings_emulator_for">%1$s emulator</string>
-    <string name="settings_emulator_for_body">Several emulators are installed for this console: Emufii opens the one chosen here.</string>
-    <string name="emulator_online">online</string>
-    <string name="emulator_solo">solo</string>
-    <string name="emulator_online_note">%1$s plays alone only: Emufii Online opens %2$s for this console.</string>
     <string name="settings_playtime">Playtime on the game sheet</string>
     <string name="settings_playtime_body">Emufii counts the time spent in the emulator after a launch from the library or a session, and shows it under the game.</string>
     <string name="settings_group_images">Game artwork</string>
@@ -515,7 +510,7 @@
     <string name="edit_favorite">Favourite</string>
     <string name="edit_favorite_sub">Shown first in the library</string>
     <string name="edit_track">Count playtime</string>
-    <string name="edit_emulator">Emulator for this game</string>
+    <string name="edit_emulator">Solo emulator</string>
     <string name="edit_emulator_default">The console\'s</string>
     <string name="info_description">Description</string>
     <string name="info_genre">Genre</string>
@@ -613,7 +608,7 @@
     <string name="emulators_version_short">v%1$s</string>
     <string name="emulators_absent_short">Not installed</string>
     <string name="consoles_pick_title">Your consoles</string>
-    <string name="consoles_pick_body">Turn a console off to take it out of your library, with its games.</string>
+    <string name="consoles_pick_body">Hiding consoles removes their games from the library and keeps the files on your device.</string>
     <string name="consoles_pick_note">Proven at the versions shown here.</string>
     <string name="consoles_all">Tick all</string>
     <string name="consoles_none">Untick all</string>
@@ -846,7 +841,7 @@
     <string name="launch_ppsspp_setup_hint">Settings → Automatic PPSSPP setup</string>
     <string name="err_ds_emulator_broken">Emufii couldn’t open your DS emulator. Try opening it from the Android home screen, then try again.</string>
     <string name="launch_ds_edition_missing">Wireless play needs WatermelonDS Emufii Edition</string>
-    <string name="launch_ds_edition_hint">Pick it for DS in Settings → Emulators once installed</string>
+    <string name="launch_ds_edition_hint">After installation, check Settings → Consoles → Nintendo DS</string>
     <string name="launch_ps2_profile_hint">Settings → PS2 network profile</string>
     <string name="version_mismatch_title">Different emulator version</string>
     <string name="version_mismatch_body">The host plays on %1$s, you have %2$s.</string>
@@ -1213,7 +1208,7 @@
     <string name="settings_page_artwork">Artwork</string>
     <string name="settings_page_system">System</string>
     <string name="settings_sub_profile">Nickname, photo, banner</string>
-    <string name="settings_sub_consoles">Consoles shown, emulator for each</string>
+    <string name="settings_sub_consoles">Visibility and emulators for solo and multiplayer games</string>
     <string name="settings_sub_appearance">Display, themes, home screen, sounds</string>
     <string name="settings_sub_artwork">Covers, logos, game info</string>
     <string name="settings_sub_system">Language, notifications, screens, help</string>

@@ -84,7 +84,7 @@ fun WfcScreen(
     val physicalLaunch = rememberPhysicalGameLaunch()
 
     fun launch() {
-        physicalLaunch.inserted(rom) {
+        physicalLaunch.inserted(rom, eu.emufii.app.library.LaunchMode.WFC) {
             WfcManager.start(context)
             val result = melon.launchGame(rom.uri)
             when (result) {

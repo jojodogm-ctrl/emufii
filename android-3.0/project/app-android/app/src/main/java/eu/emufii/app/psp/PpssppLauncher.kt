@@ -35,8 +35,8 @@ class PpssppLauncher(private val context: Context) {
         }.getOrElse { LaunchResult.Error(it.message ?: "Unknown launch error") }
     }
 
-    fun launchGame(romUri: Uri): LaunchResult {
-        val pkg = installedPackage() ?: return LaunchResult.NotInstalled
+    fun launchGame(romUri: Uri, pkg: String? = installedPackage()): LaunchResult {
+        pkg ?: return LaunchResult.NotInstalled
         val intent = context.packageManager.getLaunchIntentForPackage(pkg) ?: return LaunchResult.NotInstalled
         // PPSSPP reads its shortcut extra on cold and warm starts. SAF URIs may not match its VIEW filter.
         intent.putExtra("org.ppsspp.ppsspp.Shortcuts", romUri.toString())
@@ -56,10 +56,10 @@ class PpssppLauncher(private val context: Context) {
         return prepared.asLaunchError() ?: launchGame(rom.uri)
     }
 
-    fun launchPublicGame(rom: Rom): LaunchResult {
-        if (installedPackage() == null) return LaunchResult.NotInstalled
+    fun launchPublicGame(rom: Rom, pkg: String? = installedPackage()): LaunchResult {
+        pkg ?: return LaunchResult.NotInstalled
         restorePublic(rom)?.let { return it }
-        return launchGame(rom.uri)
+        return launchGame(rom.uri, pkg)
     }
 
     fun launchAutoPublic(rom: Rom): LaunchResult? {

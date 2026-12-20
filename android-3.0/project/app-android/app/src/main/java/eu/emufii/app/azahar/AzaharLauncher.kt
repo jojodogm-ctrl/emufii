@@ -54,8 +54,8 @@ class AzaharLauncher(private val context: Context) {
     }
 
     /** Arm the plan only while the service runs, or it fires on a later launch. */
-    fun launchGame(romUri: Uri, plan: NetplayPlan? = null): LaunchResult {
-        val pkg = installedPackage() ?: return LaunchResult.NotInstalled
+    fun launchGame(romUri: Uri, plan: NetplayPlan? = null, pkg: String? = installedPackage()): LaunchResult {
+        pkg ?: return LaunchResult.NotInstalled
         if (plan != null && !NetplayUiSupport.isPresent(context, pkg)) {
             return LaunchResult.NoNetplayUi(installedVersionName(pkg))
         }

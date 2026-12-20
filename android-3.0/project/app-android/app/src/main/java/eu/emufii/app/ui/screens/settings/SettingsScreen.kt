@@ -144,6 +144,7 @@ internal class SettingsHost(
     val focus: SettingsFocus,
     initial: Profile,
 ) {
+    val consoles = ConsoleMenu()
     var profile by mutableStateOf(initial)
     var name by mutableStateOf("")
     var photoError by mutableStateOf<String?>(null)
@@ -459,6 +460,7 @@ fun SettingsScreen(
     }
 
     val face = nav.face
+    if (face.consoleMenu) ObserveEmulators(host)
     val back = {
         if (face.typing && host.entry.erase()) Unit else host.back()
     }
@@ -577,6 +579,7 @@ private fun DualStage(host: SettingsHost, face: SettingsFace, kicker: String, in
         val typing = host.typing
         val top = maxHeight * 0.2f
         when {
+            face.consoleMenu && host.showConsole(face) -> ConsolePreview(host, face, large = true, inset.align(Alignment.Center))
             face.typing && typing != null -> TypingStage(
                 typing.title,
                 if (typing.masked) "•".repeat(host.entry.text.length) else host.entry.text,
@@ -619,7 +622,9 @@ private fun SingleStage(host: SettingsHost, face: SettingsFace, kicker: String, 
     )
     val reading = @Composable {
         val typing = host.typing
-        if (face.typing && typing != null) {
+        if (face.consoleMenu && host.showConsole(face)) {
+            ConsolePreview(host, face, large = false)
+        } else if (face.typing && typing != null) {
             TypingStage(
                 typing.title,
                 if (typing.masked) "•".repeat(host.entry.text.length) else host.entry.text,

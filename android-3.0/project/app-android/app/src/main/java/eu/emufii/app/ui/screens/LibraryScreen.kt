@@ -543,8 +543,7 @@ internal fun LibraryScreen(
         val fromCard = dual && openMenu is OpenMenu.Game
         openMenu = null
         setupFirst(rom) {
-            eu.emufii.app.library.EmulatorPick.solo(rom)
-            physicalLaunch(rom, keepPanelShade = fromCard) { runSolo(rom) }
+            physicalLaunch(rom, eu.emufii.app.library.LaunchMode.SOLO, keepPanelShade = fromCard) { runSolo(rom) }
         }
     }
     val addGames = { adding = true }
@@ -794,8 +793,7 @@ internal fun LibraryScreen(
         zoomOpen = false
         zoomed = null
         setupFirst(rom) {
-            eu.emufii.app.library.EmulatorPick.solo(rom)
-            physicalLaunch.inserted(rom) { runSolo(rom) }
+            physicalLaunch.inserted(rom, eu.emufii.app.library.LaunchMode.SOLO) { runSolo(rom) }
         }
     }
     val zoomClosed = {

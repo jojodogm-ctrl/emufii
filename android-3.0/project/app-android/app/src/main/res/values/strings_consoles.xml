@@ -1,0 +1,19 @@
+<resources>
+    <string name="console_count">%1$d of %2$d visible in your library</string>
+    <string name="console_show_all">Show all</string>
+    <string name="console_hide_all">Hide all</string>
+    <string name="console_visible">Visible</string>
+    <string name="console_hidden">Hidden</string>
+    <string name="console_library">Show in library</string>
+    <string name="console_solo">Solo</string>
+    <string name="console_multi">Multiplayer</string>
+    <string name="console_external_multi">External multiplayer</string>
+    <string name="console_absent">Not detected</string>
+    <string name="console_get">Get %1$s on GitHub</string>
+    <string name="console_auto">Automatic</string>
+    <string name="console_only_solo">Solo only</string>
+    <string name="console_checking">Checking…</string>
+    <string name="console_ds_builtin">Leap and standard wireless run in Emufii on Android 13 and later.</string>
+    <string name="console_recommended">Recommended · %1$s</string>
+    <string name="console_selected">Selected</string>
+</resources>

@@ -72,8 +72,8 @@ class Ps2Launcher(private val context: Context) {
     suspend fun launchOnlineGame(rom: RomRef, dns: String): LaunchResult =
         launchConfigured(rom) { Ps2GameSettings.applyOnline(context, rom, dns) }
 
-    private suspend fun launchConfigured(rom: RomRef, configure: () -> Ps2GameSettings.Outcome): LaunchResult {
-        val pkg = installedPackage() ?: return LaunchResult.NotInstalled
+    private suspend fun launchConfigured(rom: RomRef, pkg: String? = installedPackage(), configure: () -> Ps2GameSettings.Outcome): LaunchResult {
+        pkg ?: return LaunchResult.NotInstalled
         when (val configured = withContext(Dispatchers.IO) { configure() }) {
             is Ps2GameSettings.Outcome.Success -> Unit
             Ps2GameSettings.Outcome.MissingFolderGrant ->
@@ -94,7 +94,7 @@ class Ps2Launcher(private val context: Context) {
         }.getOrElse { LaunchResult.Error(it.message ?: "Unknown launch error") }
     }
 
-    suspend fun launchSoloGame(rom: RomRef): LaunchResult = launchConfigured(rom) { Ps2GameSettings.applySolo(context, rom) }
+    suspend fun launchSoloGame(rom: RomRef, pkg: String): LaunchResult = launchConfigured(rom, pkg) { Ps2GameSettings.applySolo(context, rom) }
 
     /** The activity behind the manifest's MainActivity alias, what `am start` resolves a file:// to. */
     private fun viewIntent(pkg: String, rom: Uri): Intent =

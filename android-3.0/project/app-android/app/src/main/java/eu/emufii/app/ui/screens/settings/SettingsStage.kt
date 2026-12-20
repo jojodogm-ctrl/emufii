@@ -218,7 +218,7 @@ internal fun marked(text: String, accent: Color, quiet: Color): androidx.compose
  * The explanation is never scrolled: taller than its plate, its type shrinks until it fits. Only ever down, so a
  * line read once settles in a frame and never swings between two sizes.
  */
-private fun Modifier.fitHeight(fit: MutableFloatState, room: IntArray): Modifier = layout { measurable, constraints ->
+internal fun Modifier.fitHeight(fit: MutableFloatState, room: IntArray): Modifier = layout { measurable, constraints ->
     // A window grown taller (a fold opened) gives the type its size back before fitting it again.
     if (constraints.hasBoundedHeight && constraints.maxHeight > room[0]) {
         if (room[0] > 0) fit.floatValue = 1f

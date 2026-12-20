@@ -1,0 +1,19 @@
+<resources>
+    <string name="console_count">%1$d sur %2$d visibles dans la bibliothèque</string>
+    <string name="console_show_all">Tout afficher</string>
+    <string name="console_hide_all">Tout masquer</string>
+    <string name="console_visible">Visible</string>
+    <string name="console_hidden">Masquée</string>
+    <string name="console_library">Afficher dans la bibliothèque</string>
+    <string name="console_solo">Solo</string>
+    <string name="console_multi">Multijoueur</string>
+    <string name="console_external_multi">Multijoueur externe</string>
+    <string name="console_absent">Non détecté</string>
+    <string name="console_get">Télécharger %1$s sur GitHub</string>
+    <string name="console_auto">Automatique</string>
+    <string name="console_only_solo">Solo uniquement</string>
+    <string name="console_checking">Détection…</string>
+    <string name="console_ds_builtin">Dès Android 13, Emufii intègre Leap et le sans-fil standard.</string>
+    <string name="console_recommended">Recommandé · %1$s</string>
+    <string name="console_selected">Sélectionné</string>
+</resources>

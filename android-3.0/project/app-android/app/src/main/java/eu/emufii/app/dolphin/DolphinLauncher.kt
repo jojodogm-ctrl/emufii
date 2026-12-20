@@ -13,10 +13,9 @@ import eu.emufii.app.azahar.PlanStore
 import eu.emufii.app.library.Console
 import eu.emufii.app.library.EmulatorPick
 
-class DolphinLauncher(private val context: Context) {
+class DolphinLauncher(private val context: Context, private val console: Console) {
 
-    // All Dolphin builds share one package, so the GameCube pick covers the Wii.
-    fun installedPackage(): String? = EmulatorPick.packageFor(context, Console.GAMECUBE)
+    fun installedPackage(): String? = EmulatorPick.packageFor(context, console)
 
     fun isInstalled(): Boolean = installedPackage() != null
 
@@ -46,8 +45,7 @@ class DolphinLauncher(private val context: Context) {
     }
 
     /** A game alone: Dolphin's MainActivity boots what `AutoStartFile` names, its EmulationActivity is not exported. */
-    fun launchGame(romUri: Uri): LaunchResult {
-        val pkg = installedPackage() ?: return LaunchResult.NotInstalled
+    fun launchGame(romUri: Uri, pkg: String): LaunchResult {
         val intent = Intent(Intent.ACTION_VIEW).apply {
             component = ComponentName(pkg, "$pkg.ui.main.MainActivity")
             putExtra("AutoStartFile", romUri.toString())

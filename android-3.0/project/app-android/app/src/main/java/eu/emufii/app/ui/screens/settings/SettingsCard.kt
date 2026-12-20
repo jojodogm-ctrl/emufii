@@ -77,6 +77,9 @@ internal enum class SettingsFace(val parent: SettingsFace?, val lazy: Boolean = 
     Online(Home),
     Library(Home),
     Consoles(Home),
+    ConsoleDetail(Consoles),
+    SoloEmulator(ConsoleDetail),
+    MultiEmulator(ConsoleDetail),
     Appearance(Home),
     Artwork(Home),
     System(Home),
@@ -111,6 +114,7 @@ internal enum class SettingsFace(val parent: SettingsFace?, val lazy: Boolean = 
     ThemeDelete(ThemeDetail),
     ThemePublish(ThemeDetail);
 
+    val consoleMenu: Boolean get() = this == Consoles || this == ConsoleDetail || parent == ConsoleDetail
     val section: Boolean get() = parent == Home
 
     companion object {
@@ -136,7 +140,8 @@ internal fun SettingsPlate(
     footer: @Composable (SettingsFace) -> Unit,
     content: @Composable ColumnScope.(SettingsFace) -> Unit,
 ) {
-    val enter = beat<Float>(FACE_IN_MS, Ease.Settle, FACE_IN_DELAY_MS)
+    val delay = if (nav.face.consoleMenu) FACE_OUT_MS else FACE_IN_DELAY_MS
+    val enter = beat<Float>(FACE_IN_MS, Ease.Settle, delay)
     val exit = beat<Float>(FACE_OUT_MS, Ease.Dissolve)
     val resize = beat<IntSize>(FACE_SIZE_MS, Ease.Land)
     GrowCard(
@@ -167,7 +172,7 @@ internal fun SettingsPlate(
             val hold = remember(parent, opacity) {
                 derivedStateOf { parent?.value == true || opacity.value < FACE_RING_AT }
             }
-            val scroll = rememberScrollState()
+            val scroll = if (face == SettingsFace.Consoles) nav.consoleScroll else rememberScrollState()
             val reach = remember { FaceReach() }
             val live = enabled && face == nav.face
             val scope = LineScope(face, live, nav, focus, if (face.lazy) null else scroll, reach)
@@ -246,7 +251,8 @@ private fun BackChevron(onBack: () -> Unit) {
     Box(
         Modifier
             .size(32.dp)
-            .navTarget(owner = owner, enabled = live, shape = CircleShape, landing = false)
+            .navTarget(owner = owner, enabled = live, shape = CircleShape, landing = false,
+                focusIndicator = if (lines?.face?.consoleMenu == true) consoleCursor(CircleShape) else null)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
             .tap(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = live, role = Role.Button) { latest() },

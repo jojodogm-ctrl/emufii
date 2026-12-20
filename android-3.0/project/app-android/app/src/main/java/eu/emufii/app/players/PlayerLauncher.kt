@@ -7,15 +7,14 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import eu.emufii.app.azahar.LaunchResult
-import eu.emufii.app.library.EmulatorPick
 import eu.emufii.app.library.Rom
 import eu.emufii.app.library.startEmulatorActivity
 
 /** Opens a game alone in the emulator picked for its console, among those of `PlayerCatalog`. */
 class PlayerLauncher(private val context: Context) {
 
-    fun launchGame(rom: Rom): LaunchResult {
-        val player = PlayerCatalog.player(rom.console, EmulatorPick.pickFor(context, rom)) ?: return LaunchResult.NotInstalled
+    fun launchGame(rom: Rom, key: String): LaunchResult {
+        val player = PlayerCatalog.player(rom.console, key) ?: return LaunchResult.NotInstalled
         val shortcut = PlayerLaunch.wantsId(player, rom.filename)
         val id = if (shortcut) idIn(player, rom) else null
         val spec = PlayerLaunch.spec(player, rom.uri.toString(), pathOf(rom.uri), id, rom.filename) ?: return LaunchResult.Error(

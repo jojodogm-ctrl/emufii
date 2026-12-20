@@ -1360,7 +1360,6 @@ private fun EmufiiAppContent(settings: SettingsStore) {
             is Screen.InSession -> s.session.rom?.let { ref ->
                 lastLaunched = ref.displayName to
                     compatKeys(ref.console, ref.productCode, ref.titleIdHex).firstOrNull()
-                eu.emufii.app.library.EmulatorPick.forGame(ref.console, eu.emufii.app.library.GameOverrides.keyOf(ref))
                 if (eu.emufii.app.library.GameOverrides.tracksPlaytime(eu.emufii.app.library.GameOverrides.keyOf(ref))) {
                     eu.emufii.app.library.PlayLog.arm(eu.emufii.app.library.PlayLog.keyOf(ref), sticky = true, name = ref.displayName, console = ref.console)
                 }
@@ -1368,7 +1367,6 @@ private fun EmufiiAppContent(settings: SettingsStore) {
             is Screen.Wfc -> {
                 launched(s.rom)
                 eu.emufii.app.library.NewGames.seen(s.rom)
-                eu.emufii.app.library.EmulatorPick.forGame(s.rom.console, eu.emufii.app.library.GameOverrides.keyOf(s.rom))
                 if (eu.emufii.app.library.GameOverrides.tracksPlaytime(s.rom)) {
                     eu.emufii.app.library.PlayLog.arm(eu.emufii.app.library.PlayLog.keyOf(s.rom), sticky = true, name = s.rom.displayName, console = s.rom.console)
                 }
@@ -1376,14 +1374,12 @@ private fun EmufiiAppContent(settings: SettingsStore) {
             is Screen.PspOnline -> {
                 launched(s.rom)
                 eu.emufii.app.library.NewGames.seen(s.rom)
-                eu.emufii.app.library.EmulatorPick.forGame(s.rom.console, eu.emufii.app.library.GameOverrides.keyOf(s.rom))
                 if (eu.emufii.app.library.GameOverrides.tracksPlaytime(s.rom)) {
                     eu.emufii.app.library.PlayLog.arm(eu.emufii.app.library.PlayLog.keyOf(s.rom), sticky = true, name = s.rom.displayName, console = s.rom.console)
                 }
             }
             else -> {
                 eu.emufii.app.library.PlayLog.release()
-                eu.emufii.app.library.EmulatorPick.forGame(eu.emufii.app.library.Console.THREE_DS, null)
             }
         }
     }

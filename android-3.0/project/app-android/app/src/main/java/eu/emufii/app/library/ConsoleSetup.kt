@@ -92,13 +92,8 @@ object ConsoleSetup {
     /** Asked before a solo launch only where the emulator about to run applies it. */
     fun wanted(context: Context, rom: Rom): Boolean {
         if (rom.console !in consoles || done(context, rom.console)) return false
-        EmulatorPick.forGame(rom.console, GameOverrides.keyOf(rom))
-        return try {
-            EmulatorPick.soloPlayer(context, rom.console) == null &&
-                (rom.console != Console.DS || EmulatorPick.packageFor(context, Console.DS) == MelonDsPackage.DUALS_EMUFII)
-        } finally {
-            EmulatorPick.forGame(rom.console, null)
-        }
+        val key = EmulatorPick.pickFor(context, rom)
+        return if (rom.console == Console.DS) key == MelonDsPackage.DUALS_EMUFII else key == context.packageName
     }
 
     /** Read by WatermelonDS Emufii Edition into its firmware settings; nothing until the setup was made. */

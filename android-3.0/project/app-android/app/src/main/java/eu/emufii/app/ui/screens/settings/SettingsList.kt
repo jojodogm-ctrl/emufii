@@ -65,6 +65,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.emufii.app.library.Console
 import eu.emufii.app.ui.Motion
 import eu.emufii.app.ui.Sfx
 import eu.emufii.app.ui.nav.NavDir
@@ -93,6 +94,7 @@ class RowInfo(
     val tone: RowTone = RowTone.NORMAL,
     val steps: List<RowStep> = emptyList(),
     val options: List<String> = emptyList(),
+    val console: Console? = null,
 )
 
 /** A step of a setup the player does once: its text, and whether it is done. */
@@ -119,11 +121,18 @@ enum class RowTone { NORMAL, GOOD, WARN, DANGER }
 internal class SettingsNav {
     var face by mutableStateOf(SettingsFace.Home)
         private set
+    var consoleScroll by mutableStateOf(ScrollState(0))
+        private set
     private val openedFrom = mutableStateMapOf<SettingsFace, String>()
 
     fun open(to: SettingsFace, from: String) {
         openedFrom[face] = from
+        enter(to)
+    }
+
+    private fun enter(to: SettingsFace) {
         openedFrom.remove(to)
+        if (to == SettingsFace.Consoles) consoleScroll = ScrollState(0)
         face = to
     }
 
@@ -138,8 +147,7 @@ internal class SettingsNav {
         val at = sections.indexOf(face).takeIf { it >= 0 } ?: return
         val to = sections.getOrNull(at + by) ?: return
         openedFrom[SettingsFace.Home] = to.name
-        openedFrom.remove(to)
-        face = to
+        enter(to)
     }
 
     /** The line just used: if the plate is rebuilt under it (the panel turned on or off), the cursor lands back on it. */
@@ -268,6 +276,7 @@ internal fun SettingLine(
     options: List<String> = emptyList(),
     preview: (@Composable () -> Unit)? = null,
     showBody: Boolean = false,
+    console: Console? = null,
 ) {
     val lines = LocalLines.current ?: return
     val enabled = lines.live && !blocked
@@ -295,14 +304,15 @@ internal fun SettingLine(
         false -> androidx.compose.ui.res.stringResource(eu.emufii.app.R.string.settings_state_off)
         null -> null
     }
-    val info = RowInfo(label, cycle?.value ?: value ?: stateWord, listOfNotNull(sub, body).joinToString("\n").ifEmpty { null }, preview, glyph, tone, steps, options)
+    val info = RowInfo(label, cycle?.value ?: value ?: stateWord, listOfNotNull(sub, body).joinToString("\n").ifEmpty { null }, preview, glyph, tone, steps, options, console)
     val latest by rememberUpdatedState(info)
     val bring = remember { BringIntoViewRequester() }
     var height by remember { mutableIntStateOf(0) }
     var width by remember { mutableIntStateOf(0) }
     val margin = with(LocalDensity.current) { BRING_MARGIN.toPx() }
     // On the rear panel the cursor is virtual: no focus event reaches the line, the owner's flag does.
-    LaunchedEffect(owner) {
+    LaunchedEffect(owner, lines.live) {
+        if (!lines.live) return@LaunchedEffect
         snapshotFlow { owner.focused }.collectLatest { on ->
             if (!on) return@collectLatest
             lines.focus.show(lines.face, latest)
@@ -313,7 +323,7 @@ internal fun SettingLine(
         if (blocked) lines.reach.tops.remove(id)
         onDispose { lines.reach.tops.remove(id) }
     }
-    LaunchedEffect(info.value, toggle, tone, sub, label) { if (owner.focused) lines.focus.show(lines.face, info) }
+    LaunchedEffect(info.value, toggle, tone, sub, label) { if (lines.live && owner.focused) lines.focus.show(lines.face, info) }
 
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
@@ -335,7 +345,8 @@ internal fun SettingLine(
             scaleX = s
             scaleY = s
         }
-        .navTarget(owner = owner, preferred = lines.nav.preferred(lines.face, id, first), enabled = enabled, shape = shape, ringMax = 4.dp)
+        .navTarget(owner = owner, preferred = lines.nav.preferred(lines.face, id, first), enabled = enabled, shape = shape, ringMax = 4.dp,
+            focusIndicator = if (lines.face.consoleMenu) consoleCursor(shape) else null)
         .clip(shape)
         .clickable(interactionSource = source, indication = null, enabled = enabled, role = if (toggle != null) Role.Switch else Role.Button) {
             if (toggle != null) Sfx.toggle() else Sfx.click()
@@ -365,10 +376,13 @@ internal fun SettingLine(
                 lineHeight = 17.sp,
                 fontWeight = FontWeight.Bold,
                 color = labelInk,
-                maxLines = if (sub == null) 2 else 1,
+                maxLines = if (sub == null || lines.face.consoleMenu) 2 else 1,
                 overflow = TextOverflow.Ellipsis
             )
-            if (sub != null) Text(sub, fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, color = secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (sub != null) Text(
+                sub, fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, color = secondary,
+                maxLines = if (lines.face.consoleMenu) 2 else 1, overflow = TextOverflow.Ellipsis,
+            )
             if (showBody) {
                 value?.let {
                     Text(it, fontSize = 12.sp, lineHeight = 16.sp, color = secondary, fontWeight = FontWeight.SemiBold)

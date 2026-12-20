@@ -2,9 +2,14 @@ package eu.emufii.app.ui.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import eu.emufii.app.library.Console
+import eu.emufii.app.library.EmulatorPick
 import eu.emufii.app.psp.PpssppConfigStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -24,8 +29,10 @@ fun rememberPpssppReady(): Boolean {
 @Composable
 fun rememberDsEditionPicked(): Boolean {
     val context = LocalContext.current
-    return androidx.compose.runtime.remember(context) {
-        eu.emufii.app.library.EmulatorPick.packageFor(context, eu.emufii.app.library.Console.DS) in
-            setOf(eu.emufii.app.wfc.MelonDsPackage.DUALS_EMUFII, eu.emufii.app.wfc.MelonDsPackage.DUALS_DEV)
+    var installed by remember(context) { mutableStateOf(false) }
+    LifecycleResumeEffect(context) {
+        installed = EmulatorPick.packageFor(context, Console.DS) != null
+        onPauseOrDispose { }
     }
+    return installed
 }

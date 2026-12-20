@@ -823,7 +823,7 @@ internal class SessionScreenState(
             }
             // Resume the existing task, no armed plan: it would refill the form over a running game.
             Backend.DOLPHIN -> {
-                val result = DolphinLauncher(context).launch()
+                val result = DolphinLauncher(context, rom.console).launch()
                 return if (result == LaunchResult.Success) {
                     onLaunched()
                     context.getString(R.string.session_dolphin_lobby_opened)
@@ -844,8 +844,8 @@ internal class SessionScreenState(
                 if (session.hostIp.isBlank()) return context.getString(R.string.session_netplay_no_address)
                 // Any other DS emulator ignores the netplay extras and runs the game alone, silently.
                 val ds = eu.emufii.app.library.EmulatorPick.packageFor(context, eu.emufii.app.library.Console.DS)
-                if (ds != eu.emufii.app.wfc.MelonDsPackage.DUALS_EMUFII && ds != eu.emufii.app.wfc.MelonDsPackage.DUALS_DEV) {
-                    eu.emufii.app.telemetry.SessionTelemetry.report("edition_missing", emu = ds ?: "none")
+                if (ds == null) {
+                    eu.emufii.app.telemetry.SessionTelemetry.report("edition_missing", emu = "none")
                     return context.getString(R.string.launch_ds_edition_missing) + ". " +
                         context.getString(R.string.launch_ds_edition_hint)
                 }
@@ -922,7 +922,7 @@ internal class SessionScreenState(
                 result to "Azahar"
             }
             Backend.EDEN -> eden.openForNetplay(plan) to "Eden"
-            Backend.DOLPHIN -> DolphinLauncher(context).openForNetplay(
+            Backend.DOLPHIN -> DolphinLauncher(context, session.console ?: eu.emufii.app.library.Console.GAMECUBE).openForNetplay(
                 plan.copy(dolphinBuffer = buffer, dolphinTunnel = session.tunnelAttempt),
                 automationOn = _automationOn.value,
             ) to "Dolphin"

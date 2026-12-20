@@ -125,7 +125,7 @@ private fun HintSheet(
     // Off the main thread: an icon decode is not free.
     val emulator by produceState<EmulatorInfo?>(null, console) {
         value = console?.let {
-            withContext(Dispatchers.IO) { runCatching { emulatorInfo(context, it) }.getOrNull() }
+            withContext(Dispatchers.IO) { runCatching { emulatorInfo(context, it, multiplayer = true) }.getOrNull() }
         }
     }
     FitColumn(

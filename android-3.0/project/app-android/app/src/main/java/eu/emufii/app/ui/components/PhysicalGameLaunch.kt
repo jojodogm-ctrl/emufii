@@ -51,6 +51,8 @@ import eu.emufii.app.azahar.AzaharLauncher
 import eu.emufii.app.library.Rom
 import eu.emufii.app.library.EmulatorLaunchGuard
 import eu.emufii.app.library.EmulatorPick
+import eu.emufii.app.library.LaunchMode
+import eu.emufii.app.library.Backend
 import eu.emufii.app.library.GameOverrides
 import eu.emufii.app.library.Console
 import eu.emufii.app.settings.SettingsStore
@@ -80,6 +82,7 @@ import java.io.ByteArrayInputStream
 
 private class PhysicalLaunchRequest(
     val rom: Rom,
+    val mode: LaunchMode,
     val reducedMotion: Boolean,
     val keepPanelShade: Boolean,
     val destination: PhysicalLaunchDestination,
@@ -101,16 +104,17 @@ private class PhysicalLaunchRequest(
 
 internal class PhysicalGameLauncher(
     val keepsPanelShade: Boolean,
-    private val start: (Rom, Boolean, Boolean, suspend () -> Boolean, ((PreparedPhysicalLaunch?) -> Unit)?) -> Unit,
+    private val start: (Rom, LaunchMode, Boolean, Boolean, suspend () -> Boolean, ((PreparedPhysicalLaunch?) -> Unit)?) -> Unit,
 ) {
-    operator fun invoke(rom: Rom, keepPanelShade: Boolean = false, launch: suspend () -> Boolean) =
-        start(rom, false, keepPanelShade, launch, null)
+    operator fun invoke(rom: Rom, mode: LaunchMode = LaunchMode.MULTIPLAYER, keepPanelShade: Boolean = false, launch: suspend () -> Boolean) =
+        start(rom, mode, false, keepPanelShade, launch, null)
 
     /** The carousel or the box viewer already played the insertion. */
-    fun inserted(rom: Rom, launch: suspend () -> Boolean) = start(rom, true, false, launch, null)
+    fun inserted(rom: Rom, mode: LaunchMode = LaunchMode.MULTIPLAYER, launch: suspend () -> Boolean) =
+        start(rom, mode, true, false, launch, null)
 
     fun prepare(rom: Rom, launch: suspend () -> Boolean, onReady: (PreparedPhysicalLaunch?) -> Unit) =
-        start(rom, true, false, launch, onReady)
+        start(rom, LaunchMode.MULTIPLAYER, true, false, launch, onReady)
 }
 
 /** [carousel]: launched from the library's row of cases, where one screen's launch opens the case in its slot. */
@@ -240,15 +244,17 @@ internal fun rememberPhysicalGameLaunch(carousel: Boolean = false): PhysicalGame
         snapshotFlow { pending.destination.isCurrent }.first { !it }
         pending.prepared?.cancel()
     }
-    return PhysicalGameLauncher((request ?: choice)?.keepPanelShade == true) { rom, skipScene, keepPanelShade, launch, onReady ->
+    return PhysicalGameLauncher((request ?: choice)?.keepPanelShade == true) { rom, mode, skipScene, keepPanelShade, launch, onReady ->
         if (request == null && choice == null && reserved == null && destination?.isCurrent == true) {
             val reduced = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f ||
                 !physicalMediaWebViewAvailable || !SettingsStore.get(context).boxOpening.value
             // A console with no box modelled has nothing to slide into the machine: straight to the black hand-off.
-            val pending = PhysicalLaunchRequest(rom, reduced || skipScene || rom.console !in CASED_CONSOLES,
+            val pending = PhysicalLaunchRequest(rom, mode, reduced || skipScene || rom.console !in CASED_CONSOLES,
                 keepPanelShade, destination, launch)
             pending.onPrepared = onReady
-            val service = if (EmulatorPick.leavesApp(context, rom)) AzaharLauncher(context).launchServiceState() else null
+            val external = rom.console.backend != Backend.EMUFII ||
+                (mode == LaunchMode.SOLO && EmulatorPick.pickFor(context, rom) != context.packageName)
+            val service = if (external) AzaharLauncher(context).launchServiceState() else null
             pending.tryMask = service?.enabled == true
             if (service?.shouldPrompt(SettingsStore.get(context).normalLaunchChosen) == true) choice = pending
             else deliver(pending)
@@ -360,7 +366,7 @@ private fun PhysicalGameLaunch(request: PhysicalLaunchRequest, carousel: Boolean
             callback()
         }
         if (request.tryMask) {
-            val target = EmulatorPick.targetFor(context, request.rom.console, request.rom)
+            val target = EmulatorPick.targetFor(context, request.rom, request.mode)
             if (target == null) {
                 Notices.error(context.getString(R.string.err_not_installed, request.rom.console.label))
                 cancel()
