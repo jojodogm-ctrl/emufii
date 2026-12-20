@@ -32,6 +32,7 @@ import eu.emufii.app.network.SparkProfile
 import eu.emufii.app.ui.Sfx
 import eu.emufii.app.ui.components.regionName
 import eu.emufii.app.ui.screens.library.CardCycle
+import eu.emufii.discord.DiscordSocial
 import kotlin.math.roundToInt
 
 /** Everything that only matters to play with others: the account, the server, friends, and the emulators' network setup. */
@@ -92,13 +93,15 @@ private fun OnlineLines(host: SettingsHost) {
     val todo = stringResource(R.string.settings_pill_todo)
     val photo = host.profile.avatarFile
     val seen: @Composable () -> Unit = { SeenByOthers(name = host.name, photo = photo) }
+    val discordBody = stringResource(R.string.settings_discord_body)
     SettingLine(
         id = "discord",
         label = stringResource(R.string.settings_discord),
         glyph = SettingGlyph.Discord,
         chevron = true,
         value = linked?.let { stringResource(R.string.settings_discord_signed_in, it.name) } ?: stringResource(R.string.settings_discord_sign_in),
-        body = stringResource(R.string.settings_discord_body),
+        body = if (DiscordSocial.bundled) discordBody else
+            "$discordBody\n\n${stringResource(R.string.onb_consoles_missing, "Discord Social SDK")}\n${stringResource(R.string.credit_network_2)}",
         onClick = { if (linked == null) host.discordSignIn() else host.nav.open(SettingsFace.SignOut, "discord") },
     )
     if (linked != null && grant.requiresConsent(server)) SettingLine(

@@ -23,3 +23,18 @@ The coordinator must support the same runtime version for Leap rooms.
 The complete ZIP includes the DS engines, other emulator cores, graphics dependencies and build recipes.
 For the coordinator and relays, use the [service source archive](https://coord.emufii.xyz/source).
 See the [component inventory](project/docs/third-party-licenses.md) and [distribution notices](../docs/android-distribution-notices.md).
+
+## Discord friends on Android
+
+Signing in with Discord syncs the Emufii account. The 3.0.2 build recipe leaves
+Discord friends and voice out of the APK by passing `-Pemufii.discordSdkAar=`.
+For an ARM64 development build, apply the changes in this directory, including
+`discord-social/src/sdk/AndroidManifest.xml`, and replace that argument with
+`-Pemufii.discordSdkAar=/absolute/path/to/discord_partner_sdk.aar`.
+Use the Android AAR from the [Discord Social SDK for C++](https://docs.discord.com/developers/discord-social-sdk/getting-started/using-c%2B%2B)
+and a C++20 toolchain.
+Keep the SDK outside the repository.
+
+The APK should contain both `libemufiidiscord.so` and `libdiscord_partner_sdk.so`
+under `lib/arm64-v8a/`. On the active device, open Friends and grant access
+if prompted. Friends who already have a matched Emufii entry appear only once.

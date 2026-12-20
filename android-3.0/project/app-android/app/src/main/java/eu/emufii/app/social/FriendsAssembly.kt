@@ -99,7 +99,7 @@ object FriendsAssembly {
 
     fun assemble(emufii: EmufiiSide, inbox: Inbox, discordSide: DiscordSide, voiceSide: VoiceSide, partySide: PartySide): FriendsUi {
         val discordOn = discordSide.status != DiscordStatus.UNAVAILABLE
-        val discord = if (discordOn) discordSide else DiscordSide(status = DiscordStatus.UNAVAILABLE)
+        val discord = if (discordOn) discordSide else DiscordSide(account = discordSide.account)
         val prompt = discord.account.prompt(discord.status)
         val discordReady = discord.status == DiscordStatus.READY && prompt == null
         // A Discord friend the coordinator matched to an Emufii account is that Emufii friend's row, not a second one.

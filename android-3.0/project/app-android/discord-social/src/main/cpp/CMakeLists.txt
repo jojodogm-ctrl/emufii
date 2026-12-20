@@ -11,6 +11,6 @@ endif()
 find_package(discord_partner_sdk REQUIRED CONFIG)
 
 add_library(emufiidiscord SHARED discord_jni.cpp)
-set_target_properties(emufiidiscord PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON
+set_target_properties(emufiidiscord PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON
     CXX_VISIBILITY_PRESET hidden)
 target_link_libraries(emufiidiscord PRIVATE discord_partner_sdk::discord_partner_sdk log)

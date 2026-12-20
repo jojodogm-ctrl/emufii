@@ -73,6 +73,7 @@ import eu.emufii.app.social.PersonKind
 import eu.emufii.app.social.Presence
 import eu.emufii.app.social.Source
 import eu.emufii.app.party.VoiceMode
+import eu.emufii.discord.DiscordSocial
 import eu.emufii.app.ui.nav.NavDir
 import eu.emufii.app.ui.nav.NavOwner
 import eu.emufii.app.ui.nav.navItem
@@ -402,8 +403,25 @@ private fun TitleRow(friends: Int, ui: FriendsUi, query: String, live: Boolean, 
         Text(stringResource(R.string.friends_title), fontSize = 17.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
         Box(Modifier.size(3.dp).clip(CircleShape).background(themeColor("sky.friends.background", 0xFF6F6884)))
         Text("$friends", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant, style = Tnum)
-        if (!searching) Spacer(Modifier.weight(1f))
-        if (ui.discord.linked) {
+        if (!searching && ui.discord.linked && !ui.discord.available) {
+            val ink = MaterialTheme.colorScheme.onSurfaceVariant
+            Row(
+                Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)
+            ) {
+                DiscordMark(ink, 12.dp)
+                Text(stringResource(R.string.discord_friends), fontSize = 11.sp, color = ink,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(
+                    if (DiscordSocial.bundled) stringResource(R.string.settings_state_off)
+                    else stringResource(R.string.onb_consoles_missing, "SDK"),
+                    modifier = Modifier.clip(CircleShape).background(ink.copy(alpha = 0.1f)).padding(horizontal = 6.dp, vertical = 2.dp),
+                    fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ink, maxLines = 1
+                )
+            }
+        } else if (!searching) Spacer(Modifier.weight(1f))
+        if (ui.discord.linked && ui.discord.available) {
             Row(
                 Modifier.clip(CircleShape).background(accentUi().copy(alpha = 0.12f)).padding(horizontal = 8.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
