@@ -3,13 +3,11 @@ package eu.emufii.app.ui.screens.library
 import android.content.Context
 import eu.emufii.app.artwork.GameJingles
 import eu.emufii.app.audio.BedTrack
-import eu.emufii.app.audio.trackKey
 import eu.emufii.app.library.GameOverrides
 import eu.emufii.app.library.Rom
-import eu.emufii.app.music.GameAlbum
 import eu.emufii.app.music.GameAlbums
-import eu.emufii.app.music.MusicTrack
 import eu.emufii.app.music.TrackTitles
+import eu.emufii.app.music.albumTrack
 
 /**
  * A game's own pick first; then its album's looping tracks, the ones that are music rather than a fanfare; then its
@@ -22,32 +20,6 @@ internal fun soundtrackTracks(context: Context, games: List<Rom>): List<BedTrack
     val album = listed.filter { it.loops && it.seconds >= SHUFFLE_MIN_SECONDS }
     if (album.isNotEmpty()) return@flatMap album.map { albumTrack(rom, it, TrackTitles.title(rom, it, context)) }
     listOfNotNull(GameJingles.local(context, rom)?.community?.let { BedTrack(rom.libraryKey, rom.console.name, it.toString()) })
-}
-
-internal fun albumTrack(rom: Rom, track: MusicTrack, title: String = track.title) = BedTrack(
-    game = rom.libraryKey,
-    console = rom.console.name,
-    uri = rom.uri.toString(),
-    file = track.file,
-    subsong = track.subsong,
-    title = title,
-    gameTitle = rom.displayName,
-    seconds = track.seconds,
-    gain = track.gain,
-)
-
-internal fun GameAlbum.queue(context: Context) = tracks.map { albumTrack(rom, it, TrackTitles.title(rom, it, context)) }
-
-internal fun favoriteTracks(context: Context, albums: List<GameAlbum>, keys: Set<String>): List<BedTrack> {
-    if (keys.isEmpty()) return emptyList()
-    return albums.sortedBy { it.rom.sortName }.flatMap { album ->
-        val rom = album.rom
-        val uri = rom.uri.toString()
-        album.tracks.mapNotNull { track ->
-            if (trackKey(uri, track.file, track.subsong) in keys) albumTrack(rom, track, TrackTitles.title(rom, track, context))
-            else null
-        }
-    }.distinctBy { it.key }
 }
 
 private const val SHUFFLE_MIN_SECONDS = 45.0

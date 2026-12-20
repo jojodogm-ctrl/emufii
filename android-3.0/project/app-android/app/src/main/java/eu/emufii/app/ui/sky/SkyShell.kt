@@ -540,7 +540,7 @@ private fun Rail(
     )
     val frameWidth = availableWidth.coerceIn(RAIL_FOLDED, FRAME_PICKER_WIDTH)
     val frames = FrameTransition(framePhase, header, frameWidth)
-    val musicWidth = minOf(availableWidth, MUSIC_WIDTH)
+    val musicWidth = if (availableWidth >= 700.dp) minOf(availableWidth, 1120.dp) else minOf(availableWidth, MUSIC_WIDTH)
     val expansion = rail.unfold.floatValue.coerceIn(0f, 1f)
     val phase = rail.panel
     // Remove the profile's share of the expansion so even an interrupted fold keeps the tabs at their own width.

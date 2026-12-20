@@ -20,47 +20,12 @@ internal data class BedTrack(
 internal fun trackKey(uri: String, file: String?, subsong: Int): String =
     if (file == null) uri else "$uri#$file#$subsong"
 
-internal class FavoriteTrackQueue(val shuffled: Boolean, private val random: Random = Random.Default) {
-    private val played = mutableSetOf<String>()
-    private val history = ArrayDeque<String>()
-
-    fun heard(track: BedTrack) {
-        played += track.key
-        if (history.lastOrNull() == track.key) return
-        if (history.size == 64) history.removeFirst()
-        history.addLast(track.key)
-    }
-
-    fun next(tracks: List<BedTrack>, avoid: String? = null): BedTrack? {
-        if (tracks.isEmpty()) return null
-        val current = history.lastOrNull()
-        if (!shuffled) {
-            val index = tracks.indexOfFirst { it.key == current }
-            return tracks[(index + 1) % tracks.size]
-        }
-        val fresh = tracks.filter { it.key !in played }.ifEmpty {
-            played.clear()
-            tracks
-        }
-        return fresh.filter { it.key != (avoid ?: current) }.ifEmpty { fresh }.random(random)
-    }
-
-    fun previous(tracks: List<BedTrack>): BedTrack? {
-        if (history.size > 1) history.removeLast()
-        while (history.isNotEmpty()) {
-            val key = history.last()
-            tracks.firstOrNull { it.key == key }?.let { return it }
-            history.removeLast()
-        }
-        return next(tracks)
-    }
-}
-
-/** Every game once before any repeats, and never the same console twice in a row while another is left. */
+/** Ambient music rotates through the eligible tracks, including subsongs from the same game. */
 internal class SoundtrackQueue(private val random: Random = Random.Default) {
     private val history = ArrayDeque<BedTrack>()
 
     fun heard(track: BedTrack) {
+        played += track.key
         if (history.lastOrNull()?.key == track.key) return
         if (history.size >= 64) history.removeFirst()
         history.addLast(track)
@@ -74,19 +39,14 @@ internal class SoundtrackQueue(private val random: Random = Random.Default) {
     private val played = mutableSetOf<String>()
 
     fun next(pool: List<BedTrack>, previous: BedTrack?): BedTrack? {
-        val tracks = pool.distinctBy { it.game }
+        val tracks = pool.distinctBy { it.key }
         if (tracks.isEmpty()) return null
-        var fresh = tracks.filter { it.game !in played }
+        var fresh = tracks.filterNot { it.key in played }
         if (fresh.isEmpty()) {
             played.clear()
-            fresh = tracks.filter { it.game != previous?.game }.ifEmpty { tracks }
+            fresh = tracks.filter { it.key != previous?.key }.ifEmpty { tracks }
         }
-        val candidates = fresh.filter { it.console != previous?.console }.ifEmpty { fresh }
-        return candidates[random.nextInt(candidates.size)].also { played += it.game }
-    }
-
-    fun forget(game: String) {
-        played -= game
+        return fresh.random(random)
     }
 }
 

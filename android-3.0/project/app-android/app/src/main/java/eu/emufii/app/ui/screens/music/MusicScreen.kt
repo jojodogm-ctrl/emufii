@@ -1,12 +1,20 @@
 package eu.emufii.app.ui.screens.music
 
 import android.os.SystemClock
-import android.util.LruCache
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -35,9 +43,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -52,7 +60,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -65,19 +72,21 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.emufii.app.R
 import eu.emufii.app.audio.BedTrack
+import eu.emufii.app.audio.JukeboxController.Mode
 import eu.emufii.app.audio.Mixer
 import eu.emufii.app.audio.MixerChannel
 import eu.emufii.app.library.Rom
 import eu.emufii.app.music.AlbumIndex
 import eu.emufii.app.music.GameAlbum
 import eu.emufii.app.music.GameAlbums
+import eu.emufii.app.music.JukeboxCatalog
+import eu.emufii.app.music.JukeboxLibrary
 import eu.emufii.app.music.MusicFavorites
 import eu.emufii.app.music.TrackTitles
 import eu.emufii.app.notify.AppForeground
 import eu.emufii.app.settings.Atmosphere
 import eu.emufii.app.settings.SettingsStore
 import eu.emufii.app.ui.Soundtrack
-import eu.emufii.app.ui.rememberAnimationsEnabled
 import eu.emufii.app.ui.SplashGate
 import eu.emufii.app.ui.components.SCROLL_FADE
 import eu.emufii.app.ui.components.scrollFade
@@ -100,14 +109,11 @@ import eu.emufii.app.ui.nav.ringWindow
 import eu.emufii.app.ui.notify.Notice
 import eu.emufii.app.ui.notify.NoticeLead
 import eu.emufii.app.ui.notify.Notices
+import eu.emufii.app.ui.rememberAnimationsEnabled
 import eu.emufii.app.ui.screens.library.ConsoleCount
-import eu.emufii.app.ui.screens.library.FadeToLatest
-import eu.emufii.app.ui.screens.library.LibraryTab
 import eu.emufii.app.ui.screens.library.PopupHint
 import eu.emufii.app.ui.screens.library.RingFollowsScroll
-import eu.emufii.app.ui.screens.library.favoriteTracks
 import eu.emufii.app.ui.screens.library.mediaStreamAudible
-import eu.emufii.app.ui.screens.library.queue
 import eu.emufii.app.ui.screens.library.soundtrackTracks
 import eu.emufii.app.ui.screens.library.tabOrder
 import eu.emufii.app.ui.screens.settings.SettingGlyph
@@ -123,39 +129,49 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun rememberAlbumIndex(games: List<Rom>): State<AlbumIndex> {
+internal fun rememberAlbumIndex(games: List<Rom>?): State<AlbumIndex> {
     val context = LocalContext.current.applicationContext
     val keys by GameAlbums.keysRevision.collectAsStateWithLifecycle()
-    val index = remember(context, games, keys) { mutableStateOf(AlbumIndex()) }
+    val index = remember(context, games, keys) { mutableStateOf(AlbumIndex(pending = games?.size?.coerceAtLeast(1) ?: 1)) }
     LaunchedEffect(index) {
-        GameAlbums.index(context, games).collect { index.value = it }
+        if (games != null) GameAlbums.index(context, games).collect { index.value = it }
     }
     return index
 }
 
 @Composable
-internal fun rememberFavoriteTracks(library: State<AlbumIndex>): State<List<BedTrack>> {
+internal fun rememberJukebox(library: State<AlbumIndex>): State<JukeboxLibrary> {
     val context = LocalContext.current.applicationContext
-    val keys by remember(context) { MusicFavorites.get(context).keys }.collectAsStateWithLifecycle()
-    val titles by TrackTitles.revision.collectAsStateWithLifecycle()
-    val tracks = remember { mutableStateOf(emptyList<BedTrack>()) }
-    LaunchedEffect(library, keys, titles) {
-        if (keys.isEmpty()) {
-            tracks.value = emptyList()
-        } else {
-            snapshotFlow { library.value.albums }.collectLatest { albums ->
-                tracks.value = withContext(Dispatchers.IO) { favoriteTracks(context, albums, keys) }
-            }
+    val catalog = remember(context) { JukeboxCatalog.get(context) }
+    val settings = catalog.state.collectAsStateWithLifecycle()
+    val keys = remember(context) { MusicFavorites.get(context).keys }.collectAsStateWithLifecycle()
+    val titles = TrackTitles.revision.collectAsStateWithLifecycle()
+    val initial = remember { JukeboxLibrary(AlbumIndex(pending = 1)) }
+    val result = remember { mutableStateOf(initial) }
+    val foreground by AppForeground.launcherVisible.collectAsStateWithLifecycle()
+    LaunchedEffect(catalog, foreground) {
+        if (foreground) catalog.refresh()
+    }
+    LaunchedEffect(library, catalog) {
+        snapshotFlow { Triple(library.value, settings.value, titles.value) }.collectLatest { (index, options) ->
+            result.value = catalog.library(index, options)
         }
     }
-    return tracks
+    LaunchedEffect(catalog) {
+        snapshotFlow { result.value to keys.value }.collect { (snapshot, favorites) ->
+            if (snapshot === initial) return@collect
+            Soundtrack.update(snapshot.all, favorites, snapshot.personal.mapTo(mutableSetOf()) { it.key })
+        }
+    }
+    return result
 }
 
 @Composable
-internal fun SoundtrackHost(games: List<Rom>, library: State<AlbumIndex>, favorites: State<List<BedTrack>>, inLibrary: Boolean, inPlayer: Boolean) {
+internal fun SoundtrackHost(games: List<Rom>, library: State<AlbumIndex>, inLibrary: Boolean, inPlayer: Boolean) {
     val context = LocalContext.current
     val atmosphere = remember(context) { Atmosphere.get(context) }
     val musicOn by atmosphere.music.collectAsStateWithLifecycle()
@@ -170,7 +186,7 @@ internal fun SoundtrackHost(games: List<Rom>, library: State<AlbumIndex>, favori
         launcherVisible && !SplashGate.pending
     val latest by rememberUpdatedState(games)
     LaunchedEffect(plays) {
-        if (plays) Soundtrack.play(context, favorites = { favorites.value }) { withContext(Dispatchers.IO) { soundtrackTracks(context, latest) } }
+        if (plays) Soundtrack.play(context) { withContext(Dispatchers.IO) { soundtrackTracks(context, latest) } }
     }
     val titlesOn by atmosphere.trackTitles.collectAsStateWithLifecycle()
     LaunchedEffect(library, titlesOn) {
@@ -192,174 +208,211 @@ internal fun musicGameFaces(games: List<Rom>, entries: List<Rom>): Map<String, R
     }
 }
 
+private enum class MusicView { Browse, Manage, Hidden, Queue }
+
+private data class Shelf(
+    val tab: MusicTab,
+    val albums: List<GameAlbum>,
+    val selected: Int,
+    val tracks: List<BedTrack>,
+    val pending: Int,
+    val view: MusicView,
+) {
+    val album get() = albums.getOrNull(selected)
+    val editing get() = view == MusicView.Manage
+    val page get() = when {
+        view == MusicView.Queue || view == MusicView.Hidden -> view.name
+        tab.personal || tab.favorites -> tab.token
+        album == null -> "empty"
+        else -> "albums"
+    }
+}
+
 @Composable
-internal fun MusicIndex(library: AlbumIndex, favorites: List<BedTrack>, faces: Map<String, Rom>, active: Boolean, onBack: () -> Unit, opacity: () -> Float) {
+internal fun MusicIndex(library: JukeboxLibrary, faces: Map<String, Rom>, active: Boolean, onBack: () -> Unit, opacity: () -> Float) {
     val context = LocalContext.current
+    val catalog = remember(context) { JukeboxCatalog.get(context) }
+    val settings by catalog.state.collectAsStateWithLifecycle()
     val store = remember(context) { MusicFavorites.get(context) }
     val favoriteKeys by store.keys.collectAsStateWithLifecycle()
+    val favorites = remember(library, favoriteKeys) { library.favorites(favoriteKeys) }
+    val state by Soundtrack.queue.collectAsStateWithLifecycle()
     val moving = rememberAnimationsEnabled()
     var openingFrame by remember(moving) { mutableIntStateOf(if (moving) 0 else OPEN_FRAMES) }
-    // Both windows share a frame budget. Fill the visible rows while the rail is unfolding.
     LaunchedEffect(moving) {
-        if (moving) {
-            for (frame in 1..OPEN_FRAMES) withFrameNanos { openingFrame = frame }
-        }
+        if (moving) for (frame in 1..OPEN_FRAMES) withFrameNanos { openingFrame = frame }
     }
     val albums = remember(library, faces) {
         library.albums.sortedBy { (faces[it.rom.libraryKey] ?: it.rom).sortName }
     }
-    val counts = remember(albums) {
-        albums.groupingBy { it.rom.console }.eachCount().map { (console, n) -> ConsoleCount(console, n) }
-    }
     val order by remember(context) { SettingsStore.get(context).tabOrder }.collectAsStateWithLifecycle()
-    val tabs = remember(counts, order) {
-        tabOrder(counts, 0, order).toMutableList().apply { add(indexOf(LibraryTab.All) + 1, LibraryTab.Favorites) }
+    val tabs = remember(albums, order) {
+        val counts = albums.groupingBy { it.rom.console }.eachCount().map { ConsoleCount(it.key, it.value) }
+        tabOrder(counts, 0, order).map { MusicTab(it.console) }.toMutableList().apply {
+            val afterAll = indexOfFirst { it.console == null } + 1
+            add(afterAll, MusicTab(favorites = true))
+            add(afterAll + 1, MusicTab(personal = true))
+        }
     }
     val updates = remember(active) { if (active) Soundtrack.nowPlaying else emptyFlow() }
     val playback = updates.collectAsStateWithLifecycle(initialValue = Soundtrack.nowPlaying.value)
     val playing by remember(playback) { derivedStateOf { playback.value?.track } }
-    // Keep the entry target while the index loads, even if shuffle moves on.
     val entryTrack = remember(active) {
         Soundtrack.nowPlaying.value?.takeIf { active && !it.paused }?.track?.takeIf { it.file != null }
     }
-    var revealOnEntry by remember(active) { mutableStateOf(entryTrack != null) }
-    val entryAlbum = remember(library, entryTrack) {
-        entryTrack?.let { track ->
-            library.albums.firstOrNull { album ->
-                album.rom.libraryKey == track.game && album.tracks.any { it.file == track.file && it.subsong == track.subsong }
-            }
-        }
-    }
-    var tabToken by rememberSaveable { mutableStateOf(LibraryTab.All.token) }
-    val tab = tabs.firstOrNull { it.token == tabToken } ?: LibraryTab.All
-    val opening = entryAlbum?.takeIf { revealOnEntry && !tab.favorites }
-    val shelf = if (tab.console != null && opening != null) LibraryTab(opening.rom.console) else tab
-    val shown = remember(albums, shelf) {
-        when {
-            shelf.favorites -> emptyList()
-            shelf.console != null -> albums.filter { it.rom.console == shelf.console }
-            else -> albums
-        }
-    }
+    var reveal by remember(active) { mutableStateOf(entryTrack != null) }
+    var tabToken by rememberSaveable { mutableStateOf<String?>(null) }
     var albumKey by rememberSaveable { mutableStateOf<String?>(null) }
-    val selectedKey = opening?.rom?.libraryKey ?: albumKey
-    val selected = remember(shown, selectedKey) { shown.indexOfFirst { it.rom.libraryKey == selectedKey }.coerceAtLeast(0) }
+    var view by rememberSaveable { mutableStateOf(MusicView.Browse) }
+    var direction by remember { mutableIntStateOf(1) }
+    var albumDirection by remember { mutableIntStateOf(1) }
+    val tab = tabs.find { it.token == tabToken } ?: if (tabToken == null && library.personal.isNotEmpty() &&
+        (albums.isEmpty() && library.pending == 0 || library.personal.any { it.key == playing?.key })) {
+        MusicTab(personal = true)
+    } else MusicTab()
+    LaunchedEffect(tab, library.pending) {
+        if (tabToken == null && (library.pending == 0 || tab.personal)) tabToken = tab.token
+    }
+    val opening = entryTrack?.takeIf { reveal && !tab.personal && !tab.favorites &&
+        library.tracksByAlbum[it.game]?.any { song -> song.key == it.key } == true &&
+        (tab.console == null || tab.console.name == it.console) }
+    val shown = remember(tab, albums) {
+        if (tab.console == null) albums else albums.filter { it.rom.console == tab.console }
+    }
+    val target = opening?.game ?: albumKey
+    val selected = remember(shown, target) { shown.indexOfFirst { it.rom.libraryKey == target }.coerceAtLeast(0) }
     val album = shown.getOrNull(selected)
-    val queue = rememberAlbumQueue(album)
-    val albumFace = album?.let { faces[it.rom.libraryKey] ?: it.rom }
-    val trackStates = rememberSaveableStateHolder()
-
+    val queue = when {
+        tab.favorites -> favorites
+        tab.personal -> library.personal
+        else -> library.tracksByAlbum[album?.rom?.libraryKey].orEmpty()
+    }
     fun finishEntry() {
-        if (opening != null) {
-            albumKey = opening.rom.libraryKey
-            tabToken = shelf.token
-        }
-        revealOnEntry = false
+        if (opening != null) albumKey = opening.game
+        reveal = false
     }
-
-    LaunchedEffect(album?.rom?.libraryKey, library.pending) {
-        if (album != null && (albumKey == null || library.pending == 0)) albumKey = album.rom.libraryKey
-    }
-    fun selectShelf(next: LibraryTab) {
+    fun selectShelf(next: MusicTab, step: Int = tabs.indexOf(next) - tabs.indexOf(tab)) {
+        if (next == tab) return
         finishEntry()
+        direction = if (step > 0) 1 else -1
         tabToken = next.token
         if (next.console != null && album?.rom?.console != next.console) {
             albumKey = albums.firstOrNull { it.rom.console == next.console }?.rom?.libraryKey
         }
     }
-
-    val layer = LocalNavLayer.current
-    BackHandler(enabled = active && layer != null && layer === Nav.topLayer, onBack = onBack)
-    NavShortcut(NavKey.Start, enabled = active) { onBack() }
-    fun stepShelf(step: Int) {
-        selectShelf(tabs[(tabs.indexOf(shelf) + step).mod(tabs.size)])
+    fun stepShelf(step: Int) = selectShelf(tabs[(tabs.indexOf(tab) + step).mod(tabs.size)], step)
+    fun changeView(next: MusicView) {
+        finishEntry()
+        view = next
     }
-    NavShortcut(NavKey.L1, NavKey.R1, enabled = active) { stepShelf(if (it == NavKey.L1) -1 else 1) }
-    val toggle = {
+    fun back() {
+        when (view) {
+            MusicView.Hidden -> changeView(MusicView.Manage)
+            MusicView.Queue, MusicView.Manage -> changeView(MusicView.Browse)
+            MusicView.Browse -> onBack()
+        }
+    }
+    LaunchedEffect(tab.token, view, active) {
+        if (active && Nav.keyboard) {
+            withFrameNanos { }
+            Nav.landOnPage()
+        }
+    }
+    val scope = rememberCoroutineScope()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) scope.launch {
+            val added = catalog.importFiles(uris)
+            if (added > 0) {
+                selectShelf(MusicTab(personal = true))
+                changeView(MusicView.Browse)
+            }
+            if (added < uris.size) Toast.makeText(context,
+                if (added == 0) R.string.music_import_failed else R.string.music_import_partial, Toast.LENGTH_SHORT).show()
+        }
+    }
+    val choose: () -> Unit = { picker.launch(arrayOf("audio/*")) }
+    val requested = when {
+        tab.favorites -> Mode.Favorites
+        tab.personal -> Mode.Personal
+        else -> Mode.All
+    }
+    val toggle: () -> Unit = {
         when {
             playing != null -> Soundtrack.toggle()
-            shelf.favorites -> favorites.firstOrNull()?.let { Soundtrack.playFavorites(it.key) }
-            queue.isNotEmpty() -> Soundtrack.playQueue(queue, 0)
+            queue.isEmpty() -> Unit
+            tab.favorites -> Soundtrack.playFavorites(queue.first().key)
+            else -> Soundtrack.playQueue(queue, 0)
         }
-        Unit
     }
+    val mix: () -> Unit = {
+        Soundtrack.shuffle(if (state.mode == Mode.Manual) requested else state.mode)
+    }
+    val openQueue = { changeView(if (view == MusicView.Queue) MusicView.Browse else MusicView.Queue) }
+    val canShuffle = state.mode != Mode.Manual || if (requested == Mode.All) library.all.isNotEmpty() else queue.isNotEmpty()
+    val controls = PlayerControls(state, view == MusicView.Queue, canShuffle, mix, openQueue)
+    val layer = LocalNavLayer.current
+    val browsing = view == MusicView.Browse || view == MusicView.Manage
+    BackHandler(enabled = active && layer != null && layer === Nav.topLayer, onBack = ::back)
+    NavBack(enabled = active && view != MusicView.Browse, onBack = ::back)
+    NavShortcut(NavKey.Start, enabled = active) { onBack() }
+    NavShortcut(NavKey.L1, NavKey.R1, enabled = active && browsing) { stepShelf(if (it == NavKey.L1) -1 else 1) }
+    NavShortcut(NavKey.L2, NavKey.R2, enabled = active && playing != null) { Soundtrack.skip(if (it == NavKey.L2) -1 else 1) }
     NavShortcut(NavKey.Y, enabled = active) { toggle() }
-    NavShortcut(NavKey.X, enabled = active) {
-        if (!shelf.favorites) Soundtrack.shuffle() else if (favorites.isNotEmpty()) Soundtrack.playFavorites()
+    NavShortcut(NavKey.X, enabled = active && canShuffle) {
+        if (view == MusicView.Browse && requested != Mode.All && queue.isNotEmpty()) Soundtrack.shuffle(requested)
+        else mix()
     }
-
-    val cancelOnTouch = if (revealOnEntry && opening == null) Modifier.pointerInput(Unit) {
-        awaitPointerEventScope { awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial) }
-        revealOnEntry = false
-    } else Modifier
     val dual = dualScreen()
-    val playerGame = if (playing == null) albumFace else faces[playing?.game]
-    Column(Modifier.fillMaxSize().then(cancelOnTouch).then(touchOnly {}).padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = if (dual) 8.dp else 0.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            MusicButton(MusicGlyph.Back, stringResource(R.string.panel_hint_back), active, onBack)
-            MusicConsoleSelector(tabs, shelf, active, ::selectShelf, ::stepShelf, Modifier.weight(1f))
-            MusicButton(MusicGlyph.Shuffle, stringResource(R.string.music_shuffle_all), active, Soundtrack::shuffle)
-        }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (shelf.favorites) {
-                FavoriteShelf(favorites, faces, playback, active, openingFrame, library.pending, favoriteKeys,
-                    onToggle = store::toggle, onBrowse = { selectShelf(LibraryTab.All) })
-            } else if (album == null) {
-                Empty(library.pending)
-            } else if (openingFrame >= 1) {
-                NavGroup(entry = true) {
-                    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Column(Modifier.weight(0.39f).fillMaxHeight()) {
-                            AlbumCounts(shown, library.pending)
-                            MusicList(
-                                items = shown,
-                                itemKey = { it.rom.libraryKey },
-                                selected = selected,
-                                onSelect = {
-                                    finishEntry()
-                                    albumKey = shown[it].rom.libraryKey
-                                },
-                                onActivate = {
-                                    finishEntry()
-                                    Nav.move(NavDir.Right)
-                                },
-                                albums = true,
-                                openingFrame = openingFrame,
-                                preferred = album != entryAlbum,
-                                entryKey = opening?.rom?.libraryKey,
-                                active = active,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) { _, entry ->
-                                val game = faces[entry.rom.libraryKey] ?: entry.rom
-                                MusicCover(game, Modifier.size(27.dp, 40.dp))
-                                Text(game.displayName, Modifier.weight(1f), fontSize = 13.sp, lineHeight = 15.sp,
-                                    fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
-                        Spacer(Modifier.width(1.dp).fillMaxHeight()
-                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)))
-                        AlbumDetailsPane(album, albumFace!!.displayName, queue, moving, Modifier.weight(0.61f).fillMaxHeight()) { page, current ->
-                            if (openingFrame >= 2 && page.tracks.isNotEmpty()) {
-                                trackStates.SaveableStateProvider(page.album.rom.libraryKey) {
-                                    AlbumTracks(
-                                        page.album, page.tracks, playback, active && current, openingFrame,
-                                        preferred = current && album == entryAlbum,
-                                        entryKey = if (current && opening != null) entryTrack?.key else null,
-                                        finishEntry = ::finishEntry,
-                                        favoriteKeys = favoriteKeys,
-                                        onToggle = store::toggle,
-                                    )
-                                }
-                            }
+    val playerGame = if (playing == null) album?.let { faces[it.rom.libraryKey] ?: it.rom } else faces[playing?.game]
+    val shelf = Shelf(tab, shown, selected, queue, library.pending, view)
+    val cancelOnTouch = if (reveal && opening == null) Modifier.pointerInput(Unit) {
+        awaitPointerEventScope { awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial) }
+        reveal = false
+    } else Modifier
+    BoxWithConstraints(Modifier.fillMaxSize().then(cancelOnTouch).then(touchOnly {})) {
+        val wide = maxWidth >= 700.dp
+        Row(Modifier.fillMaxSize()) {
+            Column(Modifier.weight(if (wide) .59f else 1f).fillMaxHeight().padding(horizontal = 10.dp, vertical = 6.dp)) {
+                MusicSwap(view, view, Modifier.fillMaxWidth(), direction = if (view == MusicView.Browse) -1 else 1) { page, live ->
+                    MusicHeader(page, active && live, ::back, ::changeView, choose)
+                }
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = browsing,
+                    enter = expandVertically(tween(if (moving) 210 else 0)) + fadeIn(tween(if (moving) 180 else 0)),
+                    exit = shrinkVertically(tween(if (moving) 160 else 0)) + fadeOut(tween(if (moving) 100 else 0)),
+                ) {
+                    MusicConsoleSelector(tabs, tab, active && browsing, { selectShelf(it) }, ::stepShelf)
+                }
+                MusicSwap(shelf, shelf.page, Modifier.weight(1f).fillMaxWidth(), direction, browsing) { page, current ->
+                    val enabled = active && current
+                    when {
+                        page.view == MusicView.Queue -> QueueShelf(state, faces, playback, enabled, openingFrame, controls)
+                        page.view == MusicView.Hidden -> HiddenShelf(library, catalog, enabled, openingFrame)
+                        page.tab.personal || page.tab.favorites -> TrackShelf(page.tracks, page.tab.personal, faces,
+                            playback, enabled, openingFrame, page.pending, favoriteKeys, store::toggle, page.editing, state.mode,
+                            settings.unavailable, choose, onBrowse = { selectShelf(MusicTab()) })
+                        page.album == null -> Empty(page.pending)
+                        openingFrame >= 1 -> AlbumShelf(page, faces, enabled, openingFrame, playback, favoriteKeys, store::toggle,
+                            direction, albumDirection, opening, ::finishEntry) { index ->
+                            finishEntry()
+                            albumDirection = if (index >= selected) 1 else -1
+                            albumKey = shown[index].rom.libraryKey
                         }
                     }
                 }
+                if (!wide && !dual) CompactMusicPlayer(playing, playback, playerGame, active, queue.isNotEmpty(), toggle, controls)
+            }
+            if (wide) {
+                Box(Modifier.weight(.41f).fillMaxHeight()) {
+                    if (dual) {
+                        PlayerArtwork(album?.rom ?: playerGame, active)
+                        UpcomingPanel(controls, faces, active)
+                    } else BannerPlayer(playing, playback, playerGame, active, queue.isNotEmpty(), toggle, controls) { 1f }
+                }
             }
         }
-        if (!dual) CompactMusicPlayer(playing, playback, playerGame, active, if (shelf.favorites) favorites.isNotEmpty() else queue.isNotEmpty(), toggle)
     }
     if (dual) {
-        val playingAlbum = remember(library, playing?.game) { library.albums.firstOrNull { it.rom.libraryKey == playing?.game } }
         val hold = LocalNavHold.current
         val open = rememberUpdatedState(active)
         val phase = rememberUpdatedState(opacity)
@@ -367,60 +420,127 @@ internal fun MusicIndex(library: AlbumIndex, favorites: List<BedTrack>, faces: M
         DualOverlay(opaque) {
             NavPanelOf(layer) {
                 CompositionLocalProvider(LocalNavHold provides hold) {
-                    BannerPlayer(playing, playback, playerGame, playingAlbum, queue.takeIf { playingAlbum === album }, favorites, active,
-                        if (shelf.favorites) favorites.isNotEmpty() else queue.isNotEmpty(), toggle, opacity)
+                    BannerPlayer(playing, playback, playerGame, active, queue.isNotEmpty(), toggle, controls, opacity)
                 }
             }
         }
     }
 }
 
-private class AlbumPage(val album: GameAlbum, val title: String, val tracks: List<BedTrack>)
-
 @Composable
-private fun AlbumDetailsPane(album: GameAlbum, title: String, queue: List<BedTrack>, moving: Boolean, modifier: Modifier,
-    tracks: @Composable (AlbumPage, Boolean) -> Unit) {
-    val ready = remember(album, title, queue) {
-        if (queue.isNotEmpty() || album.tracks.isEmpty()) AlbumPage(album, title, queue) else null
+private fun MusicHeader(view: MusicView, active: Boolean, back: () -> Unit, show: (MusicView) -> Unit, choose: () -> Unit) {
+    val title = when (view) {
+        MusicView.Browse -> R.string.music_title
+        MusicView.Manage -> R.string.music_manage
+        MusicView.Hidden -> R.string.music_hidden
+        MusicView.Queue -> R.string.music_up_next
     }
-    var lastReady by remember { mutableStateOf(ready) }
-    if (ready != null) SideEffect { lastReady = ready }
-    FadeToLatest(ready ?: lastReady, modifier, if (moving) ALBUM_FADE_MS else 0,
-        contentKey = { it?.album?.rom?.libraryKey }) { page ->
-        if (page == null) return@FadeToLatest
-        val current = ready != null && page.album.rom.libraryKey == album.rom.libraryKey
-        Column(Modifier.fillMaxSize().then(if (current) Modifier else Modifier.clearAndSetSemantics {})) {
-            Column(
-                Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = LIST_ROOM),
-                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-            ) {
-                Text(page.title, fontSize = 17.sp, lineHeight = 19.sp, fontWeight = FontWeight.Black,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis)
-                AlbumInfo(page.album)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        MusicButton(MusicGlyph.Back, stringResource(R.string.panel_hint_back), active, back)
+        Text(stringResource(title), Modifier.weight(1f), fontSize = 20.sp, lineHeight = 23.sp, fontWeight = FontWeight.Black,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+        when (view) {
+            MusicView.Browse -> {
+                MusicAction(R.string.music_manage, SettingGlyph.Sliders, active) { show(MusicView.Manage) }
+                MusicAction(R.string.fp_hint_add, null, active, primary = true, onClick = choose)
             }
-            tracks(page, current)
+            MusicView.Manage -> {
+                MusicAction(R.string.music_hidden, SettingGlyph.Eye, active) { show(MusicView.Hidden) }
+                MusicAction(R.string.common_done, SettingGlyph.Check, active, primary = true, onClick = back)
+            }
+            MusicView.Queue -> MusicAction(R.string.pad_hint_browse, SettingGlyph.Music, active, onClick = back)
+            MusicView.Hidden -> Unit
         }
     }
 }
 
-private class PreparedQueue(val album: GameAlbum, val revision: Int, val tracks: List<BedTrack>)
-private val recentQueues = LruCache<String, PreparedQueue>(2)
-
 @Composable
-internal fun rememberAlbumQueue(album: GameAlbum?): List<BedTrack> {
-    if (album == null) return emptyList()
-    val context = LocalContext.current.applicationContext
-    val titles = TrackTitles.revision.collectAsStateWithLifecycle().value
-    val cached = remember(album, titles) {
-        recentQueues.get(album.rom.libraryKey)?.takeIf { it.album === album && it.revision == titles }?.tracks
-    }
-    val queue = remember(album, context) { mutableStateOf(cached.orEmpty()) }
-    LaunchedEffect(queue, titles) {
-        queue.value = cached ?: withContext(Dispatchers.IO) { album.queue(context) }.also {
-            recentQueues.put(album.rom.libraryKey, PreparedQueue(album, titles, it))
+private fun AlbumShelf(
+    page: Shelf,
+    faces: Map<String, Rom>,
+    active: Boolean,
+    openingFrame: Int,
+    playback: State<Soundtrack.NowPlaying?>,
+    favoriteKeys: Set<String>,
+    onToggle: (String) -> Unit,
+    direction: Int,
+    albumDirection: Int,
+    opening: BedTrack?,
+    finishEntry: () -> Unit,
+    select: (Int) -> Unit,
+) {
+    val album = page.album ?: return
+    val context = LocalContext.current
+    val catalog = remember(context) { JukeboxCatalog.get(context) }
+    val titlesOn by remember(context) { Atmosphere.get(context).trackTitles }.collectAsStateWithLifecycle()
+    LaunchedEffect(album.rom.libraryKey, titlesOn) {
+        if (titlesOn) {
+            delay(450)
+            runCatching { TrackTitles.fetch(context, album) }
         }
     }
-    return queue.value
+    NavGroup(entry = true) {
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            MusicSwap(page, page.tab.token, Modifier.weight(.37f).fillMaxHeight(), direction, horizontal = true,
+                stagger = true) { shelf, current ->
+                Column(Modifier.fillMaxSize()) {
+                    AlbumCounts(shelf.albums, shelf.pending)
+                    MusicList(
+                        items = shelf.albums,
+                        itemKey = { it.rom.libraryKey },
+                        selected = shelf.selected,
+                        onSelect = select,
+                        onActivate = { finishEntry(); Nav.move(NavDir.Right) },
+                        albums = true,
+                        openingFrame = openingFrame,
+                        preferred = opening == null,
+                        entryKey = opening?.game,
+                        active = active && current,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { _, entry ->
+                        val game = faces[entry.rom.libraryKey] ?: entry.rom
+                        MusicCover(game, Modifier.size(27.dp, 40.dp))
+                        Text(game.displayName, Modifier.weight(1f), fontSize = 13.sp, lineHeight = 15.sp,
+                            fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            Spacer(Modifier.width(1.dp).fillMaxHeight().background(MaterialTheme.colorScheme.onSurface.copy(alpha = .14f)))
+            var previousTab by remember { mutableStateOf(page.tab) }
+            val changedTab = previousTab != page.tab
+            SideEffect { previousTab = page.tab }
+            MusicSwap(page, Triple(page.tab.token, album.rom.libraryKey, page.editing), Modifier.weight(.63f).fillMaxHeight(),
+                if (changedTab) direction else albumDirection, horizontal = changedTab, album = !changedTab,
+                stagger = true) { shelf, current ->
+                val game = shelf.album ?: return@MusicSwap
+                val enabled = active && current
+                Column(Modifier.fillMaxSize()) {
+                    Column(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = LIST_ROOM),
+                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)) {
+                        Text((faces[game.rom.libraryKey] ?: game.rom).displayName, Modifier.musicStep(0),
+                            fontSize = 17.sp, lineHeight = 19.sp, fontWeight = FontWeight.Black,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        AlbumInfo(game)
+                    }
+                    if (shelf.editing) {
+                        Box(Modifier.padding(horizontal = LIST_ROOM).musicStep(22)) {
+                            MusicAction(R.string.music_hide_album, SettingGlyph.Hide, enabled) {
+                                catalog.setAlbumHidden(game.rom.libraryKey, true)
+                            }
+                        }
+                    }
+                    if (openingFrame >= 2 && shelf.tracks.isNotEmpty()) {
+                        BoxWithConstraints(Modifier.fillMaxSize()) {
+                            MusicTracks(shelf.tracks, playback, enabled, openingFrame, preferred = opening != null,
+                                favoriteKeys = favoriteKeys, onToggle = onToggle, editing = shelf.editing,
+                                entryKey = if (current) opening?.key else null, finishEntry = finishEntry,
+                                width = maxWidth, onPlay = { Soundtrack.playQueue(shelf.tracks, it) })
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -436,11 +556,11 @@ private fun AlbumCounts(albums: List<GameAlbum>, pending: Int) {
             withStyle(SpanStyle(color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)) {
                 append(albumCount)
             }
-            append(" · ")
+            append("\n")
             append(trackCount)
         }
     }
-    Text(label, Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 2.dp),
+    Text(label, Modifier.musicStep().padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 2.dp),
         color = colors.onSurfaceVariant, fontSize = 12.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
 }
 
@@ -460,7 +580,7 @@ private fun AlbumInfo(album: GameAlbum) {
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
     val count = pluralStringResource(R.plurals.music_track_count, album.tracks.size, album.tracks.size)
     val seconds = remember(album) { album.tracks.sumOf { it.seconds } }
-    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically,
+    Row(Modifier.fillMaxWidth().musicStep(14).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("${album.rom.console.label} · $count", Modifier.weight(1f, fill = false),
             color = ink, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -469,31 +589,6 @@ private fun AlbumInfo(album: GameAlbum) {
             Text(duration(seconds), color = ink, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1)
         }
     }
-}
-
-@Composable
-private fun AlbumTracks(
-    album: GameAlbum,
-    queue: List<BedTrack>,
-    playback: State<Soundtrack.NowPlaying?>,
-    active: Boolean,
-    openingFrame: Int,
-    preferred: Boolean,
-    entryKey: String?,
-    finishEntry: () -> Unit,
-    favoriteKeys: Set<String>,
-    onToggle: (String) -> Unit,
-) {
-    val context = LocalContext.current
-    val titlesOn by remember(context) { Atmosphere.get(context).trackTitles }.collectAsStateWithLifecycle()
-    LaunchedEffect(album.rom.libraryKey, titlesOn) {
-        if (titlesOn) {
-            delay(450)
-            runCatching { TrackTitles.fetch(context, album) }
-        }
-    }
-    MusicTracks(queue, playback, active, openingFrame, preferred, favoriteKeys, onToggle, entryKey = entryKey,
-        finishEntry = finishEntry, onPlay = { Soundtrack.playQueue(queue, it) })
 }
 
 @Composable
@@ -511,10 +606,15 @@ internal fun <T> MusicList(
     modifier: Modifier,
     onEntryVisible: (() -> Unit)? = null,
     onFavorite: (() -> Unit)? = null,
+    onAdd: (() -> Unit)? = null,
     favoriteLabel: String? = null,
     backToAlbums: Boolean = !albums,
+    rowKey: ((Int) -> String)? = null,
+    animatePlacement: Boolean = false,
     content: @Composable RowScope.(Int, T) -> Unit,
 ) {
+    if (items.isEmpty()) return
+    val moveItems = animatePlacement && rememberAnimationsEnabled()
     val state = rememberLazyListState(initialFirstVisibleItemIndex = selected)
     val margin = SCROLL_FADE + LIST_ROOM
     val marginPx = with(LocalDensity.current) { margin.roundToPx() }
@@ -523,10 +623,12 @@ internal fun <T> MusicList(
     val index by rememberUpdatedState(selected)
     val select by rememberUpdatedState(onSelect)
     RingFollowsScroll(owner) { state.firstVisibleItemIndex to state.firstVisibleItemScrollOffset }
+    NavShortcut(NavKey.R3, enabled = active && owner.focused && onAdd != null) { onAdd?.invoke() }
     NavBack(enabled = active && backToAlbums && owner.focused) { Nav.move(NavDir.Left) }
     NavShortcut(NavKey.Y, enabled = active && owner.focused && onFavorite != null, priority = 1) { onFavorite?.invoke() }
 
-    LaunchedEffect(state, items, marginPx, entryKey) {
+    LaunchedEffect(state, items, marginPx, entryKey, active) {
+        if (!active || items.isEmpty()) return@LaunchedEffect
         val layout = snapshotFlow { state.layoutInfo }.first { it.totalItemsCount == items.size && it.visibleItemsInfo.isNotEmpty() }
         if (index !in state.wholeRows(marginPx)) state.scrollToItem(index, layout.beforeContentPadding - marginPx)
         if (entryKey != null && onEntryVisible != null) {
@@ -555,11 +657,13 @@ internal fun <T> MusicList(
                 .navTarget(owner = owner, preferred = preferred, landing = !albums || preferred,
                     enabled = active, shape = InsetShape, ringWidth = MUSIC_RING, ringMax = MUSIC_RING),
         ) {
-            items(items.size, key = { itemKey(items[it]) }) { i ->
+            items(items.size, key = { rowKey?.invoke(it) ?: itemKey(items[it]) }) { i ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .then(if (moveItems) Modifier.animateItem() else Modifier)
                         .navItem(owner, i)
+                        .musicStep(40 + (i - state.firstVisibleItemIndex).coerceIn(0, 3) * 18)
                         .focusProperties { canFocus = false }
                         .tap(enabled = active) {
                             focus.requestFocus()
@@ -568,15 +672,15 @@ internal fun <T> MusicList(
                             if (!albums) onActivate(i)
                         }
                         .heightIn(min = 48.dp)
-                        .padding(horizontal = 5.dp, vertical = if (albums) 3.dp else 0.dp),
+                        .padding(horizontal = if (albums || animatePlacement) 7.dp else 6.dp, vertical = if (albums) 4.dp else 0.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (albums) 7.dp else 3.dp),
                 ) {
                     if (abs(i - selected) < rowRadius) content(i, items[i])
                 }
             }
         }
-        if (favoriteLabel != null && owner.ringed) {
+        if (favoriteLabel != null && owner.ringed && active) {
             Box(Modifier.fillMaxWidth().padding(horizontal = LIST_ROOM, vertical = 2.dp), contentAlignment = Alignment.CenterEnd) {
                 PopupHint("Y", favoriteLabel)
             }
@@ -585,7 +689,6 @@ internal fun <T> MusicList(
 }
 
 private const val OPEN_FRAMES = 5
-private const val ALBUM_FADE_MS = 180
 
 private fun LazyListState.wholeRows(margin: Int): IntRange {
     val info = layoutInfo

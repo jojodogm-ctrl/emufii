@@ -3,6 +3,7 @@ package eu.emufii.app.ui.screens.music
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -73,6 +74,8 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -89,25 +92,27 @@ import eu.emufii.app.artwork.GameArt
 import eu.emufii.app.artwork.artworkResult
 import eu.emufii.app.artwork.rememberHeroArt
 import eu.emufii.app.audio.BedTrack
+import eu.emufii.app.audio.JukeboxController.Mode
 import eu.emufii.app.library.Rom
-import eu.emufii.app.music.GameAlbum
 import eu.emufii.app.ui.Ease
 import eu.emufii.app.ui.Motion
 import eu.emufii.app.ui.Soundtrack
 import eu.emufii.app.ui.rememberAnimationsEnabled
 import eu.emufii.app.ui.screens.library.CoverArt
 import eu.emufii.app.ui.screens.library.shelfFrontThumbnail
+import eu.emufii.app.ui.screens.settings.SettingGlyph
+import eu.emufii.app.ui.screens.settings.SettingGlyphIcon
 import eu.emufii.app.ui.sky.friends.touchOnly
 import eu.emufii.app.ui.sky.skyTap
 import eu.emufii.app.ui.theme.Teal
 import eu.emufii.app.ui.theme.accentUi
 import eu.emufii.app.ui.theme.onAccentUi
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToLong
 import kotlin.math.sin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun MusicCover(rom: Rom, modifier: Modifier) {
@@ -157,63 +162,64 @@ private fun PlaybackCover(game: Rom, active: Boolean) {
 
 @Composable
 internal fun CompactMusicPlayer(track: BedTrack?, playback: State<Soundtrack.NowPlaying?>, game: Rom?,
-    active: Boolean, canStart: Boolean, toggle: () -> Unit) {
+    active: Boolean, canStart: Boolean, toggle: () -> Unit, controls: PlayerControls) {
     val ink = MaterialTheme.colorScheme.onSurface
-    Column(Modifier.fillMaxWidth()) {
-        Spacer(Modifier.fillMaxWidth().height(1.dp).background(ink.copy(alpha = 0.16f)))
-        Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp),
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Spacer(Modifier.fillMaxWidth().height(1.dp).background(ink.copy(alpha = .16f)))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (game != null) PlaybackCover(game, active)
-            else if (track != null) Spacer(Modifier.size(40.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                SongTitle(track, game, large = false, ink)
-                TrackOrigin(track, game, MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Transport(playback, track != null, active, canStart, toggle, large = false, ink)
+            else SettingGlyphIcon(SettingGlyph.Music, accentUi(), size = 30.dp)
+            PlayerCaption(track, game, false, ink, Modifier.weight(1f))
+            if (controls.state.mode != Mode.Manual) Text(controls.state.mode.label(), color = accentUi(), fontSize = 12.sp)
         }
         PlaybackLine(playback, active, ink, accentUi(), compact = true)
+        Transport(playback, track != null, active, canStart, toggle, large = false, ink, controls)
     }
 }
 
 @Composable
-internal fun BannerPlayer(track: BedTrack?, playback: State<Soundtrack.NowPlaying?>, game: Rom?, album: GameAlbum?,
-    selectedQueue: List<BedTrack>?, favorites: List<BedTrack>, active: Boolean, canStart: Boolean, toggle: () -> Unit, opacity: () -> Float) {
-    val source by remember(playback) { derivedStateOf { playback.value?.source } }
+private fun PlayerCaption(track: BedTrack?, game: Rom?, large: Boolean, ink: Color, modifier: Modifier = Modifier) {
+    val caption = track to game
+    MusicSwap(caption, track?.key ?: game?.libraryKey.orEmpty(), modifier, album = true, stagger = true) { (song, face), _ ->
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Box(Modifier.musicStep()) { SongTitle(song, face, large, ink) }
+            Box(Modifier.musicStep(14)) { TrackOrigin(song, face, ink.copy(alpha = .82f)) }
+        }
+    }
+}
+
+@Composable
+internal fun BannerPlayer(track: BedTrack?, playback: State<Soundtrack.NowPlaying?>, game: Rom?,
+    active: Boolean, canStart: Boolean, toggle: () -> Unit, controls: PlayerControls, opacity: () -> Float) {
+    val state = controls.state
     val ink = Color.White
-    BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { alpha = opacity() }
-        .then(touchOnly {})) {
+    BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { alpha = opacity() }.then(touchOnly {})) {
         PlayerArtwork(game, active)
         Spacer(Modifier.fillMaxSize().background(Brush.verticalGradient(
-            0.50f to Color.Transparent, 0.58f to Color.Black.copy(alpha = 0.43f),
-            0.75f to Color.Black.copy(alpha = 0.68f), 1f to Color.Black.copy(alpha = 0.84f),
+            0f to Color.Transparent, .46f to Color.Black.copy(alpha = .35f),
+            .75f to Color.Black.copy(alpha = .68f), 1f to Color.Black.copy(alpha = .86f),
         )))
-        val showUpcoming = maxHeight >= 330.dp
+        val roomy = maxHeight >= 320.dp
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(start = 24.dp, end = 24.dp, bottom = 22.dp)) {
-            ProvideTextStyle(TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.75f), Offset(0f, 2f), 8f))) {
-                if (track != null || game != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        if (track != null) PlayingMark(Teal.darkBright, playback, active)
-                        Text(stringResource(when {
-                            track == null -> R.string.music_ready
-                            source == Soundtrack.Source.FavoriteShuffle -> R.string.music_favorites_playing
-                            else -> R.string.music_now_playing
-                        }),
-                            color = ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            .padding(horizontal = if (maxWidth < 350.dp) 10.dp else 22.dp, vertical = if (roomy) 20.dp else 8.dp)) {
+            ProvideTextStyle(TextStyle(shadow = Shadow(Color.Black.copy(alpha = .75f), Offset(0f, 2f), 8f))) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    if (track != null) PlayingMark(Teal.darkBright, playback, active)
+                    val title = when {
+                        state.mode != Mode.Manual -> stringResource(R.string.music_mix_active, state.mode.label())
+                        track == null -> stringResource(R.string.music_ready)
+                        else -> stringResource(R.string.music_now_playing)
                     }
-                    Spacer(Modifier.height(3.dp))
+                    Text(title, color = Teal.darkBright, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
-                SongTitle(track, game, large = true, ink)
-                TrackOrigin(track, game, ink.copy(alpha = 0.90f))
+                Spacer(Modifier.height(4.dp))
+                PlayerCaption(track, game, roomy, ink)
             }
             Spacer(Modifier.height(6.dp))
             PlaybackLine(playback, active, ink, Teal.darkBright)
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Transport(playback, track != null, active, canStart, toggle, large = true, ink)
-            }
-            if (showUpcoming && track != null) {
-                if (source == Soundtrack.Source.Album && album != null) UpcomingTrack(selectedQueue ?: rememberAlbumQueue(album), track, active)
-                if (source == Soundtrack.Source.Favorites) UpcomingTrack(favorites, track, active, wrap = true)
+                Transport(playback, track != null, active, canStart, toggle, large = true, ink, controls)
             }
         }
     }
@@ -222,7 +228,7 @@ internal fun BannerPlayer(track: BedTrack?, playback: State<Soundtrack.NowPlayin
 private data class PlayerArt(val painter: Painter?, val tint: Color)
 
 @Composable
-private fun PlayerArtwork(game: Rom?, active: Boolean) {
+internal fun PlayerArtwork(game: Rom?, active: Boolean) {
     val context = LocalContext.current
     val resolved = remember(game?.libraryKey) { mutableStateOf(false) }
     val model by rememberHeroArt(game, fallbackToCover = false) { resolved.value = true }
@@ -234,6 +240,7 @@ private fun PlayerArtwork(game: Rom?, active: Boolean) {
     var shown by remember { mutableStateOf(PlayerArt(null, tint)) }
     if (active) {
         val ready = when {
+            game == null -> PlayerArt(null, tint)
             image is AsyncImagePainter.State.Success -> PlayerArt(image.painter, tint)
             image is AsyncImagePainter.State.Error || model == null && resolved.value -> PlayerArt(null, tint)
             else -> null
@@ -248,20 +255,6 @@ private fun PlayerArtwork(game: Rom?, active: Boolean) {
         Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(frame.tint, MaterialTheme.colorScheme.surface)))) {
             frame.painter?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
         }
-    }
-}
-
-@Composable
-private fun UpcomingTrack(queue: List<BedTrack>, track: BedTrack, active: Boolean, wrap: Boolean = false) {
-    val index = remember(queue, track.key) { queue.indexOfFirst { it.key == track.key } }
-    if (index < 0) return
-    val next = queue.getOrNull(index + 1) ?: if (wrap && queue.size > 1) queue.first() else return
-    Row(Modifier.fillMaxWidth().skyTap(RoundedCornerShape(10.dp), enabled = active, onClick = { Soundtrack.skip(1) })
-        .padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.music_up_next), color = Color.White.copy(alpha = 0.75f), fontSize = 11.sp)
-        Text(next.title, Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp,
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(duration(next.seconds), color = Color.White.copy(alpha = 0.75f), fontSize = 11.sp)
     }
 }
 
@@ -348,12 +341,17 @@ private fun PlaybackLine(now: State<Soundtrack.NowPlaying?>, active: Boolean, in
 }
 
 @Composable
-private fun Transport(playback: State<Soundtrack.NowPlaying?>, playing: Boolean, active: Boolean, canStart: Boolean, toggle: () -> Unit, large: Boolean, ink: Color) {
+private fun Transport(playback: State<Soundtrack.NowPlaying?>, playing: Boolean, active: Boolean, canStart: Boolean, toggle: () -> Unit, large: Boolean, ink: Color, controls: PlayerControls) {
     val paused by remember(playback) { derivedStateOf { playback.value?.paused ?: true } }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (large) 12.dp else 0.dp)) {
+    val shuffle = controls.state.mode != Mode.Manual
+    val label = stringResource(if (shuffle) R.string.music_shuffle_off else R.string.music_shuffle)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (large) 4.dp else 2.dp)) {
+        MusicButton(MusicGlyph.Shuffle, label, controls.canShuffle, controls.mix, ink, active, shuffle)
         MusicButton(MusicGlyph.Previous, stringResource(R.string.music_previous), playing, { Soundtrack.skip(-1) }, ink, active = active)
         PlaybackButton(paused, playing || canStart, active, large, toggle)
         MusicButton(MusicGlyph.Next, stringResource(R.string.music_next), playing, { Soundtrack.skip(1) }, ink, active = active)
+        MusicButton(MusicGlyph.Queue, stringResource(R.string.music_up_next), true, controls.openQueue, ink, active,
+            controls.queueOpen, controls.state.manual.size)
     }
 }
 
@@ -392,16 +390,22 @@ private fun PlaybackButton(paused: Boolean, enabled: Boolean, active: Boolean, l
     }
 }
 
-internal enum class MusicGlyph { Previous, Next, Back, Shuffle }
+internal enum class MusicGlyph { Previous, Next, Back, Shuffle, Queue }
 
 @Composable
 internal fun MusicButton(glyph: MusicGlyph, label: String, enabled: Boolean, onClick: () -> Unit,
-    ink: Color = MaterialTheme.colorScheme.onSurface, active: Boolean = true) {
-    val color = ink.copy(alpha = if (enabled) 1f else 0.44f)
-    Box(Modifier.size(48.dp)
-        .semantics { contentDescription = label }
-        .skyTap(CircleShape, enabled && active, ringWidth = 3.dp, ringMax = 4.dp, onClick = onClick),
-        contentAlignment = Alignment.Center) {
+    ink: Color = MaterialTheme.colorScheme.onSurface, active: Boolean = true, selected: Boolean = false, count: Int = 0) {
+    val accent = if (ink == Color.White) Teal.darkBright else accentUi()
+    val color by animateColorAsState(if (selected) accent else ink.copy(alpha = if (enabled) 1f else .44f),
+        Motion.tween(160, easing = Ease.Settle), label = "music-button")
+    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.matchParentSize()
+            .background(if (selected) accent.copy(alpha = .17f) else Color.Transparent, CircleShape)
+            .semantics {
+                contentDescription = if (count > 0) "$label · $count" else label
+                if (glyph == MusicGlyph.Shuffle || glyph == MusicGlyph.Queue) toggleableState = ToggleableState(selected)
+            }
+            .skyTap(CircleShape, enabled && active, ringWidth = 3.dp, ringMax = 4.dp, onClick = onClick))
         Canvas(Modifier.size(19.dp)) {
             val s = size.minDimension
             fun bar(x: Float) = drawLine(color, Offset(s*x, s*.20f), Offset(s*x, s*.80f), s*.14f, StrokeCap.Round)
@@ -413,8 +417,16 @@ internal fun MusicButton(glyph: MusicGlyph, label: String, enabled: Boolean, onC
                 MusicGlyph.Back -> drawPath(Path().apply { moveTo(s*.65f, s*.18f); lineTo(s*.32f, s*.5f); lineTo(s*.65f, s*.82f) },
                     color, style = Stroke(s*.11f, cap = StrokeCap.Round))
                 MusicGlyph.Shuffle -> drawShuffle(color)
+                MusicGlyph.Queue -> for (i in 0..2) {
+                    val y = s * (.22f + i * .28f)
+                    drawCircle(color, s * .065f, Offset(.10f * s, y))
+                    drawLine(color, Offset(.32f * s, y), Offset(.93f * s, y), s * .1f, StrokeCap.Round)
+                }
             }
         }
+        if (count > 0) Text(if (count > 99) "99+" else count.toString(),
+            Modifier.align(Alignment.TopEnd).padding(end = 1.dp).background(accent, CircleShape)
+            .padding(horizontal = 4.dp), color = Teal.ink, fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold)
     }
 }
 

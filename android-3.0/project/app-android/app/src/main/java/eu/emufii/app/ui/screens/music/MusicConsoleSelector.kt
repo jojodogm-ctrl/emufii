@@ -1,9 +1,13 @@
 package eu.emufii.app.ui.screens.music
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -38,6 +43,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,18 +51,28 @@ import eu.emufii.app.R
 import eu.emufii.app.ui.Ease
 import eu.emufii.app.ui.components.horizontalScrollFade
 import eu.emufii.app.ui.rememberAnimationsEnabled
-import eu.emufii.app.ui.screens.library.LibraryTab
+import eu.emufii.app.library.Console
+import eu.emufii.app.ui.screens.settings.SettingGlyph
+import eu.emufii.app.ui.screens.settings.SettingGlyphIcon
 import eu.emufii.app.ui.screens.library.plateInk
 import eu.emufii.app.ui.tap
 import eu.emufii.app.ui.theme.accentUi
 import kotlin.math.roundToInt
 
+internal data class MusicTab(val console: Console? = null, val favorites: Boolean = false, val personal: Boolean = false) {
+    val token get() = console?.name ?: when {
+        personal -> "personal"
+        favorites -> "favorites"
+        else -> "all"
+    }
+}
+
 @Composable
 internal fun MusicConsoleSelector(
-    tabs: List<LibraryTab>,
-    current: LibraryTab,
+    tabs: List<MusicTab>,
+    current: MusicTab,
     active: Boolean,
-    select: (LibraryTab) -> Unit,
+    select: (MusicTab) -> Unit,
     step: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -67,7 +83,7 @@ internal fun MusicConsoleSelector(
     val shape = RoundedCornerShape(10.dp)
     val index = tabs.indexOf(current).coerceAtLeast(0)
     val scroll = rememberScrollState()
-    val centers = remember(tabs) { mutableStateMapOf<LibraryTab, Float>() }
+    val centers = remember(tabs) { mutableStateMapOf<MusicTab, Float>() }
     val center = centers[current]
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val moving = rememberAnimationsEnabled()
@@ -89,24 +105,32 @@ internal fun MusicConsoleSelector(
                 ConsoleKey("L1", stringResource(R.string.music_previous_category, tabs[(index - 1).mod(tabs.size)].musicLabel()), active) { step(-1) }
             }
             BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().horizontalScrollFade(scroll)) {
-                Row(Modifier.fillMaxHeight().horizontalScroll(scroll).widthIn(min = maxWidth).selectableGroup(),
-                    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    tabs.forEach { tab ->
-                        val on = current == tab
-                        Box(Modifier.fillMaxHeight().widthIn(min = 48.dp)
-                            .onGloballyPositioned { centers[tab] = it.positionInParent().x + it.size.width / 2f }
-                            .focusProperties { canFocus = false }
-                            .semantics { selected = on }
-                            .tap(enabled = active, role = Role.Tab) { select(tab) }
-                            .padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                if (tab.favorites) FavoriteStar(on, if (on) accent else secondary, 13.dp)
-                                Text(tab.musicLabel(), fontSize = 13.sp, lineHeight = 16.sp, maxLines = 1,
-                                    color = if (on) ink else secondary, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Medium)
+                Box(Modifier.fillMaxHeight().horizontalScroll(scroll).widthIn(min = maxWidth)) {
+                    Row(Modifier.widthIn(min = this@BoxWithConstraints.maxWidth).selectableGroup(), horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically) {
+                        tabs.forEach { tab ->
+                            val on = current == tab
+                            val color by animateColorAsState(if (on) ink else secondary, if (moving) tween(180) else snap(), label = "category")
+                            Box(Modifier.fillMaxHeight().widthIn(min = 48.dp)
+                                .onGloballyPositioned { centers[tab] = it.positionInParent().x + it.size.width / 2f }
+                                .focusProperties { canFocus = false }
+                                .semantics { selected = on }
+                                .tap(enabled = active, role = Role.Tab) { select(tab) }
+                                .padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    if (tab.favorites) FavoriteStar(on, if (on) accent else secondary, 13.dp)
+                                    if (tab.personal) SettingGlyphIcon(SettingGlyph.Music, color, size = 14.dp)
+                                    Text(tab.musicLabel(), fontSize = 13.sp, lineHeight = 16.sp, maxLines = 1,
+                                        color = color, fontWeight = FontWeight.Bold)
+                                }
                             }
-                            if (on) Spacer(Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).size(16.dp, 2.dp)
-                                .background(accent, RoundedCornerShape(1.dp)))
                         }
+                    }
+                    if (center != null) {
+                        val x by animateFloatAsState(center, if (moving) tween(180, easing = Ease.Settle) else snap(), label = "music-tab")
+                        Spacer(Modifier.align(if (rtl) Alignment.BottomEnd else Alignment.BottomStart)
+                            .absoluteOffset { IntOffset(x.roundToInt() - 8.dp.roundToPx(), 0) }
+                            .padding(bottom = 8.dp).size(16.dp, 2.dp).background(accent, RoundedCornerShape(1.dp)))
                     }
                 }
             }
@@ -118,7 +142,8 @@ internal fun MusicConsoleSelector(
 }
 
 @Composable
-private fun LibraryTab.musicLabel(): String = when {
+private fun MusicTab.musicLabel(): String = when {
+    personal -> stringResource(R.string.music_personal)
     favorites -> stringResource(R.string.music_favorites)
     console != null -> console.label
     else -> stringResource(R.string.music_all_consoles)

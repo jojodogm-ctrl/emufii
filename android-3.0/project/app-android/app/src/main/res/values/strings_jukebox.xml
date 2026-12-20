@@ -1,0 +1,28 @@
+<resources>
+    <string name="music_personal">Personal</string>
+    <string name="music_manage">Manage</string>
+    <string name="music_hidden">Hidden</string>
+    <string name="music_remove">Remove from music</string>
+    <string name="music_hide_track">Hide track</string>
+    <string name="music_hide_album">Hide album</string>
+    <string name="music_restore">Restore</string>
+    <string name="music_hidden_empty">No hidden music</string>
+    <string name="music_personal_title">Your music</string>
+    <string name="music_choose">Choose audio files</string>
+    <string name="music_personal_hint">Pick audio files on this device. Removing a track keeps the original file.</string>
+    <string name="music_unavailable">Some files are unavailable. Select them again to restore access.</string>
+    <string name="music_import_failed">No new audio files could be added.</string>
+    <string name="music_import_partial">Some files were already added or could not be read.</string>
+    <string name="music_shuffle_personal">Shuffle personal tracks</string>
+    <string name="music_shuffle_off">Turn off shuffle</string>
+    <string name="music_queue_add">Add %1$s to Up next</string>
+    <string name="music_queue_added">Added to Up next</string>
+    <string name="music_queue_resumed">Added to Up next. Shuffle is off.</string>
+    <string name="music_queue_empty">Use + on a track or press R3 to add it here.</string>
+    <string name="music_queue_paused">Your additions are on hold during shuffle.</string>
+    <string name="music_queue_manual">My queue</string>
+    <string name="music_queue_remove">Remove from queue</string>
+    <string name="music_queue_up">Move up</string>
+    <string name="music_queue_down">Move down</string>
+    <string name="music_mix_active">Shuffle · %1$s</string>
+</resources>

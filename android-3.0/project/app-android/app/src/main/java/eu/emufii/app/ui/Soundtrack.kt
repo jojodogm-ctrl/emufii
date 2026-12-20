@@ -13,13 +13,17 @@ import android.os.HandlerThread
 import android.os.SystemClock
 import eu.emufii.app.audio.BedLevel
 import eu.emufii.app.audio.BedTrack
-import eu.emufii.app.audio.FavoriteTrackQueue
 import eu.emufii.app.audio.JingleLoudness
+import eu.emufii.app.audio.JukeboxController
+import eu.emufii.app.audio.JukeboxController.Mode
+import eu.emufii.app.audio.JukeboxController.QueueState
+import eu.emufii.app.audio.JukeboxController.Reservation
 import eu.emufii.app.audio.Mixer
 import eu.emufii.app.audio.MixerChannel
 import eu.emufii.app.audio.SoundtrackQueue
 import eu.emufii.app.audio.TrackFade
 import eu.emufii.app.audio.VolumeCurve
+import eu.emufii.app.music.JukeboxCatalog
 import eu.emufii.app.music.MusicNative
 import eu.emufii.app.settings.Atmosphere
 import kotlinx.coroutines.CancellationException
@@ -43,18 +47,10 @@ import java.util.concurrent.atomic.AtomicLong
 
 /** The library's music: games' tracks one after another, or an album the player chose, dipping under each jingle. */
 internal object Soundtrack {
-    enum class Source { Shuffle, Album, Favorites, FavoriteShuffle }
+    enum class Source { Shuffle, Album, Favorites, FavoriteShuffle, Jukebox }
     data class NowPlaying(val track: BedTrack, val positionMs: Long, val lengthMs: Long, val paused: Boolean, val isPlaying: Boolean,
         val source: Source, val seekableSession: Long?, val seekRevision: Long)
     class Seek(val session: Long, val positionMs: Long, val revision: Long)
-
-    private sealed interface Command {
-        data class Queue(val tracks: List<BedTrack>, val index: Int) : Command
-        data class Favorites(val start: String?) : Command
-        data class Skip(val step: Int) : Command
-        data object Toggle : Command
-        data object Shuffle : Command
-    }
 
     private val handler by lazy { Handler(HandlerThread("Soundtrack").apply { start() }.looper) }
     private val dispatcher by lazy { handler.asCoroutineDispatcher("Soundtrack") }
@@ -64,7 +60,6 @@ internal object Soundtrack {
         .build()
     private val holds = MutableStateFlow(0)
     private val silent = MutableStateFlow(true)
-    private val commands = Channel<Command>(Channel.CONFLATED)
     private val seeks = Channel<Seek>(Channel.CONFLATED)
     private val ids = AtomicLong()
     private val rejected = mutableSetOf<String>()
@@ -88,30 +83,88 @@ internal object Soundtrack {
         }
     }
 
-    fun playQueue(tracks: List<BedTrack>, index: Int) {
-        if (tracks.isNotEmpty()) commands.trySend(Command.Queue(tracks, index.coerceIn(tracks.indices)))
+    private val jukebox = JukeboxController()
+    private val _queue = MutableStateFlow(jukebox.state())
+    val queue: StateFlow<QueueState> = _queue.asStateFlow()
+    private var tracks = emptyList<BedTrack>()
+    private var favoriteKeys = emptySet<String>()
+    private var personalKeys = emptySet<String>()
+    private val unavailable = mutableSetOf<String>()
+    private var startedTrack: BedTrack? = null
+    private var requested = false
+    private var previousAmbient = false
+    private var paused = false
+
+    private fun publish() {
+        _queue.value = jukebox.state()
     }
 
-    fun skip(step: Int) {
-        commands.trySend(Command.Skip(step))
+    private fun refresh() {
+        jukebox.update(tracks.filterNot { it.key in unavailable }, favoriteKeys, personalKeys)
+        publish()
+    }
+
+    fun update(tracks: List<BedTrack>, favorites: Set<String>, personal: Set<String>) {
+        handler.post {
+            this.tracks = tracks
+            favoriteKeys = favorites
+            personalKeys = personal
+            if (unavailable.isNotEmpty()) unavailable.retainAll(tracks.mapTo(mutableSetOf()) { it.key })
+            refresh()
+        }
+    }
+
+    private fun edit(change: JukeboxController.() -> Unit) {
+        handler.post {
+            jukebox.change()
+            publish()
+        }
+    }
+
+    private fun requestPlayback() {
+        paused = false
+        requested = true
+    }
+
+    fun add(track: BedTrack) = edit { this.add(track, startedTrack) }
+
+    fun moveUp(id: Long) = edit { move(id, -1) }
+
+    fun moveDown(id: Long) = edit { move(id, 1) }
+
+    fun remove(id: Long) = edit { this.remove(id) }
+
+    fun clear() = edit { this.clear() }
+
+    fun take(id: Long) = edit { if (this.take(id)) requestPlayback() }
+
+    fun jump(track: BedTrack) = edit { if (this.jump(track)) requestPlayback() }
+
+    fun playQueue(tracks: List<BedTrack>, index: Int) = edit {
+        if (play(tracks, index)) requestPlayback()
+    }
+
+    fun skip(step: Int) = edit {
+        previousAmbient = step < 0 && ambient
+        if (step >= 0 || previousAmbient || previous(startedTrack)) requestPlayback()
     }
 
     fun toggle() {
-        commands.trySend(Command.Toggle)
+        handler.post { paused = !paused }
     }
 
     fun seek(session: Long, positionMs: Long): Seek =
         Seek(session, positionMs, ids.incrementAndGet()).also { seeks.trySend(it) }
 
-    fun shuffle() {
-        commands.trySend(Command.Shuffle)
+    fun shuffle(mode: Mode = Mode.All) = edit {
+        if (toggleShuffle(mode, startedTrack)) requestPlayback()
     }
 
     fun playFavorites(start: String? = null) {
-        commands.trySend(Command.Favorites(start))
+        if (start == null) shuffle(Mode.Favorites) else edit { if (playFavorite(start)) requestPlayback() }
     }
 
-    suspend fun play(context: Context, favorites: () -> List<BedTrack>, pool: suspend () -> List<BedTrack>) = withContext(dispatcher) {
+    suspend fun play(context: Context, pool: suspend () -> List<BedTrack>) = withContext(dispatcher) {
         val app = context.applicationContext
         val audio = app.getSystemService(AudioManager::class.java) ?: return@withContext
         var focusLost = false
@@ -126,10 +179,12 @@ internal object Soundtrack {
         if (audio.requestAudioFocus(request) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return@withContext
         val voices = mutableListOf<Voice>()
         try {
-            coroutineScope { conduct(app, pool, favorites, voices) { focusLost } }
+            coroutineScope { conduct(app, pool, voices) { focusLost } }
         } finally {
             engaged = false
             _nowPlaying.value = null
+            startedTrack = null
+            paused = false
             withContext(NonCancellable) {
                 var level = 1f
                 while (level > 0f && voices.any { it.playing }) {
@@ -144,130 +199,99 @@ internal object Soundtrack {
     }
 
     private suspend fun CoroutineScope.conduct(
-        context: Context, pool: suspend () -> List<BedTrack>, favorites: () -> List<BedTrack>, voices: MutableList<Voice>, focusLost: () -> Boolean,
+        context: Context, pool: suspend () -> List<BedTrack>, voices: MutableList<Voice>, focusLost: () -> Boolean,
     ) {
         val mixer = Mixer.get(context)
         val volume = Atmosphere.get(context).musicVolume
         val shuffle = SoundtrackQueue()
+        val settings = JukeboxCatalog.get(context).state
         val bed = BedLevel()
         var gapUntil = 0L
         var current: Voice? = null
         var next: Voice? = null
         var previous: BedTrack? = null
         var retryAt = 0L
-        var queue: List<BedTrack>? = null
-        var queueIndex = 0
-        var favoriteQueue: FavoriteTrackQueue? = null
-        var favoritePool: List<BedTrack> = emptyList()
-        var paused = false
+        var last = SystemClock.elapsedRealtime()
 
         suspend fun prepareNext(fadeInMs: Long, replay: BedTrack? = null): Voice? {
-            val chosen = queue
-            val saved = favoriteQueue
-            val track = replay ?: when {
-                saved != null -> saved.next(favoritePool.filterNot { it.key in rejected }, current?.track?.key) ?: return null
-                chosen != null -> {
-                    if (queueIndex + 1 >= chosen.size) return null
-                    chosen[++queueIndex]
-                }
-                else -> {
-                    if (SystemClock.elapsedRealtime() < retryAt) return null
-                    retryAt = SystemClock.elapsedRealtime() + RETRY_MS
-                    shuffle.next(pool().filter { it.key !in rejected }, previous) ?: return null
-                }
+            val reservation = jukebox.next()
+            val track = reservation?.track ?: replay?.takeUnless { settings.value.excludes(it) } ?: run {
+                if (!jukebox.ambient || SystemClock.elapsedRealtime() < retryAt) return null
+                retryAt = SystemClock.elapsedRealtime() + RETRY_MS
+                val candidates = pool().filterNot { it.key in rejected || settings.value.excludes(it) }
+                if (!jukebox.ambient || requested) return null
+                shuffle.next(candidates, previous) ?: return null
             }
-            previous = track
-            return prepare(context, track, fadeInMs)?.also { voice ->
-                voice.source = when {
-                    saved?.shuffled == true -> Source.FavoriteShuffle
-                    saved != null -> Source.Favorites
-                    chosen != null -> Source.Album
-                    else -> Source.Shuffle
-                }
-                voices.add(voice)
+            if (reservation == null) previous = track
+            val voice = prepare(context, track, fadeInMs, reservation != null)
+            if (voice == null) {
+                if (reservation != null) {
+                    unavailable += track.key
+                    refresh()
+                } else rejected += track.key
+                return null
+            }
+            voice.reservation = reservation
+            voice.fromFavorites = jukebox.orderedFavorites && reservation?.entryId == null
+            voices.add(voice)
+            return voice
+        }
+
+        fun discard(voice: Voice) {
+            voice.reservation?.let { jukebox.cancel(it) }
+            release(voice, voices)
+            if (voice === next) next = null
+            if (voice === current) {
+                current = null
+                startedTrack = null
             }
         }
 
-        fun cut(voice: Voice?, fadeMs: Long) {
-            voice?.fade?.fadeOut(fadeMs)
-            voice?.switching = true
-        }
-
-        fun dropNext() {
-            next?.let {
-                release(it, voices)
-                if (queue != null) queueIndex--
+        fun reject(voice: Voice) {
+            if (voice.reservation != null) {
+                unavailable += voice.track.key
+                refresh()
+            } else {
+                rejected += voice.track.key
             }
-            next = null
+            discard(voice)
         }
 
-        var last = SystemClock.elapsedRealtime()
+        fun stale(voice: Voice): Boolean {
+            val reservation = voice.reservation ?: return !jukebox.ambient || settings.value.excludes(voice.track)
+            return !jukebox.valid(reservation)
+        }
+
         while (true) {
-            if (favoriteQueue != null) {
-                val latest = favorites()
-                if (latest !== favoritePool) {
-                    favoritePool = latest
-                    if (next != null && latest.none { it.key == next?.track?.key }) dropNext()
-                    val voice = current
-                    if (voice != null && latest.none { it.key == voice.track.key }) {
-                        if (paused) {
-                            release(voice, voices)
-                            current = null
-                        } else cut(voice, QUICK_FADE_MS)
+            next?.let { voice ->
+                if (stale(voice)) discard(voice)
+                else if (voice.failed) reject(voice)
+            }
+            current?.let { voice ->
+                val excluded = when {
+                    jukebox.mode != Mode.Manual || voice.fromFavorites -> !jukebox.accepts(voice.track)
+                    voice.reservation != null -> !jukebox.available(voice.track)
+                    else -> settings.value.excludes(voice.track)
+                }
+                when {
+                    !voice.confirmed && stale(voice) -> discard(voice)
+                    voice.failed || voice.ended && !voice.confirmed && !voice.producing -> reject(voice)
+                    requested || excluded -> {
+                        if (paused || !voice.confirmed || !voice.playing) discard(voice)
+                        else {
+                            voice.fade.fadeOut(QUICK_FADE_MS)
+                            voice.switching = true
+                        }
                     }
                 }
             }
-            commands.tryReceive().getOrNull()?.let { command ->
-                when (command) {
-                    is Command.Queue -> {
-                        dropNext()
-                        favoriteQueue = null
-                        queue = command.tracks
-                        queueIndex = command.index - 1
-                        paused = false
-                        cut(current, QUICK_FADE_MS)
-                        next = prepareNext(QUICK_FADE_MS)
-                    }
-                    is Command.Favorites -> {
-                        favoritePool = favorites()
-                        if (favoritePool.isEmpty()) return@let
-                        val start = favoritePool.firstOrNull { it.key == command.start }
-                        if (command.start != null && start == null) return@let
-                        dropNext()
-                        queue = null
-                        favoriteQueue = FavoriteTrackQueue(shuffled = start == null)
-                        paused = false
-                        cut(current, QUICK_FADE_MS)
-                        next = prepareNext(QUICK_FADE_MS, start)
-                    }
-                    is Command.Skip -> {
-                        dropNext()
-                        val chosen = queue
-                        val saved = favoriteQueue
-                        val replay = when {
-                            command.step >= 0 || chosen != null -> null
-                            saved != null -> saved.previous(favoritePool.filterNot { it.key in rejected }) ?: return@let
-                            else -> shuffle.previous(current?.track) ?: return@let
-                        }
-                        if (chosen != null && command.step < 0) queueIndex = (queueIndex - 2).coerceAtLeast(-1)
-                        if (chosen == null || queueIndex + 1 < chosen.size) {
-                            paused = false
-                            cut(current, QUICK_FADE_MS)
-                            retryAt = 0L
-                            next = prepareNext(QUICK_FADE_MS, replay)
-                        }
-                    }
-                    Command.Toggle -> paused = !paused
-                    Command.Shuffle -> {
-                        dropNext()
-                        queue = null
-                        favoriteQueue = null
-                        paused = false
-                        cut(current, QUICK_FADE_MS)
-                        retryAt = 0L
-                        next = prepareNext(QUICK_FADE_MS)
-                    }
-                }
+            if (requested) {
+                requested = false
+                val replay = if (previousAmbient && jukebox.ambient) shuffle.previous(current?.track) else null
+                previousAmbient = false
+                if (replay != null) next?.let(::discard)
+                retryAt = 0L
+                if (next == null) next = prepareNext(QUICK_FADE_MS, replay)
             }
 
             seeks.tryReceive().getOrNull()?.let { seek ->
@@ -281,67 +305,60 @@ internal object Soundtrack {
             val running = level > 0f
 
             // Between two tracks the room goes quiet for a moment, on purpose.
-            if (current != null && current.fade.finished) {
-                release(current, voices)
-                current = null
+            if (current?.fade?.finished == true) {
+                current?.let(::discard)
                 gapUntil = now + TRACK_GAP_MS
             }
             if (current == null && now >= gapUntil) {
-                // Resume shuffle without publishing an idle player for one tick between queues.
-                if (next == null && queue?.lastIndex == queueIndex) queue = null
                 current = next ?: prepareNext(BED_FADE_IN_MS)
                 next = null
-                current?.track?.let { favoriteQueue?.heard(it) }
             }
             val playing = current
             if (playing == null) {
                 silent.value = true
                 if (now >= gapUntil) {
                     engaged = false
-                    if (queue != null && next == null) queue = null
                     _nowPlaying.value = null
                 }
-                for (voice in voices.toList()) if (voice !== next) release(voice, voices)
-                delay(TICK_MS)
-                continue
-            }
-            if (playing.failed) {
-                rejected += playing.track.key
-                shuffle.forget(playing.track.game)
-                release(playing, voices)
-                current = null
+                if (now >= gapUntil && !jukebox.ambient && queue.value.upcoming.isEmpty()) {
+                    queue.first { it.upcoming.isNotEmpty() }
+                } else delay(TICK_MS)
                 continue
             }
             if (playing.ready) engaged = true
-
-            if (running && playing.ready && !playing.seeking) {
-                if (next == null && playing.remaining() <= TRACK_FADE_MS + PREPARE_AHEAD_MS) next = prepareNext(BED_FADE_IN_MS)
-                next?.takeIf { it.failed }?.let {
-                    rejected += it.track.key
-                    release(it, voices)
-                    next = null
-                }
-                if (playing.remaining() <= TRACK_FADE_MS) playing.fade.fadeOut(TRACK_FADE_MS)
-            }
             silent.value = !running
 
             val base = MAX_GAIN * VolumeCurve.gain(volume.value) * mixer.gain(MixerChannel.MUSIC)
-            for (voice in voices.toList()) {
-                val audible = running && voice.ready && voice === current
-                voice.run(audible)
-                if (audible) {
-                    if (voice.played == 0L) shuffle.heard(voice.track)
-                    voice.advance(elapsed)
+            val audible = running && playing.ready
+            playing.run(audible)
+            if (audible && playing.playing && !playing.failed) {
+                if (!playing.confirmed && playing.producing) {
+                    val reservation = playing.reservation
+                    if (reservation == null) shuffle.heard(playing.track) else {
+                        jukebox.heard(reservation)
+                        publish()
+                    }
+                    startedTrack = playing.track
+                    playing.confirmed = true
                 }
-                voice.setGain(base * level)
-                if (voice !== current && voice !== next) release(voice, voices)
+                playing.advance(elapsed)
             }
-            current?.let { shown ->
-                if (shown.ended && !shown.seeking) shown.fade.fadeOut(1)
-                val isPlaying = shown.playing && !paused && !shown.seeking && !shown.ended && !shown.failed && shown.fade.level > 0f
-                _nowPlaying.value = NowPlaying(shown.track, shown.played, shown.length, paused, isPlaying, shown.source,
-                    shown.seekableSession, shown.seekRevision)
+            playing.setGain(base * level)
+            if (audible && playing.confirmed && !playing.seeking && !playing.switching) {
+                if (next == null && playing.remaining() <= TRACK_FADE_MS + PREPARE_AHEAD_MS) next = prepareNext(BED_FADE_IN_MS)
+                if (playing.remaining() <= TRACK_FADE_MS && !playing.fullLength) playing.fade.fadeOut(TRACK_FADE_MS)
             }
+            if (playing.ended && !playing.seeking) playing.fade.fadeOut(1)
+            val isPlaying = playing.playing && !paused && !playing.seeking && !playing.ended && !playing.failed && playing.fade.level > 0f
+            val source = when {
+                jukebox.mode == Mode.Favorites -> Source.FavoriteShuffle
+                jukebox.mode != Mode.Manual || playing.reservation?.entryId != null -> Source.Jukebox
+                playing.reservation == null && jukebox.ambient -> Source.Shuffle
+                playing.fromFavorites && jukebox.orderedFavorites -> Source.Favorites
+                else -> Source.Album
+            }
+            _nowPlaying.value = NowPlaying(playing.track, playing.played, playing.length, paused, isPlaying, source,
+                playing.seekableSession, playing.seekRevision)
             delay(TICK_MS)
         }
     }
@@ -351,12 +368,10 @@ internal object Soundtrack {
         voices.remove(voice)
     }
 
-    private suspend fun CoroutineScope.prepare(context: Context, track: BedTrack, fadeInMs: Long): Voice? {
-        val voice = if (track.file != null) NativeVoice.open(context, track, TrackFade(fadeInMs)) else MediaVoice.open(context, track, TrackFade(fadeInMs))
-        if (voice == null) {
-            rejected += track.key
-            return null
-        }
+    private suspend fun CoroutineScope.prepare(context: Context, track: BedTrack, fadeInMs: Long, jukebox: Boolean): Voice? {
+        val fade = TrackFade(fadeInMs)
+        val voice = if (track.file != null) NativeVoice.open(context, track, fade, jukebox)
+            else MediaVoice.open(context, track, fade, jukebox) ?: return null
         if (track.file == null) voice.loudness = launch {
             voice.correction = try {
                 JingleLoudness.gain(context, Uri.parse(track.uri), LOUDNESS_WINDOW_MS)
@@ -371,7 +386,11 @@ internal object Soundtrack {
 
     private abstract class Voice(val track: BedTrack, val fade: TrackFade) {
         private val session = ids.incrementAndGet()
-        var source = Source.Shuffle
+        var fromFavorites = false
+        var reservation: Reservation? = null
+        var confirmed = false
+        open val producing get() = playing
+        open val fullLength = false
         @Volatile var failed = false
         @Volatile var ended = false
         @Volatile var seeking = false
@@ -418,7 +437,7 @@ internal object Soundtrack {
         fun run(on: Boolean) {
             if (on == playing || released) return
             runCatching { if (on) start() else pause() }.onFailure { failed = true }
-            playing = on
+            playing = on && !failed
         }
 
         fun setGain(level: Float) {
@@ -447,17 +466,22 @@ internal object Soundtrack {
     }
 
     /** A catalog track or the player's own file, through MediaPlayer. */
-    private class MediaVoice(track: BedTrack, fade: TrackFade, private val player: MediaPlayer) : Voice(track, fade) {
+    private class MediaVoice(track: BedTrack, fade: TrackFade, private val player: MediaPlayer, override val fullLength: Boolean) : Voice(track, fade) {
         override var prepared = false
+        override val producing get() = playing && runCatching { player.isPlaying }.getOrDefault(false)
 
         fun prepared(duration: Long) {
-            if (duration < MIN_TRACK_MS) {
+            if (duration <= 0 || !fullLength && duration < MIN_TRACK_MS) {
                 failed = true
                 return
             }
             // A short theme loops so that it holds the room as long as a longer one would.
-            player.isLooping = duration < MIN_PLAY_MS
-            length = if (player.isLooping) MIN_PLAY_MS else minOf(duration, MAX_PLAY_MS)
+            player.isLooping = !fullLength && duration < MIN_PLAY_MS
+            length = when {
+                fullLength -> duration
+                player.isLooping -> MIN_PLAY_MS
+                else -> minOf(duration, MAX_PLAY_MS)
+            }
             prepared = true
         }
 
@@ -481,9 +505,9 @@ internal object Soundtrack {
         }
 
         companion object {
-            fun open(context: Context, track: BedTrack, fade: TrackFade): Voice? {
+            fun open(context: Context, track: BedTrack, fade: TrackFade, fullLength: Boolean): Voice? {
                 val player = runCatching { MediaPlayer() }.getOrNull() ?: return null
-                val voice = MediaVoice(track, fade, player)
+                val voice = MediaVoice(track, fade, player, fullLength)
                 return try {
                     player.setAudioAttributes(attributes)
                     player.setOnPreparedListener { voice.prepared(it.duration.toLong()) }
@@ -505,8 +529,10 @@ internal object Soundtrack {
     }
 
     /** A track decoded straight out of the game's image, written to an AudioTrack by a thread of its own. */
-    private class NativeVoice(track: BedTrack, fade: TrackFade) : Voice(track, fade) {
+    private class NativeVoice(track: BedTrack, fade: TrackFade, override val fullLength: Boolean) : Voice(track, fade) {
         @Volatile override var prepared = false
+        @Volatile override var producing = false
+            private set
         private val lock = Object()
         private var running = false
         private var seekMs = -1L
@@ -597,6 +623,7 @@ internal object Soundtrack {
                         failed = true
                         return
                     }
+                    if (written > 0 && !producing) producing = true
                     offset += written
                     if (offset < count) synchronized(lock) {
                         if (!released && running && seekMs < 0) lock.wait(writeWaitMs)
@@ -614,8 +641,8 @@ internal object Soundtrack {
         companion object {
             private const val FRAMES = 2048
 
-            fun open(context: Context, track: BedTrack, fade: TrackFade): Voice {
-                val voice = NativeVoice(track, fade)
+            fun open(context: Context, track: BedTrack, fade: TrackFade, fullLength: Boolean): Voice {
+                val voice = NativeVoice(track, fade, fullLength)
                 Thread({
                     val rom = eu.emufii.app.music.GameAlbums.open(context, Uri.parse(track.uri))
                     if (rom == null) {
@@ -645,7 +672,8 @@ internal object Soundtrack {
                         .build()
                     sink.setVolume(0f)
                     voice.output = sink
-                    voice.length = (track.seconds * 1000).toLong().coerceIn(MIN_TRACK_MS, MAX_ALBUM_PLAY_MS)
+                    val duration = (track.seconds * 1000).toLong()
+                    voice.length = if (fullLength && duration > 0) duration else duration.coerceIn(MIN_TRACK_MS, MAX_ALBUM_PLAY_MS)
                     voice.prepared = true
                     voice.pump(sink)
                 }, "SoundtrackVoice").apply { isDaemon = true }.start()

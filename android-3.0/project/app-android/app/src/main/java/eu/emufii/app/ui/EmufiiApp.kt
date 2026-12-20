@@ -1869,11 +1869,11 @@ private fun EmufiiAppContent(settings: SettingsStore) {
         // `transitionSpec` is not a composable scope, so the flag is read here.
         val moving = rememberAnimationsEnabled()
         val musicGames = libraryState?.scannedRoms?.collectAsStateWithLifecycle()?.value.orEmpty()
-        val musicEntries = libraryState?.roms?.collectAsStateWithLifecycle()?.value.orEmpty()
-        val musicFaces = remember(musicGames, musicEntries) { eu.emufii.app.ui.screens.music.musicGameFaces(musicGames, musicEntries) }
-        val albumIndex = eu.emufii.app.ui.screens.music.rememberAlbumIndex(musicGames)
-        val musicFavorites = eu.emufii.app.ui.screens.music.rememberFavoriteTracks(albumIndex)
-        eu.emufii.app.ui.screens.music.SoundtrackHost(musicGames, albumIndex, musicFavorites, inLibrary = screen == Screen.Library, inPlayer = screen == Screen.Music)
+        val musicEntries = libraryState?.roms?.collectAsStateWithLifecycle()?.value
+        val musicFaces = remember(musicGames, musicEntries) { eu.emufii.app.ui.screens.music.musicGameFaces(musicGames, musicEntries.orEmpty()) }
+        val albumIndex = eu.emufii.app.ui.screens.music.rememberAlbumIndex(musicGames.takeIf { musicEntries != null })
+        val jukebox = eu.emufii.app.ui.screens.music.rememberJukebox(albumIndex)
+        eu.emufii.app.ui.screens.music.SoundtrackHost(musicGames, albumIndex, inLibrary = screen == Screen.Library, inPlayer = screen == Screen.Music)
         eu.emufii.app.ui.screens.music.NowPlayingNotice(musicFaces, visible = screen == Screen.Library && libraryState?.adding?.value != true)
         val keptPlaces = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
         CompositionLocalProvider(LocalKeptPlaces provides keptPlaces) {
@@ -2109,7 +2109,7 @@ private fun EmufiiAppContent(settings: SettingsStore) {
             requestFrom = friendRequests.firstOrNull()?.takeIf { emufiiOnline }?.let { it.name?.takeIf(String::isNotBlank) ?: it.code },
             gameCount = libraryCount,
             music = { active, close, opacity ->
-                eu.emufii.app.ui.screens.music.MusicIndex(albumIndex.value, musicFavorites.value, musicFaces, active, close, opacity)
+                eu.emufii.app.ui.screens.music.MusicIndex(jukebox.value, musicFaces, active, close, opacity)
             },
         )
         // The page's cursor: over the page and the rail, under the status box, the popups and the notices.
