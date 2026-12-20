@@ -15,10 +15,11 @@ import eu.emufii.app.library.startEmulatorActivity
 class PlayerLauncher(private val context: Context) {
 
     fun launchGame(rom: Rom): LaunchResult {
-        val player = PlayerCatalog.player(rom.console, EmulatorPick.keyFor(context, rom.console)) ?: return LaunchResult.NotInstalled
-        val id = if (PlayerLaunch.wantsId(player)) idIn(rom.uri) else null
+        val player = PlayerCatalog.player(rom.console, EmulatorPick.pickFor(context, rom)) ?: return LaunchResult.NotInstalled
+        val shortcut = PlayerLaunch.wantsId(player, rom.filename)
+        val id = if (shortcut) idIn(player, rom) else null
         val spec = PlayerLaunch.spec(player, rom.uri.toString(), pathOf(rom.uri), id, rom.filename) ?: return LaunchResult.Error(
-            if (PlayerLaunch.wantsId(player)) "${rom.filename} does not hold an identifier ${player.name} can open: the game itself is installed in ${player.name}"
+            if (shortcut) "${rom.filename} does not hold an identifier ${player.name} can open: the game itself is installed in ${player.name}"
             else "${player.name} opens a file by its path, and this game's folder gives none"
         )
         return runCatching {
@@ -27,12 +28,16 @@ class PlayerLauncher(private val context: Context) {
         }.getOrElse { LaunchResult.Error(it.message ?: "Unknown launch error") }
     }
 
-    /** The identifier a small text file holds: its first word, a longer file is not one of these. */
-    private fun idIn(uri: Uri): String? = runCatching {
-        context.contentResolver.openInputStream(uri)?.use { input ->
-            val head = ByteArray(64)
-            val read = input.read(head).coerceAtLeast(0)
-            String(head, 0, read, Charsets.US_ASCII).trim().split(Regex("\\s+")).firstOrNull()?.takeIf { it.isNotEmpty() }
+    private fun idIn(player: ExternalPlayer, rom: Rom): String? = runCatching {
+        context.contentResolver.openInputStream(rom.uri)?.use { input ->
+            val bytes = ByteArray(4097)
+            var size = 0
+            while (size < bytes.size) {
+                val count = input.read(bytes, size, bytes.size - size)
+                if (count < 0) return@use PlayerLaunch.shortcutId(player, rom.filename, String(bytes, 0, size, Charsets.UTF_8))
+                size += count
+            }
+            null
         }
     }.getOrNull()
 
@@ -41,7 +46,7 @@ class PlayerLauncher(private val context: Context) {
 
     private fun intent(spec: LaunchSpec): Intent = Intent(spec.action).apply {
         component = ComponentName(spec.pkg, spec.activity)
-        val data = spec.data?.let(Uri::parse)
+        val data = spec.data?.let { if (it.startsWith('/')) Uri.Builder().path(it).build() else Uri.parse(it) }
         when {
             data != null && spec.mime != null -> setDataAndType(data, spec.mime)
             data != null -> setData(data)
@@ -50,6 +55,7 @@ class PlayerLauncher(private val context: Context) {
         for ((key, value) in spec.ints) putExtra(key, value)
         for ((key, value) in spec.lists) putExtra(key, value.toTypedArray())
         for ((key, value) in spec.flags) putExtra(key, value)
+        spec.streamPath?.let { putExtra(Intent.EXTRA_STREAM, Uri.Builder().path(it).build()) }
         // An address carried in an extra is covered by the grant only through the clip.
         spec.grant?.let {
             clipData = ClipData.newRawUri(null, Uri.parse(it))

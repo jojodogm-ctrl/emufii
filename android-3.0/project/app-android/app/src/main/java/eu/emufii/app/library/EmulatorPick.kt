@@ -1,17 +1,21 @@
 package eu.emufii.app.library
 
 import android.content.Context
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import eu.emufii.app.azahar.AzaharPackage
 import eu.emufii.app.eden.pickEden
+import eu.emufii.app.players.ExternalPlayer
+import eu.emufii.app.players.PlayerCatalog
 
 object EmulatorPick {
 
     private const val PREFS = "emufii_emulator_pick"
 
-    /** The key of the variant set for the console: a package, or `package#core` for a RetroArch core. */
     fun chosen(context: Context, console: Console): String? {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val pkg = prefs.getString(console.name, null) ?: return null
-        if (isInstalled(context, pkg)) return pkg
+        if (isInstalled(context, console, pkg)) return pkg
         prefs.edit().remove(console.name).apply()
         return null
     }
@@ -26,19 +30,20 @@ object EmulatorPick {
      * The package a launcher of Emufii's drives, sessions included. A console Emufii plays online on keeps to the
      * emulators it can drive: a fork picked for playing alone is set aside here, never driven blind.
      */
-    fun packageFor(context: Context, console: Console): String? = resolve(context, console, keyFor(context, console), solo = false)
+    fun packageFor(context: Context, console: Console): String? =
+        resolve(console, keyFor(context, console), solo = false) { defaultPackage(context, console) }
 
     /** What the player picked: among the driven emulators, or one that only plays alone. */
     fun keyFor(context: Context, console: Console): String? =
-        gameOverride?.takeIf { it.first == console && isInstalled(context, it.second) }?.second
+        gameOverride?.takeIf { it.first == console && isInstalled(context, console, it.second) }?.second
             ?: chosen(context, console) ?: defaultPackage(context, console)
 
     /** The emulator of `PlayerCatalog` picked for playing alone, when the pick is not one Emufii drives. */
-    fun soloPlayer(context: Context, console: Console): eu.emufii.app.players.ExternalPlayer? {
+    fun soloPlayer(context: Context, console: Console): ExternalPlayer? {
         val key = keyFor(context, console) ?: return null
         if (console.backend == Backend.EMUFII) { if (key == context.packageName) return null }
         else if (console.backend != Backend.NONE && key in console.emulatorPackages) return null
-        return eu.emufii.app.players.PlayerCatalog.player(console, key)
+        return PlayerCatalog.player(console, key)
     }
 
     /**
@@ -48,17 +53,27 @@ object EmulatorPick {
     fun targetFor(context: Context, console: Console, rom: Rom): String? {
         val alone = soloFor == rom.libraryKey
         soloFor = null
-        return resolve(context, console, pickFor(context, console, rom), alone)
+        return resolve(console, pickFor(context, rom), alone) { defaultPackage(context, console) }
     }
 
-    private fun pickFor(context: Context, console: Console, rom: Rom): String? =
-        GameOverrides.emulator(rom)?.takeIf { isInstalled(context, it) } ?: chosen(context, console) ?: defaultPackage(context, console)
+    internal fun pickFor(context: Context, rom: Rom): String? {
+        val console = rom.console
+        val override = GameOverrides.emulator(rom)
+        if (console.backend == Backend.NONE) {
+            val choices = variants(context, console, rom.filename)
+            return soloKey(choices, override, chosen(context, console))
+        }
+        return override?.takeIf { isInstalled(context, console, it) } ?: chosen(context, console) ?: defaultPackage(context, console)
+    }
+
+    internal fun soloKey(choices: List<EmulatorVariant>, override: String?, preferred: String?): String? =
+        choices.firstOrNull { it.key == override }?.key ?: choices.firstOrNull { it.key == preferred }?.key ?: choices.firstOrNull()?.key
 
     /** False for a game Emufii plays inside itself: a session always, alone unless an emulator of the player's is picked. */
     fun leavesApp(context: Context, rom: Rom): Boolean {
         if (rom.console.backend != Backend.EMUFII) return true
         if (soloFor != rom.libraryKey) return false
-        if (pickFor(context, rom.console, rom) != context.packageName) return true
+        if (pickFor(context, rom) != context.packageName) return true
         soloFor = null
         return false
     }
@@ -71,14 +86,12 @@ object EmulatorPick {
     @Volatile
     private var soloFor: String? = null
 
-    private fun resolve(context: Context, console: Console, key: String?, solo: Boolean): String? {
-        if (console.backend == Backend.EMUFII) {
-            return if (solo) key?.substringBefore(CORE) else console.emulatorPackages.firstOrNull { isInstalled(context, it) }
-        }
+    internal fun resolve(console: Console, key: String?, solo: Boolean, fallback: () -> String?): String? {
         key ?: return null
-        if (solo || console.backend == Backend.NONE || key in console.emulatorPackages) return key.substringBefore(CORE)
-        // With only a fork installed there is nothing to drive: the launcher says the emulator is missing.
-        return defaultPackage(context, console)?.takeIf { it in console.emulatorPackages }
+        if (solo || console.backend == Backend.NONE) return key.substringBefore(CORE)
+        if (console.backend == Backend.EMUFII) return null
+        if (key in console.emulatorPackages) return key
+        return fallback()?.takeIf { it in console.emulatorPackages }
     }
 
     /** The emulator build the player set for the game about to run, over the console's own choice. */
@@ -100,10 +113,14 @@ object EmulatorPick {
         }
     }
 
-    fun variants(context: Context, console: Console): List<EmulatorVariant> {
+    fun variants(context: Context, console: Console, filename: String? = null): List<EmulatorVariant> =
+        once { installedVariants(context, console, filename) }
+
+    private fun installedVariants(context: Context, console: Console, filename: String?): List<EmulatorVariant> {
         val pm = context.packageManager
-        val solo = eu.emufii.app.players.PlayerCatalog.playersFor(console).mapNotNull { player ->
-            val info = installed(pm, player.pkg) ?: return@mapNotNull null
+        val solo = PlayerCatalog.playersFor(console).mapNotNull { player ->
+            if (filename != null && !player.accepts(filename)) return@mapNotNull null
+            val info = installed(pm, player.pkg, player.activityClass) ?: return@mapNotNull null
             EmulatorVariant(packageName = player.pkg, label = player.name, version = info.versionName, lastUpdate = info.lastUpdateTime, key = player.id)
         }
         if (console.backend == Backend.NONE) return solo
@@ -128,9 +145,13 @@ object EmulatorPick {
         } + solo
     }
 
-    private fun isInstalled(context: Context, key: String): Boolean = installed(context.packageManager, key.substringBefore(CORE)) != null
+    private fun isInstalled(context: Context, console: Console, key: String): Boolean {
+        val player = PlayerCatalog.player(console, key)
+        if (player == null && !(console.backend == Backend.EMUFII && key == context.packageName) && key !in console.emulatorPackages) return false
+        return installed(context.packageManager, key.substringBefore(CORE), player?.activityClass) != null
+    }
 
-    private val asked = ThreadLocal<HashMap<String, android.content.pm.PackageInfo?>>()
+    private val asked = ThreadLocal<HashMap<String, PackageInfo?>>()
 
     /**
      * One answer per package for the length of [block]: every console's line asks about each of its emulators three
@@ -146,10 +167,14 @@ object EmulatorPick {
         }
     }
 
-    private fun installed(pm: android.content.pm.PackageManager, pkg: String): android.content.pm.PackageInfo? {
-        val held = asked.get() ?: return runCatching { pm.getPackageInfo(pkg, 0) }.getOrNull()
-        if (pkg in held) return held[pkg]
-        return runCatching { pm.getPackageInfo(pkg, 0) }.getOrNull().also { held[pkg] = it }
+    private fun installed(pm: PackageManager, pkg: String, activity: String? = null): PackageInfo? {
+        val held = asked.get()
+        val info = if (held != null && pkg in held) held[pkg] else {
+            runCatching { pm.getPackageInfo(pkg, PackageManager.GET_ACTIVITIES) }.getOrNull().also { held?.put(pkg, it) }
+        }
+        // Lime 3DS and older Azahar releases share a package but export different activities.
+        val target = activity ?: if (pkg == AzaharPackage.LEGACY) "org.citra.citra_emu.activities.EmulationActivity" else return info
+        return info?.takeIf { it.activities?.any { a -> a.name == target && a.exported && a.enabled } == true }
     }
 
     const val CORE = '#'
@@ -160,7 +185,7 @@ data class EmulatorVariant(
     val label: String,
     val version: String?,
     val lastUpdate: Long,
-    /** What the pick stores: the package, or `package#core` where one app plays through several cores. */
+    /** The package, optionally followed by a core or launch variant. */
     val key: String = packageName,
     /** Emufii drives it for Emufii Online; false for one that only opens a game alone. */
     val online: Boolean = false,

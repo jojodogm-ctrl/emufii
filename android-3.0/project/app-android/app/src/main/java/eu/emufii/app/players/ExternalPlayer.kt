@@ -5,11 +5,15 @@ enum class GamePass {
     /** `ACTION_VIEW` on the document. */
     ViewUri,
 
+    ViewPath,
+
     /** The document's address as text in [ExternalPlayer.extra]. */
     ExtraUri,
 
     /** The file's path on the device in [ExternalPlayer.extra]: the emulator reads storage itself. */
     ExtraPath,
+
+    Ps3,
 
     /** RetroArch's own extras, [ExternalPlayer.core] naming the libretro core. */
     RetroArch,
@@ -26,8 +30,7 @@ enum class GamePass {
      */
     StoreId,
 
-    /** The same number as text in [ExternalPlayer.extra], for a launcher that only knows Steam. */
-    SteamId,
+    GameHubId,
 
     /** The file holds the name the game was added under in the emulator: sent as data, [ExternalPlayer.extra] its scheme. */
     IdData,
@@ -35,7 +38,7 @@ enum class GamePass {
 
 /**
  * An emulator the player installed, and the way a game is opened in it. [id] is what the pick stores: the package,
- * or `package#core` where one app plays through several cores.
+ * or `package#variant` for alternative launch modes and RetroArch cores.
  */
 data class ExternalPlayer(
     val name: String,
@@ -48,8 +51,13 @@ data class ExternalPlayer(
     val mime: String? = null,
     val core: String? = null,
     val flags: Map<String, Boolean> = emptyMap(),
+    val variant: String? = null,
+    val extensions: Set<String> = emptySet(),
 ) {
-    val id: String get() = if (core == null) pkg else "$pkg#$core"
+    val id: String = (core ?: variant)?.let { "$pkg#$it" } ?: pkg
+
+    fun accepts(filename: String): Boolean =
+        extensions.isEmpty() || filename.substringAfterLast('.', "").lowercase() in extensions
 
     /** A leading dot stands for the package, as in a manifest. */
     val activityClass: String get() = if (activity.startsWith(".")) pkg + activity else activity
@@ -73,22 +81,40 @@ data class LaunchSpec(
     val flags: Map<String, Boolean>,
     /** The document the emulator must be allowed to read; null when it opens a path by itself. */
     val grant: String?,
+    val streamPath: String?,
 )
 
 object PlayerLaunch {
     /** Null when the emulator wants a path and the game has none (a document outside the device's own storage). */
     fun spec(player: ExternalPlayer, uri: String, path: String?, id: String? = null, filename: String = uri): LaunchSpec? {
+        if (!player.accepts(filename)) return null
         val strings = LinkedHashMap<String, String>()
         val lists = LinkedHashMap<String, List<String>>()
         val ints = LinkedHashMap<String, Int>()
         var data: String? = null
         var grant: String? = uri
+        var streamPath: String? = null
         when (player.pass) {
             GamePass.ViewUri -> data = uri
+            GamePass.ViewPath -> {
+                data = path ?: return null
+                grant = null
+            }
             GamePass.ExtraUri -> strings[player.extra ?: return null] = uri
             GamePass.ExtraPath -> {
                 strings[player.extra ?: return null] = path ?: return null
                 grant = null
+            }
+            GamePass.Ps3 -> when {
+                filename.endsWith(".ps3folder", ignoreCase = true) -> {
+                    strings["game_dir"] = id?.takeIf { it.isNotBlank() && ".." !in it.split('/') } ?: return null
+                    grant = null
+                }
+                player.extra != null -> strings[player.extra] = uri
+                else -> {
+                    streamPath = path ?: return null
+                    grant = null
+                }
             }
             GamePass.IdArgs -> {
                 lists[player.extra ?: return null] = listOf("-r", id?.uppercase()?.takeIf(VITA_ID::matches) ?: return null)
@@ -96,12 +122,15 @@ object PlayerLaunch {
             }
             GamePass.StoreId -> {
                 ints[player.extra ?: return null] = id?.toIntOrNull()?.takeIf { it > 0 } ?: return null
-                strings["game_source"] = STORES[filename.substringAfterLast('.').lowercase()] ?: return null
+                strings["game_source"] = stores[filename.substringAfterLast('.').lowercase()] ?: return null
                 grant = null
             }
-            GamePass.SteamId -> {
-                if (filename.substringAfterLast('.').lowercase() != "steam") return null
-                strings[player.extra ?: return null] = id?.toIntOrNull()?.takeIf { it > 0 }?.toString() ?: return null
+            GamePass.GameHubId -> {
+                when (filename.substringAfterLast('.').lowercase()) {
+                    "steam", "steamappid" -> strings["steamAppId"] = id?.toIntOrNull()?.takeIf { it > 0 }?.toString() ?: return null
+                    "pcgame", "localappid", "localgameid" -> strings["localGameId"] = id?.takeIf(TARGET::matches) ?: return null
+                    else -> return null
+                }
                 grant = null
             }
             GamePass.IdData -> {
@@ -111,7 +140,8 @@ object PlayerLaunch {
             GamePass.RetroArch -> {
                 val core = player.core ?: return null
                 strings["ROM"] = path ?: return null
-                strings["LIBRETRO"] = "/data/data/${player.pkg}/cores/${core}_libretro_android.so"
+                val library = if (core == "azahar") "azahar_libretro.so" else "${core}_libretro_android.so"
+                strings["LIBRETRO"] = "/data/data/${player.pkg}/cores/$library"
                 strings["CONFIGFILE"] = "/storage/emulated/0/Android/data/${player.pkg}/files/retroarch.cfg"
                 strings["IME"] = "com.android.inputmethod.latin/.LatinIME"
                 strings["DATADIR"] = "/data/data/${player.pkg}"
@@ -131,15 +161,36 @@ object PlayerLaunch {
             lists = lists,
             flags = player.flags,
             grant = grant,
+            streamPath = streamPath,
         )
     }
 
     /** The stores GameNative knows, by the extension of the file it writes for a game of theirs. */
-    private val STORES = mapOf("steam" to "STEAM", "epic" to "EPIC", "gog" to "GOG", "amazon" to "AMAZON", "pcgame" to "CUSTOM_GAME")
+    val stores = mapOf(
+        "steam" to "STEAM", "steamappid" to "STEAM", "epic" to "EPIC", "gog" to "GOG", "amazon" to "AMAZON",
+        "pcgame" to "CUSTOM_GAME", "localappid" to "CUSTOM_GAME", "localgameid" to "CUSTOM_GAME",
+    )
 
     /** True for a player that is told an identifier read from the file rather than given the file. */
-    fun wantsId(player: ExternalPlayer): Boolean =
-        player.pass == GamePass.IdArgs || player.pass == GamePass.StoreId || player.pass == GamePass.SteamId || player.pass == GamePass.IdData
+    fun wantsId(player: ExternalPlayer, filename: String): Boolean = when (player.pass) {
+        GamePass.IdArgs, GamePass.StoreId, GamePass.GameHubId, GamePass.IdData -> true
+        GamePass.Ps3 -> filename.endsWith(".ps3folder", ignoreCase = true)
+        else -> false
+    }
+
+    fun shortcutId(player: ExternalPlayer, filename: String, text: String): String? {
+        val tag = when (val ext = filename.substringAfterLast('.').lowercase()) {
+            "dpt" -> if (player.pass == GamePass.IdArgs) "vita_game_id" else "scummvm_id"
+            "steam" -> "steamappid"
+            "pcgame" -> "localgameid"
+            else -> ext
+        }
+        val lines = text.removePrefix("\uFEFF").lineSequence().map { it.trim() }.filter { it.isNotEmpty() }
+        val first = lines.firstOrNull() ?: return null
+        if (!first.startsWith('[')) return if (tag == "ps3folder") first else first.takeWhile { !it.isWhitespace() }
+        return lines.firstOrNull { it.startsWith("[$tag]", ignoreCase = true) }
+            ?.substringAfter(']')?.trim()?.takeIf { it.isNotEmpty() }
+    }
 
     private val TARGET = Regex("[A-Za-z0-9_.\\-]+")
 

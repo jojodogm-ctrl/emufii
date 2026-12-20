@@ -155,7 +155,7 @@ enum class Console(
 
     PS3(
         label = "PlayStation 3",
-        extensions = emptySet(),
+        extensions = setOf("ps3folder"),
         backend = Backend.NONE,
         folderExtensions = setOf("iso")
     ),
@@ -233,7 +233,8 @@ enum class Console(
     PS_VITA(
         label = "PS Vita",
         extensions = setOf("psvita"),
-        backend = Backend.NONE
+        backend = Backend.NONE,
+        folderExtensions = setOf("dpt")
     ),
 
     DOS(
@@ -246,14 +247,15 @@ enum class Console(
     SCUMMVM(
         label = "ScummVM",
         extensions = setOf("scummvm"),
-        backend = Backend.NONE
+        backend = Backend.NONE,
+        folderExtensions = setOf("dpt")
     ),
 
-    /** No game file: GameNative writes one small file per installed game, named for it and holding its store id. */
     WINDOWS(
         label = "Windows",
-        extensions = setOf("steam", "epic", "gog", "amazon", "pcgame"),
-        backend = Backend.NONE
+        extensions = setOf("steam", "steamappid", "epic", "gog", "amazon", "pcgame", "localappid", "localgameid"),
+        backend = Backend.NONE,
+        folderExtensions = setOf("desktop", "lnk")
     );
 
     /** The console's first year on sale, in Japan where it came first: a game on it cannot be older. */

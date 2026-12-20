@@ -621,7 +621,7 @@ private fun ColumnScope.EditFace(rom: Rom, enabled: Boolean, actions: GameCardAc
     val context = LocalContext.current
     val revision by GameOverrides.revision.collectAsStateWithLifecycle()
     // This console's emulators only: every console's, icons drawn included, held the face's first frame.
-    val variants = remember(rom.console) { eu.emufii.app.library.EmulatorPick.variants(context, rom.console) }
+    val variants = remember(rom.console, rom.filename) { eu.emufii.app.library.EmulatorPick.variants(context, rom.console, rom.filename) }
     val tracked = remember(revision, rom) { GameOverrides.tracksPlaytime(rom) }
     val emulator = remember(revision, rom) { GameOverrides.emulator(rom) }
     val music = remember(revision, rom) { GameOverrides.music(rom) }
