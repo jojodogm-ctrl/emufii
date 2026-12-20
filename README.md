@@ -3,7 +3,7 @@
 </h1>
 
 <p align="center">
-  <img src=".github/readme/version.svg" alt="Emufii 3.0"><br>
+  <a href="https://github.com/jojodogm-ctrl/emufii/releases/latest"><img src=".github/readme/version.svg" alt="Latest Emufii Beta release"></a><br>
   <strong>A free Android frontend that takes local multiplayer online.</strong>
 </p>
 
