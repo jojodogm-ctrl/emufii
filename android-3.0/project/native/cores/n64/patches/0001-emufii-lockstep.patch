@@ -17,10 +17,39 @@ index 8a132d4..f586f7f 100644
     radius = sqrt(analogX * analogX + analogY * analogY);
     angle = atan2(analogY, analogX);
 diff --git a/libretro/libretro.c b/libretro/libretro.c
-index 4a9f129..85eca2a 100644
+index 4a9f129..3ab714b 100644
 --- a/libretro/libretro.c
 +++ b/libretro/libretro.c
-@@ -2170,8 +2170,14 @@ bool retro_serialize(void *data, size_t size)
+@@ -740,12 +740,26 @@ void retro_deinit(void)
+     {
+        if(!(current_rdp_type == RDP_PLUGIN_GLIDEN64 && EnableThreadedRenderer))
+        {
+-           CoreDoCommand(M64CMD_STOP, 0, NULL);
+-           co_switch(game_thread); /* Let the core thread finish */
++#ifdef EMUFII_LOCKSTEP
++           /* Leaving the lobby before frame one must not start the game thread. */
++           if (!initializing)
++#endif
++           {
++               CoreDoCommand(M64CMD_STOP, 0, NULL);
++               co_switch(game_thread);
++           }
+            CoreDoCommand(M64CMD_ROM_CLOSE, 0, NULL);
+        }
+     }
+
++#ifdef EMUFII_LOCKSTEP
++    load_game_successful = false;
++    if (game_thread)
++    {
++        co_delete(game_thread);
++        game_thread = NULL;
++    }
++#endif
+     CoreShutdown();
+     deinit_audio_libretro();
+
+@@ -2170,8 +2184,14 @@ bool retro_serialize(void *data, size_t size)
  
  bool retro_unserialize(const void *data, size_t size)
  {

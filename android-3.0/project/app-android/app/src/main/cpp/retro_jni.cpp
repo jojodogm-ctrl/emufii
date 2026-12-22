@@ -409,6 +409,7 @@ JNIEXPORT jlong JNICALL Java_eu_emufii_app_retro_RetroEngine_nativeOpen(
     cfg.dataDir = str(env, systemDir);
     cfg.optionsPath = cfgPath;
     cfg.seats = seats;
+    cfg.supportsEarlyDeinit = true;
     if (sys == "n64-jingle") {
       cfg.overrides["mupen64plus-rsp-plugin"] = "parallel";
       for (const char* filter : {"vi-aa", "vi-bilinear", "divot-filter", "gamma-dither", "dither-filter"})

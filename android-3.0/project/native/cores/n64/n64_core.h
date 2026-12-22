@@ -37,6 +37,7 @@ class N64Core final : public lockstep::Core, public lockstep::SaveRam {
     int vulkanDevice = -1;  // physical device index; -1 takes the first
     void* vulkanLibrary = nullptr;
     std::string requiredVulkanDevicePrefix;
+    bool supportsEarlyDeinit = false;  // Stock Mupen enters the game thread if deinitialized before retro_run.
   };
 
   explicit N64Core(const Config& cfg);
@@ -89,7 +90,8 @@ class N64Core final : public lockstep::Core, public lockstep::SaveRam {
   void* handle_ = nullptr;
   bool ok_ = false;
   bool vulkanUnavailable_ = false;
-  bool started_ = false;
+  bool loaded_ = false;
+  bool canDeinit_ = false;
   std::string error_;
   std::string dataDir_;
   std::string deviceName_;

@@ -271,6 +271,7 @@ N64Core::N64Core(const Config& cfg)
     }
 
   api_->init();
+  canDeinit_ = cfg.supportsEarlyDeinit;
   for (int port = 0; port < 4; port++)
     api_->set_controller_port_device(port, port < seats_ ? RETRO_DEVICE_JOYPAD : RETRO_DEVICE_NONE);
 
@@ -290,6 +291,7 @@ N64Core::N64Core(const Config& cfg)
     fail("retro_load_game refused the ROM");
     return;
   }
+  loaded_ = true;
   // GLideN64 and Angrylion are not licence-compatible with the app (README); only paraLLEl-RDP is driven.
   if (!vk_->hwRequested) {
     fail("core did not ask for Vulkan: mupen64plus-rdp-plugin must be parallel");
@@ -315,16 +317,16 @@ N64Core::N64Core(const Config& cfg)
 }
 
 N64Core::~N64Core() {
-  // Before the first retro_run the emulation coroutine does not exist yet; deinit would switch into it.
-  if (api_ && ok_ && started_) {
-    waitGpu();
-    if (vk_->hw.context_destroy) vk_->hw.context_destroy();
-    api_->unload_game();
+  if (canDeinit_) {
+    if (ok_) {
+      waitGpu();
+      if (vk_->hw.context_destroy) vk_->hw.context_destroy();
+    }
+    if (loaded_) api_->unload_game();
     api_->deinit();
   }
   // Vulkan objects are left alive on purpose: paraLLEl-RDP keeps them in statics that run at exit.
   delete api_;
-  // The core's globals do not survive a second retro_init in the same process: no dlclose.
   if (g_core == this) g_core = nullptr;
 }
 
@@ -480,7 +482,7 @@ void N64Core::setInput(int seat, const uint8_t* in) {
 }
 
 void N64Core::runFrame() {
-  started_ = true;
+  canDeinit_ = true;
   hashValid_ = false;
   audio_.clear();
   api_->run();
