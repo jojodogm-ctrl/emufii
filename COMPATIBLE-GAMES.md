@@ -17,7 +17,7 @@ Emufii recognizes specific cartridge revisions. The lists show supported multipl
 | [Mega Drive](#mega-drive) | One controller per player, two players | 403 |
 | [Game Boy](#game-boy) | Two players, Game Link Cable | 145 |
 | [Game Boy Color](#game-boy-color) | Two players, Game Link Cable | 22 |
-| [Game Boy Advance](#game-boy-advance) | Two players, Multi-Pak | 48 |
+| [Game Boy Advance](#game-boy-advance) | Two players, Multi-Pak | 49 |
 | [DS · Leap](#leap) | Local wireless on Android 13+ | 29 games, 30 profiles |
 | [DS · Standard](#standard-wireless) | Local wireless on Android 13+ | Check your game card |
 
@@ -2085,11 +2085,14 @@ Choose the link battle or two-player mode. Trading from personal saves and infra
 
 Select Multi-Pak with two copies of the same revision. For Super Mario Advance and Mario & Luigi, choose Mario Bros. For A Link to the Past, choose Four Swords. Single-Pak boot and the wireless adapter are unavailable.
 
+Try [Apotris v4.2.0](https://akouzoukos.com/apotris/downloads) by akouzoukos. Use `Apotris.gba` from the Game Boy Advance download on both devices. In **Play → Multi Battle**, select **Cable** on both screens. Both players press A to get ready. The host then confirms the match target.
+
 <details>
-<summary><b>Show the 48 games</b></summary>
+<summary><b>Show the 49 games</b></summary>
 
 - Advance Wars
 - Advance Wars 2 - Black Hole Rising
+- Apotris
 - Bomberman Tournament
 - ChuChu Rocket!
 - Columns Crown

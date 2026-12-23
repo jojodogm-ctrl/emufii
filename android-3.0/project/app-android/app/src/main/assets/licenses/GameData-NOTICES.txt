@@ -22,6 +22,10 @@ Conway's Conquerors
   Cartridge CRC32s calculated from the DMG and CGB releases by Terrible Crow.
   https://github.com/terriblecrow/Pocket-Conquerors/releases/tag/v25
 
+Apotris
+  Cartridge CRC32 calculated from the Game Boy Advance v4.2.0 release by akouzoukos.
+  https://akouzoukos.com/apotris/downloads
+
 Sw titles and IDs
   US, French and Japanese entries selected from titledb. MIT License below.
   https://github.com/blawar/titledb/tree/d424690446eec6f4484209b9a1c067c7f7511398

@@ -44,6 +44,7 @@ class GameLinkTest {
         assertEquals(CompatRating.PERFECT, badge(Console.GBC, "GBC-69989152"))
         assertEquals(CompatRating.PERFECT, badge(Console.GBC, "GBC-8206B1CE"))
         assertEquals(CompatRating.PERFECT, badge(Console.GBA, "GBA-20025842"))
+        assertEquals(CompatRating.PERFECT, badge(Console.GBA, "GBA-0E12C3AD"))
         assertEquals(CompatRating.PERFECT, badge(Console.GBA, "GBA-ED316E37"))
         assertEquals(CompatRating.PERFECT, badge(Console.GBA, "GBA-639E9D3B"))
         assertNull(db.ratingFor(listOf("GBA-20025842")))
