@@ -44,7 +44,7 @@ object RomTagReader {
             Console.SWITCH -> null
 
             // The product code is a CRC: no region in it.
-            Console.NES, Console.SNES, Console.N64 -> null
+            Console.NES, Console.SNES, Console.N64, Console.MASTER_SYSTEM, Console.MEGA_DRIVE -> null
 
             // No identifier is read from these yet.
             else -> null

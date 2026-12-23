@@ -60,6 +60,11 @@ fun consoleBrief(console: Console): ConsoleBrief = when (console) {
         sessionCode = true,
         games = R.string.console_games_n64,
     )
+    Console.MASTER_SYSTEM, Console.MEGA_DRIVE -> ConsoleBrief(
+        mode = R.string.console_mode_emufii,
+        sessionCode = true,
+        games = R.string.console_games_sega,
+    )
     else -> ConsoleBrief(
         mode = R.string.console_mode_solo,
         sessionCode = false,

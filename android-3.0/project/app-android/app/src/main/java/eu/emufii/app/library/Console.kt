@@ -68,6 +68,20 @@ enum class Console(
         backend = Backend.EMUFII
     ),
 
+    MASTER_SYSTEM(
+        label = "Master System",
+        extensions = setOf("sms"),
+        backend = Backend.EMUFII,
+        folderExtensions = setOf("zip", "7z")
+    ),
+
+    MEGA_DRIVE(
+        label = "Mega Drive",
+        extensions = setOf("md", "gen", "smd"),
+        backend = Backend.EMUFII,
+        folderExtensions = setOf("zip", "7z", "bin")
+    ),
+
     // From here on: played alone through an emulator the player installed (`players/PlayerCatalog`), no session.
     GB(
         label = "Game Boy",
@@ -96,20 +110,6 @@ enum class Console(
         extensions = emptySet(),
         backend = Backend.NONE,
         folderExtensions = setOf("cue", "chd", "pbp", "m3u", "iso", "img", "ccd", "ecm")
-    ),
-
-    MASTER_SYSTEM(
-        label = "Master System",
-        extensions = setOf("sms"),
-        backend = Backend.NONE,
-        folderExtensions = setOf("zip", "7z")
-    ),
-
-    MEGA_DRIVE(
-        label = "Mega Drive",
-        extensions = setOf("md", "gen", "smd"),
-        backend = Backend.NONE,
-        folderExtensions = setOf("zip", "7z", "bin")
     ),
 
     GAME_GEAR(
@@ -257,6 +257,8 @@ enum class Console(
         backend = Backend.NONE,
         folderExtensions = setOf("desktop", "lnk")
     );
+
+    val usesBlastEm: Boolean get() = this == MASTER_SYSTEM || this == MEGA_DRIVE
 
     /** The console's first year on sale, in Japan where it came first: a game on it cannot be older. */
     val since: Int

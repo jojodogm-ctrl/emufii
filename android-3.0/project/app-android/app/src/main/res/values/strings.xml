@@ -832,6 +832,7 @@
     <string name="console_games_nes">Every game with *two to four players* on one console</string>
     <string name="console_games_snes">Every game with *two players*, four with the multitap</string>
     <string name="console_games_n64">Every game with *two to four players*: the four pads are built in</string>
+    <string name="console_games_sega">Games that support *two separate controllers*</string>
     <string name="console_games_dolphin">Every game with *local multiplayer*: Smash Bros. Brawl, Mario Kart…</string>
     <string name="psp_server_label">Server</string>
     <string name="psp_server_finding">Looking for where players are…</string>
@@ -1545,6 +1546,7 @@
     <string name="retro_joining">Joining the host…</string>
     <string name="retro_waiting_seat">Waiting for %1$s</string>
     <string name="retro_need_players">A session plays with 2 to 4 people in it</string>
+    <string name="retro_two_players">Master System and Mega Drive games need exactly two players in the room.</string>
     <string name="device_use_here">Use this device</string>
     <string name="device_inactive_action">Your account is active on another device. Open your profile and choose Use this device.</string>
     <string name="device_active_elsewhere">Active on %1$s · this device is offline</string>

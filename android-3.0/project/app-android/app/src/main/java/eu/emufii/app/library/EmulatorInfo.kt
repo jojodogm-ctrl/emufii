@@ -28,7 +28,6 @@ val Console.emulatorPackages: List<String>
         Console.DS -> MelonDsPackage.candidates
         Console.GAMECUBE, Console.WII -> DolphinTarget.packages
         Console.PS2 -> Ps2Target.packages
-        Console.NES, Console.SNES, Console.N64 -> emptyList()
         else -> if (backend == Backend.NONE) eu.emufii.app.players.PlayerCatalog.playersFor(this).map { it.pkg }.distinct() else emptyList()
     }
 

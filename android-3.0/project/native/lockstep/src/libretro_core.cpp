@@ -89,9 +89,9 @@ bool inputMapFor(const std::string& system, InputMap* out) {
     m.size = 2;
     m.seats = 4;
     for (uint8_t b = 0; b < 12; b++) m.buttons.push_back({uint8_t(b / 8), uint8_t(b % 8), ids[b]});
-  } else if (system == "joypad16" || system == "joypad16a") {
+  } else if (system == "joypad16" || system == "joypad16a" || system == "sms" || system == "md") {
     m.size = 2;
-    m.seats = 4;
+    m.seats = (system == "sms" || system == "md") ? 2 : 4;
     for (uint8_t b = 0; b < 16; b++) m.buttons.push_back({uint8_t(b / 8), uint8_t(b % 8), b});
     if (system == "joypad16a") {
       m.size = 6;

@@ -453,7 +453,7 @@ JNIEXPORT jlong JNICALL Java_eu_emufii_app_retro_RetroEngine_nativeOpen(
     lockstep::LibretroOptions opt;
     opt.corePath = str(env, corePath);
     opt.system = sys;
-    r->classic = sys == "nes" || sys == "snes";
+    r->classic = sys == "nes" || sys == "snes" || sys == "sms" || sys == "md";
     opt.systemDir = str(env, systemDir);
     opt.saveDir = str(env, saveDir);
     opt.options = overrides;
@@ -463,7 +463,9 @@ JNIEXPORT jlong JNICALL Java_eu_emufii_app_retro_RetroEngine_nativeOpen(
     }
     r->retro = std::make_unique<lockstep::LibretroCore>(opt);
     const auto game = str(env, romPath);
-    if (!r->retro->open(&err) || !r->retro->loadGame(game, &err)) return refuse(err);
+    if (!r->retro->open(&err)) return refuse(err);
+    if (seats > r->retro->seats()) return refuse("Too many players for this core");
+    if (!r->retro->loadGame(game, &err)) return refuse(err);
     if (game.size() >= 4 && game.compare(game.size() - 4, 4, ".gba") == 0) r->jingleConfirm = 1u << 8;
     r->id = r->retro->identity();
     r->fps = r->retro->fps();

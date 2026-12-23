@@ -28,6 +28,7 @@ import eu.emufii.app.profile.AvatarSync
 import eu.emufii.app.profile.Profile
 import eu.emufii.app.profile.playerDisplayName
 import eu.emufii.app.secondscreen.PanelStep
+import eu.emufii.app.retro.RetroSeats
 import eu.emufii.app.session.Session
 import eu.emufii.app.session.RoomTiming
 import eu.emufii.app.session.RoomWifiState
@@ -250,7 +251,10 @@ fun SessionScreen(
         title = title,
         facts = {
             val route = if (wifi is RoomWifiState.Ready) stringResource(R.string.session_wifi_ready) else null
-            SessionFacts(listOfNotNull(role, session.console?.label, route), session.region,
+            val seats = if (session.console?.usesBlastEm == true) {
+                stringResource(R.string.hint_ds_players, players, RetroSeats.maxPlayers(session.console))
+            } else null
+            SessionFacts(listOfNotNull(role, session.console?.label, seats, route), session.region,
                 state.ping.takeIf { route == null }, timing?.medianMs)
         },
         seats = { faceSize ->

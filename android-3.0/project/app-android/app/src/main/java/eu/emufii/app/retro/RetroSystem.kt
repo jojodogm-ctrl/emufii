@@ -53,6 +53,26 @@ enum class RetroSystem(
             KeyEvent.KEYCODE_BUTTON_Y to 10, KeyEvent.KEYCODE_BUTTON_X to 12,
         )
     ),
+    // BlastEm maps libretro A and R to the two Master System buttons (Mega Drive B and C).
+    MASTER_SYSTEM(
+        Console.MASTER_SYSTEM, "libblastem_libretro.so", "sms", 4f / 3f,
+        mapOf(
+            KeyEvent.KEYCODE_BUTTON_A to 8, KeyEvent.KEYCODE_BUTTON_B to 11,
+            KeyEvent.KEYCODE_DPAD_UP to 4, KeyEvent.KEYCODE_DPAD_DOWN to 5,
+            KeyEvent.KEYCODE_DPAD_LEFT to 6, KeyEvent.KEYCODE_DPAD_RIGHT to 7,
+        )
+    ),
+    MEGA_DRIVE(
+        Console.MEGA_DRIVE, "libblastem_libretro.so", "md", 4f / 3f,
+        mapOf(
+            KeyEvent.KEYCODE_BUTTON_A to 0, KeyEvent.KEYCODE_BUTTON_B to 8,
+            KeyEvent.KEYCODE_BUTTON_R1 to 11, KeyEvent.KEYCODE_BUTTON_L1 to 10,
+            KeyEvent.KEYCODE_BUTTON_X to 1, KeyEvent.KEYCODE_BUTTON_Y to 9,
+            KeyEvent.KEYCODE_BUTTON_SELECT to 2, KeyEvent.KEYCODE_BUTTON_START to 3,
+            KeyEvent.KEYCODE_DPAD_UP to 4, KeyEvent.KEYCODE_DPAD_DOWN to 5,
+            KeyEvent.KEYCODE_DPAD_LEFT to 6, KeyEvent.KEYCODE_DPAD_RIGHT to 7,
+        )
+    ),
     GAMECUBE(
         Console.GAMECUBE, "libemufii_dolphin.so", "gc", 4f / 3f,
         mapOf(
@@ -112,6 +132,12 @@ enum class RetroSystem(
     fun options(seats: Int): List<String> = when (this) {
         // native/cores/n64/core-options.cfg is built into the bridge whole.
         NES, N64, GAMECUBE, WII -> emptyList()
+        MASTER_SYSTEM, MEGA_DRIVE -> listOf(
+            "blastem_ram_init=zero",
+            "blastem_io_1=gamepad6.1",
+            "blastem_io_2=gamepad6.2",
+            "blastem_megawifi=off",
+        )
         // SnesCore::supafaustOptions (native/cores/snes/snes_core.cpp), value for value.
         SNES -> listOf(
             "supafaust_region=auto",

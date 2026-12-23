@@ -16,11 +16,9 @@ object DumpGroups {
         if (alone) return null
         compatKeys(console, productCode, titleIdHex).firstOrNull()?.let { return it }
         // The engine's CRC: only the same file twice.
-        if (console in RETRO) productCode?.let { return "${console.name}:$it" }
+        if (console.backend == Backend.EMUFII) productCode?.let { return "${console.name}:$it" }
         return null
     }
-
-    private val RETRO = setOf(Console.NES, Console.SNES, Console.N64)
 
     /**
      * The entries, in the order of their first dump. [chosen] is the stored choice per group; without one, the first

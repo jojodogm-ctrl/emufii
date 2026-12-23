@@ -38,10 +38,10 @@ internal suspend fun launchSolo(context: Context, rom: Rom): LaunchResult? {
                 productCode = rom.productCode, ps2ElfCrc = rom.ps2ElfCrc), key
         )
         Console.GAMECUBE, Console.WII -> eu.emufii.app.dolphin.DolphinLauncher(context, console).launchGame(rom.uri, key)
-        Console.NES, Console.SNES, Console.N64 -> eu.emufii.app.retro.RetroLaunch.start(
+        Console.NES, Console.SNES, Console.N64, Console.MASTER_SYSTEM, Console.MEGA_DRIVE -> eu.emufii.app.retro.RetroLaunch.start(
             context,
             eu.emufii.app.retro.RetroActivity.launchIntent(context, rom.uri, console,
-                eu.emufii.app.retro.RetroActivity.MODE_SOLO, productCode = rom.productCode)
+                eu.emufii.app.retro.RetroActivity.MODE_SOLO, productCode = rom.productCode, filename = rom.filename)
         )
         else -> null
     }

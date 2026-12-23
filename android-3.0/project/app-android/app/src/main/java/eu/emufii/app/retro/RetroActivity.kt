@@ -177,6 +177,9 @@ class RetroActivity : Activity() {
         val seat = intent.getIntExtra(EXTRA_SEAT, 1)
         val code = intent.getStringExtra(EXTRA_CODE)
         isGuest = mode == MODE_GUEST
+        if (system.console.usesBlastEm && mode != MODE_SOLO) {
+            require(seats == 2) { getString(R.string.retro_two_players) }
+        }
         require(mode in setOf(MODE_SOLO, MODE_HOST, MODE_GUEST) && seats in 1..4 &&
             (mode == MODE_SOLO || (!code.isNullOrBlank() && seat in 1..seats))) {
             getString(R.string.retro_no_seat)
@@ -199,7 +202,12 @@ class RetroActivity : Activity() {
         val sha256 = MessageDigest.getInstance("SHA-256")
         runCatching {
             contentResolver.openInputStream(uri)?.use { input ->
-                CheckedInputStream(DigestInputStream(input, sha256), crc).use { checked ->
+                val cartridge = if (system.console.usesBlastEm) {
+                    val name = intent.getStringExtra(EXTRA_FILENAME) ?: uri.lastPathSegment.orEmpty()
+                    SegaCartridge.read(input, system.console, name, cacheDir)?.inputStream()
+                        ?: error(getString(R.string.retro_no_rom))
+                } else input
+                CheckedInputStream(DigestInputStream(cartridge, sha256), crc).use { checked ->
                     rom.outputStream().use { output ->
                         val buffer = ByteArray(64 * 1024)
                         while (true) {
@@ -214,7 +222,7 @@ class RetroActivity : Activity() {
         }.getOrElse { rom.delete(); throw it }
         val identity = when {
             system.dolphin -> "%08X".format(crc.value)
-            system == RetroSystem.N64 -> RetroSystem.productCode(system.console, crc.value)
+            system == RetroSystem.N64 || system.console.usesBlastEm -> RetroSystem.productCode(system.console, crc.value)
             else -> RetroSystem.productCode(system.console, rom.readBytes())
         }
         val digest = sha256.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
@@ -534,13 +542,14 @@ class RetroActivity : Activity() {
         private const val EXTRA_SEAT = "seat"
         private const val EXTRA_SEATS = "seats"
         private const val EXTRA_PRODUCT_CODE = "productCode"
+        private const val EXTRA_FILENAME = "filename"
         const val MODE_SOLO = "solo"
         const val MODE_HOST = "host"
         const val MODE_GUEST = "guest"
 
         fun launchIntent(
             context: Context, rom: Uri, console: Console, mode: String,
-            code: String? = null, seat: Int = 1, seats: Int = 1, productCode: String? = null,
+            code: String? = null, seat: Int = 1, seats: Int = 1, productCode: String? = null, filename: String? = null,
         ): Intent = Intent(context, RetroActivity::class.java)
             .setData(rom)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -550,5 +559,6 @@ class RetroActivity : Activity() {
             .putExtra(EXTRA_SEAT, seat)
             .putExtra(EXTRA_SEATS, seats)
             .putExtra(EXTRA_PRODUCT_CODE, productCode)
+            .putExtra(EXTRA_FILENAME, filename)
     }
 }

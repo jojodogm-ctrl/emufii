@@ -1,6 +1,6 @@
 Game data in Emufii's compatibility and information indexes
 
-DS, 3DS, PSP, NES, SNES and N64
+DS, 3DS, PSP, NES, SNES, N64, Master System and Mega Drive
   Names, product codes and cartridge CRC32 keys adapted from the No-Intro
   data in libretro-database by the No-Intro and Libretro contributors.
   https://github.com/libretro/libretro-database/tree/78e7c2022fae3416dd02092ebe3c8b317f389998/metadat/no-intro

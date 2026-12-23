@@ -114,6 +114,7 @@ import eu.emufii.app.secondscreen.SecondScreen
 import eu.emufii.app.secondscreen.SecondScreenModel
 import eu.emufii.app.secondscreen.rememberPanelLayout
 import eu.emufii.app.session.RomRef
+import eu.emufii.app.retro.RetroSeats
 import eu.emufii.app.session.Session
 import eu.emufii.app.session.HostedPspRoute
 import eu.emufii.app.session.HostedPspStatus
@@ -780,6 +781,9 @@ private fun EmufiiAppContent(settings: SettingsStore) {
 
     fun startLegacyJoinFlow(rom: RomRef?, code: String, remote: eu.emufii.app.network.RemoteSession) {
         if (remote.hostedAzahar && azaharGuestJob?.isCompleted == false) return
+        if (remote.console?.usesBlastEm == true && remote.members.size >= RetroSeats.maxPlayers(remote.console)) {
+            return fail(R.string.flow_session_full, screen)
+        }
         // Gates joining as well as hosting, and is said before the VPN prompt.
         if (rom?.console == Console.PS2 && !Ps2NetworkProfile.isReady(context)) {
             return fail(R.string.launch_ps2_profile_missing, screen)
@@ -1273,6 +1277,7 @@ private fun EmufiiAppContent(settings: SettingsStore) {
     val activeHost = legacySession?.role == Session.Role.HOST
     val activeTitle = legacySession?.gameTitle ?: "Emufii"
     val maxPlayers = when (legacySession?.backend) {
+        Backend.EMUFII -> RetroSeats.maxPlayers(legacySession.console)
         Backend.MELONDS, Backend.DOLPHIN -> 4
         else -> 8
     }

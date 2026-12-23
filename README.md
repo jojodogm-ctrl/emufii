@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <sub><strong>37 systems</strong> · <a href="#3d-boxes">15 with 3D boxes</a> · <a href="#consoles">10 with online play</a></sub>
+  <sub><strong>37 systems</strong> · <a href="#3d-boxes">15 with 3D boxes</a> · <a href="#consoles">12 with online play</a></sub>
 </p>
 
 > [!IMPORTANT]
@@ -86,6 +86,7 @@ Choose a system for its setup guide. Check that your game edition, region, updat
 ### <img src=".github/readme/controller.svg" align="absmiddle" alt=""> Built into Emufii
 
 > **[NES, SNES, N64](https://github.com/jojodogm-ctrl/emufii/wiki/Consoles#nes-snes-and-n64)** · 1 controller each<br>
+> **[Master System](COMPATIBLE-GAMES.md#master-system), [Mega Drive](COMPATIBLE-GAMES.md#mega-drive)** · 2 players, 1 controller each<br>
 > **[DS](https://github.com/jojodogm-ctrl/emufii/wiki/DS)** · Leap or standard wireless (Android&nbsp;13+)
 >
 > <sub>Solo DS play needs an emulator like melonDS.</sub>

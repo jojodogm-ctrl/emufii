@@ -33,6 +33,7 @@ import eu.emufii.app.ps2.Ps2NetworkProfile
 import eu.emufii.app.ps2.Ps2ProvisioningPlan
 import eu.emufii.app.psp.PpssppConfigStore
 import eu.emufii.app.psp.PpssppLauncher
+import eu.emufii.app.retro.RetroSeats
 import eu.emufii.app.session.Session
 import eu.emufii.app.session.RoomWifi
 import eu.emufii.app.session.RoomWifiState
@@ -862,17 +863,21 @@ internal class SessionScreenState(
             }
 
             Backend.EMUFII -> {
-                val seating = eu.emufii.app.retro.RetroSeats.of(_members.value, _myHandle.value, session.role == Session.Role.HOST)
-                    ?: return context.getString(
-                        if (session.role == Session.Role.HOST) R.string.retro_need_players else R.string.retro_no_seat
-                    )
+                val host = session.role == Session.Role.HOST
+                val seating = RetroSeats.of(rom.console, _members.value, _myHandle.value, host)
+                    ?: return context.getString(when {
+                        rom.console.usesBlastEm -> R.string.retro_two_players
+                        host -> R.string.retro_need_players
+                        else -> R.string.retro_no_seat
+                    })
                 eu.emufii.app.retro.RetroLaunch.start(
                     context,
                     eu.emufii.app.retro.RetroActivity.launchIntent(
                         context, rom.uri, rom.console,
-                        if (session.role == Session.Role.HOST) eu.emufii.app.retro.RetroActivity.MODE_HOST
+                        if (host) eu.emufii.app.retro.RetroActivity.MODE_HOST
                         else eu.emufii.app.retro.RetroActivity.MODE_GUEST,
-                        code = session.code, seat = seating.seat, seats = seating.seats, productCode = rom.productCode
+                        code = session.code, seat = seating.seat, seats = seating.seats, productCode = rom.productCode,
+                        filename = rom.filename
                     )
                 ) to "Emufii"
             }

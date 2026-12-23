@@ -1,5 +1,6 @@
 package eu.emufii.app.retro
 
+import eu.emufii.app.library.Console
 import eu.emufii.app.network.Member
 import java.security.MessageDigest
 
@@ -13,10 +14,13 @@ data class RetroSeats(val seat: Int, val seats: Int) {
     companion object {
         const val MAX = 4
 
-        fun of(members: List<Member>, myHandle: String?, isHost: Boolean): RetroSeats? {
+        fun maxPlayers(console: Console?): Int = if (console?.usesBlastEm == true) 2 else MAX
+
+        fun of(console: Console, members: List<Member>, myHandle: String?, isHost: Boolean): RetroSeats? {
             val guests = members.filterNot { it.host }
             val seats = guests.size + 1
-            if (seats < 2 || seats > MAX) return null
+            if (seats !in 2..maxPlayers(console)) return null
+            if (console.usesBlastEm && members.size != seats) return null
             if (isHost) return RetroSeats(1, seats)
             val index = guests.indexOfFirst { it.id == myHandle }
             return if (index < 0) null else RetroSeats(index + 2, seats)

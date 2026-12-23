@@ -21,9 +21,8 @@ internal object RetroJingle {
         val system = RetroSystem.of(console)
         val library = when (console) {
             Console.N64 -> if (fastN64) N64_JINGLE_CORE else requireNotNull(system).coreLibrary
-            Console.NES, Console.SNES -> requireNotNull(system).coreLibrary
+            Console.NES, Console.SNES, Console.MASTER_SYSTEM, Console.MEGA_DRIVE -> requireNotNull(system).coreLibrary
             Console.GB, Console.GBC, Console.GBA -> "libmgba_libretro.so"
-            Console.MASTER_SYSTEM, Console.MEGA_DRIVE -> "libblastem_libretro.so"
             else -> return null
         }
 

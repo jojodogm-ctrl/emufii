@@ -13,6 +13,8 @@ Emufii recognizes specific cartridge revisions. The lists show supported multipl
 | [NES](#nes) | One controller per player | 315 |
 | [SNES](#snes) | One controller per player | 643 |
 | [N64](#n64) | One controller per player | 307 |
+| [Master System](#master-system) | One controller per player, two players | 80 |
+| [Mega Drive](#mega-drive) | One controller per player, two players | 403 |
 | [DS · Leap](#leap) | Local wireless on Android 13+ | 29 games, 30 profiles |
 | [DS · Standard](#standard-wireless) | Local wireless on Android 13+ | Check your game card |
 
@@ -1379,6 +1381,509 @@ If the card offers standard DS wireless, two to four players can use identical, 
 - WWF War Zone
 - WWF WrestleMania 2000
 - Xena - Warrior Princess - The Talisman of Fate
+
+</details>
+
+## Master System
+
+Emufii Online supports two players using separate controllers. Both players need the same cartridge revision.
+
+<details>
+<summary><b>Show the 80 games</b></summary>
+
+- 94 Super World Cup Soccer
+- 94-Nen Super Basketball
+- Alien Syndrome
+- American Baseball
+- American Pro Football
+- Andre Agassi Tennis
+- Ashura
+- Astro Warrior
+- Basketball Nightmare
+- Battlemaniacs
+- Bubble Bobble
+- Buggy Run
+- Columns
+- Cosmic Spacehead
+- Dallyeora Pigu-Wang
+- Double Dragon
+- Double Hawk
+- Double Target - Cynthia no Nemuri
+- Dr. Robotnik's Mean Bean Machine
+- Dragon - The Bruce Lee Story
+- Fantasy Zone - The Maze
+- Final Bubble Bobble
+- Gain Ground
+- Gauntlet
+- George Foreman's KO Boxing
+- Gokuaku Doumei Dump Matsumoto
+- GP Rider
+- Great Baseball
+- Great Basketball
+- Great Football
+- Great Soccer
+- Great Tennis
+- Great Volleyball
+- Heavyweight Champ
+- James 'Buster' Douglas Knockout Boxing
+- Jang Pung 3
+- Joe Montana Football
+- Masters of Combat
+- Micro Machines
+- Mortal Kombat
+- Mortal Kombat 3
+- Mortal Kombat II
+- Ms. Pac-Man
+- Nekkyuu Koushien
+- Opa Opa
+- Pit-Fighter
+- Pro Wrestling
+- Quartet
+- Rambo - First Blood Part II
+- Rampage
+- Rampart
+- Reggie Jackson Baseball
+- Rocky
+- Samgukji III - Cheonha Jaengpae
+- Scramble Spirits
+- Secret Command
+- Sensible Soccer
+- Slap Shot
+- Speedball
+- Speedball 2
+- Spy vs Spy
+- Street Fighter II'
+- Super Futebol II
+- Super Kick Off
+- Super Off Road
+- Super Smash T.V.
+- Super Space Invaders
+- Super Tennis
+- Tecmo World Cup '93
+- Tennis Ace
+- Time Soldiers
+- Ultimate Soccer
+- Walter Payton Football
+- Wimbledon
+- Wimbledon II
+- Wonder Boy
+- World Cup Italia '90
+- World Cup USA 94
+- World Soccer
+- WWF Wrestlemania - Steel Cage Challenge
+
+</details>
+
+## Mega Drive
+
+Emufii Online supports two players using separate controllers. Both players need the same cartridge revision.
+
+<details>
+<summary><b>Show the 403 games</b></summary>
+
+- 2020 Nen Super Baseball
+- 3 Ninjas Kick Back
+- Aa Harimanada
+- Adventures of Batman & Robin, The
+- Adventures of Mighty Max, The
+- Aero Blasters
+- Air Buster
+- Al Michaels Announces HardBall III
+- Alien Storm
+- Altered Beast
+- American Gladiators
+- Andre Agassi Tennis
+- Arch Rivals - The Arcade Game
+- Arcus Odyssey
+- Art of Fighting
+- ATP Tour
+- ATP Tour Championship Tennis
+- Australian Rugby League
+- Ball Jacks
+- Ballz 3D - The Battle of the Ballz
+- Bare Knuckle III
+- Barkley Shut Up and Jam 2
+- Barkley Shut Up and Jam!
+- Batman Forever
+- Battle Squadron
+- BattleTech - A Game of Armored Combat
+- Battletoads
+- Battletoads-Double Dragon
+- Beast Warriors
+- Beast Wrestler
+- Beavis and Butt-Head
+- Best of the Best - Championship Karate
+- Bill Walsh College Football
+- Bill Walsh College Football 95
+- Bimini Run
+- Bio Hazard Battle
+- Blades of Vengeance
+- Bonanza Bros.
+- Boxing Legends of the Ring
+- Brett Hull Hockey 95
+- Brian Lara Cricket
+- Brian Lara Cricket 96
+- Brutal - Paws of Fury
+- Bubsy II
+- Budokan - The Martial Spirit
+- Bulls versus Blazers and the NBA Playoffs
+- Bulls vs Lakers and the NBA Playoffs
+- Cadash
+- Cal Ripken Jr. Baseball
+- Captain America and the Avengers
+- Champions World Class Soccer
+- Chaos Engine, The
+- Chavez II
+- ClayFighter
+- Coach K College Basketball
+- College Football USA 96
+- College Football USA 97
+- College Football's National Championship
+- College Football's National Championship II
+- College Slam
+- Columns
+- Columns III
+- Columns III - Taiketsu! Columns World
+- Combat Cars
+- Contra - Hard Corps
+- Contra - The Hard Corps
+- Crack Down
+- Crayon Shin-chan - Arashi o Yobu Enji
+- Crude Buster
+- Crue Ball
+- Crue Ball - Heavy Metal Pinball
+- Crying - Aseimei Sensou
+- Cutie Suzuki no Ringside Angel
+- CutThroat Island
+- Cyberball
+- Cyborg Justice
+- Dashin' Desperadoes
+- David Crane's Amazing Tennis
+- David Robinson Basketball
+- David Robinson's Supreme Court
+- Davis Cup Tennis
+- Davis Cup World Tour
+- Deadly Moves
+- Dick Vitale's 'Awesome, Baby!' College Hoops
+- Dino Dini's Soccer
+- Doom Troopers
+- Double Clutch
+- Double Dragon
+- Double Dragon 3 - The Arcade Game
+- Double Dragon II - The Revenge
+- Double Dragon V - The Shadow Falls
+- Double Dribble - The Playoff Edition
+- Dr. Robotnik's Mean Bean Machine
+- Dragon - The Bruce Lee Story
+- Dragon Ball - Final Bout
+- Dragon Ball Z - Buyuu Retsuden
+- Dragon Ball Z - L'Appel du Destin
+- Dream Team USA
+- EA Hockey
+- Elitserien 95
+- Elitserien 96
+- ESPN Baseball Tonight
+- ESPN Sunday Night NFL
+- Eternal Champions
+- European Club Soccer
+- Evander Holyfield's 'Real Deal' Boxing
+- Fatal Fury
+- Fatal Fury 2
+- Fatman
+- Fever Pitch Soccer
+- FIFA 98 - Road to World Cup
+- FIFA International Soccer
+- FIFA Soccer 95
+- FIFA Soccer 96
+- FIFA Soccer 97
+- Fighting Masters
+- Final Blow
+- Foreman for Real
+- Forgotten Worlds
+- Frank Thomas Big Hurt Baseball
+- From TV Animation Slam Dunk - Kyougou Makkou Taiketsu!
+- Gadget Twins
+- Gain Ground
+- Garou Densetsu 2 - Aratanaru Tatakai
+- Gauntlet
+- Gauntlet IV
+- General Chaos
+- General Chaos Daikonsen
+- George Foreman's KO Boxing
+- Golden Axe
+- Golden Axe II
+- Golden Axe III
+- Gouketsuji Ichizoku
+- GrandSlam - The Tennis Tournament
+- GrandSlam - The Tennis Tournament '92
+- Great Circus Mystery - Mickey to Minnie Magical Adventure 2
+- Great Circus Mystery Starring Mickey & Minnie, The
+- Greatest Heavyweights
+- Gunstar Heroes
+- HardBall '94
+- HardBall '95
+- HardBall!
+- Head-On Soccer
+- Heavy Nova
+- Herzog Zwei
+- Hit the Ice - VHL - The Official Video Hockey League
+- Hyper Dunk
+- Hyper Dunk - The Playoff Edition
+- Hyper Marbles
+- I Love Mickey and Donald - Fushigi na Magic Box
+- International Rugby
+- International Sensible Soccer
+- International Superstar Soccer Deluxe
+- J. League Champion Soccer
+- J. League Pro Striker
+- J. League Pro Striker 2
+- J. League Pro Striker Perfect
+- James 'Buster' Douglas Knockout Boxing
+- Jammit
+- Jennifer Capriati Tennis
+- Jerry Glanville's Pigskin Footbrawl
+- Joe Montana Football
+- Joe Montana II - Sports Talk Football
+- John Madden Football
+- John Madden Football '92
+- John Madden Football '93
+- John Madden Football - Championship Edition
+- John Madden Football - Pro Football
+- Jordan vs Bird
+- Jordan vs Bird - One on One
+- Justice League Task Force
+- Juuouki
+- Kick Boxing, The
+- Kick Off 3 - European Challenge
+- King of the Monsters
+- King of the Monsters 2
+- Kuuga - Operation Code 'Vapor Trail'
+- Kyuukai Douchuuki
+- La Russa Baseball 95
+- Lakers versus Celtics and the NBA Playoffs
+- Lawnmower Man, The
+- Lemmings
+- Lost Vikings, The
+- Lost World, The - Jurassic Park
+- Lotus II
+- Lotus Turbo Challenge
+- Madden NFL '94
+- Madden NFL 95
+- Madden NFL 96
+- Madden NFL 97
+- Madden NFL 98
+- Magic Bubble
+- Maou Renjishi
+- Marble Madness
+- Mario Andretti Racing
+- Mario Lemieux Hockey
+- Mega Bomberman
+- MegaPanel
+- MegaTrax
+- Micro Machines
+- Micro Machines - Military
+- Micro Machines - Turbo Tournament 96
+- Micro Machines 2 - Turbo Tournament
+- Mighty Morphin Power Rangers
+- Mighty Morphin Power Rangers - The Movie
+- Mike Ditka Power Football
+- MLBPA Baseball
+- Mortal Kombat
+- Mortal Kombat 3
+- Mortal Kombat II
+- Ms. Pac-Man
+- Muhammad Ali Heavyweight Boxing
+- Mutant League Football
+- Mutant League Hockey
+- Mystical Fighter
+- NBA Action '94
+- NBA Action '95 Starring David Robinson
+- NBA All-Star Challenge
+- NBA Hang Time
+- NBA Jam
+- NBA Jam - Tournament Edition
+- NBA Live 95
+- NBA Live 96
+- NBA Live 97
+- NBA Live 98
+- NBA Live Nong-gu 95
+- NBA Pro Basketball '94
+- NBA Pro Basketball - Bulls vs Lakers and the NBA Playoffs
+- NBA Showdown '94
+- NCAA Football
+- NFL '95
+- NFL 98
+- NFL Football '94
+- NFL Football '94 Starring Joe Montana
+- NFL Pro Football '94
+- NFL Quarterback Club
+- NFL Quarterback Club 96
+- NFL Sports Talk Football '93 Starring Joe Montana
+- NHL '94
+- NHL 95
+- NHL 96
+- NHL 97
+- NHL 98
+- NHL All-Star Hockey 95
+- NHL Hockey
+- NHLPA Hockey 93
+- Nikkan Sports Pro Yakyuu VAN
+- OutRunners
+- Pac-Attack
+- Pac-Panic
+- Pat Riley Basketball
+- Pele II - World Tournament Soccer
+- Pele!
+- Pepenga Pengo
+- Pete Sampras Tennis
+- Pit-Fighter
+- Power Athlete
+- Power Rangers - The Fighting Edition
+- Powerball
+- Primal Rage
+- Prime Time NFL Starring Deion Sanders
+- Pro Moves Soccer
+- Pro Quarterback
+- Pro Striker - Final Stage
+- Probotector
+- Punisher, The
+- Puyo Puyo
+- Puyo Puyo Tsuu
+- Puzzle & Action - Ichidanto-R
+- Puzzle & Action - Tanto-R
+- Quad Challenge
+- R.B.I. Baseball '93
+- R.B.I. Baseball '94
+- R.B.I. Baseball 3
+- R.B.I. Baseball 4
+- Rampart
+- Ren & Stimpy Show Presents, The - Stimpy's Invention
+- Rise of the Robots
+- Road Rash 3
+- Road Rash II
+- Rock 'n' Roll Racing
+- Rock n' Roll Racing
+- Roger Clemens' MVP Baseball
+- Rolling Thunder 2
+- Rugby World Cup 95
+- Ryuuko no Ken
+- Sampras Tennis 96
+- Samurai Shodown
+- Samurai Spirits
+- Saturday Night Slammasters
+- Second Samurai
+- Sensible Soccer
+- Shadow Blasters
+- Shane Warne Cricket
+- Shaq-Fu
+- Shiten Myouou
+- Skeleton Krew
+- Skitchin'
+- Slime World
+- Snake Rattle n Roll
+- Snow Bros. - Nick & Tom
+- Soldiers of Fortune
+- Sonic & Knuckles + Sonic 3
+- Sonic & Knuckles + Sonic The Hedgehog 3
+- Sonic 3
+- Sonic Eraser
+- Sonic The Hedgehog 2
+- Sonic The Hedgehog 3
+- Speedball 2
+- Speedball 2 - Brutal Deluxe
+- Sports Talk Baseball
+- Squirrel King
+- Street Fighter II' - Special Champion Edition
+- Street Fighter II' Plus - Champion Edition
+- Street Racer
+- Street Smart
+- Streets of Rage
+- Streets of Rage 2
+- Streets of Rage 3
+- Streets of Rage II
+- Striker
+- Sunset Riders
+- Super Baseball 2020
+- Super High Impact
+- Super Kick Off
+- Super League
+- Super Off Road
+- Super Real Basketball
+- Super Skidmarks
+- Super Smash T.V.
+- Super Street Fighter II
+- Super Street Fighter II - The New Challengers
+- Super Volley Ball
+- Super Volleyball
+- TaleSpin
+- Team USA Basketball
+- Tecmo Super Baseball
+- Tecmo Super Bowl
+- Tecmo Super Bowl II - Special Edition
+- Tecmo Super Bowl III - Final Edition
+- Tecmo Super Hockey
+- Tecmo Super NBA Basketball
+- Tecmo World Cup
+- Tecmo World Cup '92
+- Teenage Mutant Hero Turtles - The Hyperstone Heist
+- Teenage Mutant Hero Turtles - Tournament Fighters
+- Teenage Mutant Ninja Turtles - Return of the Shredder
+- Teenage Mutant Ninja Turtles - The Hyperstone Heist
+- Teenage Mutant Ninja Turtles - Tournament Fighters
+- Time Killers
+- Tiny Toon Adventures - ACME All-Stars
+- Todd's Adventures in Slime World
+- ToeJam & Earl
+- ToeJam & Earl in Panic on Funkotron
+- ToeJam & Earl in Panik auf Funkotron
+- Tommy Lasorda Baseball
+- Tony La Russa Baseball
+- Top Gear 2
+- Total Football
+- Toughman Contest
+- Toxic Crusaders
+- Troy Aikman NFL Football
+- Two Crude Dudes
+- Ultimate Mortal Kombat 3
+- Ultimate Soccer
+- Unnecessary Roughness '95
+- Vapor Trail
+- Virtua Fighter 2
+- Virtua Racing
+- Wani Wani World
+- Water Margin - A Tale of Clouds and Wind
+- Wayne Gretzky and the NHLPA All-Stars
+- WeaponLord
+- Wimbledon
+- Wimbledon Championship Tennis
+- Wiz 'N' Liz
+- Wiz 'n' Liz - The Frantic Wabbit Wescue
+- Wonder Boy III - Monster Lair
+- World Championship Soccer
+- World Championship Soccer II
+- World Cup Italia '90
+- World Cup Soccer
+- World Cup USA 94
+- World Heroes
+- World of Illusion Starring Mickey Mouse and Donald Duck
+- World Series Baseball
+- World Series Baseball '95
+- World Series Baseball '96
+- World Series Baseball 98
+- World Trophy Soccer
+- Wrestle War
+- Wrestleball
+- WWF RAW
+- WWF Royal Rumble
+- WWF Super WrestleMania
+- WWF WrestleMania - The Arcade Game
+- X-Men
+- X-Men 2 - Clone Wars
+- Yu Yu Hakusho - Makyou Toitsusen
+- YuYu Hakusho - Sunset Fighters
+- Zombies
+- Zombies Ate My Neighbors
+- Zoom!
 
 </details>
 
