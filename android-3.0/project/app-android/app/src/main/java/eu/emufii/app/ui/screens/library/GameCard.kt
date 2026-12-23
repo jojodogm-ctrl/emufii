@@ -310,6 +310,7 @@ internal fun rememberGameCardMultiplayer(rom: Rom?, requested: Boolean): GameCar
 
 @Composable
 private fun rememberTogether(rom: Rom, ds: DsGameIdentity?, emulatorReady: Boolean): Together? {
+    if (rom.console.usesGameLink && !LocalCompatDb.current.isMultiplayerCartridge(rom.console, rom.productCode)) return null
     if (!rom.ownName && eu.emufii.app.ds.DsEdition.playable(rom) != null) return Together(null, null, null, usable = true, online = false,
         onlineUsable = false, onlineWhy = null, servers = false)
     val hleOnly = eu.emufii.app.ds.DsEdition.hleOnly(rom)
@@ -349,6 +350,7 @@ private fun rememberTogether(rom: Rom, ds: DsGameIdentity?, emulatorReady: Boole
     val dsEdition = rom.console == Console.DS && rememberDsEditionPicked()
     val dsMissing = rom.console == Console.DS && !dsEdition && !hle
     val (notice, hint, link) = when {
+        rom.console.usesGameLink -> Triple(stringResource(R.string.retro_link_start), stringResource(R.string.retro_link_saves), null)
         ps2Missing -> Triple(stringResource(R.string.launch_ps2_profile_missing), stringResource(R.string.launch_ps2_profile_hint), null)
         pspMissing -> Triple(stringResource(R.string.launch_ppsspp_setup_missing), stringResource(R.string.launch_ppsspp_setup_hint), null)
         wirelessBroken -> Triple(
@@ -621,7 +623,9 @@ private fun ColumnScope.EditFace(rom: Rom, enabled: Boolean, actions: GameCardAc
     val context = LocalContext.current
     val revision by GameOverrides.revision.collectAsStateWithLifecycle()
     // This console's emulators only: every console's, icons drawn included, held the face's first frame.
-    val variants = remember(rom.console, rom.filename) { eu.emufii.app.library.EmulatorPick.variants(context, rom.console, rom.filename) }
+    val variants = remember(rom.console, rom.filename) {
+        eu.emufii.app.library.EmulatorPick.choices(context, rom.console, rom.filename).soloVariants
+    }
     val tracked = remember(revision, rom) { GameOverrides.tracksPlaytime(rom) }
     val emulator = remember(revision, rom) { GameOverrides.emulator(rom) }
     val music = remember(revision, rom) { GameOverrides.music(rom) }

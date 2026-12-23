@@ -44,7 +44,7 @@ internal fun emufiiOnlineRating(
     productCode: String? = null,
 ): CompatRating? {
     if (!enabled) return null
-    if (console.backend == Backend.EMUFII && !db.supportsMultipleControllers(console, productCode)) return null
+    if (console.backend == Backend.EMUFII && !db.isMultiplayerCartridge(console, productCode)) return null
     if (console.backend == Backend.NONE) return CompatRating.BROKEN
     if (hasDsProfile) return CompatRating.PERFECT
 

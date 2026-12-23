@@ -18,7 +18,7 @@ internal object RetroJingle {
     const val N64_JINGLE_CORE = "libmupen64plus_jingle_libretro.so"
 
     fun capture(context: Context, console: Console, uri: Uri, filename: String, fastN64: Boolean = false): ByteArray? {
-        val system = RetroSystem.of(console)
+        val system = RetroSystem.of(console).takeUnless { console.usesGameLink }
         val library = when (console) {
             Console.N64 -> if (fastN64) N64_JINGLE_CORE else requireNotNull(system).coreLibrary
             Console.NES, Console.SNES, Console.MASTER_SYSTEM, Console.MEGA_DRIVE -> requireNotNull(system).coreLibrary

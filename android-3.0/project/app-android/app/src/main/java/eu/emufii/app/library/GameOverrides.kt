@@ -24,7 +24,7 @@ object GameOverrides {
 
     fun keyOf(rom: Rom): String = rom.preferenceKey
 
-    fun keyOf(rom: RomRef): String = rom.titleIdHex ?: rom.productCode ?: rom.filename ?: rom.displayName
+    fun keyOf(rom: RomRef): String = rom.titleIdHex ?: rom.console.libraryProductCode(rom.productCode) ?: rom.filename ?: rom.displayName
 
     fun isFavorite(rom: Rom): Boolean = prefs?.getBoolean(FAVORITE + keyOf(rom), false) ?: false
 

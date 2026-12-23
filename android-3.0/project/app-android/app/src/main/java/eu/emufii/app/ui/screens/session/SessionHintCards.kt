@@ -96,8 +96,14 @@ internal fun EmulatorHintCard(
         Backend.PPSSPP -> Unit
         // Nothing to type, the address travels in the launch; what is left is the order.
         Backend.MELONDS -> DsWirelessHintCard(isHost = isHost, players = players)
-        // The engine seats everyone itself; nothing to type or pick.
-        Backend.EMUFII -> Unit
+        Backend.EMUFII -> if (session.console?.usesGameLink == true) {
+            HintSheet(session.console, title = stringResource(R.string.retro_link_title)) { inks ->
+                RoleSetupTiles(isHost, true, inks, players = players, maxPlayers = 2)
+                SheetStep(1, stringResource(R.string.retro_link_start), inks.accent)
+                SheetStep(2, stringResource(R.string.retro_link_mode), inks.accent)
+                SheetWarning(stringResource(R.string.retro_link_saves), inks.alarm)
+            }
+        }
         Backend.NONE -> UnsupportedHintCard(session.console?.label)
     }
 }

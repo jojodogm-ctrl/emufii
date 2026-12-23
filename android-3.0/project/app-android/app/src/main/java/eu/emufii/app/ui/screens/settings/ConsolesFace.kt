@@ -243,7 +243,7 @@ internal fun EmulatorFace(host: SettingsHost, face: SettingsFace, back: () -> Un
     val console = menu.selected
     val choices = menu.choices[console] ?: return
     val multi = face == SettingsFace.MultiEmulator
-    val options = if (multi) choices.online else choices.variants
+    val options = if (multi) choices.online else choices.soloVariants
     val stored = if (multi) choices.multiplayerKey else choices.soloKey
     val active = options.firstOrNull { it.key == stored }
     FaceHeader(modeTitle(console, multi), console.displayName, back)

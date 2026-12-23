@@ -5,6 +5,13 @@ import eu.emufii.app.library.Console
 import java.io.InputStream
 import java.util.zip.CRC32
 
+private val gameBoyButtons = mapOf(
+    KeyEvent.KEYCODE_BUTTON_A to 8, KeyEvent.KEYCODE_BUTTON_B to 0,
+    KeyEvent.KEYCODE_BUTTON_SELECT to 2, KeyEvent.KEYCODE_BUTTON_START to 3,
+    KeyEvent.KEYCODE_DPAD_UP to 4, KeyEvent.KEYCODE_DPAD_DOWN to 5,
+    KeyEvent.KEYCODE_DPAD_LEFT to 6, KeyEvent.KEYCODE_DPAD_RIGHT to 7,
+)
+
 /**
  * A console the app runs itself: its libretro core (built with the app, in the native library dir),
  * the engine's input map, and the options every peer of a session loads. The handshake hashes the
@@ -73,6 +80,12 @@ enum class RetroSystem(
             KeyEvent.KEYCODE_DPAD_LEFT to 6, KeyEvent.KEYCODE_DPAD_RIGHT to 7,
         )
     ),
+    GB(Console.GB, "libemufii_gb_link.so", "gb", 160f / 144f, gameBoyButtons),
+    GBC(Console.GBC, "libemufii_gb_link.so", "gbc", 160f / 144f, gameBoyButtons),
+    GBA(
+        Console.GBA, "libemufii_gba_link.so", "gba", 240f / 160f,
+        gameBoyButtons + mapOf(KeyEvent.KEYCODE_BUTTON_L1 to 10, KeyEvent.KEYCODE_BUTTON_R1 to 11)
+    ),
     GAMECUBE(
         Console.GAMECUBE, "libemufii_dolphin.so", "gc", 4f / 3f,
         mapOf(
@@ -131,7 +144,7 @@ enum class RetroSystem(
     /** `key=value` pairs for the core; [seats] is the session's, a multitap is not neutral on every game. */
     fun options(seats: Int): List<String> = when (this) {
         // native/cores/n64/core-options.cfg is built into the bridge whole.
-        NES, N64, GAMECUBE, WII -> emptyList()
+        NES, N64, GB, GBC, GBA, GAMECUBE, WII -> emptyList()
         MASTER_SYSTEM, MEGA_DRIVE -> listOf(
             "blastem_ram_init=zero",
             "blastem_io_1=gamepad6.1",

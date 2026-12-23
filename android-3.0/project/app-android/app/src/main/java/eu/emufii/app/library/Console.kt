@@ -82,28 +82,28 @@ enum class Console(
         folderExtensions = setOf("zip", "7z", "bin")
     ),
 
-    // From here on: played alone through an emulator the player installed (`players/PlayerCatalog`), no session.
     GB(
         label = "Game Boy",
         extensions = setOf("gb"),
-        backend = Backend.NONE,
+        backend = Backend.EMUFII,
         folderExtensions = setOf("zip", "7z")
     ),
 
     GBC(
         label = "Game Boy Color",
         extensions = setOf("gbc"),
-        backend = Backend.NONE,
+        backend = Backend.EMUFII,
         folderExtensions = setOf("zip", "7z")
     ),
 
     GBA(
         label = "Game Boy Advance",
         extensions = setOf("gba"),
-        backend = Backend.NONE,
+        backend = Backend.EMUFII,
         folderExtensions = setOf("zip", "7z")
     ),
 
+    // From here on, only solo play through an installed emulator.
     /** Every PlayStation format is another console's too: a disc is this one's by its folder alone. */
     PS1(
         label = "PlayStation",
@@ -259,6 +259,8 @@ enum class Console(
     );
 
     val usesBlastEm: Boolean get() = this == MASTER_SYSTEM || this == MEGA_DRIVE
+    val usesGameLink: Boolean get() = this == GB || this == GBC || this == GBA
+    val twoPlayerRoom: Boolean get() = usesBlastEm || usesGameLink
 
     /** The console's first year on sale, in Japan where it came first: a game on it cannot be older. */
     val since: Int

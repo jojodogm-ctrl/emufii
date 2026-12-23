@@ -141,12 +141,13 @@ data class EmulatorChoices(
     val multiplayerKey: String?,
 ) {
     val online = variants.filter { it.online }
-    val solo = variants.firstOrNull { it.key == soloKey } ?: automatic(variants)
+    val soloVariants = if (console.usesGameLink) variants.filterNot { it.online } else variants
+    val solo = soloVariants.firstOrNull { it.key == soloKey } ?: automatic(soloVariants)
     val multiplayer = online.firstOrNull { it.key == multiplayerKey } ?: automatic(online)
     val wfc: EmulatorVariant? get() = if (console != Console.DS) null else
         multiplayer ?: variants.firstOrNull { it.key in MelonDsPackage.candidates }
 
-    fun soloFor(override: String?): EmulatorVariant? = variants.firstOrNull { it.key == override } ?: solo
+    fun soloFor(override: String?): EmulatorVariant? = soloVariants.firstOrNull { it.key == override } ?: solo
 
     fun automatic(options: List<EmulatorVariant>): EmulatorVariant? {
         if (console == Console.SWITCH) {

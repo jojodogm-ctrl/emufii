@@ -866,7 +866,7 @@ internal class SessionScreenState(
                 val host = session.role == Session.Role.HOST
                 val seating = RetroSeats.of(rom.console, _members.value, _myHandle.value, host)
                     ?: return context.getString(when {
-                        rom.console.usesBlastEm -> R.string.retro_two_players
+                        rom.console.twoPlayerRoom -> R.string.retro_two_players
                         host -> R.string.retro_need_players
                         else -> R.string.retro_no_seat
                     })

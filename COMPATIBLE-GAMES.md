@@ -15,8 +15,13 @@ Emufii recognizes specific cartridge revisions. The lists show supported multipl
 | [N64](#n64) | One controller per player | 307 |
 | [Master System](#master-system) | One controller per player, two players | 80 |
 | [Mega Drive](#mega-drive) | One controller per player, two players | 403 |
+| [Game Boy](#game-boy) | Two players, Game Link Cable | 145 |
+| [Game Boy Color](#game-boy-color) | Two players, Game Link Cable | 22 |
+| [Game Boy Advance](#game-boy-advance) | Two players, Multi-Pak | 48 |
 | [DS · Leap](#leap) | Local wireless on Android 13+ | 29 games, 30 profiles |
 | [DS · Standard](#standard-wireless) | Local wireless on Android 13+ | Check your game card |
+
+**Game Link in the Android beta** starts a fresh game on each virtual handheld. The room never loads or writes personal saves. Progress ends with the session. Both players need the same cartridge revision. The list identifies cable modes and known revisions. Individual network tests cover a subset of the list.
 
 ## With a separate emulator
 
@@ -1884,6 +1889,253 @@ Emufii Online supports two players using separate controllers. Both players need
 - Zombies
 - Zombies Ate My Neighbors
 - Zoom!
+
+</details>
+
+## Game Boy
+
+Each player needs the same cartridge revision. Select the two-player Game Link mode in the game. Both players get their own screen and audio.
+
+Try [Conway's Conquerors v25](https://github.com/terriblecrow/Pocket-Conquerors/releases/tag/v25) by Terrible Crow. Both releases use the `.gb` extension. To play under Game Boy Color, rename the color build to `.gbc` on both devices. In **2 Players**, choose **Link Host** on one handheld and **Link Join** on the other, then press A on the host.
+
+<details>
+<summary><b>Show the 145 games</b></summary>
+
+- 4-in-1 Fun Pak
+- 4-in-1 Funpak - Volume II
+- After Burst
+- Asteroids
+- Atomic Punk
+- Balloon Kid
+- Baseball
+- Bases Loaded
+- Battle Arena Toshinden
+- Battle Bull
+- Battle Pingpong
+- Battleship
+- Bill Elliott's NASCAR Fast Tracks
+- Bionic Battler
+- Blades of Steel
+- Blodia
+- Bo Jackson - Two Games in One
+- Boggle Plus
+- Boomer's Adventure in ASMIK World
+- BreakThru!
+- Burai Fighter Deluxe
+- BurgerTime Deluxe
+- Conway's Conquerors
+- Cosmo Tank
+- Cyraid
+- Dexterity
+- Doraemon Kart
+- Double Dragon
+- Double Dragon 3 - The Arcade Game
+- Double Dragon II
+- Double Dribble - 5 on 5
+- Dr. Mario
+- Dungeon Land
+- Extra Bases
+- F-1 Race
+- F1 Pole Position
+- Faceball 2000
+- Fastest Lap
+- FIFA International Soccer
+- Fist of the North Star
+- Flipull
+- Football International
+- Fortified Zone
+- Gauntlet II
+- Go! Go! Tank
+- Golf
+- HAL Wrestling
+- Hatris
+- Heavyweight Championship Boxing
+- Heiankyo Alien
+- High Stakes Gambling
+- Hit the Ice - VHL - The Official Video Hockey League
+- Hunt for Red October, The
+- Hyper Lode Runner
+- In Your Face
+- Ishido - The Way of Stones
+- Jeep Jamboree - Off-Road Adventure
+- Jimmy Connors Tennis
+- Kaisen Game - Navyblue 90
+- Ken Griffey Jr. Presents Major League Baseball
+- Killer Instinct
+- King of Fighters '95, The
+- King of Fighters, The - Heat of Battle
+- Kingdom Crusade
+- Kirby's Star Stacker
+- Kwirk - He's A-maze-ing!
+- Loopz
+- Magnetic Soccer
+- Malibu Beach Volleyball
+- Marble Madness
+- Metal Masters
+- Mole Mania
+- Monopoly
+- Mortal Kombat
+- Mortal Kombat II
+- Motocross Maniacs
+- Nail 'n Scale
+- Navyblue 98
+- NBA All-Star Challenge
+- NBA All-Star Challenge 2
+- NFL Football
+- Ninja Boy 2
+- Nintendo World Cup
+- Nobunaga's Ambition
+- Pac-Man
+- Palamedes
+- Panel Action Bingo
+- Peke to Poko no Daruman Busters
+- Penguin Wars
+- Pinball - Revenge of the 'Gator
+- Pipe Dream
+- Pocket Puyo Puyo Tsuu
+- Pop'n TwinBee
+- Popeye
+- Popeye 2
+- Power Mission
+- Power Racer
+- Puyo Puyo
+- Puzznic
+- Q Billion
+- QIX
+- Quarth
+- Race Days
+- Radar Mission
+- Raging Fighter
+- Rampart
+- Riddick Bowe Boxing
+- Ring Rage
+- Roger Clemens' MVP Baseball
+- Samurai Shodown
+- Sea Battle
+- Serpent
+- Side Pocket
+- Sneaky Snakes
+- Snoopy's Magic Show
+- Soccer Mania
+- Space Invaders
+- Spud's Adventure
+- Spy vs Spy - Operation Boobytrap
+- Stargate
+- Street Fighter II
+- Super Chase H.Q.
+- Super R.C. Pro-Am
+- Super Scrabble
+- Tecmo Bowl
+- Tennis
+- Tetris
+- Tetris 2
+- Tetris Attack
+- Tetris Blast
+- Tetris Plus
+- Top Rank Tennis
+- Trax
+- Tumble Pop
+- Uno - Small World
+- Uno 2 - Small World
+- Volley Fire
+- Wave Race
+- Wild Snake
+- Wordtris
+- World Circuit Series
+- World Heroes 2 Jet
+- Yoshi
+- Yoshi's Cookie
+- Zoop
+
+</details>
+
+## Game Boy Color
+
+Choose the link battle or two-player mode. Trading from personal saves and infrared accessories are unavailable.
+
+<details>
+<summary><b>Show the 22 games</b></summary>
+
+- 3D Pocket Pool
+- AirForce Delta
+- All Star Tennis 2000
+- Army Men 2
+- Asteroids
+- Battleship
+- Bomberman Quest
+- Centipede
+- Chessmaster
+- Conway's Conquerors
+- Game & Watch Gallery 3
+- Hoyle Card Games
+- Magical Tetris Challenge
+- Mario Golf
+- Mario Tennis
+- Metal Gear Solid
+- Motocross Maniacs 2
+- Perfect Dark
+- Pokémon Puzzle Challenge
+- Snoopy Tennis
+- Super Mario Bros. Deluxe
+- Tetris DX
+
+</details>
+
+## Game Boy Advance
+
+Select Multi-Pak with two copies of the same revision. For Super Mario Advance and Mario & Luigi, choose Mario Bros. For A Link to the Past, choose Four Swords. Single-Pak boot and the wireless adapter are unavailable.
+
+<details>
+<summary><b>Show the 48 games</b></summary>
+
+- Advance Wars
+- Advance Wars 2 - Black Hole Rising
+- Bomberman Tournament
+- ChuChu Rocket!
+- Columns Crown
+- Digimon Racing
+- Doom
+- Doom II
+- Dr. Mario + Puzzle League
+- Duke Nukem Advance
+- F-Zero - Climax
+- F-Zero - GP Legend
+- F-Zero - Maximum Velocity
+- GT Advance - Championship Racing
+- GT Advance 2 - Rally Racing
+- GT Advance 3 - Pro Concept Racing
+- Guilty Gear X - Advance Edition
+- King of Fighters EX 2, The - Howling Blood
+- King of Fighters EX, The - NeoBlood
+- Kirby & The Amazing Mirror
+- Kirby - Nightmare in Dream Land
+- Konami Krazy Racers
+- Legend of Zelda, The - A Link to the Past & Four Swords
+- Mario & Luigi - Superstar Saga
+- Mario Golf - Advance Tour
+- Mario Kart - Super Circuit
+- Mario Tennis - Power Tour
+- Mortal Kombat - Deadly Alliance
+- Mortal Kombat - Tournament Edition
+- Mortal Kombat Advance
+- Puyo Pop
+- SEGA Rally Championship
+- Sonic Advance
+- Sonic Advance 2
+- Sonic Advance 3
+- Sonic Battle
+- Street Fighter Alpha 3
+- Super Mario Advance
+- Super Mario Advance 2 - Super Mario World
+- Super Mario Advance 3 - Yoshi's Island
+- Super Mario Advance 4 - Super Mario Bros. 3
+- Super Monkey Ball Jr.
+- Super Puzzle Fighter II
+- Super Street Fighter II Turbo - Revival
+- Tetris Worlds
+- Tony Hawk's Pro Skater 3
+- Tony Hawk's Pro Skater 4
+- V-Rally 3
 
 </details>
 

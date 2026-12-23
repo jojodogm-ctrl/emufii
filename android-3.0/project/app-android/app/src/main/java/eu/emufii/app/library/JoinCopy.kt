@@ -81,9 +81,13 @@ object JoinCopy {
         chosen: (T) -> Boolean,
     ): List<T> {
         val platform = host.console ?: Console.DS.takeIf { host.exact }
-        val eligible = items.filter { console(it).backend != Backend.NONE && (platform == null || console(it) == platform) }
         val id = host.titleId?.trim()?.takeIf(String::isNotEmpty)
         val sameId = { item: T -> id != null && matchesId(item, id) }
+        val eligible = items.filter {
+            val system = console(it)
+            system.backend != Backend.NONE && (platform == null || system == platform) &&
+                (!system.usesGameLink || sameId(it))
+        }
         val asked = eligible.firstOrNull(isAsked)
         val ranked = compareByDescending<T> { isAsked(it) }.thenByDescending { sameId(it) }.thenByDescending { chosen(it) }
         if (host.exact) {

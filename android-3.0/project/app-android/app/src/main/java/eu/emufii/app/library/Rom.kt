@@ -5,6 +5,9 @@ import java.io.File
 
 internal const val PSP_HOMEBREW_PREFIX = "PSP-HB-"
 
+// Game Link adds an online cartridge ID to games whose local settings and artwork have always used their names.
+internal fun Console.libraryProductCode(code: String?): String? = if (usesGameLink) null else code
+
 data class Rom(
     val uri: Uri,
     val filename: String,
@@ -32,7 +35,7 @@ data class Rom(
     internal val sessionTitles by lazy {
         sessionTitleKeys(displayName, filename, sourceDisplayName.takeUnless { ownName })
     }
-    val metadataKey: String? get() = if (pspHomebrew) productCode else sessionId
+    val metadataKey: String? get() = if (pspHomebrew) productCode else titleIdHex ?: console.libraryProductCode(productCode)
     internal val sortName = displayName.lowercase()
     val libraryKey: String = if (emufiiEdition) "$uri#emufii-edition" else uri.toString()
     val preferenceKey: String get() = groupPreferenceKey

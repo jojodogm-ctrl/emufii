@@ -66,7 +66,7 @@ class CompatDb private constructor(
 
     internal fun updatedBy(catalogue: CompatDb) = CompatDb(catalogue.byKey, multiplayerCartridges)
 
-    internal fun supportsMultipleControllers(console: Console, productCode: String?): Boolean =
+    internal fun isMultiplayerCartridge(console: Console, productCode: String?): Boolean =
         productCode != null && productCode in multiplayerCartridges && productCode.startsWith(console.shortLabel + "-")
 
     fun isBroken(rom: Rom): Boolean =

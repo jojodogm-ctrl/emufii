@@ -27,6 +27,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import eu.emufii.app.BuildConfig
 import eu.emufii.app.R
+import eu.emufii.app.compat.CompatCheck
 import eu.emufii.app.library.Console
 import eu.emufii.app.psp.HOST_SENTINEL
 import java.io.File
@@ -177,8 +178,9 @@ class RetroActivity : Activity() {
         val seat = intent.getIntExtra(EXTRA_SEAT, 1)
         val code = intent.getStringExtra(EXTRA_CODE)
         isGuest = mode == MODE_GUEST
-        if (system.console.usesBlastEm && mode != MODE_SOLO) {
-            require(seats == 2) { getString(R.string.retro_two_players) }
+        val link = system.console.usesGameLink
+        if (link || (system.console.usesBlastEm && mode != MODE_SOLO)) {
+            require(mode != MODE_SOLO && seats == 2) { getString(R.string.retro_two_players) }
         }
         require(mode in setOf(MODE_SOLO, MODE_HOST, MODE_GUEST) && seats in 1..4 &&
             (mode == MODE_SOLO || (!code.isNullOrBlank() && seat in 1..seats))) {
@@ -202,8 +204,19 @@ class RetroActivity : Activity() {
         val sha256 = MessageDigest.getInstance("SHA-256")
         runCatching {
             contentResolver.openInputStream(uri)?.use { input ->
+                val name = intent.getStringExtra(EXTRA_FILENAME) ?: uri.lastPathSegment.orEmpty()
+                if (link) {
+                    val product = rom.outputStream().use { output ->
+                        LinkCartridge.read(input, system.console, name, cacheDir, output, crc)
+                    }
+                    CompatCheck.warm(this)
+                    require(product == intent.getStringExtra(EXTRA_PRODUCT_CODE) &&
+                        CompatCheck.warmed().isMultiplayerCartridge(system.console, product)) {
+                        getString(R.string.retro_link_unknown)
+                    }
+                    return@use
+                }
                 val cartridge = if (system.console.usesBlastEm) {
-                    val name = intent.getStringExtra(EXTRA_FILENAME) ?: uri.lastPathSegment.orEmpty()
                     SegaCartridge.read(input, system.console, name, cacheDir)?.inputStream()
                         ?: error(getString(R.string.retro_no_rom))
                 } else input
@@ -222,11 +235,11 @@ class RetroActivity : Activity() {
         }.getOrElse { rom.delete(); throw it }
         val identity = when {
             system.dolphin -> "%08X".format(crc.value)
-            system == RetroSystem.N64 || system.console.usesBlastEm -> RetroSystem.productCode(system.console, crc.value)
+            system == RetroSystem.N64 || system.console.usesBlastEm || link -> RetroSystem.productCode(system.console, crc.value)
             else -> RetroSystem.productCode(system.console, rom.readBytes())
         }
-        val digest = sha256.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
-        val dir = if (classicOnline) File(root, classicRoomPath(code!!, seats, digest)).apply { mkdirs() } else root
+        val digest by lazy { sha256.digest().joinToString("") { "%02x".format(it.toInt() and 255) } }
+        val dir = if (classicOnline && !link) File(root, classicRoomPath(code!!, seats, digest)).apply { mkdirs() } else root
         val save = File(dir, "$identity.srm")
         if (system.dolphin && mode == MODE_SOLO) runCatching {
             eu.emufii.app.library.ConsoleSetup.applyDolphin(this, system.console, dir, rom, intent.getStringExtra(EXTRA_PRODUCT_CODE))
@@ -260,8 +273,8 @@ class RetroActivity : Activity() {
                 } else null,
                 port = RetroSystem.LOCKSTEP_PORT,
                 expectedSeats = (1 shl seats) - 1,
-                savePath = save.path,
-                persistSave = !isGuest || classicOnline,
+                savePath = if (link) "" else save.path,
+                persistSave = !link && (!isGuest || classicOnline),
             )
         )
         if (failure != null) {

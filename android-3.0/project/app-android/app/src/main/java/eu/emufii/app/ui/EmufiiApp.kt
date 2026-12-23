@@ -781,8 +781,14 @@ private fun EmufiiAppContent(settings: SettingsStore) {
 
     fun startLegacyJoinFlow(rom: RomRef?, code: String, remote: eu.emufii.app.network.RemoteSession) {
         if (remote.hostedAzahar && azaharGuestJob?.isCompleted == false) return
-        if (remote.console?.usesBlastEm == true && remote.members.size >= RetroSeats.maxPlayers(remote.console)) {
+        if (remote.console?.twoPlayerRoom == true && remote.members.size >= RetroSeats.maxPlayers(remote.console)) {
             return fail(R.string.flow_session_full, screen)
+        }
+        if (remote.console?.usesGameLink == true || rom?.console?.usesGameLink == true) {
+            if (rom == null || rom.console != remote.console || !remote.romTitleId.equals(rom.productCode, ignoreCase = true) ||
+                !CompatCheck.warmed().isMultiplayerCartridge(rom.console, rom.productCode)) {
+                return fail(R.string.finder_copy_needed, screen)
+            }
         }
         // Gates joining as well as hosting, and is said before the VPN prompt.
         if (rom?.console == Console.PS2 && !Ps2NetworkProfile.isReady(context)) {
@@ -1067,6 +1073,9 @@ private fun EmufiiAppContent(settings: SettingsStore) {
 
     fun startHostSession(asked: Rom, private: Boolean = false, carousel: Boolean = false, nsmbBeta: Boolean = false) {
         if (dsCreating || azaharHostJob?.isCompleted == false || legacyAzaharFallback != null) return
+        if (asked.console.usesGameLink && !CompatCheck.warmed().isMultiplayerCartridge(asked.console, asked.productCode)) {
+            return fail(context.getString(R.string.retro_link_unknown))
+        }
         if (asked.console == Console.DS && !ConsoleSetup.done(context, Console.DS)) {
             val invite = inviteOnHost
             scope.launch {

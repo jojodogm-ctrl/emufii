@@ -296,7 +296,7 @@ private fun ConsoleTile(console: Console, on: Boolean, preferred: Boolean, sheen
             Text(console.label, fontSize = if (console.label.length > 9) 12.sp else 13.5.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val i = info
             when {
-                console.backend == Backend.EMUFII -> Text(stringResource(R.string.onb_consoles_inside), fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = accentInk(), maxLines = 1)
+                console.backend == Backend.EMUFII -> Text(stringResource(if (console.usesGameLink) R.string.emufii_online else R.string.onb_consoles_inside), fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = accentInk(), maxLines = 1)
                 i == null -> Box(Modifier.width(64.dp).height(12.dp).skeleton(sheen, PillShape, bar = 8.dp))
                 !i.installed -> Text(stringResource(R.string.onb_consoles_missing, i.name), fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = warnInk(), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 else -> Text(listOfNotNull(i.name, i.version).joinToString(" "), fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

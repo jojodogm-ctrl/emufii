@@ -16,7 +16,7 @@ object DumpGroups {
         if (alone) return null
         compatKeys(console, productCode, titleIdHex).firstOrNull()?.let { return it }
         // The engine's CRC: only the same file twice.
-        if (console.backend == Backend.EMUFII) productCode?.let { return "${console.name}:$it" }
+        if (console.backend == Backend.EMUFII) console.libraryProductCode(productCode)?.let { return "${console.name}:$it" }
         return null
     }
 

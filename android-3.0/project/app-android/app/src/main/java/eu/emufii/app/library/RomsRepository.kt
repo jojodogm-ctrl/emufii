@@ -9,6 +9,7 @@ import eu.emufii.app.library.psp.PspUmdReader
 import eu.emufii.app.ds.DsCatalog
 import eu.emufii.app.library.switchfs.SwitchReader
 import eu.emufii.app.retro.RetroSystem
+import eu.emufii.app.retro.LinkCartridge
 import eu.emufii.app.retro.SegaCartridge
 import androidx.core.content.edit
 import java.io.IOException
@@ -504,10 +505,11 @@ class RomsRepository private constructor(private val context: Context) {
     /** The engine's ROM CRC is the identity: guests find the host's game by it, whatever the file is called. */
     private fun Candidate.toRetroRom(): Rom? {
         val limit = if (console == Console.N64) MAX_N64_ROM_BYTES else MAX_RETRO_ROM_BYTES
-        if (!console.usesBlastEm && size > limit) return null
+        if (!console.usesBlastEm && !console.usesGameLink && size > limit) return null
         val productCode = runCatching {
             context.contentResolver.openInputStream(uri)?.use { input ->
                 when {
+                    console.usesGameLink -> LinkCartridge.read(input, console, name, context.cacheDir)
                     console.usesBlastEm -> SegaCartridge.read(input, console, name, context.cacheDir)
                         ?.let { RetroSystem.productCode(console, it) }
                     console == Console.N64 -> RetroSystem.n64ProductCode(input, limit)
@@ -516,7 +518,7 @@ class RomsRepository private constructor(private val context: Context) {
             }
         }
             .onFailure { Log.w(TAG, "cannot read $uri", it) }.getOrNull()
-        if (productCode == null && !console.usesBlastEm) return null
+        if (productCode == null && !console.usesBlastEm && !console.usesGameLink) return null
         return Rom(
             uri = uri,
             filename = name,

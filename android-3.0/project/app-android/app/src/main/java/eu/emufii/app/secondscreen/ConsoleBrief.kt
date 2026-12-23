@@ -65,6 +65,11 @@ fun consoleBrief(console: Console): ConsoleBrief = when (console) {
         sessionCode = true,
         games = R.string.console_games_sega,
     )
+    Console.GB, Console.GBC, Console.GBA -> ConsoleBrief(
+        mode = R.string.console_mode_emufii,
+        sessionCode = true,
+        games = R.string.console_games_link,
+    )
     else -> ConsoleBrief(
         mode = R.string.console_mode_solo,
         sessionCode = false,
