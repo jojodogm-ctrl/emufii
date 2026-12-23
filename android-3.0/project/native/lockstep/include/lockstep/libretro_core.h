@@ -34,6 +34,18 @@ struct InputMap {
 bool inputMapFor(const std::string& system, InputMap* out);
 bool isGameLink(const std::string& system);
 
+class GameLinkLease {
+ public:
+  GameLinkLease() = default;
+  GameLinkLease(const GameLinkLease&) = delete;
+  GameLinkLease& operator=(const GameLinkLease&) = delete;
+  ~GameLinkLease();
+  bool acquire();
+
+ private:
+  bool held_ = false;
+};
+
 enum class HashSource { State, SystemRam };
 
 struct LibretroOptions {
@@ -98,7 +110,7 @@ class LibretroCore : public Core, public SaveRam {
   Api* api_ = nullptr;
   void* handle_ = nullptr;
   bool gameLoaded_ = false;
-  bool ownsLink_ = false;
+  GameLinkLease linkLease_;
   bool halted_ = false;
   int linkSeat_ = 1;
   Identity identity_;

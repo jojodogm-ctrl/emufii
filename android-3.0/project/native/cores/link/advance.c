@@ -214,7 +214,7 @@ static bool advance(void) {
   return false;
 }
 
-bool linkRun(const uint16_t keys[2], unsigned view, struct LinkFrame* frame) {
+bool linkRun(const uint16_t keys[2], struct LinkFrame* first, struct LinkFrame* second) {
   static const unsigned buttons[] = {8, 0, 2, 3, 7, 6, 4, 5, 11, 10};
   for (int i = 0; i < 2; ++i) {
     unsigned mask = 0;
@@ -223,16 +223,19 @@ bool linkRun(const uint16_t keys[2], unsigned view, struct LinkFrame* frame) {
     players[i].core->setKeys(players[i].core, mask);
   }
   if (!advance() || fatal) return false;
-  frame->pixels = players[view].completed;
   for (unsigned i = 0; i < 2; ++i) {
     struct mCore* core = players[i].core;
     int16_t discard[LINK_SAMPLES * 2];
-    int16_t* out = i == view ? frame->samples : discard;
+    struct LinkFrame* frame = i ? second : first;
+    int16_t* out = frame ? frame->samples : discard;
     blip_t* left = core->getAudioChannel(core, 0);
     blip_t* right = core->getAudioChannel(core, 1);
     int count = blip_read_samples(left, out, LINK_SAMPLES, true);
     if (blip_read_samples(right, out + 1, LINK_SAMPLES, true) != count) return false;
-    if (i == view) frame->count = count;
+    if (frame) {
+      frame->pixels = players[i].completed;
+      frame->count = count;
+    }
   }
   return true;
 }

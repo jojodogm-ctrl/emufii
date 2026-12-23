@@ -131,7 +131,16 @@ LibretroCore::~LibretroCore() {
     dlclose(handle_);
 #endif
   }
-  if (ownsLink_) linkInUse.clear();
+}
+
+bool GameLinkLease::acquire() {
+  if (linkInUse.test_and_set()) return false;
+  held_ = true;
+  return true;
+}
+
+GameLinkLease::~GameLinkLease() {
+  if (held_) linkInUse.clear();
 }
 
 void LibretroCore::bind() const {
@@ -145,12 +154,9 @@ bool LibretroCore::open(std::string* err) {
     return false;
   }
   // Activity teardown is asynchronous. A second frontend must not deinit the active pair.
-  if (isGameLink(opt_.system)) {
-    if (linkInUse.test_and_set()) {
-      *err = "a Game Link session is still open";
-      return false;
-    }
-    ownsLink_ = true;
+  if (isGameLink(opt_.system) && !linkLease_.acquire()) {
+    *err = "a Game Link session is still open";
+    return false;
   }
 #ifdef _WIN32
   try {
@@ -262,7 +268,10 @@ bool LibretroCore::loadGame(const std::string& romPath, std::string* err) {
                        info.need_fullpath ? 0 : rom_.size(), nullptr};
   const retro_game_info pair[] = {game, game};
   const bool link = isGameLink(opt_.system);
-  if (!(link ? api_->load_game_special(opt_.system == "gba" ? 0x201 : 0x101, pair, 2)
+  const auto mode = opt_.options.find("emufii_link_mode");
+  const bool radio = mode != opt_.options.end() && mode->second == "wireless";
+  const unsigned subsystem = opt_.system != "gba" ? 0x101 : radio ? 0x202 : 0x201;
+  if (!(link ? api_->load_game_special(subsystem, pair, 2)
              : api_->load_game(&game))) {
     *err = "the core refused " + romPath;
     return false;
@@ -280,6 +289,7 @@ bool LibretroCore::loadGame(const std::string& romPath, std::string* err) {
   std::string desc = "system=" + opt_.system + "\nmap=" + map_.name + "\n" + effectiveOptions();
   for (auto& kv : opt_.portDevices) desc += "port" + std::to_string(kv.first) + "=" + std::to_string(kv.second) + "\n";
   if (link) {
+    desc += "link=" + std::to_string(subsystem) + "\n";
     desc += "cartridge=" + std::to_string(fnv1a64(rom_.data(), rom_.size())) + "\n";
     runFrame();
   }

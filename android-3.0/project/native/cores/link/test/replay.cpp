@@ -74,7 +74,7 @@ static void checkpoint() {
   check(frames && videos == frames && samples > frames * 700ULL, "missing video or audio");
   Bytes state(retro_serialize_size());
   check(!state.empty() && retro_serialize(state.data(), state.size()), "no checkpoint");
-  printf("frames=%u state=%08x video=%08x", frames, lockstep::crc32(state.data(), state.size()),
+  printf("frames=%u samples=%zu state=%08x video=%08x", frames, size_t(samples), lockstep::crc32(state.data(), state.size()),
          lockstep::crc32(picture.data(), picture.size()));
   for (int i = 0; i < 2; ++i) {
     Bytes data = battery(i);

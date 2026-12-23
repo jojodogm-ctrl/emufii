@@ -8,11 +8,10 @@
 
 static GB_gameboy_t consoles[2];
 static uint32_t pixels[2][160 * 144];
-static uint32_t completed[160 * 144];
-static bool pending[2], complete[2];
-static int32_t skew;
-static struct LinkFrame* output;
-static GB_gameboy_t* audible;
+static uint32_t completed[2][160 * 144];
+static bool pending[2];
+static unsigned cycles[2];
+static struct LinkFrame* frames[2];
 
 static void startBit(GB_gameboy_t* gb, bool bit) {
   pending[gb == &consoles[1]] = bit;
@@ -32,7 +31,8 @@ static uint32_t rgb(GB_gameboy_t* gb, uint8_t r, uint8_t g, uint8_t b) {
 }
 
 static void sample(GB_gameboy_t* gb, GB_sample_t* pcm) {
-  if (gb != audible || !output || output->count >= LINK_SAMPLES) return;
+  struct LinkFrame* output = frames[gb == &consoles[1]];
+  if (!output || output->count >= LINK_SAMPLES) return;
   output->samples[output->count * 2] = pcm->left;
   output->samples[output->count * 2 + 1] = pcm->right;
   ++output->count;
@@ -40,18 +40,19 @@ static void sample(GB_gameboy_t* gb, GB_sample_t* pcm) {
 
 static void vblank(GB_gameboy_t* gb, GB_vblank_type_t type) {
   (void)type;
-  complete[gb == &consoles[1]] = true;
-  if (gb == audible) memcpy(completed, pixels[gb == &consoles[1]], sizeof(completed));
+  unsigned i = gb == &consoles[1];
+  if (frames[i]) memcpy(completed[i], pixels[i], sizeof(completed[i]));
 }
 
 bool linkOpen(const struct LinkCart carts[2], enum LinkMode mode, const uint8_t* bios) {
   if (mode != LINK_CABLE || bios) return false;
   memset(pixels, 0, sizeof(pixels));
+  memset(completed, 0, sizeof(completed));
+  memset(cycles, 0, sizeof(cycles));
   GB_random_seed(12345);
-  skew = 0;
   for (int i = 0; i < 2; ++i) {
     const struct LinkCart* cart = &carts[i];
-    if (cart->size < 0x150 || cart->size > 8 * 1024 * 1024) return false;
+    if (!cart->rom || cart->size < 0x150 || cart->size > 8 * 1024 * 1024) return false;
     const bool color = (cart->rom[0x143] & 0x80) != 0;
     GB_gameboy_t* gb = &consoles[i];
     pending[i] = true;
@@ -67,7 +68,7 @@ bool linkOpen(const struct LinkCart carts[2], enum LinkMode mode, const uint8_t*
     GB_set_serial_transfer_bit_end_callback(gb, finishBit);
     GB_load_rom_from_buffer(gb, cart->rom, cart->size);
     if (cart->saveSize) {
-      if (!gb->mbc_ram || cart->saveSize != gb->mbc_ram_size) return false;
+      if (!cart->save || !gb->mbc_ram || cart->saveSize != gb->mbc_ram_size) return false;
       memcpy(gb->mbc_ram, cart->save, cart->saveSize);
     }
     GB_set_rtc_mode(gb, GB_RTC_MODE_ACCURATE);
@@ -80,33 +81,37 @@ void linkClose(void) {
   for (int i = 0; i < 2; ++i) {
     if (GB_is_inited(&consoles[i])) GB_free(&consoles[i]);
   }
-  audible = NULL;
-  output = NULL;
+  frames[0] = frames[1] = NULL;
 }
 
-bool linkRun(const uint16_t keys[2], unsigned view, struct LinkFrame* frame) {
+bool linkRun(const uint16_t keys[2], struct LinkFrame* first, struct LinkFrame* second) {
   static const unsigned buttons[] = {7, 6, 4, 5, 8, 0, 2, 3};
   for (int i = 0; i < 2; ++i) {
     unsigned mask = 0;
     for (unsigned k = 0; k < GB_KEY_MAX; ++k)
       mask |= ((keys[i] >> buttons[k]) & 1) << k;
     GB_set_key_mask(&consoles[i], mask);
-    complete[i] = false;
   }
-  output = frame;
-  audible = &consoles[view];
-  for (unsigned steps = 0; steps < 200000 && (!complete[0] || !complete[1]); ++steps) {
-    if (skew <= 0) skew += GB_run(&consoles[0]);
-    else skew -= GB_run(&consoles[1]);
+  frames[0] = first;
+  frames[1] = second;
+  // LCD power changes can trigger early vblanks. GB_run counts cycles at 8 MHz.
+  const unsigned period = 2 * LCDC_PERIOD;
+  for (unsigned steps = 0; steps < 200000 && (cycles[0] < period || cycles[1] < period); ++steps) {
+    unsigned i = cycles[0] > cycles[1];
+    cycles[i] += GB_run(&consoles[i]);
   }
-  output = NULL;
-  frame->pixels = completed;
-  return complete[0] && complete[1];
+  if (first) first->pixels = completed[0];
+  if (second) second->pixels = completed[1];
+  frames[0] = frames[1] = NULL;
+  if (cycles[0] < period || cycles[1] < period) return false;
+  cycles[0] -= period;
+  cycles[1] -= period;
+  return true;
 }
 
 size_t linkStateSize(void) {
   return GB_get_save_state_size_no_bess(&consoles[0]) + GB_get_save_state_size_no_bess(&consoles[1]) +
-         sizeof(skew) + 2;
+         sizeof(cycles) + 2;
 }
 
 bool linkState(uint8_t* out) {
@@ -114,9 +119,9 @@ bool linkState(uint8_t* out) {
     GB_save_state_to_buffer_no_bess(&consoles[i], out);
     out += GB_get_save_state_size_no_bess(&consoles[i]);
   }
-  memcpy(out, &skew, sizeof(skew));
-  out[sizeof(skew)] = pending[0];
-  out[sizeof(skew) + 1] = pending[1];
+  memcpy(out, cycles, sizeof(cycles));
+  out[sizeof(cycles)] = pending[0];
+  out[sizeof(cycles) + 1] = pending[1];
   return true;
 }
 

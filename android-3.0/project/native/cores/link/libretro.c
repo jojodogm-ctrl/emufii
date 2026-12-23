@@ -31,7 +31,7 @@ void retro_get_system_info(struct retro_system_info* info) {
 #ifdef LINK_GBA
   *info = (struct retro_system_info){"mGBA Link", "26b7884b-2", "gba", false, false};
 #else
-  *info = (struct retro_system_info){"SameBoy Link", "aa158a88-2", "gb|gbc", false, false};
+  *info = (struct retro_system_info){"SameBoy Link", "aa158a88-3", "gb|gbc", false, false};
 #endif
 }
 
@@ -92,7 +92,7 @@ void retro_run(void) {
   uint16_t keys[2];
   for (unsigned i = 0; i < 2; i++) keys[i] = input(i, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_MASK);
   frame.count = 0;
-  if (!linkRun(keys, view, &frame)) {
+  if (!linkRun(keys, view ? NULL : &frame, view ? &frame : NULL)) {
     environment(RETRO_ENVIRONMENT_SHUTDOWN, NULL);
     return;
   }

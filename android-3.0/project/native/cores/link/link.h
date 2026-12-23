@@ -23,7 +23,7 @@ enum LinkMode { LINK_CABLE, LINK_WIRELESS, LINK_SINGLE_PAK };
 
 bool linkOpen(const struct LinkCart carts[2], enum LinkMode mode, const uint8_t* bios);
 void linkClose(void);
-bool linkRun(const uint16_t keys[2], unsigned view, struct LinkFrame* frame);
+bool linkRun(const uint16_t keys[2], struct LinkFrame* first, struct LinkFrame* second);
 size_t linkStateSize(void);
 bool linkState(uint8_t* out);
 void* linkRam(unsigned player, size_t* size);
