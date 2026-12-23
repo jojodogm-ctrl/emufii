@@ -1,5 +1,6 @@
 package eu.emufii.app.library
 
+import eu.emufii.app.azahar.AzaharPackage
 import eu.emufii.app.wfc.MelonDsPackage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -48,6 +49,15 @@ class EmulatorChoicesTest {
         assertEquals(nightly, picks.multiplayer)
         assertEquals(eden, picks.copy(variants = listOf(eden, nightly.copy(lastUpdate = 10))).multiplayer)
         assertEquals(nightly, picks.copy(soloKey = null, multiplayerKey = eden.key).solo)
+    }
+
+    @Test fun azaharRfIsOfferedBesideAzaharAndNeverPickedOverIt() {
+        val installed = Console.THREE_DS.emulatorPackages.map { variant(it, online = true) }
+        val picks = EmulatorChoices(Console.THREE_DS, installed, null, null)
+        assertEquals(AzaharPackage.MAIN, picks.multiplayer?.key)
+        assertEquals(AzaharPackage.MAIN, picks.solo?.key)
+        assertEquals(AzaharPackage.RF, picks.copy(multiplayerKey = AzaharPackage.RF).multiplayer?.key)
+        assertEquals(AzaharPackage.RF, picks.copy(variants = installed.filter { it.key == AzaharPackage.RF }).multiplayer?.key)
     }
 
     @Test fun builtInSessionsIgnoreExternalSoloCores() {

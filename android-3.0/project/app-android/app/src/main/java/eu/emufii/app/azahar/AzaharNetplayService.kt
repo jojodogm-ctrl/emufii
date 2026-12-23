@@ -541,12 +541,17 @@ class AzaharNetplayService : AccessibilityService() {
         val titles = updateTitles.getOrPut(pkg) {
             NetplayLabels.of(this, pkg, NetplayLabels.UPDATE_AVAILABLE)
         }
-        if (titles.none { root.findAccessibilityNodeInfosByText(it).isNotEmpty() }) return false
+        if (titles.none { root.findAccessibilityNodeInfosByText(it).isNotEmpty() } && !rfUpdatePrompt(root, pkg)) return false
         val cancel = root.findAccessibilityNodeInfosByViewId(DIALOG_NEGATIVE).firstOrNull()
             ?: return false
         Log.d(TAG, "dismissing $pkg's update prompt")
         return cancel.performClick()
     }
+
+    /** Azahar RF titles its prompt after the release. While it downloads, the negative button cancels the download. */
+    private fun rfUpdatePrompt(root: AccessibilityNodeInfo, pkg: String): Boolean =
+        pkg == AzaharPackage.RF && root.findAnywhere(pkg, RF_UPDATE_INSTALLED) != null &&
+            root.findById(pkg, RF_UPDATE_PROGRESS) == null
 
     private fun AccessibilityNodeInfo.performClick(): Boolean {
         var node: AccessibilityNodeInfo? = this
@@ -611,6 +616,9 @@ class AzaharNetplayService : AccessibilityService() {
 
         /** An AlertDialog's negative button, "Cancel" on Azahar's update prompt. */
         const val DIALOG_NEGATIVE = "android:id/button2"
+
+        const val RF_UPDATE_INSTALLED = "text_installed"
+        const val RF_UPDATE_PROGRESS = "progress_download"
 
         /** Six looks at [RECHECK_MS]: three seconds for a sheet to finish rising. */
         const val MAX_REFUSED_CLICKS = 6
