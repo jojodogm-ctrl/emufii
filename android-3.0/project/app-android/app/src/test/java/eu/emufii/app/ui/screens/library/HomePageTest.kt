@@ -59,6 +59,16 @@ class HomePageTest {
         assertNull(PileId.of(""))
     }
 
+    @Test fun aPinnedGameIsFoundAgainInItsGroup() {
+        val entries = listOf("zelda" to emptyList(), "mario-eu" to listOf("mario-eu", "mario-us"), "kirby" to emptyList<String>())
+        fun find(key: String) = pinned(entries, key, { it.first }, { it.second })?.first
+        assertEquals("zelda", find("zelda"))
+        assertEquals("mario-eu", find("mario-us"))
+        assertNull(find("metroid"))
+        // Its own entry again once it left the group.
+        assertEquals("mario-us", pinned(entries + ("mario-us" to emptyList()), "mario-us", { it.first }, { it.second })?.first)
+    }
+
     @Test fun blocksFillTheirLineUntilItsColumnsAreTaken() {
         fun shelf(id: String, span: Int) = PageBlock.Shelf(id, span = span)
         val lines = HomePage(listOf(shelf("a", 2), shelf("b", 1), shelf("c", 2), shelf("d", 4), shelf("e", 1), shelf("f", 9))).lines()

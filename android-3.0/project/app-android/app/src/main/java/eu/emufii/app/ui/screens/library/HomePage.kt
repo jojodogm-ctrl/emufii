@@ -60,7 +60,7 @@ internal sealed interface PageBlock {
         override val look: BlockLook = BlockLook(),
     ) : PageBlock
 
-    /** One game on its own, by the key its settings follow. */
+    /** One game on its own, by the key its settings follow: read through [pinned], which finds it again in a group. */
     data class Game(
         override val id: String,
         val game: String,
@@ -68,6 +68,16 @@ internal sealed interface PageBlock {
         override val look: BlockLook = BlockLook(),
     ) : PageBlock
 }
+
+/**
+ * The entry a pinned [key] names: the game whose key it is, else the one that now stands for the dump it was. The page
+ * is not rewritten when dumps group, so a game that leaves its group is found under its own key again.
+ */
+internal fun <T> pinned(entries: List<T>, key: String, own: (T) -> String, dumps: (T) -> List<String>): T? =
+    entries.firstOrNull { own(it) == key } ?: entries.firstOrNull { key in dumps(it) }
+
+internal fun List<eu.emufii.app.library.Rom>.pinned(key: String): eu.emufii.app.library.Rom? =
+    pinned(this, key, { it.preferenceKey }) { rom -> rom.versions.map { it.preferenceKey } }
 
 /** The page under the home row: the player's blocks, first to last. With none, the home row is the whole library. */
 internal data class HomePage(val blocks: List<PageBlock>) {
