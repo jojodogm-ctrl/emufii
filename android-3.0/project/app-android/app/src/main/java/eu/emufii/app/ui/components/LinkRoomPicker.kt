@@ -54,7 +54,10 @@ internal fun LinkRoomPicker(
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             PadDialogText(rom.displayName)
-            GhostButton(stringResource(R.string.link_cable_fresh), onClick = { onHost(null, null) }, fillWidth = true)
+            if (host.multiPak) {
+                val label = if (host.single) R.string.link_multi else R.string.link_cable_fresh
+                GhostButton(stringResource(label), onClick = { onHost(null, null) }, fillWidth = true)
+            }
             if (host.single) PadDialogText(stringResource(R.string.link_single_info))
             if (host.save != null) PadDialogText(stringResource(R.string.link_trade_info))
             for (room in options) {

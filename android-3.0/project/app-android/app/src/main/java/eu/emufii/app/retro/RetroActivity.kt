@@ -281,7 +281,7 @@ class RetroActivity : Activity() {
                     require(product == intent.getStringExtra(EXTRA_PRODUCT_CODE)) {
                         getString(R.string.retro_link_start)
                     }
-                    require(CompatCheck.warmed().isMultiplayerCartridge(system.console, product)) {
+                    require(linkMode != null || CompatCheck.warmed().supportsStandardLink(system.console, product)) {
                         getString(R.string.retro_link_unknown)
                     }
                     return@use

@@ -72,7 +72,7 @@ class CompatDb private constructor(
                     if (link != null) links[id] = LinkGame(
                         id, game.getString("name"), save,
                         french != null && (0 until french.length()).any { french.getString(it) == id },
-                        link.optBoolean("wireless"), link.optBoolean("single"),
+                        link.optBoolean("wireless"), link.optBoolean("single"), link.optBoolean("multi", true),
                     )
                 }
             }
@@ -84,6 +84,9 @@ class CompatDb private constructor(
 
     internal fun linkGame(console: Console, id: String?): LinkGame? =
         if (isMultiplayerCartridge(console, id)) linkGames[id] else null
+
+    internal fun supportsStandardLink(console: Console, id: String?): Boolean =
+        isMultiplayerCartridge(console, id) && linkGames[id]?.multiPak != false
 
     internal fun isMultiplayerCartridge(console: Console, productCode: String?): Boolean =
         productCode != null && productCode in multiplayerCartridges && productCode.startsWith(console.shortLabel + "-")

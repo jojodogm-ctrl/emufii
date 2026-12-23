@@ -1931,9 +1931,9 @@
 {"name":"Doom II","keys":["GBA-60CD3207","GBA-C885D9E9"]},
 {"name":"Dr. Mario + Puzzle League","keys":["GBA-129BF78F","GBA-4C2B7349","GBA-FB7A7567"]},
 {"name":"Duke Nukem Advance","keys":["GBA-06570282","GBA-DC7DAB56"]},
-{"name":"F-Zero - Climax","keys":["GBA-DBDC71E3"]},
-{"name":"F-Zero - GP Legend","keys":["GBA-2446B920","GBA-781AAB58","GBA-F1D5601B"]},
-{"name":"F-Zero - Maximum Velocity","keys":["GBA-25E3FC9A","GBA-BD5E9798"]},
+{"name":"F-Zero - Climax","keys":["GBA-DBDC71E3"],"link":{"single":true}},
+{"name":"F-Zero - GP Legend","keys":["GBA-2446B920","GBA-781AAB58","GBA-F1D5601B"],"link":{"single":true}},
+{"name":"F-Zero - Maximum Velocity","keys":["GBA-25E3FC9A","GBA-BD5E9798"],"link":{"single":true}},
 {"name":"GT Advance - Championship Racing","keys":["GBA-8C411ACC"]},
 {"name":"GT Advance 2 - Rally Racing","keys":["GBA-73411578","GBA-F335DB88"]},
 {"name":"GT Advance 3 - Pro Concept Racing","keys":["GBA-03898E7F","GBA-0A331E11"]},
@@ -1973,5 +1973,6 @@
 {"name":"Tetris Worlds","keys":["GBA-4A834FC2","GBA-7B729804","GBA-AD97EB3F","GBA-DD271470","GBA-FCF2D471"]},
 {"name":"Tony Hawk's Pro Skater 3","keys":["GBA-74174675","GBA-8D132067","GBA-F669A368"]},
 {"name":"Tony Hawk's Pro Skater 4","keys":["GBA-8CB0AA77"]},
+{"name":"Ultimate Brain Games","keys":["GBA-B6C9F401"],"link":{"single":true,"multi":false}},
 {"name":"V-Rally 3","keys":["GBA-02D20287","GBA-A0AA46B9","GBA-D3AE3D37"]}
 ]}

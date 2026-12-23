@@ -1551,8 +1551,9 @@
     <string name="retro_link_title">Game Link</string>
     <string name="link_cable_fresh">Cable · New game</string>
     <string name="link_wireless_fresh">Wireless Adapter · New game</string>
+    <string name="link_multi">Multi-Pak</string>
     <string name="link_single">Single-Pak</string>
-    <string name="link_single_info">Both players need the same cartridge version and a local 16 KiB GBA BIOS. Each device runs both consoles and shows only its own screen.</string>
+    <string name="link_single_info">For Single-Pak, both players need the same cartridge version and a local 16 KiB GBA BIOS. Each device runs both consoles and shows only its own screen.</string>
     <string name="link_trade_info">For a trade, each player picks a save from their own edition. The host needs both games in the library. Only matching languages are listed.</string>
     <string name="link_trade_cable">Cable trade · %1$s</string>
     <string name="link_trade_radio">Wireless trade · %1$s</string>

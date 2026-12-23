@@ -100,6 +100,7 @@ class GameLinkTest {
         val singlePak = listOf(
             "ED316E37", "63F70FD8", "7EFEE7F7", "49DDA5E6",
             "1E4C6D6A", "FCFEF343", "40A48276", "A44BA79F", "E718D850",
+            "BD5E9798", "781AAB58", "DBDC71E3", "B6C9F401",
         )
         for (id in singlePak) {
             assertEquals(LinkMode.SINGLE, mode("S:GBA-$id:GBA-$id"))
@@ -110,6 +111,24 @@ class GameLinkTest {
         assertNull(mode("S:GBA-0E12C3AD:GBA-0E12C3AD"))
         assertNull(mode("W:GBA-ED316E37:GBA-ED316E37"))
         assertNull(mode("T:GBA-0E12C3AD:GBA-0E12C3AD"))
+    }
+
+    @Test fun singlePakOnlyGamesNeedALocalCopyButCannotStartInMultiPak() {
+        val db = CompatDb.EMPTY.withMultiplayerCartridges(File("src/main/assets/retro-multiplayer.json").readText())
+        val chess = "GBA-B6C9F401"
+        val kart = "GBA-ED316E37"
+        fun guest(code: String) = LinkRoom.guestId(code, Console.GBA, db)
+        assertTrue(db.isMultiplayerCartridge(Console.GBA, chess))
+        assertFalse(requireNotNull(db.linkGame(Console.GBA, chess)).multiPak)
+        assertFalse(db.supportsStandardLink(Console.GBA, chess))
+        assertNull(guest(chess))
+        assertNull(guest("GL2:S:$chess:$kart"))
+        assertEquals(chess, guest("GL2:S:$chess:$chess"))
+        assertEquals(kart, guest(kart))
+        assertEquals(kart, guest("GL2:S:$kart:$kart"))
+        assertEquals("GBA-20025842", guest("GBA-20025842"))
+        assertNull(guest("GBA-00000000"))
+        assertEquals("GBA-BA3285E3", guest("GL2:T:GBA-5DC668F6:GBA-BA3285E3"))
     }
 
     @Test fun aLinkRoomHasTwoSeatsAndSeparateInputs() {

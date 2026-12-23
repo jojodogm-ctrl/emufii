@@ -781,8 +781,8 @@ private fun EmufiiAppContent(settings: SettingsStore) {
 
     // The library file a join takes, the same choice for every way into a room; [read] reads the copies not read yet.
     suspend fun joinCopy(asked: RomRef?, remote: eu.emufii.app.network.RemoteSession, read: Boolean): RomRef? {
-        val link = LinkRoom.read(remote.romTitleId, remote.console, CompatCheck.warmed())
-        val host = eu.emufii.app.library.HostCopy(link?.guest?.id ?: remote.romTitleId, remote.romTitle,
+        val expected = LinkRoom.guestId(remote.romTitleId, remote.console, CompatCheck.warmed())
+        val host = eu.emufii.app.library.HostCopy(expected, remote.romTitle,
             sha256 = remote.ds?.takeIf { it.guestBoot != "download-play" }?.romSha256,
             crc32 = remote.romHash?.takeIf { remote.ds == null }, console = remote.console,
             partner = eu.emufii.app.ds.DsJoinPolicy.partner(remote.ds))
@@ -798,10 +798,10 @@ private fun EmufiiAppContent(settings: SettingsStore) {
             return fail(R.string.flow_session_full, screen)
         }
         val link = LinkRoom.read(remote.romTitleId, remote.console, CompatCheck.warmed())
-        val expected = link?.guest?.id ?: remote.romTitleId
+        val expected = link?.guest?.id ?: LinkRoom.guestId(remote.romTitleId, remote.console, CompatCheck.warmed())
         if (remote.console?.usesGameLink == true || rom?.console?.usesGameLink == true) {
-            if (rom == null || rom.console != remote.console || !expected.equals(rom.productCode, ignoreCase = true) ||
-                !CompatCheck.warmed().isMultiplayerCartridge(rom.console, rom.productCode)) {
+            if (rom == null || rom.console != remote.console || expected == null ||
+                !expected.equals(rom.productCode, ignoreCase = true)) {
                 return fail(R.string.finder_copy_needed, screen)
             }
         }

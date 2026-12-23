@@ -15,6 +15,7 @@ internal data class LinkGame(
     val french: Boolean,
     val wireless: Boolean,
     val single: Boolean,
+    val multiPak: Boolean = true,
 ) {
     fun tradesWith(other: LinkGame): Boolean =
         save != null && save.generation == other.save?.generation && french == other.french
@@ -49,6 +50,11 @@ internal class LinkRoom private constructor(val mode: LinkMode, val host: LinkGa
                     if (host.wireless && other.wireless) add(LinkRoom(LinkMode.WIRELESS_TRADE, host, other))
                 }
             }
+        }
+
+        fun guestId(code: String?, console: Console?, db: CompatDb): String? {
+            if (console?.usesGameLink != true || db.supportsStandardLink(console, code)) return code
+            return read(code, console, db)?.guest?.id
         }
 
         fun read(code: String?, console: Console?, db: CompatDb): LinkRoom? {
