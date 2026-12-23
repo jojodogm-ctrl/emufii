@@ -17,6 +17,7 @@ struct Player {
   struct mCore* core;
   struct GBASIOLockstepNode node;
   struct GBASIORFU radio;
+  struct mTimingEvent slice;
   uint64_t cycles;
   uint8_t save[SIZE_CART_FLASH1M];
   color_t pixels[240 * 160];
@@ -48,6 +49,14 @@ static void frameEnded(void* context) {
   memcpy(p->completed, p->pixels, sizeof(p->pixels));
 }
 
+// During multiboot the two ports switch modes independently. Bound the skew even when no cable event fires.
+static void endSlice(struct mTiming* timing, void* context, uint32_t late) {
+  struct Player* p = context;
+  struct GBA* gba = p->core->board;
+  gba->earlyExit = true;
+  mTimingSchedule(timing, &p->slice, VIDEO_HORIZONTAL_LENGTH - (int32_t)late);
+}
+
 static bool signalPeer(struct mLockstep* lock, unsigned mask) {
   (void)lock;
   waiting &= ~mask;
@@ -66,8 +75,11 @@ static void addCycles(struct mLockstep* lock, int id, int32_t cycles) {
   if (!id && host->mode == SIO_MULTI && lock->transferActive == TRANSFER_IDLE) {
     // The clock idles high. During a multiboot handoff the guest briefly leaves SD as a GPIO input.
     host->rcnt |= 1;
-    if (linkMode == LINK_SINGLE_PAK && guest->mode == SIO_GPIO && !(guest->rcnt & (1 << 5)))
-      host->siocnt = GBASIOMultiplayerFillReady(host->siocnt);
+    if (linkMode == LINK_SINGLE_PAK) {
+      if (guest->mode == SIO_GPIO && !(guest->rcnt & (1 << 5)))
+        host->siocnt = GBASIOMultiplayerFillReady(host->siocnt);
+      host->rcnt = (host->rcnt & ~2) | (GBASIOMultiplayerIsReady(host->siocnt) ? 2 : 0);
+    }
   }
   if (!id && guest->mode > SIO_MULTI) return;
   credit += cycles;
@@ -157,6 +169,10 @@ static bool initPlayer(int index, const struct LinkCart* cart, const uint8_t* bi
   GBASIOSetDriver(&gba->sio, &p->node.d, SIO_NORMAL_32);
   // Installing the first driver also selects it while the port is still in GPIO mode.
   GBASIOReset(&gba->sio);
+  if (linkMode == LINK_SINGLE_PAK) {
+    p->slice = (struct mTimingEvent){.context = p, .callback = endSlice, .name = "Single-Pak slice"};
+    mTimingSchedule(core->timing, &p->slice, VIDEO_HORIZONTAL_LENGTH);
+  }
   return true;
 }
 
@@ -259,7 +275,7 @@ struct CableState {
   uint16_t multi[4];
   uint32_t normal[4];
   struct {
-    int32_t mode, next, diff, finished, normalSO, scheduled;
+    int32_t mode, next, diff, finished, normalSO, scheduled, slice;
     uint16_t rcnt, siocnt;
   } nodes[2];
 };
@@ -303,6 +319,7 @@ bool linkState(uint8_t* out) {
     }
     state->nodes[i].scheduled = mTimingIsScheduled(p->core->timing, event)
         ? mTimingUntil(p->core->timing, event) : -1;
+    state->nodes[i].slice = linkMode == LINK_SINGLE_PAK ? mTimingUntil(p->core->timing, &p->slice) : -1;
     state->nodes[i].rcnt = gba->sio.rcnt;
     state->nodes[i].siocnt = gba->sio.siocnt;
     if (!p->core->saveState(p->core, out)) return false;
