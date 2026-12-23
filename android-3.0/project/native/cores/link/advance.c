@@ -61,8 +61,15 @@ static bool waitForPeer(struct mLockstep* lock, unsigned mask) {
 }
 
 static void addCycles(struct mLockstep* lock, int id, int32_t cycles) {
-  (void)lock;
-  if (!id && players[1].node.d.p->mode > SIO_MULTI) return;
+  struct GBASIO* host = players[0].node.d.p;
+  struct GBASIO* guest = players[1].node.d.p;
+  if (!id && host->mode == SIO_MULTI && lock->transferActive == TRANSFER_IDLE) {
+    // The clock idles high. During a multiboot handoff the guest briefly leaves SD as a GPIO input.
+    host->rcnt |= 1;
+    if (linkMode == LINK_SINGLE_PAK && guest->mode == SIO_GPIO && !(guest->rcnt & (1 << 5)))
+      host->siocnt = GBASIOMultiplayerFillReady(host->siocnt);
+  }
+  if (!id && guest->mode > SIO_MULTI) return;
   credit += cycles;
   if (sleeping) players[1].node.nextEvent += credit;
   sleeping = false;
@@ -193,6 +200,7 @@ void linkClose(void) {
     mCoreConfigDeinit(&core->config);
     core->deinit(core);
     players[i].core = NULL;
+    memset(players[i].save, 0, sizeof(players[i].save));
   }
   mLockstepDeinit(&cable.d);
   mLogSetDefaultLogger(NULL);

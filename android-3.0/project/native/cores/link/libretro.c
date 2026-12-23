@@ -29,7 +29,7 @@ void retro_deinit(void) { retro_unload_game(); }
 
 void retro_get_system_info(struct retro_system_info* info) {
 #ifdef LINK_GBA
-  *info = (struct retro_system_info){"mGBA Link", "26b7884b-2", "gba", false, false};
+  *info = (struct retro_system_info){"mGBA Link", "26b7884b-3", "gba", false, false};
 #else
   *info = (struct retro_system_info){"SameBoy Link", "aa158a88-3", "gb|gbc", false, false};
 #endif
