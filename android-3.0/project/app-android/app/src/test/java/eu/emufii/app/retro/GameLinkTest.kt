@@ -30,7 +30,7 @@ class GameLinkTest {
     @get:Rule val cache = TemporaryFolder()
     private val systems = listOf(Console.GB, Console.GBC, Console.GBA)
 
-    @Test fun onlyCartridgesWithAPlayableCableModeGetTheBadge() {
+    @Test fun onlyCartridgesWithAPlayableLinkModeGetTheBadge() {
         val db = CompatDb.EMPTY.withMultiplayerCartridges(
             File("src/main/assets/retro-multiplayer.json").readText()
         ).updatedBy(CompatDb.EMPTY)
@@ -50,14 +50,59 @@ class GameLinkTest {
         assertNull(db.ratingFor(listOf("GBA-20025842")))
         assertNull(badge(Console.GB, "GB-90776841"))
         assertNull(badge(Console.GB, "GBC-69989152"))
-        assertNull(badge(Console.GBC, "GBC-878B2AA7"))
-        assertNull(badge(Console.GBA, "GBA-DD88761C"))
+        assertEquals(CompatRating.PERFECT, badge(Console.GB, "GB-337FCE11"))
+        assertEquals(CompatRating.PERFECT, badge(Console.GBC, "GBC-878B2AA7"))
+        assertEquals(CompatRating.PERFECT, badge(Console.GBA, "GBA-DD88761C"))
         assertNull(badge(Console.GBA, "GBA-500CA178"))
         assertNull(badge(Console.GBA, "GBA-0DD2F94D"))
         for (console in systems) {
             assertNull(badge(console, null))
             assertNull(badge(console, console.shortLabel + "-00000000"))
         }
+    }
+
+    @Test fun publishedEditionsKeepTheirSaveFormatsAndPartnerLanguages() {
+        val db = CompatDb.EMPTY.withMultiplayerCartridges(
+            File("src/main/assets/retro-multiplayer.json").readText()
+        ).updatedBy(CompatDb.EMPTY)
+        fun edition(console: Console, format: LinkSave, en: String, fr: String, radio: Boolean = false) {
+            for ((revision, french) in listOf(en to false, fr to true)) {
+                val id = "${console.shortLabel}-$revision"
+                val game = requireNotNull(db.linkGame(console, id))
+                assertEquals(format, game.save)
+                assertEquals(french, game.french)
+                assertEquals(radio, game.wireless)
+                assertNull(LinkRoom.read("GL2:S:$id:-", console, db))
+                assertEquals(LinkMode.TRADE, LinkRoom.read("GL2:T:$id:$id", console, db)?.mode)
+            }
+        }
+        edition(Console.GB, LinkSave.RBY, "9F7FDD53", "337FCE11")
+        edition(Console.GB, LinkSave.RBY, "D6DA8A1A", "50E2FC1D")
+        edition(Console.GB, LinkSave.RBY, "7D527D62", "D03426E9")
+        edition(Console.GBC, LinkSave.GS, "6BDE3C3E", "37A70702")
+        edition(Console.GBC, LinkSave.GS, "8AD48636", "E0C216EA")
+        edition(Console.GBC, LinkSave.CRYSTAL, "EE6F5188", "878B2AA7")
+        edition(Console.GBA, LinkSave.RS, "F0815EE7", "690FD310")
+        edition(Console.GBA, LinkSave.RS, "554DEDC4", "3581A05F")
+        edition(Console.GBA, LinkSave.EMERALD, "1F1C08FB", "A3FDCCB1", true)
+        edition(Console.GBA, LinkSave.FRLG, "DD88761C", "5DC668F6", true)
+        edition(Console.GBA, LinkSave.FRLG, "D69C96CC", "BA3285E3", true)
+        assertNull(LinkRoom.read("GL2:T:GB-9F7FDD53:GB-50E2FC1D", Console.GB, db))
+        assertNull(LinkRoom.read("GL2:R:GBA-F0815EE7:GBA-1F1C08FB", Console.GBA, db))
+        assertEquals(LinkMode.WIRELESS_TRADE,
+            LinkRoom.read("GL2:R:GBA-5DC668F6:GBA-BA3285E3", Console.GBA, db)?.mode)
+        assertEquals(LinkMode.TRADE, LinkRoom.read("GL2:T:GBC-37A70702:GBC-878B2AA7", Console.GBC, db)?.mode)
+    }
+
+    @Test fun singlePakAndWirelessUseDedicatedModes() {
+        val db = CompatDb.EMPTY.withMultiplayerCartridges(File("src/main/assets/retro-multiplayer.json").readText())
+        fun mode(id: String) = LinkRoom.read("GL2:$id", Console.GBA, db)?.mode
+        assertEquals(LinkMode.SINGLE, mode("S:GBA-ED316E37:-"))
+        assertEquals(LinkMode.SINGLE, mode("S:GBA-7EFEE7F7:-"))
+        assertEquals(LinkMode.WIRELESS, mode("W:GBA-0E12C3AD:GBA-0E12C3AD"))
+        assertNull(mode("S:GBA-0E12C3AD:-"))
+        assertNull(mode("W:GBA-ED316E37:GBA-ED316E37"))
+        assertNull(mode("T:GBA-0E12C3AD:GBA-0E12C3AD"))
     }
 
     @Test fun aLinkRoomHasTwoSeatsAndSeparateInputs() {
