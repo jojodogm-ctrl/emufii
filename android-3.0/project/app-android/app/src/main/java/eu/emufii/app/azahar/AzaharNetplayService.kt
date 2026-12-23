@@ -551,7 +551,7 @@ class AzaharNetplayService : AccessibilityService() {
     /** Azahar RF titles its prompt after the release. While it downloads, the negative button cancels the download. */
     private fun rfUpdatePrompt(root: AccessibilityNodeInfo, pkg: String): Boolean =
         pkg == AzaharPackage.RF && root.findAnywhere(pkg, RF_UPDATE_INSTALLED) != null &&
-            root.findById(pkg, RF_UPDATE_PROGRESS) == null
+            root.findAnywhere(pkg, RF_UPDATE_PROGRESS) == null
 
     private fun AccessibilityNodeInfo.performClick(): Boolean {
         var node: AccessibilityNodeInfo? = this
