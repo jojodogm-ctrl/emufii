@@ -87,7 +87,7 @@ Choose a system for its setup guide. Check that your game edition, region, updat
 
 > **[NES, SNES, N64](https://github.com/jojodogm-ctrl/emufii/wiki/Consoles#nes-snes-and-n64)** · 1 controller each<br>
 > **[Master System](COMPATIBLE-GAMES.md#master-system), [Mega Drive](COMPATIBLE-GAMES.md#mega-drive)** · 2 players, 1 controller each<br>
-> **[GB](COMPATIBLE-GAMES.md#game-boy), [GBC](COMPATIBLE-GAMES.md#game-boy-color), [GBA](COMPATIBLE-GAMES.md#game-boy-advance)** · Android beta, 2 players via Game Link, fresh sessions only<br>
+> **[GB](COMPATIBLE-GAMES.md#game-boy), [GBC](COMPATIBLE-GAMES.md#game-boy-color), [GBA](COMPATIBLE-GAMES.md#game-boy-advance)** · Android beta, 2 players via Game Link and [Pokémon trades](COMPATIBLE-GAMES.md#pokémon-trades)<br>
 > **[DS](https://github.com/jojodogm-ctrl/emufii/wiki/DS)** · Leap or standard wireless (Android&nbsp;13+)
 >
 > <sub>Solo DS play needs an emulator like melonDS.</sub>

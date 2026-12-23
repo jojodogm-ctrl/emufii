@@ -37,9 +37,12 @@ keeping the other extracted sources. Follow the kit's engine and Gradle
 build steps. The build 170 APK and library checksums apply to the unmodified
 release. The beta includes two additional libraries.
 
-Game Link uses the existing classic tunnel. The Android app checks for
-two players with the same cartridge revision. Building or installing it
-does not update the coordinator.
+Game Link uses the existing classic tunnel for two players. New games
+require a matching cartridge on both devices, including GBA Single-Pak.
+Both players supply a local 16 KiB GBA BIOS for Single-Pak. In a Pokémon
+trade, the host needs both editions and the guest needs their own.
+See the [room types and save handling](project/native/cores/link/README.md).
+Building or installing the app does not update the coordinator.
 
 ## Discord friends on Android
 

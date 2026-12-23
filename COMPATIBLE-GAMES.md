@@ -2,7 +2,7 @@
 
 Find your console below, expand its list and search for the title with <kbd>Ctrl</kbd> + <kbd>F</kbd> or <kbd>⌘</kbd> + <kbd>F</kbd>. On a phone, use **Find in page**.
 
-Check **Version** on the [game card](https://github.com/jojodogm-ctrl/emufii/wiki/Game-library#open-the-game-card) before hosting. Each player needs their own copy. Match the region, revision and updates unless you’re using [one of the three Leap pairs](#playing-different-editions).
+Check **Version** on the [game card](https://github.com/jojodogm-ctrl/emufii/wiki/Game-library#open-the-game-card) before hosting. Each player needs their own copy. Match the region, revision and updates except for [supported Leap pairs](#playing-different-editions) and [Pokémon trades](#pokémon-trades).
 
 ## Built into Emufii
 
@@ -15,13 +15,13 @@ Emufii recognizes specific cartridge revisions. The lists show supported multipl
 | [N64](#n64) | One controller per player | 307 |
 | [Master System](#master-system) | One controller per player, two players | 80 |
 | [Mega Drive](#mega-drive) | One controller per player, two players | 403 |
-| [Game Boy](#game-boy) | Two players, Game Link Cable | 145 |
-| [Game Boy Color](#game-boy-color) | Two players, Game Link Cable | 22 |
-| [Game Boy Advance](#game-boy-advance) | Two players, Multi-Pak | 49 |
+| [Game Boy](#game-boy) | Two players, Game Link Cable | 148 |
+| [Game Boy Color](#game-boy-color) | Two players, Game Link Cable | 25 |
+| [Game Boy Advance](#game-boy-advance) | Two players, Multi-Pak, Single-Pak or Wireless Adapter | 55 |
 | [DS · Leap](#leap) | Local wireless on Android 13+ | 29 games, 30 profiles |
 | [DS · Standard](#standard-wireless) | Local wireless on Android 13+ | Check your game card |
 
-**Game Link in the Android beta** starts a fresh game on each virtual handheld. The room never loads or writes personal saves. Progress ends with the session. Both players need the same cartridge revision. The list identifies cable modes and known revisions. Individual network tests cover a subset of the list.
+**Game Link in the Android beta** gives each player a separate screen, controls and sound. For a new game, both players need the same cartridge revision, even in Single-Pak. Progress ends when the room closes. Only [Pokémon trade rooms](#pokémon-trades) use personal saves.
 
 ## With a separate emulator
 
@@ -1892,14 +1892,29 @@ Emufii Online supports two players using separate controllers. Both players need
 
 </details>
 
+## Pokémon trades
+
+Choose **Cable trade** or **Wireless trade** in Game Link. Both players need their own game. For different editions, the host also needs the guest's edition in the library. Use two English or two French cartridges from the same row. The games' own trade requirements still apply.
+
+| Games | Connection |
+| --- | --- |
+| Red, Blue, Yellow | Cable |
+| Gold, Silver, Crystal | Cable |
+| Ruby, Sapphire, Emerald, FireRed, LeafGreen | Cable, or Wireless Adapter if both games are Emerald, FireRed or LeafGreen |
+
+1. Put the Pokémon in your party and save in the game. Keep backups. Each player selects their own matching `.sav` or `.srm` file. Save states are unsupported.
+2. **Trade only with someone you trust.** The guest shares a full copy of their save, including stored Pokémon, with the host. The host runs both games and sends the guest their screen and sound. Emufii never sends a ROM.
+3. Meet in the Trade Center or use the trading board in the Union Room. Complete the exchange and wait for both games to finish saving.
+4. Both players press Back and choose **Finish trade**. Each exports a new file for their edition. Check both files in your solo emulators before using them. Leaving before confirmation discards the session.
+
 ## Game Boy
 
-Each player needs the same cartridge revision. Select the two-player Game Link mode in the game. Both players get their own screen and audio.
+For a new game, select the two-player Game Link mode in both copies.
 
 Try [Conway's Conquerors v25](https://github.com/terriblecrow/Pocket-Conquerors/releases/tag/v25) by Terrible Crow. Both releases use the `.gb` extension. To play under Game Boy Color, rename the color build to `.gbc` on both devices. In **2 Players**, choose **Link Host** on one handheld and **Link Join** on the other, then press A on the host.
 
 <details>
-<summary><b>Show the 145 games</b></summary>
+<summary><b>Show the 148 games</b></summary>
 
 - 4-in-1 Fun Pak
 - 4-in-1 Funpak - Volume II
@@ -1993,6 +2008,9 @@ Try [Conway's Conquerors v25](https://github.com/terriblecrow/Pocket-Conquerors/
 - Pinball - Revenge of the 'Gator
 - Pipe Dream
 - Pocket Puyo Puyo Tsuu
+- Pokémon Blue Version
+- Pokémon Red Version
+- Pokémon Yellow Version
 - Pop'n TwinBee
 - Popeye
 - Popeye 2
@@ -2051,10 +2069,10 @@ Try [Conway's Conquerors v25](https://github.com/terriblecrow/Pocket-Conquerors/
 
 ## Game Boy Color
 
-Choose the link battle or two-player mode. Trading from personal saves and infrared accessories are unavailable.
+Choose the link battle or two-player mode. Use a [trade room](#pokémon-trades) to exchange Pokémon. Infrared accessories are unsupported.
 
 <details>
-<summary><b>Show the 22 games</b></summary>
+<summary><b>Show the 25 games</b></summary>
 
 - 3D Pocket Pool
 - AirForce Delta
@@ -2074,6 +2092,9 @@ Choose the link battle or two-player mode. Trading from personal saves and infra
 - Metal Gear Solid
 - Motocross Maniacs 2
 - Perfect Dark
+- Pokémon Crystal Version
+- Pokémon Gold Version
+- Pokémon Silver Version
 - Pokémon Puzzle Challenge
 - Snoopy Tennis
 - Super Mario Bros. Deluxe
@@ -2083,12 +2104,22 @@ Choose the link battle or two-player mode. Trading from personal saves and infra
 
 ## Game Boy Advance
 
-Select Multi-Pak with two copies of the same revision. For Super Mario Advance and Mario & Luigi, choose Mario Bros. For A Link to the Past, choose Four Swords. Single-Pak boot and the wireless adapter are unavailable.
+- **Multi-Pak** starts both virtual GBAs with a cartridge. Select the corresponding link option on each screen. For Super Mario Advance and Mario & Luigi, choose Mario Bros. For A Link to the Past, choose Four Swords.
+- **Single-Pak** requires the same game and a local 16 KiB GBA BIOS on both devices. Player 1 selects Single-Pak in the game. Player 2 waits at the GBA logo. The game loads over the virtual cable inside each device. Emufii never sends the ROM or BIOS over the network.
+- **Wireless Adapter** is available for Apotris, Pokémon Emerald, FireRed and LeafGreen. Both players choose wireless in the game.
 
-Try [Apotris v4.2.0](https://akouzoukos.com/apotris/downloads) by akouzoukos. Use `Apotris.gba` from the Game Boy Advance download on both devices. In **Play → Multi Battle**, select **Cable** on both screens. Both players press A to get ready. The host then confirms the match target.
+| Single-Pak games | Also supports Multi-Pak |
+| --- | --- |
+| F-Zero Climax, GP Legend and Maximum Velocity | Yes |
+| Mario & Luigi Superstar Saga, Mario Kart Super Circuit | Yes |
+| Sonic Advance 1, 2 and 3 | Yes |
+| Super Mario Advance 1, 2, 3 and 4 | Yes |
+| Ultimate Brain Games | No. In **Multiplayer**, pick a game, then **Single Game Pak**. **Hotseat** shares one console. |
+
+Try [Apotris v4.2.0](https://akouzoukos.com/apotris/downloads) by akouzoukos. Use `Apotris.gba` from the Game Boy Advance download on both devices. In **Play → Multi Battle**, select the same connection on both screens. Both players press A to get ready. The host then confirms the match target.
 
 <details>
-<summary><b>Show the 49 games</b></summary>
+<summary><b>Show the 55 games</b></summary>
 
 - Advance Wars
 - Advance Wars 2 - Black Hole Rising
@@ -2121,6 +2152,11 @@ Try [Apotris v4.2.0](https://akouzoukos.com/apotris/downloads) by akouzoukos. Us
 - Mortal Kombat - Deadly Alliance
 - Mortal Kombat - Tournament Edition
 - Mortal Kombat Advance
+- Pokémon Emerald Version
+- Pokémon FireRed Version
+- Pokémon LeafGreen Version
+- Pokémon Ruby Version
+- Pokémon Sapphire Version
 - Puyo Pop
 - SEGA Rally Championship
 - Sonic Advance
@@ -2138,6 +2174,7 @@ Try [Apotris v4.2.0](https://akouzoukos.com/apotris/downloads) by akouzoukos. Us
 - Tetris Worlds
 - Tony Hawk's Pro Skater 3
 - Tony Hawk's Pro Skater 4
+- Ultimate Brain Games
 - V-Rally 3
 
 </details>

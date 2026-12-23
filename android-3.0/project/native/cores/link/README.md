@@ -1,18 +1,36 @@
 # Game Link on Android
 
-In a standard cable room, each phone runs both handhelds in one native library. Each seat drives one
-handheld. Only the local seat's video and stereo sound go to Android. The
-cable stays inside the emulation loop, so serial transfers never wait on
-network round trips. The existing lockstep transport exchanges inputs and
-checks the combined state.
+## New games
 
-Use two matching copies of a listed cartridge. The host is player one.
-Pick a two-player cable mode in the game and use Multi-Pak on GBA. Each
-launch starts with fresh, separate cartridge RAM. Neither personal saves
-nor snapshots are exchanged or persisted. An interrupted or divergent
-session ends. The core also accepts separate cartridges and
-battery images, a GBA wireless adapter and a GBA Single-Pak guest.
-Solo play still uses the user's external emulator.
+Each phone runs both handhelds and the cable or wireless adapters in one
+native library. Each seat controls one handheld and receives only its own
+video and stereo sound. The classic lockstep transport exchanges inputs
+and compares the combined state. Serial transfers stay on the device.
+Both players need the same cartridge revision. Each launch starts with
+fresh, separate RAM. These rooms never load, exchange or persist personal
+saves or snapshots. A disconnect or divergent state ends the session.
+
+In Multi-Pak, both virtual GBAs boot from a cartridge. In Single-Pak, each
+device boots the first GBA from its local game and the second from its
+own 16 KiB GBA BIOS with an empty slot. The host chooses Single-Pak in
+the game. The second player sees the GBA logo until the local multiboot
+transfer starts. Neither the ROM nor the BIOS crosses the network.
+
+## Pokémon trades
+
+A trade uses a separate two-player connection inside the room tunnel on
+TCP port 7312. Both players choose a battery save. The host needs both
+editions locally, in seat order. The guest verifies their own cartridge,
+then explicitly agrees to send a full copy of their save to the host.
+Only the host runs both handhelds. The guest sends inputs and receives
+their own video and sound. No cartridge data is sent.
+
+The room accepts listed editions of the same generation and language.
+Both players must confirm after the games save. The host checks both
+trainer identities and the exchange of party members. The guest checks
+the returned save before acknowledging it. Each player exports a new file
+after confirmation. The original files stay untouched. Keep backups and
+verify both exports before resuming solo play in an external emulator.
 
 ## Cores
 
@@ -24,7 +42,8 @@ Solo play still uses the user's external emulator.
   and its GBA SIO lockstep driver. One thread advances both cores. A peer
   may run past its frame deadline to release a pending serial wait.
   Video is copied at frame completion. Single-Pak starts a second GBA
-  without a cartridge, using a local 16 KiB GBA BIOS on both machines.
+  without a cartridge. A scanline timer limits the gap between consoles
+  when their serial ports switch modes during multiboot.
 - `wireless.c` adapts [mGBAX's wireless driver](https://github.com/GamesExObscura/mGBAX/blob/9647971da375f1dd88b7bf9095f663b7187c9687/src/gba/sio/rfu.c)
   to mGBA 0.10.5. Both adapters share an in-memory room. Their serial
   events run on the GBA clock. No physical adapter or Bluetooth is used.
