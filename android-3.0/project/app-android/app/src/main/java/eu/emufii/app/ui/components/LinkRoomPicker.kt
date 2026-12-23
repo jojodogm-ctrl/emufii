@@ -61,11 +61,11 @@ internal fun LinkRoomPicker(
                 val label = when (room.mode) {
                     LinkMode.SINGLE -> stringResource(R.string.link_single)
                     LinkMode.WIRELESS -> stringResource(R.string.link_wireless_fresh)
-                    LinkMode.TRADE -> stringResource(R.string.link_trade_cable, room.guest!!.name)
-                    LinkMode.WIRELESS_TRADE -> stringResource(R.string.link_trade_radio, room.guest!!.name)
+                    LinkMode.TRADE -> stringResource(R.string.link_trade_cable, room.guest.name)
+                    LinkMode.WIRELESS_TRADE -> stringResource(R.string.link_trade_radio, room.guest.name)
                 }
                 GhostButton(label, onClick = {
-                    val partner = if (room.mode.trade) carts.first { it.productCode == room.guest?.id } else null
+                    val partner = if (room.mode.trade) carts.first { it.productCode == room.guest.id } else null
                     onHost(room, partner)
                 }, fillWidth = true)
             }

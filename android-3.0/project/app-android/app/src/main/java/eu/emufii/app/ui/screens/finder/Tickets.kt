@@ -517,7 +517,6 @@ private fun TicketFace(room: FinderRoom, state: FinderState, chosen: Boolean, of
                 Text(
                     when {
                         room.friend -> stringResource(R.string.tickets_kicker_friend, host)
-                        room.singlePak -> stringResource(R.string.link_no_copy)
                         room.rom == null -> stringResource(R.string.sessions_not_in_library)
                         room.fit == eu.emufii.app.library.CopyFit.DIFFERS -> stringResource(R.string.sessions_other_copy)
                         else -> stringResource(R.string.tickets_kicker_open, ageLabel(room.session.ageSeconds))

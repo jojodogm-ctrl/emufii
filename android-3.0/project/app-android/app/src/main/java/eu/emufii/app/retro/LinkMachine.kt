@@ -11,8 +11,8 @@ internal object LinkMachine {
     init { System.loadLibrary("emufii_retro") }
 
     @JvmStatic private external fun open(
-        directory: String, advance: Boolean, wireless: Boolean, first: ByteArray, second: ByteArray?,
-        battery1: ByteArray?, battery2: ByteArray?, firmware: ByteArray?,
+        directory: String, advance: Boolean, wireless: Boolean, first: ByteArray, second: ByteArray,
+        battery1: ByteArray, battery2: ByteArray,
     ): Long
 
     @JvmStatic private external fun step(handle: Long, p1: Int, p2: Int, first: ByteArray, second: ByteArray): Int
@@ -20,10 +20,10 @@ internal object LinkMachine {
     @JvmStatic private external fun close(handle: Long)
 
     fun start(
-        directory: String, advance: Boolean, wireless: Boolean, first: ByteArray, second: ByteArray?,
-        battery1: ByteArray?, battery2: ByteArray?, firmware: ByteArray?,
+        directory: String, advance: Boolean, wireless: Boolean, first: ByteArray, second: ByteArray,
+        battery1: ByteArray, battery2: ByteArray,
     ): LinkPair {
-        val handle = open(directory, advance, wireless, first, second, battery1, battery2, firmware)
+        val handle = open(directory, advance, wireless, first, second, battery1, battery2)
         check(handle != 0L)
         return object : LinkPair {
             private var active = true

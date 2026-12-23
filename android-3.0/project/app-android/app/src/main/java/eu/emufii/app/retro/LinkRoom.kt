@@ -26,8 +26,8 @@ internal enum class LinkMode(val tag: String) {
     val trade get() = this == TRADE || this == WIRELESS_TRADE
 }
 
-internal class LinkRoom private constructor(val mode: LinkMode, val host: LinkGame, val guest: LinkGame?) {
-    val id get() = "GL2:${mode.tag}:${host.id}:${guest?.id ?: "-"}"
+internal class LinkRoom private constructor(val mode: LinkMode, val host: LinkGame, val guest: LinkGame) {
+    val id get() = "GL2:${mode.tag}:${host.id}:${guest.id}"
 
     fun title(game: String): String = when (mode) {
         LinkMode.SINGLE -> "$game · Single-Pak"
@@ -35,13 +35,13 @@ internal class LinkRoom private constructor(val mode: LinkMode, val host: LinkGa
         else -> {
             val cable = if (mode == LinkMode.TRADE) "Cable" else "Wireless"
             val language = if (host.french) "FR" else "EN"
-            "${host.name} ↔ ${guest!!.name} · $language · $cable"
+            "${host.name} ↔ ${guest.name} · $language · $cable"
         }
     }
 
     companion object {
         fun choices(host: LinkGame, library: List<LinkGame>): List<LinkRoom> = buildList {
-            if (host.single) add(LinkRoom(LinkMode.SINGLE, host, null))
+            if (host.single) add(LinkRoom(LinkMode.SINGLE, host, host))
             if (host.wireless) add(LinkRoom(LinkMode.WIRELESS, host, host))
             if (host.save != null) {
                 for (other in (listOf(host) + library).distinctBy { it.id }.filter(host::tradesWith)) {
@@ -56,8 +56,8 @@ internal class LinkRoom private constructor(val mode: LinkMode, val host: LinkGa
             val parts = code.split(':')
             if (parts.size != 4 || parts.first() != "GL2") return null
             val host = db.linkGame(console, parts[2]) ?: return null
-            val guest = db.linkGame(console, parts[3])
-            return choices(host, listOfNotNull(guest)).firstOrNull { it.id == code }
+            val guest = db.linkGame(console, parts[3]) ?: return null
+            return choices(host, listOf(guest)).firstOrNull { it.id == code }
         }
     }
 }

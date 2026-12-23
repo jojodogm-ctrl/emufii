@@ -18,7 +18,6 @@ import eu.emufii.app.network.RemoteSession
  */
 internal data class FinderRoom(
     val session: OpenSession, val rom: Rom?, val friend: Boolean, val fit: eu.emufii.app.library.CopyFit? = null,
-    val singlePak: Boolean = false,
 ) {
     val console: Console? get() = if (session.transport in setOf("ds-hle", "ds-local")) Console.DS else session.console ?: rom?.console
 }

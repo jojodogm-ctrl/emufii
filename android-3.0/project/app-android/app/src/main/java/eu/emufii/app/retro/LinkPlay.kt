@@ -41,7 +41,6 @@ internal class LinkPlay(
     private var dialog: AlertDialog? = null
     private var source: Uri? = null
     private var save: LinkBattery? = null
-    private var bios: ByteArray? = null
     @Volatile private var updated: ByteArray? = null
     private var playing = false
     private var writing = false
@@ -54,9 +53,8 @@ internal class LinkPlay(
     @Volatile override var buttons = 0
     @Volatile override var ready = false
 
-    private fun title() = if (room.mode.trade && game != null)
+    private fun title() =
         activity.getString(R.string.link_snapshot_title, game.name, if (game.french) "FR" else "EN")
-    else activity.getString(R.string.link_single)
 
     private fun show(builder: AlertDialog.Builder) {
         dialog?.dismiss()
@@ -71,16 +69,14 @@ internal class LinkPlay(
         status.setBackgroundColor(0xD0000000.toInt())
         status.setPadding(padding, padding / 2, padding, padding / 2)
         status.visibility = View.GONE
-        if (!room.mode.trade && !host) return begin()
-        val message = if (room.mode.trade) text(R.string.link_import,
+        val message = text(R.string.link_import,
             if (host) R.string.link_trade_host else R.string.link_trade_guest,
-            R.string.link_trade_preserve) else text(R.string.link_single_info, R.string.link_invalid_bios)
-        val label = if (room.mode.trade) R.string.link_pick_save else R.string.link_pick_bios
+            R.string.link_trade_preserve)
         show(AlertDialog.Builder(activity)
             .setMessage(if (error == null) message else text(error) + "\n\n" + message)
             .setOnCancelListener { activity.finish() }
             .setNegativeButton(android.R.string.cancel) { _, _ -> activity.finish() }
-            .setPositiveButton(label) { _, _ ->
+            .setPositiveButton(R.string.link_pick_save) { _, _ ->
                 pick(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"), IMPORT)
             })
     }
@@ -107,23 +103,18 @@ internal class LinkPlay(
         source = uri
         worker.execute {
             try {
-                if (room.mode.trade) {
-                    val kind = requireNotNull(game?.save)
-                    save = requireNotNull(files.read(uri) { LinkBattery.read(kind, it) })
-                    post {
-                        val share = if (host) R.string.link_trade_host else R.string.link_trade_guest
-                        show(AlertDialog.Builder(activity)
-                            .setMessage(text(share, R.string.link_trade_hint, R.string.link_trade_preserve))
-                            .setOnCancelListener { activity.finish() }
-                            .setNegativeButton(android.R.string.cancel) { _, _ -> activity.finish() }
-                            .setPositiveButton(if (host) R.string.link_host_ready else R.string.link_guest_ready) { _, _ -> begin() })
-                    }
-                } else {
-                    bios = files.read(uri, LinkFirmware::read)
-                    post { begin() }
+                val kind = requireNotNull(game.save)
+                save = requireNotNull(files.read(uri) { LinkBattery.read(kind, it) })
+                post {
+                    val share = if (host) R.string.link_trade_host else R.string.link_trade_guest
+                    show(AlertDialog.Builder(activity)
+                        .setMessage(text(share, R.string.link_trade_hint, R.string.link_trade_preserve))
+                        .setOnCancelListener { activity.finish() }
+                        .setNegativeButton(android.R.string.cancel) { _, _ -> activity.finish() }
+                        .setPositiveButton(if (host) R.string.link_host_ready else R.string.link_guest_ready) { _, _ -> begin() })
                 }
             } catch (_: Exception) {
-                post { start(if (room.mode.trade) R.string.link_invalid_save else R.string.link_invalid_bios) }
+                post { start(R.string.link_invalid_save) }
             }
         }
     }
@@ -147,8 +138,9 @@ internal class LinkPlay(
         worker.execute {
             var failure = R.string.retro_link_unknown
             try {
-                val first = game?.let { files.cartridge(requireNotNull(activity.intent.data), filename, it, host) }
-                val second = if (host && room.guest != null) {
+                val own = checkNotNull(save)
+                val first = files.cartridge(requireNotNull(activity.intent.data), filename, game, host)
+                val second = if (host) {
                     if (room.host.id == room.guest.id) first
                     else files.cartridge(requireNotNull(partner), partnerName, room.guest, true)
                 } else null
@@ -164,16 +156,15 @@ internal class LinkPlay(
                     LinkPlayback(surface.holder, advance).use { output ->
                         playback = output
                         check(link.active())
-                        updated = if (host) wire.host(code, save) { guest ->
+                        updated = if (host) wire.host(code, own) { guest ->
                             LinkMachine.start(activity.applicationInfo.nativeLibraryDir, advance,
-                                room.mode == LinkMode.WIRELESS_TRADE, checkNotNull(first), second, save?.ram, guest?.ram, bios)
-                        } else wire.guest(code, save)
+                                room.mode == LinkMode.WIRELESS_TRADE, checkNotNull(first), checkNotNull(second), own.ram, guest.ram)
+                        } else wire.guest(code, own)
                     }
                 }
                 post {
                     playing = false
                     status.visibility = View.GONE
-                    dialog?.dismiss()
                     exportDialog()
                 }
             } catch (_: Exception) {
@@ -234,7 +225,7 @@ internal class LinkPlay(
     fun back() {
         if (writing) return
         if (updated != null) return exportDialog()
-        if (!playing || !room.mode.trade) return activity.finish()
+        if (!playing) return activity.finish()
         val builder = AlertDialog.Builder(activity)
             .setMessage(if (ready) R.string.link_ready else R.string.link_finish_check)
             .setNegativeButton(R.string.link_discard) { _, _ -> activity.finish() }
@@ -255,7 +246,7 @@ internal class LinkPlay(
             .setCancelable(false)
             .setNegativeButton(R.string.link_discard) { _, _ -> activity.finish() }
             .setPositiveButton(R.string.link_export) { _, _ ->
-                val name = "${game!!.id}-trade-${System.currentTimeMillis()}.sav"
+                val name = "${game.id}-trade-${System.currentTimeMillis()}.sav"
                 pick(Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/octet-stream")
                     .putExtra(Intent.EXTRA_TITLE, name), EXPORT)
             })
@@ -286,8 +277,6 @@ internal class LinkPlay(
     private fun clearInput() {
         save?.clear()
         save = null
-        bios?.fill(0)
-        bios = null
     }
 
     override fun close() {

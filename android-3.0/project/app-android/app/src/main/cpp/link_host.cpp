@@ -61,11 +61,9 @@ struct Image {
 
 extern "C" JNIEXPORT jlong JNICALL Java_eu_emufii_app_retro_LinkMachine_open(
     JNIEnv* env, jclass, jstring directory, jboolean advance, jboolean wireless, jbyteArray first,
-    jbyteArray second, jbyteArray battery1, jbyteArray battery2, jbyteArray firmware) {
+    jbyteArray second, jbyteArray battery1, jbyteArray battery2) {
   auto host = std::make_unique<Host>();
-  if (!directory || !first || !host->lease.acquire()) return 0;
-  if (firmware && (!advance || wireless || second || battery1 || battery2 || env->GetArrayLength(firmware) != 16384)) return 0;
-  if (!firmware && (!second || !battery1 || !battery2)) return 0;
+  if (!directory || !first || !second || !battery1 || !battery2 || !host->lease.acquire()) return 0;
   const char* dir = env->GetStringUTFChars(directory, nullptr);
   if (!dir) return 0;
   std::string path = std::string(dir) + (advance ? "/libemufii_gba_link.so" : "/libemufii_gb_link.so");
@@ -78,11 +76,10 @@ extern "C" JNIEXPORT jlong JNICALL Java_eu_emufii_app_retro_LinkMachine_open(
   host->ram = reinterpret_cast<decltype(&linkRam)>(dlsym(host->library, "linkRam"));
   if (!open || !close || !host->step || !host->ram) return 0;
   host->advance = advance;
-  const bool same = second && env->IsSameObject(first, second);
+  const bool same = env->IsSameObject(first, second);
   Image one(env, first), two(env, same ? nullptr : second);
-  Image p1(env, battery1), p2(env, battery2), bios(env, firmware);
-  if (env->ExceptionCheck() || !one.data() || (firmware && !bios.data()) ||
-      (!firmware && ((!same && !two.data()) || !p1.data() || !p2.data()))) return 0;
+  Image p1(env, battery1), p2(env, battery2);
+  if (env->ExceptionCheck() || !one.data() || (!same && !two.data()) || !p1.data() || !p2.data()) return 0;
   LinkCart carts[] = {
     {one.data(), size_t(one.size), p1.data(), size_t(p1.size)},
     {two.data(), size_t(two.size), p2.data(), size_t(p2.size)}
@@ -92,7 +89,7 @@ extern "C" JNIEXPORT jlong JNICALL Java_eu_emufii_app_retro_LinkMachine_open(
     carts[1].size = one.size;
   }
   host->close = close;
-  if (!open(carts, firmware ? LINK_SINGLE_PAK : wireless ? LINK_WIRELESS : LINK_CABLE, bios.data())) return 0;
+  if (!open(carts, wireless ? LINK_WIRELESS : LINK_CABLE, nullptr)) return 0;
   return reinterpret_cast<jlong>(host.release());
 }
 

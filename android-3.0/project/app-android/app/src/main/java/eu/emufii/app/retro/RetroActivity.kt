@@ -51,7 +51,8 @@ class RetroActivity : Activity() {
 
     private var engine: RetroEngine? = null
     private var linkPlay: LinkPlay? = null
-    private var wireless = false
+    private var linkMode: LinkMode? = null
+    private var firmwareDialog: AlertDialog? = null
     private var freshDialog: AlertDialog? = null
     private lateinit var system: RetroSystem
     private lateinit var surface: SurfaceView
@@ -145,16 +146,15 @@ class RetroActivity : Activity() {
         val mode = intent.getStringExtra(EXTRA_MODE)
         val host = mode == MODE_HOST
         val code = intent.getStringExtra(EXTRA_CODE)
-        val expected = if (host) room?.host else room?.guest ?: room?.host
+        val expected = if (host) room?.host else room?.guest
         if (room == null || (!host && mode != MODE_GUEST) || code.isNullOrBlank() ||
             intent.getIntExtra(EXTRA_SEATS, 1) != 2 || intent.getIntExtra(EXTRA_SEAT, 0) != (if (host) 1 else 2) ||
             expected?.id != intent.getStringExtra(EXTRA_PRODUCT_CODE)) {
             return refuse(getString(R.string.link_session_unavailable))
         }
-        if (room.mode == LinkMode.WIRELESS) {
-            wireless = true
-            return startStandard()
-        }
+        linkMode = room.mode
+        if (room.mode == LinkMode.SINGLE) return chooseBios()
+        if (room.mode == LinkMode.WIRELESS) return startStandard()
         val play = LinkPlay(this, surface, status, system.console, room, code, host,
             intent.getStringExtra(EXTRA_FILENAME), intent.getStringExtra(EXTRA_LINK_PARTNER)?.let(Uri::parse),
             intent.getStringExtra(EXTRA_LINK_PARTNER_NAME), intent.getStringExtra(EXTRA_LINK_SUBNET))
@@ -166,13 +166,40 @@ class RetroActivity : Activity() {
         play.start()
     }
 
-    private fun startStandard() {
+    private fun chooseBios(invalid: Boolean = false) {
+        val message = if (invalid) R.string.link_invalid_bios else R.string.link_single_info
+        firmwareDialog = AlertDialog.Builder(this)
+            .setTitle(R.string.link_single)
+            .setMessage(message)
+            .setOnCancelListener { finish() }
+            .setNegativeButton(android.R.string.cancel) { _, _ -> finish() }
+            .setPositiveButton(R.string.link_pick_bios) { _, _ ->
+                val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE)
+                runCatching { startActivityForResult(pick, PICK_LINK_BIOS) }
+                    .onFailure { refuse(getString(R.string.link_invalid_bios)) }
+            }
+            .show()
+    }
+
+    private fun readBios(uri: Uri) {
+        loading.execute {
+            val bios = runCatching { LinkFiles(this, system.console).read(uri, LinkFirmware::read) }.getOrNull()
+            runOnUiThread {
+                if (destroyed.get() || isFinishing) bios?.fill(0)
+                else if (bios == null) chooseBios(invalid = true)
+                else startStandard(bios)
+            }
+        }
+    }
+
+    private fun startStandard(gbaBios: ByteArray? = null) {
         loading.execute {
             val opened = runCatching {
                 if (system.dolphin) surfaceReady.await()
                 check(!destroyed.get()) { getString(R.string.retro_surface_unavailable) }
-                startEngine()
+                startEngine(gbaBios)
             }
+            gbaBios?.fill(0)
             if (destroyed.get()) {
                 opened.getOrNull()?.close()
                 return@execute
@@ -212,7 +239,7 @@ class RetroActivity : Activity() {
         })
     }
 
-    private fun startEngine(): RetroEngine {
+    private fun startEngine(gbaBios: ByteArray?): RetroEngine {
         val uri = intent.data ?: error(getString(R.string.retro_no_rom))
         val mode = intent.getStringExtra(EXTRA_MODE) ?: MODE_SOLO
         val seats = intent.getIntExtra(EXTRA_SEATS, 1)
@@ -251,8 +278,10 @@ class RetroActivity : Activity() {
                         LinkCartridge.read(input, system.console, name, cacheDir, output, crc)
                     }
                     CompatCheck.warm(this)
-                    require(product == intent.getStringExtra(EXTRA_PRODUCT_CODE) &&
-                        CompatCheck.warmed().isMultiplayerCartridge(system.console, product)) {
+                    require(product == intent.getStringExtra(EXTRA_PRODUCT_CODE)) {
+                        getString(R.string.retro_link_start)
+                    }
+                    require(CompatCheck.warmed().isMultiplayerCartridge(system.console, product)) {
                         getString(R.string.retro_link_unknown)
                     }
                     return@use
@@ -300,10 +329,14 @@ class RetroActivity : Activity() {
             error(getString(R.string.retro_surface_unavailable))
         }
         val count = if (mode == MODE_SOLO) 1 else seats
-        val options = system.options(count) + if (wireless) listOf("emufii_link_mode=wireless") else emptyList()
+        val options = system.options(count) + when (linkMode) {
+            LinkMode.WIRELESS -> listOf("emufii_link_mode=wireless")
+            LinkMode.SINGLE -> listOf("emufii_link_mode=single")
+            else -> emptyList()
+        }
         val opened = RetroEngine.open(File(applicationInfo.nativeLibraryDir, system.coreLibrary).path,
             system.inputMap, rom.path, (systemDir ?: dir).path, dir.path,
-            options, count, crc.value, initialSurface).getOrElse { rom.delete(); throw it }
+            options, count, crc.value, initialSurface, gbaBios).getOrElse { rom.delete(); throw it }
         if (!link || !rom.delete()) opened.releaseRomOnClose(rom)
         val failure = opened.start(
             RetroEngine.Start(
@@ -487,6 +520,10 @@ class RetroActivity : Activity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         val uri = if (resultCode == RESULT_OK) data?.data else null
+        if (requestCode == PICK_LINK_BIOS) {
+            if (uri == null || linkMode != LinkMode.SINGLE) finish() else readBios(uri)
+            return
+        }
         if (linkPlay?.result(requestCode, uri) != true) super.onActivityResult(requestCode, resultCode, data)
     }
 
@@ -593,6 +630,8 @@ class RetroActivity : Activity() {
         destroyed.set(true)
         linkPlay?.close()
         linkPlay = null
+        firmwareDialog?.dismiss()
+        firmwareDialog = null
         freshDialog?.dismiss()
         freshDialog = null
         surfaceReady.countDown()
@@ -618,6 +657,7 @@ class RetroActivity : Activity() {
         private const val EXTRA_LINK_PARTNER = "linkPartner"
         private const val EXTRA_LINK_PARTNER_NAME = "linkPartnerName"
         private const val EXTRA_LINK_SUBNET = "linkSubnet"
+        private const val PICK_LINK_BIOS = 1083
         const val MODE_SOLO = "solo"
         const val MODE_HOST = "host"
         const val MODE_GUEST = "guest"

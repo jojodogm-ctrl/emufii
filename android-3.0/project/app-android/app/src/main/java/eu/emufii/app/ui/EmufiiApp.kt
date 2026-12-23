@@ -114,7 +114,6 @@ import eu.emufii.app.secondscreen.SecondScreen
 import eu.emufii.app.secondscreen.SecondScreenModel
 import eu.emufii.app.secondscreen.rememberPanelLayout
 import eu.emufii.app.session.RomRef
-import eu.emufii.app.retro.LinkMode
 import eu.emufii.app.retro.LinkRoom
 import eu.emufii.app.retro.LinkWire
 import eu.emufii.app.retro.RetroSeats
@@ -641,7 +640,7 @@ private fun EmufiiAppContent(settings: SettingsStore) {
                             val publishedPort = try {
                                 val port = if (rom.console.backend == Backend.AZAHAR && session.room == null) {
                                     withContext(Dispatchers.IO) { azaharHostPort(info.address) }
-                                } else if (link != null && link.mode != LinkMode.WIRELESS) {
+                                } else if (link?.mode?.trade == true) {
                                     LinkWire.PORT
                                 } else rom.console.backend.defaultNetplayPort
                                 client.patchSession(code, info.address, port, hostToken).map { port }
@@ -675,7 +674,7 @@ private fun EmufiiAppContent(settings: SettingsStore) {
                                     tunnelAttempt = attempt,
                                     linkRoomId = link?.id,
                                     linkPartner = partner?.toRef(),
-                                    linkSubnet = (info.block ?: info.subnet).takeIf { link != null },
+                                    linkSubnet = (info.block ?: info.subnet).takeIf { link?.mode?.trade == true },
                                 )
                             )
                         }.also { job ->
@@ -783,9 +782,6 @@ private fun EmufiiAppContent(settings: SettingsStore) {
     // The library file a join takes, the same choice for every way into a room; [read] reads the copies not read yet.
     suspend fun joinCopy(asked: RomRef?, remote: eu.emufii.app.network.RemoteSession, read: Boolean): RomRef? {
         val link = LinkRoom.read(remote.romTitleId, remote.console, CompatCheck.warmed())
-        if (link?.mode == LinkMode.SINGLE) {
-            return RomRef(Uri.EMPTY, remote.romTitle ?: link.host.name, Console.GBA, productCode = link.host.id)
-        }
         val host = eu.emufii.app.library.HostCopy(link?.guest?.id ?: remote.romTitleId, remote.romTitle,
             sha256 = remote.ds?.takeIf { it.guestBoot != "download-play" }?.romSha256,
             crc32 = remote.romHash?.takeIf { remote.ds == null }, console = remote.console,
@@ -802,7 +798,7 @@ private fun EmufiiAppContent(settings: SettingsStore) {
             return fail(R.string.flow_session_full, screen)
         }
         val link = LinkRoom.read(remote.romTitleId, remote.console, CompatCheck.warmed())
-        val expected = link?.guest?.id ?: link?.host?.id ?: remote.romTitleId
+        val expected = link?.guest?.id ?: remote.romTitleId
         if (remote.console?.usesGameLink == true || rom?.console?.usesGameLink == true) {
             if (rom == null || rom.console != remote.console || !expected.equals(rom.productCode, ignoreCase = true) ||
                 !CompatCheck.warmed().isMultiplayerCartridge(rom.console, rom.productCode)) {
@@ -816,7 +812,7 @@ private fun EmufiiAppContent(settings: SettingsStore) {
         val usesTunnel = !remote.hostedAzahar
         val prepare: () -> Unit = {
             val started = prepEpoch
-            rom?.takeUnless { link?.mode == LinkMode.SINGLE }?.let { SessionCartridge.begin(it.toRom(), { abandonPreparing(usesTunnel) }) }
+            rom?.let { SessionCartridge.begin(it.toRom(), { abandonPreparing(usesTunnel) }) }
             if (!SessionCartridge.active) screen = Screen.Preparing(context.getString(R.string.flow_finding_session), usesTunnel)
             val job = scope.launch {
                 // Can switch below to another copy of the same game in the library.
@@ -1049,7 +1045,7 @@ private fun EmufiiAppContent(settings: SettingsStore) {
                                         hostLaunched = endpoint.hostLaunched.takeIf { azahar || dolphin },
                                         tunnelAttempt = attempt,
                                         linkRoomId = link?.id,
-                                        linkSubnet = (info.block ?: info.subnet).takeIf { link != null },
+                                        linkSubnet = (info.block ?: info.subnet).takeIf { link?.mode?.trade == true },
                                     )
                                 )
                                 entered = true

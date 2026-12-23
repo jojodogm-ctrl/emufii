@@ -83,7 +83,7 @@ class LinkWireTest {
                 b.use { LinkWire(trade, b, guest).guest("123456", other) }
             }
             val local = LinkWire(trade, a, host).host("123456", own) { partner ->
-                assertArrayEquals(other.ram, partner?.ram)
+                assertArrayEquals(other.ram, partner.ram)
                 object : LinkPair {
                     override fun step(p1: Int, p2: Int, first: ByteArray, second: ByteArray): Int {
                         assertEquals(host.buttons, p1)
@@ -141,20 +141,18 @@ class LinkWireTest {
 
     @Test(timeout = 5000) fun anInvalidFrameCannotReachTheGuestDisplay() = sockets { a, b ->
         val output = DataOutputStream(a.getOutputStream())
-        output.writeUTF("Emufii/1/123456/${soloCart.id}/1")
+        output.writeUTF("Emufii/1/123456/${trade.id}/1")
         output.writeInt((1 shl 24) or 8)
         output.writeLong(0)
         val player = Controls(8)
-        val wire = LinkWire(soloCart, b, player)
-        assertTrue(runCatching { wire.guest("123456", null) }.isFailure)
+        val wire = LinkWire(trade, b, player)
+        assertTrue(runCatching { wire.guest("123456", save(2)) }.isFailure)
         assertEquals(0, player.frames)
         assertFalse(player.ready)
     }
 
-    @Test(timeout = 5000) fun singlePakCannotImportASave() = sockets { a, b ->
-        val host = LinkWire(soloCart, a, Controls(0))
-        val guest = LinkWire(soloCart, b, Controls(0))
-        assertTrue(runCatching { host.host("123456", save(1)) { error("unexpected core") } }.exceptionOrNull() is IllegalArgumentException)
-        assertTrue(runCatching { guest.guest("123456", save(2)) }.exceptionOrNull() is IllegalArgumentException)
+    @Test(timeout = 5000) fun singlePakCannotOpenTheTradeOrStreamingChannel() = sockets { a, b ->
+        assertTrue(runCatching { LinkWire(soloCart, a, Controls(0)) }.exceptionOrNull() is IllegalArgumentException)
+        assertTrue(runCatching { LinkWire(soloCart, b, Controls(0)) }.exceptionOrNull() is IllegalArgumentException)
     }
 }

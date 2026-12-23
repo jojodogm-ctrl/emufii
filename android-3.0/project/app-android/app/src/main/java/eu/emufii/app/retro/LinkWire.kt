@@ -26,7 +26,7 @@ internal class LinkWire(
     private val frameSize = pixels + 2048 * 4
 
     init {
-        require(room.mode != LinkMode.WIRELESS)
+        require(room.mode.trade)
         socket.tcpNoDelay = true
         socket.soTimeout = 15000
     }
@@ -37,27 +37,25 @@ internal class LinkWire(
         if (input.readUTF() != label + if (host) "2" else "1") throw IOException("Different Game Link rooms")
     }
 
-    fun host(code: String, own: LinkBattery?, open: (LinkBattery?) -> LinkPair): ByteArray {
-        require(room.mode.trade == (own != null) && own?.format == room.host.save)
+    fun host(code: String, own: LinkBattery, open: (LinkBattery) -> LinkPair): ByteArray {
+        require(own.format == room.host.save)
         hello(code, true)
-        val guest = if (room.mode.trade) {
-            val kind = requireNotNull(room.guest?.save)
-            val bytes = ByteArray(kind.bytes)
-            try {
-                input.readFully(bytes)
-                requireNotNull(LinkBattery.read(kind, bytes.inputStream()))
-            } finally {
-                bytes.fill(0)
-            }
-        } else null
+        val kind = requireNotNull(room.guest.save)
+        val bytes = ByteArray(kind.bytes)
+        val guest = try {
+            input.readFully(bytes)
+            requireNotNull(LinkBattery.read(kind, bytes.inputStream()))
+        } finally {
+            bytes.fill(0)
+        }
         try {
             return open(guest).use { play(it, own, guest) }
         } finally {
-            guest?.clear()
+            guest.clear()
         }
     }
 
-    private fun play(pair: LinkPair, own: LinkBattery?, guest: LinkBattery?): ByteArray {
+    private fun play(pair: LinkPair, own: LinkBattery, guest: LinkBattery): ByteArray {
         val first = ByteArray(frameSize)
         val second = ByteArray(frameSize)
         val buffer = ByteArray(frameSize + 4)
@@ -67,13 +65,13 @@ internal class LinkWire(
         var due = System.nanoTime()
         fun receive() {
             remote = input.readInt()
-            require(remote in 0..(READY or PAD) && (guest != null || remote and READY == 0))
+            require(remote in 0..(READY or PAD))
             pending--
         }
         try {
             while (true) {
                 while (pending >= WINDOW || (pending > 0 && input.available() >= 4)) receive()
-                if (own != null && guest != null && controls.ready && remote and READY != 0) {
+                if (controls.ready && remote and READY != 0) {
                     // Drain older pad replies before reading the guest's export acknowledgement.
                     while (pending > 0) receive()
                     if (controls.ready && remote and READY != 0) {
@@ -120,21 +118,21 @@ internal class LinkWire(
         }
     }
 
-    fun guest(code: String, own: LinkBattery?): ByteArray {
-        require(room.mode.trade == (own != null) && own?.format == room.guest?.save)
+    fun guest(code: String, own: LinkBattery): ByteArray {
+        require(own.format == room.guest.save)
         hello(code, false)
-        if (own != null) output.write(own.ram)
+        output.write(own.ram)
         val codec = Inflater(true)
         val buffer = ByteArray(frameSize)
         val frame = ByteArray(frameSize)
         try {
             while (true) {
                 val header = input.readInt()
-                if (header == RETRY && own != null) {
+                if (header == RETRY) {
                     controls.retry()
                     continue
                 }
-                if (header == OFFER && own != null && controls.ready) {
+                if (header == OFFER && controls.ready) {
                     val ram = ByteArray(own.format.bytes)
                     try {
                         input.readFully(ram)

@@ -1552,8 +1552,7 @@
     <string name="link_cable_fresh">Cable · New game</string>
     <string name="link_wireless_fresh">Wireless Adapter · New game</string>
     <string name="link_single">Single-Pak</string>
-    <string name="link_no_copy">No guest cartridge needed</string>
-    <string name="link_single_info">Only the host needs a game and a 16 KiB GBA BIOS. The host runs both systems and sends the second screen and sound to the guest.</string>
+    <string name="link_single_info">Both players need the same cartridge version and a local 16 KiB GBA BIOS. Each device runs both consoles and shows only its own screen.</string>
     <string name="link_trade_info">For a trade, each player picks a save from their own edition. The host needs both games in the library. Only matching languages are listed.</string>
     <string name="link_trade_cable">Cable trade · %1$s</string>
     <string name="link_trade_radio">Wireless trade · %1$s</string>
@@ -1561,7 +1560,7 @@
     <string name="link_trade_guest">Choose your save. A full copy, including your trainer and boxes, will go to the host. Only play with someone you trust.</string>
     <string name="link_trade_hint">Prepare the Pokémon in your party before importing. Complete the trade in the game and wait for both games to finish saving. Both players then press Back to keep their changes.</string>
     <string name="link_trade_preserve">Only a new copy can be exported. A disconnect before confirmation discards the session. Your original stays untouched.</string>
-    <string name="link_single_start">Choose Single-Pak on the host. The second screen will show the GBA logo until the game has transferred.</string>
+    <string name="link_single_start">Player 1 starts Single-Pak in the game. Player 2 waits at the GBA logo while the game loads over the local link cable.</string>
     <string name="link_radio_start">Select the Wireless Adapter mode in both games.</string>
     <string name="link_trade_start">Go to the Trade Center on both games. Keep the same parties until the trade.</string>
     <string name="link_union_start">Meet in the Union Room and use the trading board. Keep the same parties until the trade.</string>

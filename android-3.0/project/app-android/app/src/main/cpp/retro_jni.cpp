@@ -361,13 +361,15 @@ extern "C" {
 
 JNIEXPORT jlong JNICALL Java_eu_emufii_app_retro_RetroEngine_nativeOpen(
     JNIEnv* env, jclass, jstring corePath, jstring system, jstring romPath, jstring systemDir,
-    jstring saveDir, jobjectArray options, jint seats, jlong checksum, jobject initialSurface, jobjectArray error) {
+    jstring saveDir, jobjectArray options, jint seats, jlong checksum, jobject initialSurface, jbyteArray gbaBios,
+    jobjectArray error) {
   auto r = std::make_unique<Retro>();
   std::string sys = str(env, system), err;
   auto refuse = [&](const std::string& why) {
     env->SetObjectArrayElement(error, 0, env->NewStringUTF(why.c_str()));
     return jlong(0);
   };
+  if (gbaBios && (sys != "gba" || env->GetArrayLength(gbaBios) != 16384)) return refuse("invalid GBA BIOS");
   std::map<std::string, std::string> overrides;
   for (jsize i = 0, n = options ? env->GetArrayLength(options) : 0; i < n; i++) {
     auto kv = str(env, static_cast<jstring>(env->GetObjectArrayElement(options, i)));
@@ -468,7 +470,13 @@ JNIEXPORT jlong JNICALL Java_eu_emufii_app_retro_RetroEngine_nativeOpen(
     const auto game = str(env, romPath);
     if (!r->retro->open(&err)) return refuse(err);
     if (seats > r->retro->seats()) return refuse("Too many players for this core");
-    if (!r->retro->loadGame(game, &err)) return refuse(err);
+    std::vector<uint8_t> firmware;
+    if (gbaBios) {
+      firmware.resize(env->GetArrayLength(gbaBios));
+      env->GetByteArrayRegion(gbaBios, 0, firmware.size(), reinterpret_cast<jbyte*>(firmware.data()));
+      if (env->ExceptionCheck()) return 0;
+    }
+    if (!r->retro->loadGame(game, &err, firmware)) return refuse(err);
     if (game.size() >= 4 && game.compare(game.size() - 4, 4, ".gba") == 0) r->jingleConfirm = 1u << 8;
     r->id = r->retro->identity();
     if (r->gameLink && r->id.romCrc != uint32_t(checksum)) return refuse("Game Link cartridge changed");

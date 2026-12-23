@@ -124,16 +124,18 @@ class RetroEngine private constructor(private var handle: Long) {
         internal fun open(
             corePath: String, inputMap: String, romPath: String, systemDir: String, saveDir: String,
             options: List<String>, seats: Int, checksum: Long = 0, surface: Surface? = null,
+            gbaBios: ByteArray? = null,
         ): Result<RetroEngine> {
             val error = arrayOfNulls<String>(1)
-            val h = nativeOpen(corePath, inputMap, romPath, systemDir, saveDir, options.toTypedArray(), seats, checksum, surface, error)
+            val h = nativeOpen(corePath, inputMap, romPath, systemDir, saveDir, options.toTypedArray(),
+                seats, checksum, surface, gbaBios, error)
             return if (h != 0L) Result.success(RetroEngine(h))
             else Result.failure(IllegalStateException(error[0] ?: "core refused"))
         }
 
         @JvmStatic private external fun nativeOpen(
             corePath: String, system: String, romPath: String, systemDir: String, saveDir: String,
-            options: Array<String>, seats: Int, checksum: Long, surface: Surface?, error: Array<String?>,
+            options: Array<String>, seats: Int, checksum: Long, surface: Surface?, gbaBios: ByteArray?, error: Array<String?>,
         ): Long
 
         @JvmStatic private external fun nativeViewport(handle: Long, rectangle: IntArray)

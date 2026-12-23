@@ -67,7 +67,7 @@ class LibretroCore : public Core, public SaveRam {
   ~LibretroCore() override;
 
   bool open(std::string* err);
-  bool loadGame(const std::string& romPath, std::string* err);
+  bool loadGame(const std::string& romPath, std::string* err, const std::vector<uint8_t>& gbaBios = {});
   Identity identity() const { return identity_; }
   double fps() const { return fps_; }
   /** The core's audio rate from retro_get_system_av_info, in Hz. */

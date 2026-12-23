@@ -72,7 +72,7 @@ class GameLinkTest {
                 assertEquals(format, game.save)
                 assertEquals(french, game.french)
                 assertEquals(radio, game.wireless)
-                assertNull(LinkRoom.read("GL2:S:$id:-", console, db))
+                assertNull(LinkRoom.read("GL2:S:$id:$id", console, db))
                 assertEquals(LinkMode.TRADE, LinkRoom.read("GL2:T:$id:$id", console, db)?.mode)
             }
         }
@@ -97,10 +97,17 @@ class GameLinkTest {
     @Test fun singlePakAndWirelessUseDedicatedModes() {
         val db = CompatDb.EMPTY.withMultiplayerCartridges(File("src/main/assets/retro-multiplayer.json").readText())
         fun mode(id: String) = LinkRoom.read("GL2:$id", Console.GBA, db)?.mode
-        assertEquals(LinkMode.SINGLE, mode("S:GBA-ED316E37:-"))
-        assertEquals(LinkMode.SINGLE, mode("S:GBA-7EFEE7F7:-"))
+        val singlePak = listOf(
+            "ED316E37", "63F70FD8", "7EFEE7F7", "49DDA5E6",
+            "1E4C6D6A", "FCFEF343", "40A48276", "A44BA79F", "E718D850",
+        )
+        for (id in singlePak) {
+            assertEquals(LinkMode.SINGLE, mode("S:GBA-$id:GBA-$id"))
+            assertNull(mode("S:GBA-$id:-"))
+        }
+        assertNull(mode("S:GBA-ED316E37:GBA-20025842"))
         assertEquals(LinkMode.WIRELESS, mode("W:GBA-0E12C3AD:GBA-0E12C3AD"))
-        assertNull(mode("S:GBA-0E12C3AD:-"))
+        assertNull(mode("S:GBA-0E12C3AD:GBA-0E12C3AD"))
         assertNull(mode("W:GBA-ED316E37:GBA-ED316E37"))
         assertNull(mode("T:GBA-0E12C3AD:GBA-0E12C3AD"))
     }

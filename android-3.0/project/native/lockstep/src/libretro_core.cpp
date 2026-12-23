@@ -242,7 +242,18 @@ bool LibretroCore::open(std::string* err) {
   return true;
 }
 
-bool LibretroCore::loadGame(const std::string& romPath, std::string* err) {
+bool LibretroCore::loadGame(const std::string& romPath, std::string* err, const std::vector<uint8_t>& gbaBios) {
+  const auto mode = opt_.options.find("emufii_link_mode");
+  const bool radio = mode != opt_.options.end() && mode->second == "wireless";
+  const bool single = mode != opt_.options.end() && mode->second == "single";
+  if (mode != opt_.options.end() && (opt_.system != "gba" || (!radio && !single))) {
+    *err = "unsupported Game Link mode";
+    return false;
+  }
+  if (single ? gbaBios.size() != 16384 || crc32(gbaBios.data(), gbaBios.size()) != 0x81977335u : !gbaBios.empty()) {
+    *err = "invalid GBA BIOS for this Game Link mode";
+    return false;
+  }
 #ifdef _WIN32
   std::ifstream f;
   try {
@@ -266,12 +277,12 @@ bool LibretroCore::loadGame(const std::string& romPath, std::string* err) {
   // Full-path cores perform their own format handling (e.g. interleaved Mega Drive cartridges).
   retro_game_info game{romPath_.c_str(), info.need_fullpath ? nullptr : rom_.data(),
                        info.need_fullpath ? 0 : rom_.size(), nullptr};
-  const retro_game_info pair[] = {game, game};
   const bool link = isGameLink(opt_.system);
-  const auto mode = opt_.options.find("emufii_link_mode");
-  const bool radio = mode != opt_.options.end() && mode->second == "wireless";
-  const unsigned subsystem = opt_.system != "gba" ? 0x101 : radio ? 0x202 : 0x201;
-  if (!(link ? api_->load_game_special(subsystem, pair, 2)
+  const unsigned subsystem = opt_.system != "gba" ? 0x101 : single ? 0x203 : radio ? 0x202 : 0x201;
+  const retro_game_info pair[] = {
+    game, single ? retro_game_info{} : game, {nullptr, gbaBios.data(), gbaBios.size(), nullptr}
+  };
+  if (!(link ? api_->load_game_special(subsystem, pair, single ? 3 : 2)
              : api_->load_game(&game))) {
     *err = "the core refused " + romPath;
     return false;
@@ -291,6 +302,7 @@ bool LibretroCore::loadGame(const std::string& romPath, std::string* err) {
   if (link) {
     desc += "link=" + std::to_string(subsystem) + "\n";
     desc += "cartridge=" + std::to_string(fnv1a64(rom_.data(), rom_.size())) + "\n";
+    if (single) desc += "bios=" + std::to_string(fnv1a64(gbaBios.data(), gbaBios.size())) + "\n";
     runFrame();
   }
   identity_.optionsHash = fnv1a64(reinterpret_cast<const uint8_t*>(desc.data()), desc.size());

@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.emufii.app.R
 import eu.emufii.app.compat.CompatCheck
-import eu.emufii.app.retro.LinkMode
 import eu.emufii.app.retro.LinkRoom
 import eu.emufii.app.library.Rom
 import eu.emufii.app.library.RomsRepository
@@ -309,18 +308,13 @@ private fun SearchKeys(entry: NameEntry, onClose: () -> Unit) {
 /** The room's game in the library, the copy a join would take (JoinCopy): the host's own when the room needs it. */
 private fun roomOf(session: OpenSession, library: List<Rom>, friendNames: Set<String>, crc32: String? = null): FinderRoom {
     val friend = session.hostName?.trim()?.lowercase() in friendNames
-    val link = LinkRoom.read(session.romTitleId, session.console, CompatCheck.warmed())
-    if (link?.mode == LinkMode.SINGLE) return FinderRoom(session, null, friend, singlePak = true)
-    val choice = eu.emufii.app.library.JoinCopy.known(library, null, hostOf(session, crc32, link))
+    val choice = eu.emufii.app.library.JoinCopy.known(library, null, hostOf(session, crc32))
     return FinderRoom(session, choice.rom, friend, choice.fit)
 }
 
 /** A Download Play room asks no cartridge of its guests; the list carries no DS netplay CRC, a room's detail does. */
-private fun hostOf(
-    session: OpenSession, crc32: String?,
-    link: LinkRoom? = LinkRoom.read(session.romTitleId, session.console, CompatCheck.warmed()),
-) = eu.emufii.app.library.HostCopy(
-    link?.guest?.id ?: session.romTitleId, session.romTitle,
+private fun hostOf(session: OpenSession, crc32: String?) = eu.emufii.app.library.HostCopy(
+    LinkRoom.read(session.romTitleId, session.console, CompatCheck.warmed())?.guest?.id ?: session.romTitleId, session.romTitle,
     sha256 = session.ds?.takeIf { it.guestBoot != "download-play" }?.romSha256,
     crc32 = crc32?.takeIf { session.ds == null },
     partner = eu.emufii.app.ds.DsJoinPolicy.partner(session.ds),

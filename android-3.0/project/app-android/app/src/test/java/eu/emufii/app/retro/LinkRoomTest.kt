@@ -49,14 +49,21 @@ class LinkRoomTest {
         assertNull(read("W:GBA-00000005:GBA-00000005"))
     }
 
-    @Test fun singlePakOnlySkipsTheGuestCheckForAnExplicitlyListedHost() {
-        val single = requireNotNull(LinkRoom.read("GL2:S:GBA-00000003:-", Console.GBA, db))
-        assertNull(single.guest)
+    @Test fun singlePakRequiresTheSameLocalCartridgeAtBothSeats() {
+        val single = requireNotNull(LinkRoom.read("GL2:S:GBA-00000003:GBA-00000003", Console.GBA, db))
+        assertEquals(single.host, single.guest)
         assertEquals(LinkMode.SINGLE, single.mode)
-        for (id in listOf("GL2:S:GBA-00000005:-", "GL2:S:GBA-00000003:GBA-00000003",
+        for (id in listOf("GL2:S:GBA-00000005:GBA-00000005", "GL2:S:GBA-00000003:-",
+            "GL2:S:GBA-00000003:GBA-00000005", "GL2:S:GBA-00000001:GBA-00000001",
             "GL2:S:GBA-00000001:-", "GL2:S:GBA-00000003:", "GL2:S:GBA-00000003:-:extra",
             "GL2:T:GBA-00000002:-", "GL3:S:GBA-00000003:-", "GBA-00000003", null)) {
             assertNull(LinkRoom.read(id, Console.GBA, db))
+        }
+    }
+
+    @Test fun anInvalidBiosCannotStartTheSecondGba() {
+        for (n in listOf(0, 16383, 16384, 16385)) {
+            assertTrue(runCatching { LinkFirmware.read(ByteArray(n).inputStream()) }.isFailure)
         }
     }
 
