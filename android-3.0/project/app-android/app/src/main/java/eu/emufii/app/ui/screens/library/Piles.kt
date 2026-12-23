@@ -2,17 +2,41 @@ package eu.emufii.app.ui.screens.library
 
 import eu.emufii.app.library.Console
 import eu.emufii.app.library.Rom
+import eu.emufii.app.settings.SettingsStore
 
 /** What a pile holds: one console's games, the favourites, the ones played online, or a folder the player made. */
 internal sealed interface PileId {
-    data class OfConsole(val console: Console) : PileId
+    /** How the player's page stores the pile. */
+    val token: String
 
-    data object Favorites : PileId
+    data class OfConsole(val console: Console) : PileId {
+        override val token: String get() = console.name
+    }
 
-    data object Online : PileId
+    data object Favorites : PileId {
+        override val token: String get() = SettingsStore.TAB_FAVORITES
+    }
+
+    data object Online : PileId {
+        override val token: String get() = ONLINE
+    }
 
     /** By the id the folder was given when it was made: its name is the player's to change. */
-    data class Folder(val id: String) : PileId
+    data class Folder(val id: String) : PileId {
+        override val token: String get() = FOLDER + id
+    }
+
+    companion object {
+        private const val ONLINE = "*online"
+        private const val FOLDER = "+"
+
+        fun of(token: String): PileId? = when {
+            token == SettingsStore.TAB_FAVORITES -> Favorites
+            token == ONLINE -> Online
+            token.startsWith(FOLDER) -> token.removePrefix(FOLDER).takeIf { it.isNotEmpty() }?.let(::Folder)
+            else -> Console.entries.firstOrNull { it.name == token }?.let(::OfConsole)
+        }
+    }
 }
 
 /** The pile a tab opens. All games is the home row: it has none. */
