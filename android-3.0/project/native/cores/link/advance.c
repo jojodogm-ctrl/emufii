@@ -1,4 +1,5 @@
 #include "link.h"
+#include "wireless.h"
 
 #include <mgba/core/blip_buf.h>
 #include <mgba/core/core.h>
@@ -15,6 +16,7 @@ _Static_assert(sizeof(color_t) == 2, "Game Link requires the RGB565 mGBA build")
 struct Player {
   struct mCore* core;
   struct GBASIOLockstepNode node;
+  struct GBASIORFU radio;
   uint64_t cycles;
   uint8_t save[SIZE_CART_FLASH1M];
   color_t pixels[240 * 160];
@@ -23,6 +25,8 @@ struct Player {
 
 static struct Player players[2];
 static struct GBASIOLockstep cable;
+static struct GBARFURoom room;
+static enum LinkMode linkMode;
 static uint64_t deadline;
 static unsigned waiting;
 static bool sleeping;
@@ -90,13 +94,14 @@ static void unload(struct mLockstep* lock, int id) {
   sleeping = false;
 }
 
-static bool initPlayer(struct Player* p, const uint8_t* rom, size_t size) {
+static bool initPlayer(int index, const struct LinkCart* cart, const uint8_t* bios) {
+  struct Player* p = &players[index];
   struct mCore* core = GBACoreCreate();
   if (!core) return false;
   p->core = core;
   mCoreInitConfig(core, NULL);
   if (!core->init(core)) return false;
-  struct mCoreOptions options = {.volume = 0x100, .skipBios = true};
+  struct mCoreOptions options = {.volume = 0x100, .skipBios = cart->rom != NULL};
   mCoreConfigLoadDefaults(&core->config, &options);
   mCoreLoadConfig(core);
   core->rtc.override = RTC_FAKE_EPOCH;
@@ -108,23 +113,39 @@ static bool initPlayer(struct Player* p, const uint8_t* rom, size_t size) {
   for (int c = 0; c < 2; ++c)
     blip_set_rates(core->getAudioChannel(core, c), core->frequency(core), LINK_AUDIO_RATE);
 
-  struct VFile* game = VFileMemChunk(rom, size);
-  if (!game) return false;
-  if (!core->loadROM(core, game)) {
-    game->close(game);
-    return false;
+  struct GBA* gba = core->board;
+  if (bios) {
+    struct VFile* image = VFileMemChunk(bios, SIZE_BIOS);
+    if (!image) return false;
+    if (!core->loadBIOS(core, image, 0)) {
+      image->close(image);
+      return false;
+    }
   }
-  memset(p->save, 0xff, sizeof(p->save));
-  struct VFile* save = VFileFromMemory(p->save, sizeof(p->save));
-  if (!save) return false;
-  if (!core->loadSave(core, save)) {
-    save->close(save);
-    return false;
+  if (cart->rom) {
+    struct VFile* game = VFileMemChunk(cart->rom, cart->size);
+    if (!game) return false;
+    if (!core->loadROM(core, game)) {
+      game->close(game);
+      return false;
+    }
+    memset(p->save, 0xff, sizeof(p->save));
+    if (cart->saveSize) memcpy(p->save, cart->save, cart->saveSize);
+    struct VFile* save = VFileFromMemory(p->save, sizeof(p->save));
+    if (!save) return false;
+    if (!core->loadSave(core, save)) {
+      save->close(save);
+      return false;
+    }
   }
   core->reset(core);
+  if (linkMode == LINK_WIRELESS) {
+    linkWirelessAttach(&p->radio, &room, &gba->sio, index);
+    GBASIOReset(&gba->sio);
+    return true;
+  }
   GBASIOLockstepNodeCreate(&p->node);
   if (!GBASIOLockstepAttachNode(&cable, &p->node)) return false;
-  struct GBA* gba = core->board;
   GBASIOSetDriver(&gba->sio, &p->node.d, SIO_MULTI);
   GBASIOSetDriver(&gba->sio, &p->node.d, SIO_NORMAL_32);
   // Installing the first driver also selects it while the port is still in GPIO mode.
@@ -132,8 +153,10 @@ static bool initPlayer(struct Player* p, const uint8_t* rom, size_t size) {
   return true;
 }
 
-bool linkOpen(const uint8_t* rom, size_t size) {
-  if (size < 0xc0 || size > SIZE_CART0) return false;
+bool linkOpen(const struct LinkCart carts[2], enum LinkMode mode, const uint8_t* bios) {
+  linkMode = mode;
+  memset(&room, 0, sizeof(room));
+  room.nextId = 0x1000;
   mLogSetDefaultLogger(&logger);
   fatal = false;
   memset(players, 0, sizeof(players));
@@ -150,7 +173,17 @@ bool linkOpen(const uint8_t* rom, size_t size) {
   sleeping = false;
   credit = 0;
   deadline = 0;
-  return initPlayer(&players[0], rom, size) && initPlayer(&players[1], rom, size);
+  for (int i = 0; i < 2; ++i) {
+    const struct LinkCart* cart = &carts[i];
+    if (i == 1 && mode == LINK_SINGLE_PAK) {
+      if (!bios || cart->rom || cart->size || cart->saveSize) return false;
+    } else if (!cart->rom || cart->size < 0xc0 || cart->size > SIZE_CART0) {
+      return false;
+    }
+    if (cart->saveSize && cart->saveSize != sizeof(players[i].save)) return false;
+    if (!initPlayer(i, cart, bios)) return false;
+  }
+  return true;
 }
 
 void linkClose(void) {
@@ -204,7 +237,12 @@ bool linkRun(const uint16_t keys[2], unsigned view, struct LinkFrame* frame) {
   return true;
 }
 
+enum { RADIO_BYTES = offsetof(struct GBASIORFU, event) - offsetof(struct GBASIORFU, index) };
+
 struct CableState {
+  uint32_t mode;
+  struct GBARFURoom room;
+  uint8_t radios[2][RADIO_BYTES];
   uint64_t deadline, cycles[2];
   int32_t phase, transferCycles, attachedMulti, attachedNormal, credit, waiting, sleeping;
   uint16_t multi[4];
@@ -225,6 +263,8 @@ size_t linkStateSize(void) {
 bool linkState(uint8_t* out) {
   struct CableState* state = (struct CableState*)out;
   out += sizeof(*state);
+  state->mode = linkMode;
+  state->room = room;
   state->deadline = deadline;
   state->phase = cable.d.transferActive;
   state->transferCycles = cable.d.transferCycles;
@@ -244,10 +284,16 @@ bool linkState(uint8_t* out) {
     state->nodes[i].diff = node->eventDiff;
     state->nodes[i].finished = node->transferFinished;
     state->nodes[i].normalSO = node->normalSO;
-    state->nodes[i].scheduled = mTimingIsScheduled(p->core->timing, &node->event)
-        ? mTimingUntil(p->core->timing, &node->event) : -1;
-    state->nodes[i].rcnt = node->d.p->rcnt;
-    state->nodes[i].siocnt = node->d.p->siocnt;
+    struct GBA* gba = p->core->board;
+    struct mTimingEvent* event = &node->event;
+    if (linkMode == LINK_WIRELESS) {
+      event = &p->radio.event;
+      memcpy(state->radios[i], (const uint8_t*)&p->radio + offsetof(struct GBASIORFU, index), RADIO_BYTES);
+    }
+    state->nodes[i].scheduled = mTimingIsScheduled(p->core->timing, event)
+        ? mTimingUntil(p->core->timing, event) : -1;
+    state->nodes[i].rcnt = gba->sio.rcnt;
+    state->nodes[i].siocnt = gba->sio.siocnt;
     if (!p->core->saveState(p->core, out)) return false;
     out += p->core->stateSize(p->core);
     memcpy(out, p->save, sizeof(p->save));
@@ -257,6 +303,10 @@ bool linkState(uint8_t* out) {
 }
 
 void* linkRam(unsigned player, size_t* size) {
+  if (player == 1 && linkMode == LINK_SINGLE_PAK) {
+    *size = 0;
+    return NULL;
+  }
   *size = sizeof(players[player].save);
   return players[player].save;
 }

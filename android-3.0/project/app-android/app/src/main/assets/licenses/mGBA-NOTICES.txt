@@ -6,6 +6,12 @@ for Game Link. The Emufii frontends are in native/cores/link.
 Source and bundled libraries used in this build:
 https://github.com/mgba-emu/mgba/tree/26b7884bc25a5933960f3cdcd98bac1ae14d42e2
 
+The Game Link wireless adapter in native/cores/link/wireless.c and
+wireless.h is adapted from mGBAX (MPL-2.0), src/gba/sio/rfu.c and
+include/mgba/internal/gba/sio/rfu.h. It uses two local radios and
+the serial driver and timing interfaces of mGBA 0.10.5.
+https://github.com/GamesExObscura/mGBAX/tree/9647971da375f1dd88b7bf9095f663b7187c9687
+
 Mozilla Public License Version 2.0
 ==================================
 

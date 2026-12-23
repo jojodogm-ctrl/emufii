@@ -1,6 +1,6 @@
 # Game Link on Android
 
-Each phone runs both handhelds in one native library. Each seat drives one
+In a standard cable room, each phone runs both handhelds in one native library. Each seat drives one
 handheld. Only the local seat's video and stereo sound go to Android. The
 cable stays inside the emulation loop, so serial transfers never wait on
 network round trips. The existing lockstep transport exchanges inputs and
@@ -10,8 +10,8 @@ Use two matching copies of a listed cartridge. The host is player one.
 Pick a two-player cable mode in the game and use Multi-Pak on GBA. Each
 launch starts with fresh, separate cartridge RAM. Neither personal saves
 nor snapshots are exchanged or persisted. An interrupted or divergent
-session ends. Cross-edition play, Single-Pak boot, infrared, wireless
-adapters and transfers involving existing saves are outside this mode.
+session ends. The core also accepts separate cartridges and
+battery images, a GBA wireless adapter and a GBA Single-Pak guest.
 Solo play still uses the user's external emulator.
 
 ## Cores
@@ -23,12 +23,26 @@ Solo play still uses the user's external emulator.
 - `advance.c` uses the project's [mGBA 0.10.5 revision](https://github.com/mgba-emu/mgba/tree/26b7884bc25a5933960f3cdcd98bac1ae14d42e2)
   and its GBA SIO lockstep driver. One thread advances both cores. A peer
   may run past its frame deadline to release a pending serial wait.
-  Video is copied at frame completion.
-- `libretro.c` implements the subset of the API used by Emufii. Each
-  frontend accepts only a pair backed by the same ROM. The bridge runs
-  one neutral frame before comparing the initial state. The local view
-  is excluded from the simulation options. Serialization feeds checksums
-  only. The test RAM identifiers expose no persistent save slot.
+  Video is copied at frame completion. Single-Pak starts a second GBA
+  without a cartridge, using a local 16 KiB GBA BIOS on both machines.
+- `wireless.c` adapts [mGBAX's wireless driver](https://github.com/GamesExObscura/mGBAX/blob/9647971da375f1dd88b7bf9095f663b7187c9687/src/gba/sio/rfu.c)
+  to mGBA 0.10.5. Both adapters share an in-memory room. Their serial
+  events run on the GBA clock. No physical adapter or Bluetooth is used.
+- `libretro.c` accepts the ordered inputs below via `retro_load_game_special`.
+  The local view is excluded from the simulation options. Serialization
+  feeds checksums only. `0x100` and `0x101` expose separate battery images.
+  There is no generic shared save slot.
+
+| ID | Mode | Inputs in order |
+| --- | --- | --- |
+| `0x101` | GB/GBC cable | ROM 1, ROM 2, optional pair of RAM images |
+| `0x201` | GBA cable | ROM 1, ROM 2, optional pair of RAM images |
+| `0x202` | GBA wireless | ROM 1, ROM 2, optional pair of RAM images |
+| `0x203` | GBA Single-Pak | ROM 1, empty slot, local BIOS |
+
+The GB and GBC RAM images must match their respective cartridges.
+The GBA frontend uses a 128 KiB flash buffer for each player. No ROM,
+commercial firmware, or personal save is part of this source distribution.
 
 When changing simulation behavior, bump the corresponding frontend version
 so peers running different implementations cannot start together.
@@ -42,7 +56,7 @@ For offline preparation, put Git checkouts containing the pinned objects in
 `<cache>/sameboy` and `<cache>/mgba`, and the release archive
 `sameboy_winsdl_v0.15.4.zip` in `<cache>`. Supply `--cache <cache>` to
 `prepare-beta-cores.py`. The archive checksum is pinned. Only the two
-replacement boot programs are used. No Nintendo BIOS is required.
+replacement boot programs are used. GB and GBC need no separate firmware.
 
 To rebuild those programs yourself, set `BOOT` to the absolute path of
 `<build-root>/cores/sameboy/BootROMs`. In an empty work directory with
@@ -100,3 +114,27 @@ from Terrible Crow. Both players should choose the same file and system.
 Use **2 Players** and select **Link Host** on one console and **Link Join**
 on the other. Press A on the host. Place four cells on each console in
 turn. Round two should show the same board on both screens.
+
+## Replaying a two-player session
+
+The standalone build also produces `replay-gb` and `replay-gba`.
+Supply your own files. Run both seats with the same ordered inputs
+and compare the state and RAM checksums at every checkpoint.
+
+```sh
+export LD_LIBRARY_PATH=.
+for seat in 1 2
+do
+    ./replay-gb cable "$seat" one.gb two.gb one.sav two.sav inputs.txt
+    ./replay-gba radio "$seat" one.gba two.gba - - radio.txt
+    ./replay-gba single "$seat" one.gba - gba_bios.bin - single.txt
+done
+```
+
+Each line contains a frame count and two decimal libretro joypad masks.
+For example, `6 256 0` holds A on the first console for six frames.
+Use `0 0 0` for a checkpoint. Use `0 1 0` after saving in the game to
+print a checkpoint, close both consoles and restart with the resulting
+battery images. The runner never writes the supplied files. A matching
+state alone does not establish a successful trade. Check the original
+trainer and species in both parties after reloading.

@@ -29,9 +29,9 @@ void retro_deinit(void) { retro_unload_game(); }
 
 void retro_get_system_info(struct retro_system_info* info) {
 #ifdef LINK_GBA
-  *info = (struct retro_system_info){"mGBA Link", "26b7884b-1", "gba", false, false};
+  *info = (struct retro_system_info){"mGBA Link", "26b7884b-2", "gba", false, false};
 #else
-  *info = (struct retro_system_info){"SameBoy Link", "aa158a88-1", "gb|gbc", false, false};
+  *info = (struct retro_system_info){"SameBoy Link", "aa158a88-2", "gb|gbc", false, false};
 #endif
 }
 
@@ -48,11 +48,34 @@ bool retro_load_game(const struct retro_game_info* game) {
 }
 
 bool retro_load_game_special(unsigned type, const struct retro_game_info* games, size_t count) {
-  if (type != SUBSYSTEM || count != 2 || !games || !games[0].data ||
-      games[0].data != games[1].data || games[0].size != games[1].size || running) return false;
+  if (running || !games || count < 2) return false;
+  enum LinkMode mode = LINK_CABLE;
+  const uint8_t* bios = NULL;
+#ifdef LINK_GBA
+  if (type == 0x203) {
+    if (count != 3 || games[1].data || games[1].size || !games[2].data || games[2].size != 16384) return false;
+    bios = games[2].data;
+    mode = LINK_SINGLE_PAK;
+  } else if (type == 0x202) {
+    mode = LINK_WIRELESS;
+  }
+#endif
+  if (mode == LINK_CABLE && type != SUBSYSTEM) return false;
+  if (!bios && count != 2 && count != 4) return false;
+  struct LinkCart carts[2] = {0};
+  for (int i = 0; i < 2; ++i) {
+    if ((!i || !bios) && (!games[i].data || !games[i].size)) return false;
+    carts[i].rom = games[i].data;
+    carts[i].size = games[i].size;
+    if (count == 4) {
+      carts[i].save = games[2 + i].data;
+      carts[i].saveSize = games[2 + i].size;
+      if (carts[i].saveSize && !carts[i].save) return false;
+    }
+  }
   unsigned format = FORMAT;
   if (!environment(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, &format)) return false;
-  running = linkOpen(games[0].data, games[0].size);
+  running = linkOpen(carts, mode, bios);
   if (!running) linkClose();
   return running;
 }

@@ -65,7 +65,7 @@ internal val licenceNotices = listOf(
     LicenceNotice("FCEUmm", "GPL-2.0-or-later, LGPL-2.1-or-later, BSD-3-Clause", "licenses/FCEUmm-NOTICES.txt"),
     LicenceNotice("Supafaust", "GPL-2.0-or-later", "licenses/Supafaust-NOTICES.txt"),
     LicenceNotice("SameBoy, libretro", "MIT", "licenses/SameBoy-NOTICES.txt"),
-    LicenceNotice("mGBA", "MPL-2.0, LGPL-2.1-or-later, BSD-3-Clause", "licenses/mGBA-NOTICES.txt"),
+    LicenceNotice("mGBA, mGBAX wireless adapter", "MPL-2.0, LGPL-2.1-or-later, BSD-3-Clause", "licenses/mGBA-NOTICES.txt"),
     LicenceNotice("BlastEm, libchdr, libretro", "GPL-3.0-or-later, BSD, MIT", "licenses/BlastEm-NOTICES.txt"),
     LicenceNotice("WireGuard", "Apache-2.0, MIT, BSD-3-Clause, GPL-2.0, LGPL-2.1-or-later", "licenses/WireGuard-NOTICES.txt"),
     LicenceNotice("Mesa Turnip, libadrenotools", "MIT, BSD, Apache-2.0, SGI-B-2.0", "licenses/N64-Vulkan.txt"),

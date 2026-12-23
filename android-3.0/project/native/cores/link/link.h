@@ -12,7 +12,16 @@ struct LinkFrame {
   unsigned count;
 };
 
-bool linkOpen(const uint8_t* rom, size_t size);
+struct LinkCart {
+  const uint8_t* rom;
+  size_t size;
+  const uint8_t* save;
+  size_t saveSize;
+};
+
+enum LinkMode { LINK_CABLE, LINK_WIRELESS, LINK_SINGLE_PAK };
+
+bool linkOpen(const struct LinkCart carts[2], enum LinkMode mode, const uint8_t* bios);
 void linkClose(void);
 bool linkRun(const uint16_t keys[2], unsigned view, struct LinkFrame* frame);
 size_t linkStateSize(void);

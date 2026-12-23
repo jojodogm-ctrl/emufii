@@ -44,13 +44,15 @@ static void vblank(GB_gameboy_t* gb, GB_vblank_type_t type) {
   if (gb == audible) memcpy(completed, pixels[gb == &consoles[1]], sizeof(completed));
 }
 
-bool linkOpen(const uint8_t* rom, size_t size) {
-  if (size < 0x150 || size > 8 * 1024 * 1024) return false;
-  const bool color = (rom[0x143] & 0x80) != 0;
+bool linkOpen(const struct LinkCart carts[2], enum LinkMode mode, const uint8_t* bios) {
+  if (mode != LINK_CABLE || bios) return false;
   memset(pixels, 0, sizeof(pixels));
   GB_random_seed(12345);
   skew = 0;
   for (int i = 0; i < 2; ++i) {
+    const struct LinkCart* cart = &carts[i];
+    if (cart->size < 0x150 || cart->size > 8 * 1024 * 1024) return false;
+    const bool color = (cart->rom[0x143] & 0x80) != 0;
     GB_gameboy_t* gb = &consoles[i];
     pending[i] = true;
     GB_init(gb, color ? GB_MODEL_CGB_E : GB_MODEL_DMG_B);
@@ -63,7 +65,11 @@ bool linkOpen(const uint8_t* rom, size_t size) {
     GB_apu_set_sample_callback(gb, sample);
     GB_set_serial_transfer_bit_start_callback(gb, startBit);
     GB_set_serial_transfer_bit_end_callback(gb, finishBit);
-    GB_load_rom_from_buffer(gb, rom, size);
+    GB_load_rom_from_buffer(gb, cart->rom, cart->size);
+    if (cart->saveSize) {
+      if (!gb->mbc_ram || cart->saveSize != gb->mbc_ram_size) return false;
+      memcpy(gb->mbc_ram, cart->save, cart->saveSize);
+    }
     GB_set_rtc_mode(gb, GB_RTC_MODE_ACCURATE);
     gb->last_rtc_second = 946684800;
   }

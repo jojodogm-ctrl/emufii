@@ -24,7 +24,7 @@ is covered by the MIT notice in `SameBoy-NOTICES.txt`.
 | Library | Source | Third-party licences | Notices |
 | --- | --- | --- | --- |
 | `libemufii_gb_link.so` | SameBoy `aa158a889a48`, including its replacement DMG and CGB boot ROMs | MIT | `SameBoy-NOTICES.txt` |
-| `libemufii_gba_link.so` | mGBA `26b7884bc25a`, including its serial lockstep driver, inih and Blip Buffer | MPL-2.0, BSD-3-Clause, LGPL-2.1-or-later | `mGBA-NOTICES.txt`, `LGPL-2.1.txt` |
+| `libemufii_gba_link.so` | mGBA `26b7884bc25a`, including its serial lockstep driver, inih and Blip Buffer, plus the [mGBAX wireless adapter](https://github.com/GamesExObscura/mGBAX/tree/9647971da375f1dd88b7bf9095f663b7187c9687) adapted in `native/cores/link/wireless.{c,h}` | MPL-2.0, BSD-3-Clause, LGPL-2.1-or-later | `mGBA-NOTICES.txt`, `LGPL-2.1.txt` |
 
 Include both source trees, the boot program sources and the Android build
 scripts with the corresponding source distribution for the beta.
