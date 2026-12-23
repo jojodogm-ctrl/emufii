@@ -36,7 +36,8 @@ class PspUmdReader(private val context: Context) {
         const val UPSCALE = 3
     }
 
-    fun read(uri: Uri): PspData = withSource(uri) { source ->
+    fun read(uri: Uri, chd: Boolean = false): PspData = withSource(uri) { source ->
+        if (chd) return@withSource UmdIso.fromChd(source)?.let(::isoPayload)?.let { decode(it, pbp = false) }
         pbpPayload(source)?.let { decode(it, pbp = true) } ?: isoPayload(source)?.let { decode(it, pbp = false) }
     } ?: empty
 
