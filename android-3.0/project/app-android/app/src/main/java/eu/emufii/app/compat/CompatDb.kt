@@ -3,6 +3,8 @@ package eu.emufii.app.compat
 import eu.emufii.app.library.Console
 import eu.emufii.app.library.Rom
 import eu.emufii.app.library.compatKeys
+import eu.emufii.app.retro.LinkGame
+import eu.emufii.app.retro.LinkSave
 import org.json.JSONObject
 
 enum class CompatRating {
@@ -48,6 +50,7 @@ private fun better(a: CompatRating, b: CompatRating?): CompatRating =
 class CompatDb private constructor(
     private val byKey: Map<String, CompatEntry>,
     private val multiplayerCartridges: Set<String> = emptySet(),
+    private val linkGames: Map<String, LinkGame> = emptyMap(),
 ) {
     val size: Int get() = byKey.size
 
@@ -55,16 +58,32 @@ class CompatDb private constructor(
 
     internal fun withMultiplayerCartridges(json: String): CompatDb {
         val games = JSONObject(json).getJSONArray("games")
+        val links = mutableMapOf<String, LinkGame>()
         val codes = buildSet {
             for (i in 0 until games.length()) {
-                val keys = games.getJSONObject(i).getJSONArray("keys")
-                for (j in 0 until keys.length()) add(keys.getString(j))
+                val game = games.getJSONObject(i)
+                val keys = game.getJSONArray("keys")
+                val link = game.optJSONObject("link")
+                val save = link?.optString("save")?.let { name -> LinkSave.entries.find { it.name == name } }
+                val french = link?.optJSONArray("fr")
+                for (j in 0 until keys.length()) {
+                    val id = keys.getString(j)
+                    add(id)
+                    if (link != null) links[id] = LinkGame(
+                        id, game.getString("name"), save,
+                        french != null && (0 until french.length()).any { french.getString(it) == id },
+                        link.optBoolean("wireless"), link.optBoolean("single"),
+                    )
+                }
             }
         }
-        return CompatDb(byKey, codes)
+        return CompatDb(byKey, codes, links)
     }
 
-    internal fun updatedBy(catalogue: CompatDb) = CompatDb(catalogue.byKey, multiplayerCartridges)
+    internal fun updatedBy(catalogue: CompatDb) = CompatDb(catalogue.byKey, multiplayerCartridges, linkGames)
+
+    internal fun linkGame(console: Console, id: String?): LinkGame? =
+        if (isMultiplayerCartridge(console, id)) linkGames[id] else null
 
     internal fun isMultiplayerCartridge(console: Console, productCode: String?): Boolean =
         productCode != null && productCode in multiplayerCartridges && productCode.startsWith(console.shortLabel + "-")
