@@ -178,10 +178,14 @@ internal class LibraryScreenState(
         return PileGames(pile, games, front?.let { key -> games.firstOrNull { it.preferenceKey == key } })
     }
 
-    /** The tabs' piles in the player's order, then the games played online, then the player's folders. */
-    private val piles = combine(shelves, sortOrder, settings.tabOrder) { shelf, rowOrder, order ->
+    /**
+     * The tabs' piles in the player's order, then the games played online, then the player's folders. With Emufii's
+     * online turned off there is no online pile.
+     */
+    private val piles = combine(shelves, sortOrder, settings.tabOrder, eu.emufii.app.settings.EmufiiOnline.enabled) { shelf, rowOrder, order, online ->
         val tabs = tabEntries(shelf.consoles, shelf.shown.size, shelf.favorites.size, order).mapNotNull { it.tab.pile }
-        shelfPiles((tabs + PileId.Online + shelf.folders.map { PileId.Folder(it.id) }).map { shelf.stand(it, rowOrder) })
+        val ids = tabs + listOfNotNull(PileId.Online.takeIf { online }) + shelf.folders.map { PileId.Folder(it.id) }
+        shelfPiles(ids.map { shelf.stand(it, rowOrder) })
     }.flowOn(Dispatchers.Default)
 
     private val rows = combine(shelves, _tab, _query, sortOrder) { shelf, tab, query, rowOrder ->

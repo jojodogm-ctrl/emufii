@@ -45,8 +45,17 @@ internal fun CompatDb.playsOnline(rom: Rom): Boolean {
     if (console.backend == Backend.EMUFII) return isMultiplayerCartridge(console, rom.productCode)
     if (rom.dsGoldMedal) return true
     val entry = ratingFor(rom.compatKeys()) ?: return false
-    val rating = if (console == Console.PS2 && entry.online != null && Ps2Revival.picks(entry.servers).isEmpty()) entry.wireless else entry.rating
-    return rating == CompatRating.PERFECT || rating == CompatRating.PARTIAL
+    return listedOnline(entry, served = console != Console.PS2 || Ps2Revival.picks(entry.servers).isNotEmpty())
+}
+
+/**
+ * Whether one of the entry's verdicts has the game played with others. A broken game is not, whatever its servers do;
+ * a game listed for servers this build does not reach, [served] false, counts for its wireless play alone.
+ */
+internal fun listedOnline(entry: CompatEntry, served: Boolean): Boolean {
+    fun played(rating: CompatRating?) = rating == CompatRating.PERFECT || rating == CompatRating.PARTIAL
+    if (entry.online != null && !served) return played(entry.wireless)
+    return entry.rating != CompatRating.BROKEN && (played(entry.rating) || played(entry.wireless) || played(entry.online))
 }
 
 internal fun emufiiOnlineRating(

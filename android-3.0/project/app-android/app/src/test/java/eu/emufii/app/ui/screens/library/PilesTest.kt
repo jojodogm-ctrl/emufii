@@ -1,8 +1,12 @@
 package eu.emufii.app.ui.screens.library
 
+import eu.emufii.app.compat.CompatEntry
+import eu.emufii.app.compat.CompatRating
 import eu.emufii.app.library.Console
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PilesTest {
@@ -98,6 +102,24 @@ class PilesTest {
         val stood = shelfPiles(shelf.map { PileGames(it, emptyList()) })
         assertEquals(listOf(Pile(PileId.Folder("f1"), 0, emptyList())), stood)
         assertNull(stood.single().front)
+    }
+
+    private fun listed(rating: CompatRating, online: CompatRating? = null, wireless: CompatRating? = null) =
+        CompatEntry("game", rating, keys = emptyList(), online = online, wireless = wireless)
+
+    @Test fun theOnlinePileHoldsWhatTheCatalogueHasSeenPlayed() {
+        assertTrue(listedOnline(listed(CompatRating.PERFECT), served = true))
+        assertTrue(listedOnline(listed(CompatRating.PARTIAL), served = true))
+        assertFalse(listedOnline(listed(CompatRating.UNTESTED), served = true))
+        assertFalse(listedOnline(listed(CompatRating.UNTESTED, online = CompatRating.UNTESTED), served = true))
+        assertFalse(listedOnline(listed(CompatRating.BROKEN), served = true))
+    }
+
+    @Test fun aGamesServersCountOnlyWhenThisBuildReachesThem() {
+        assertTrue(listedOnline(listed(CompatRating.UNTESTED, online = CompatRating.PERFECT), served = true))
+        assertFalse(listedOnline(listed(CompatRating.BROKEN, online = CompatRating.PERFECT), served = true))
+        assertFalse(listedOnline(listed(CompatRating.PERFECT, online = CompatRating.PERFECT), served = false))
+        assertTrue(listedOnline(listed(CompatRating.BROKEN, online = CompatRating.PERFECT, wireless = CompatRating.PARTIAL), served = false))
     }
 
     @Test fun aTabOpensItsPileAndAllGamesNone() {
