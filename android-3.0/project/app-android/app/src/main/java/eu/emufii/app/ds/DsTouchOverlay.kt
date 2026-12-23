@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.mpds.online.NativeBridge.Keys
 import eu.emufii.app.R
+import eu.emufii.app.library.Console
 import eu.emufii.app.ui.theme.Teal
 import eu.emufii.dshle.DsScreenGeometry
 import kotlinx.coroutines.delay
@@ -145,9 +146,19 @@ internal data class DsTouchLayout(
     val raised: Boolean = false,
     val mirrored: Boolean = false,
     val positions: Map<DsControl, Offset> = emptyMap(),
-)
+) {
+    val keySize get() = 39.dp * (scale / 100f)
+    val targetSize get() = maxOf(48.dp, keySize)
+    fun spacing(hit: Dp) = maxOf(keySize * .94f, hit * .74f)
+    val railWidth get() = targetSize + spacing(targetSize) * 2 + 20.dp
+}
 
-internal class DsTouchLayoutStore(context: Context, profile: String, val defaults: DsTouchLayout = DsTouchLayout()) {
+internal class DsTouchLayoutStore(
+    context: Context,
+    profile: String,
+    val defaults: DsTouchLayout = DsTouchLayout(),
+    val console: Console = Console.DS,
+) {
     private val prefs = context.getSharedPreferences("ds-touch-$profile", Context.MODE_PRIVATE)
     var value by mutableStateOf(DsTouchLayout(
         visible = prefs.getBoolean("visible", true),
@@ -201,7 +212,7 @@ internal fun DsStylus(modifier: Modifier, stylus: (Int, Int, Boolean) -> Unit) {
 @Composable
 internal fun DsTouchOverlay(modifier: Modifier, store: DsTouchLayoutStore, pad: DpSize, margin: Dp,
     editor: DsPlacementEditor?, tryingLayout: Boolean, microphoneActive: Boolean,
-    button: (Int, Boolean) -> Unit, stacked: Boolean = false, openMenu: () -> Unit) {
+    button: (Int, Boolean) -> Unit, side: Dp? = null, openMenu: () -> Unit) {
     BoxWithConstraints(modifier, contentAlignment = AbsoluteAlignment.TopLeft) {
         val layout = store.value
         val screen = DpSize(maxWidth, maxHeight)
@@ -213,8 +224,7 @@ internal fun DsTouchOverlay(modifier: Modifier, store: DsTouchLayoutStore, pad: 
         val height = pad.height - inset * 2
         val middle = (width * .22f).coerceIn(56.dp, 96.dp).coerceAtMost(width * .4f)
         val gap = minOf(4.dp, height * .025f)
-        val desiredCap = 39.dp * (layout.scale / 100f)
-        val desiredHit = maxOf(48.dp, desiredCap)
+        val desiredHit = layout.targetSize
         val tabHeight = (tab.height - margin - inset + 2.dp).coerceIn(0.dp, height)
         val tabLane = if (tabHeight > 0.dp) maxOf(middle, (tab.width + 1.dp).coerceAtMost(width)) else middle
         val hitBesideTab = minOf(desiredHit, (width - tabLane) / 4, (height - gap) / 3)
@@ -223,23 +233,28 @@ internal fun DsTouchOverlay(modifier: Modifier, store: DsTouchLayoutStore, pad: 
         val lane = if (aboveTab) middle else tabLane
         val bottom = if (aboveTab) tabHeight else 0.dp
         val hit = maxOf(hitBesideTab, hitAboveTab)
-        val step = minOf(maxOf(desiredCap * .94f, hit * .74f), (width - lane - hit * 2) / 4, (height - bottom - hit * 2 - gap) / 2)
-        val cap = minOf(desiredCap, hit, step * 1.14f)
+        val step = minOf(layout.spacing(hit), (width - lane - hit * 2) / 4, (height - bottom - hit * 2 - gap) / 2)
+        val cap = minOf(layout.keySize, hit, step * 1.14f)
         val cluster = hit + step * 2
-        val lift = bottom + if (layout.raised) minOf(64.dp, height * .18f, (height - bottom - hit - gap - cluster).coerceAtLeast(0.dp) / 2) else 0.dp
+        val gameBoy = store.console.usesGameLink
+        val spare = (height - bottom - hit - gap - cluster).coerceAtLeast(0.dp)
+        val lift = bottom + when {
+            gameBoy && side == null -> spare * if (layout.raised) .85f else .45f
+            layout.raised -> minOf(64.dp, height * .18f, spare / 2)
+            else -> 0.dp
+        }
         // Cut the shared corners halfway between adjacent buttons when the diamond is tight.
         val faceTarget = if (step < hit * .708f) CutCornerShape(hit - step) else CircleShape
         val alpha = if (editor != null) .88f else layout.opacity / 100f
         val left = (maxWidth - pad.width) / 2 + inset
         val right = left + width
         val top = maxHeight - margin - pad.height + inset
-        val rail = (maxWidth - maxHeight * 2f / 3) / 2
-        val beside = stacked && rail >= cluster + inset * 2 && height >= cluster + hit * 3 + gap * 2 + 10.dp
+        val beside = side != null && (gameBoy || side >= cluster + inset * 2) && height >= cluster + hit * 3 + gap * 2 + 10.dp
         val systemY = maxHeight - inset - hit - 10.dp
         val middleY = (maxHeight * .585f - lift).coerceAtLeast(inset + hit * 2 + gap * 2 + cluster / 2)
         val groupY = if (beside) minOf(middleY - cluster / 2, systemY - gap - cluster)
             else top + height - lift - cluster
-        val leftCenter = minOf(rail / 2, 136.dp)
+        val leftCenter = maxOf(inset + cluster / 2, minOf((side ?: 0.dp) / 2, 136.dp))
         val rightCenter = maxWidth - leftCenter
         val groupLeft = if (beside) leftCenter - cluster / 2 else left
         val groupRight = if (beside) rightCenter + cluster / 2 else right
@@ -249,29 +264,32 @@ internal fun DsTouchOverlay(modifier: Modifier, store: DsTouchLayoutStore, pad: 
             if (layout.visible || editor != null) {
                 val dpadX = if (layout.mirrored) groupRight - cluster else groupLeft
                 OverlayItem(DsControl.Dpad, store, editor, screen, DpSize(cluster, cluster), DpOffset(dpadX, groupY)) {
-                    DsDpad(Modifier.size(cluster), alpha, cap, step, hit, button)
+                    val dpad = stringResource(R.string.ds_player_dpad)
+                    DsDpad(Modifier.size(cluster).semantics { contentDescription = dpad }, alpha, cap, step, hit, button)
                 }
                 for (id in DsControl.entries) {
                     if (id == DsControl.Dpad || id == DsControl.Menu) continue
+                    if (gameBoy && (id == DsControl.X || id == DsControl.Y)) continue
+                    if (gameBoy && store.console != Console.GBA && (id == DsControl.L || id == DsControl.R)) continue
                     val system = id == DsControl.Start || id == DsControl.Select
                     val pill = system || id == DsControl.L || id == DsControl.R
                     val keyWidth = maxOf(hit, if (system) cap * 1.4f else if (pill) cap * 1.16f else cap)
                     val origin = when (id) {
                         DsControl.X -> DpOffset(faceX + step, groupY)
                         DsControl.Y -> DpOffset(faceX, groupY + step)
-                        DsControl.A -> DpOffset(faceX + step * 2, groupY + step)
-                        DsControl.B -> DpOffset(faceX + step, groupY + step * 2)
+                        DsControl.A -> DpOffset(faceX + step * 2, groupY + if (gameBoy) step * .6f else step)
+                        DsControl.B -> if (gameBoy) DpOffset(faceX + step * .25f, groupY + step * 1.4f)
+                            else DpOffset(faceX + step, groupY + step * 2)
                         DsControl.L -> DpOffset(if (beside) leftCenter - keyWidth / 2 else left, shoulderY)
                         DsControl.R -> DpOffset(if (beside) rightCenter - keyWidth / 2 else right - keyWidth, shoulderY)
                         DsControl.Select -> if (beside) DpOffset(leftCenter - keyWidth / 2, systemY)
                             else DpOffset(maxWidth / 2 - gap / 2 - keyWidth, top)
                         DsControl.Start -> if (beside) DpOffset(rightCenter - keyWidth / 2, systemY)
                             else DpOffset(maxWidth / 2 + gap / 2, top)
-                        else -> error("Not a DS key")
                     }
                     key(id) {
                         OverlayItem(id, store, editor, screen, DpSize(keyWidth, hit), origin) {
-                            DsKey(id.name.uppercase(), id.bit, hit, cap, alpha, button, pill = pill,
+                            DsKey(id, store.console, hit, cap, alpha, button, pill = pill,
                                 targetShape = if (pill) null else faceTarget)
                         }
                     }
@@ -318,7 +336,7 @@ private fun OverlayItem(id: DsControl, store: DsTouchLayoutStore, editor: DsPlac
             Box(Modifier.clearAndSetSemantics {}) { content() }
             val active = moving || chosen
             val rim = if (active) Teal.darkBright else Color.White.copy(alpha = .46f)
-            val label = if (id.bit == 0) id.label() else stringResource(R.string.ds_player_button, id.label())
+            val label = id.description(store.console)
             Box(Modifier.matchParentSize().border(if (active) 2.dp else 1.dp, rim, RoundedCornerShape(10.dp))
                 .semantics { contentDescription = label; selected = active }.testTag("ds-move-${id.name}"))
         }
@@ -329,11 +347,17 @@ private val padInk = Color(0xFF191624)
 private val padRim = Color(0xFFD4EEE9)
 
 @Composable
-private fun DsKey(label: String, bit: Int, hit: Dp, cap: Dp, alpha: Float, button: (Int, Boolean) -> Unit,
+private fun DsControl.description(console: Console): String =
+    if (bit != 0 && console == Console.DS) stringResource(R.string.ds_player_button, label()) else label()
+
+@Composable
+private fun DsKey(id: DsControl, console: Console, hit: Dp, cap: Dp, alpha: Float, button: (Int, Boolean) -> Unit,
     modifier: Modifier = Modifier, pill: Boolean = false, targetShape: Shape? = null) {
     var held by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val description = stringResource(R.string.ds_player_button, label)
+    val description = id.description(console)
+    val label = id.label()
+    val bit = id.bit
     val system = label.length > 1
     val width = if (system) cap * 1.4f else if (pill) cap * 1.16f else cap
     val shape = if (pill) RoundedCornerShape(8.dp) else CircleShape

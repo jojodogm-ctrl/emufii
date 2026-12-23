@@ -227,36 +227,50 @@ private fun DockShortcut(modifier: Modifier, glyph: SettingGlyph, label: Int, ta
 @Composable
 internal fun SilverDock(state: DsNemulRuntime.PlayerState, controls: DsNemulRuntime.PlayerControls,
     layout: DsTouchLayoutStore, wide: Boolean, move: () -> Unit) {
-    val resume = { controls.menu(false) }
+    HandheldDock(layout, wide, resume = { controls.menu(false) }, leave = controls.leave, move = move) {
+        val mic = when (state.microphone) {
+            DsNemulRuntime.Microphone.Off -> R.string.ds_player_microphone
+            DsNemulRuntime.Microphone.Active -> R.string.ds_player_mic_active
+            DsNemulRuntime.Microphone.Denied -> R.string.ds_player_mic_denied
+            DsNemulRuntime.Microphone.Unavailable -> R.string.ds_player_mic_unavailable
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Box(Modifier.weight(1f)) {
+                DockSwitch(stringResource(R.string.settings_group_sound), !state.muted, "ds-dock-sound",
+                    change = controls.toggleSound)
+            }
+            Box(Modifier.weight(1f)) {
+                DockSwitch(stringResource(mic), state.microphone == DsNemulRuntime.Microphone.Active,
+                    "ds-dock-microphone", change = controls.toggleMicrophone)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun HandheldDock(
+    layout: DsTouchLayoutStore,
+    wide: Boolean,
+    resume: () -> Unit,
+    leave: () -> Unit,
+    move: () -> Unit,
+    leaveLabel: Int = R.string.fp_leave_game,
+    extras: @Composable () -> Unit = {},
+) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Box(Modifier.matchParentSize().background(PopupTokens.veilInk.copy(alpha = .5f))
-            .pointerInput(controls) { detectTapGestures { resume() } })
+            .pointerInput(resume) { detectTapGestures { resume() } })
         Surface(Modifier.padding(10.dp).widthIn(max = 590.dp).fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = controls.leave) {
-                        Text(stringResource(R.string.fp_leave_game), color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = leave) {
+                        Text(stringResource(leaveLabel), color = MaterialTheme.colorScheme.error)
                     }
                     DockButton(stringResource(R.string.ds_player_resume), resume, "ds-resume", play = true)
                 }
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                    val mic = when (state.microphone) {
-                        DsNemulRuntime.Microphone.Off -> R.string.ds_player_microphone
-                        DsNemulRuntime.Microphone.Active -> R.string.ds_player_mic_active
-                        DsNemulRuntime.Microphone.Denied -> R.string.ds_player_mic_denied
-                        DsNemulRuntime.Microphone.Unavailable -> R.string.ds_player_mic_unavailable
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Box(Modifier.weight(1f)) {
-                            DockSwitch(stringResource(R.string.settings_group_sound), !state.muted, "ds-dock-sound",
-                                change = controls.toggleSound)
-                        }
-                        Box(Modifier.weight(1f)) {
-                            DockSwitch(stringResource(mic), state.microphone == DsNemulRuntime.Microphone.Active,
-                                "ds-dock-microphone", change = controls.toggleMicrophone)
-                        }
-                    }
+                    extras()
                     DockControlSettings(layout, wide, move)
                 }
             }
@@ -291,7 +305,8 @@ private fun DockControlSettings(store: DsTouchLayoutStore, wide: Boolean, move: 
         PlacementButton(false, layout.raised) { store.update(layout.copy(raised = false)) }
         PlacementButton(true, layout.raised) { store.update(layout.copy(raised = true)) }
     }
-    DockSwitch("D-pad  ⇄  ABXY", layout.mirrored, "ds-dock-mirror") { store.update(layout.copy(mirrored = !layout.mirrored)) }
+    val buttons = if (store.console.usesGameLink) "AB" else "ABXY"
+    DockSwitch("D-pad  ⇄  $buttons", layout.mirrored, "ds-dock-mirror") { store.update(layout.copy(mirrored = !layout.mirrored)) }
     TextButton(onClick = { store.update(store.defaults) }, modifier = Modifier.focusProperties { canFocus = false }.testTag("ds-dock-reset")) {
         SettingGlyphIcon(SettingGlyph.Refresh, accentUi(), size = 16.dp)
         Spacer(Modifier.width(6.dp))

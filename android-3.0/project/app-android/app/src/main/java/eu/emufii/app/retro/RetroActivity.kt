@@ -1,6 +1,5 @@
 package eu.emufii.app.retro
 
-import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
@@ -22,6 +21,13 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.TextView
+import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -31,6 +37,7 @@ import eu.emufii.app.compat.CompatCheck
 import eu.emufii.app.library.Console
 import eu.emufii.app.psp.HOST_SENTINEL
 import eu.emufii.app.session.RomRef
+import eu.emufii.app.settings.SettingsStore
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.CountDownLatch
@@ -47,10 +54,11 @@ import eu.emufii.app.retro.companion.CompanionDisplay
  * shell's navigation never sees it. Alone, host or guest, as [launchIntent] said; it refuses rather
  * than start a session it could not configure.
  */
-class RetroActivity : Activity() {
+class RetroActivity : ComponentActivity() {
 
     private var engine: RetroEngine? = null
-    private var linkPlay: LinkPlay? = null
+    private var linkPlay by mutableStateOf<LinkPlay?>(null)
+    private var linkMenuOpen by mutableStateOf(false)
     private var linkMode: LinkMode? = null
     private var firmwareDialog: AlertDialog? = null
     private var freshDialog: AlertDialog? = null
@@ -82,6 +90,10 @@ class RetroActivity : Activity() {
     private var companionMessage: String? = null
     private lateinit var companionButton: TextView
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(SettingsStore.legacyLocaleContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -99,14 +111,32 @@ class RetroActivity : Activity() {
         val root = object : FrameLayout(this) {
             override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
                 super.onLayout(changed, l, t, r, b)
-                fitSurface(r - l, b - t)
+                if (found?.console?.usesGameLink != true) fitSurface(r - l, b - t)
             }
         }
         root.setBackgroundColor(Color.BLACK)
-        root.addView(surface, FrameLayout.LayoutParams(0, 0))
-        root.addView(status, FrameLayout.LayoutParams(-1, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+        val statusLayout = FrameLayout.LayoutParams(-1, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
             topMargin = (24 * resources.displayMetrics.density).toInt()
-        })
+        }
+        if (found != null && found.console.usesGameLink) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+            onBackPressedDispatcher.addCallback(this) { leaveGame() }
+            val display = FrameLayout(this).apply {
+                addView(surface)
+                addView(status, statusLayout)
+            }
+            root.addView(ComposeView(this).apply {
+                setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+                setContent {
+                    LinkPlayer(found, display, linkPlay != null, linkMenuOpen, ::showLinkMenu, ::leaveGame, ::linkButton)
+                }
+            })
+        } else {
+            root.addView(surface, FrameLayout.LayoutParams(0, 0))
+            root.addView(status, statusLayout)
+        }
         if (BuildConfig.WIIDS_COMPANION) {
             companionButton = TextView(this).apply {
                 text = getString(R.string.wiids_companion)
@@ -159,10 +189,6 @@ class RetroActivity : Activity() {
             intent.getStringExtra(EXTRA_FILENAME), intent.getStringExtra(EXTRA_LINK_PARTNER)?.let(Uri::parse),
             intent.getStringExtra(EXTRA_LINK_PARTNER_NAME), intent.getStringExtra(EXTRA_LINK_SUBNET))
         linkPlay = play
-        if (android.os.Build.VERSION.SDK_INT >= 33) {
-            onBackInvokedDispatcher.registerOnBackInvokedCallback(
-                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, play::back)
-        }
         play.start()
     }
 
@@ -426,6 +452,17 @@ class RetroActivity : Activity() {
     private fun seatsOf(mask: Int): String =
         (1..4).filter { mask and (1 shl (it - 1)) != 0 }.joinToString(", ") { "P$it" }
 
+    private fun showLinkMenu(open: Boolean) {
+        linkMenuOpen = open
+        releaseControls()
+    }
+
+    private fun linkButton(key: Int, down: Boolean) {
+        val mask = system.touchMask(key)
+        touchButtons = if (down) touchButtons or mask else touchButtons and mask.inv()
+        pushPad()
+    }
+
     private fun pushPad() {
         ticker.removeCallbacks(updateShake)
         if (::system.isInitialized && system.dolphin) {
@@ -439,8 +476,9 @@ class RetroActivity : Activity() {
                 touchPointer.takeIf { galaxyIrPosition == null })
             if (shake.active) ticker.postDelayed(updateShake, 16)
         } else {
-            engine?.setPad(keys or hat or stick)
-            linkPlay?.buttons = keys or hat or stick
+            val buttons = if (linkMenuOpen) 0 else keys or hat or stick or touchButtons
+            engine?.setPad(buttons)
+            linkPlay?.buttons = buttons
         }
     }
 
@@ -513,9 +551,8 @@ class RetroActivity : Activity() {
         return true
     }
 
-    @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
-    override fun onBackPressed() {
-        linkPlay?.back() ?: super.onBackPressed()
+    private fun leaveGame() {
+        linkPlay?.back() ?: finish()
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -530,7 +567,10 @@ class RetroActivity : Activity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val code = event.keyCode
         if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_BUTTON_MODE) {
-            if (event.action == KeyEvent.ACTION_UP) linkPlay?.back() ?: finish()
+            if (event.action == KeyEvent.ACTION_UP) {
+                if (::system.isInitialized && system.console.usesGameLink) onBackPressedDispatcher.onBackPressed()
+                else finish()
+            }
             return true
         }
         if (!::system.isInitialized) return super.dispatchKeyEvent(event)
