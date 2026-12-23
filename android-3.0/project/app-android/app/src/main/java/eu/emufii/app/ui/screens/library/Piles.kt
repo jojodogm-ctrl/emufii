@@ -70,5 +70,17 @@ internal const val PILE_DEPTH = 3
  * The games that open the home row: the [slots] played last, the latest first. One never played has no place there,
  * and games played at the same time keep the library's order.
  */
+/**
+ * The home row: the [slots] games played last open it, the most recent first, and the others follow in the order
+ * they came. A game stands once.
+ */
+internal fun <T> homeRow(games: List<T>, slots: Int, playedAt: (T) -> Long): List<T> {
+    val at = games.map(playedAt)
+    val opening = lastPlayed(games.indices.toList(), slots) { at[it] }
+    if (opening.isEmpty()) return games
+    val taken = opening.toHashSet()
+    return opening.map(games::get) + games.filterIndexed { i, _ -> i !in taken }
+}
+
 internal fun <T> lastPlayed(games: List<T>, slots: Int, playedAt: (T) -> Long): List<T> =
     games.filter { playedAt(it) > 0L }.sortedByDescending(playedAt).take(slots.coerceAtLeast(0))

@@ -1224,6 +1224,8 @@
     <string name="set_body_rescan">Relit les deux dossiers, sous-dossiers compris. Les jeux ajoutés depuis le dernier scan apparaissent, ceux retirés disparaissent.</string>
     <string name="set_sub_sort">Ordre des jeux</string>
     <string name="set_body_sort">L\'ordre des jeux dans la bibliothèque. Manuel garde l\'ordre que tu as choisi toi-même.</string>
+    <string name="settings_recent_first">Derniers joués en premier</string>
+    <string name="settings_recent_first_body">Autant de jeux, parmi les derniers joués, ouvrent la rangée d\'accueil, le plus récent d\'abord. Les autres suivent dans l\'ordre choisi au-dessus. Pas en ordre manuel.</string>
     <string name="set_sub_layout">Présentation de la bibliothèque</string>
     <string name="set_body_layout">Grille, carrousel ou liste : les mêmes jeux, présentés autrement. Rien ne change dans tes dossiers.</string>
     <string name="set_sub_hidden">Les jeux que tu as retirés du menu</string>

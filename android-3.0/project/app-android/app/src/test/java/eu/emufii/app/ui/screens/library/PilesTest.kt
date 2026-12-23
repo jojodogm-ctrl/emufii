@@ -64,13 +64,27 @@ class PilesTest {
         assertNull(neighbourPile(piles.take(1), LibraryTab.Favorites, 1))
     }
 
-    @Test fun theHomeRowOpensOnTheGamesPlayedLast() {
+    @Test fun theGamesPlayedLastComeMostRecentFirst() {
         val played = mapOf("old" to 10L, "new" to 30L, "mid" to 20L, "never" to 0L, "tie" to 20L)
         val games = listOf("never", "old", "mid", "tie", "new")
         assertEquals(listOf("new", "mid", "tie"), lastPlayed(games, 3) { played.getValue(it) })
         assertEquals(listOf("new", "mid", "tie", "old"), lastPlayed(games, 12) { played.getValue(it) })
         assertEquals(emptyList<String>(), lastPlayed(games, 0) { played.getValue(it) })
         assertEquals(emptyList<String>(), lastPlayed(listOf("never"), 4) { 0L })
+    }
+
+    @Test fun theHomeRowOpensOnTheGamesPlayedLastThenKeepsItsOrder() {
+        val played = mapOf("a" to 0L, "b" to 30L, "c" to 0L, "d" to 50L, "e" to 40L)
+        val games = listOf("a", "b", "c", "d", "e")
+        assertEquals(listOf("d", "e", "a", "b", "c"), homeRow(games, 2) { played.getValue(it) })
+        assertEquals(listOf("d", "e", "b", "a", "c"), homeRow(games, 8) { played.getValue(it) })
+        assertEquals(games, homeRow(games, 0) { played.getValue(it) })
+        assertEquals(games, homeRow(games, 4) { 0L })
+    }
+
+    @Test fun twoEntriesThatLookAlikeBothStayInTheHomeRow() {
+        assertEquals(listOf("x", "x", "y"), homeRow(listOf("x", "x", "y"), 1) { 5L })
+        assertEquals(listOf("y", "x", "x"), homeRow(listOf("x", "x", "y"), 1) { if (it == "y") 9L else 5L })
     }
 
     @Test fun theWayBackLandsOnThePileLeft() {

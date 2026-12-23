@@ -171,6 +171,16 @@ class SettingsStore private constructor(context: Context) {
         _librarySort.value = sort
     }
 
+    /** How many of the games played last open the home row, ahead of the chosen order. */
+    private val _recentFirst = MutableStateFlow(prefs.getInt(KEY_RECENT_FIRST, RECENT_FIRST_DEFAULT).coerceIn(0, RECENT_FIRST_MAX))
+    val recentFirst: StateFlow<Int> = _recentFirst.asStateFlow()
+
+    fun setRecentFirst(count: Int) {
+        val next = count.coerceIn(0, RECENT_FIRST_MAX)
+        prefs.edit { putInt(KEY_RECENT_FIRST, next) }
+        _recentFirst.value = next
+    }
+
     /** Stored as hidden, not shown: the only default that cannot lose a game. */
     private val _hiddenConsoles = MutableStateFlow(readHiddenConsoles())
     val hiddenConsoles: StateFlow<Set<Console>> = _hiddenConsoles.asStateFlow()
@@ -492,6 +502,9 @@ class SettingsStore private constructor(context: Context) {
         /** Kept under its old name: a folder linked before ES-DE existed here must survive. */
         private const val KEY_LAYOUT = "library_layout"
         private const val KEY_SORT = "library_sort"
+        private const val KEY_RECENT_FIRST = "library_recent_first"
+        private const val RECENT_FIRST_DEFAULT = 4
+        const val RECENT_FIRST_MAX = 8
         private const val KEY_HIDDEN_CONSOLES = "hidden_consoles"
         private const val KEY_CONSOLE_ORDER = "console_order"
         const val TAB_ALL = "*all"

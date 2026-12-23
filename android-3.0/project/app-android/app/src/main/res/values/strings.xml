@@ -1226,6 +1226,8 @@
     <string name="set_body_rescan">Reads both folders again, subfolders included. Games added since the last scan appear, games taken away disappear.</string>
     <string name="set_sub_sort">Order of the games</string>
     <string name="set_body_sort">How games are ordered in the library. Manual keeps the order you set yourself.</string>
+    <string name="settings_recent_first">Last played first</string>
+    <string name="settings_recent_first_body">This many of the games you played last open the home row, the most recent first. The others follow in the order chosen above. Not in manual order.</string>
     <string name="set_sub_layout">How the library looks</string>
     <string name="set_body_layout">Grid, carousel or list: the same games, shown differently. Nothing changes in your folders.</string>
     <string name="set_sub_hidden">Games you removed from the menu</string>

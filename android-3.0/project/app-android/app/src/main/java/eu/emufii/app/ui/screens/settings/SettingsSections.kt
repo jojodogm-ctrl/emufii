@@ -82,6 +82,7 @@ import eu.emufii.app.settings.LogoMotion
 import eu.emufii.app.settings.LogoSize
 import eu.emufii.app.settings.ScrapeField
 import eu.emufii.app.settings.ScrapeMode
+import eu.emufii.app.settings.SettingsStore
 import eu.emufii.app.settings.SoundPack
 import eu.emufii.app.settings.WallpaperSource
 import eu.emufii.app.ui.Sfx
@@ -367,6 +368,7 @@ private fun LibraryFace(host: SettingsHost, back: () -> Unit) {
     val store = host.settingsStore
     val none = stringResource(R.string.settings_pill_none)
     val sort by store.librarySort.collectAsStateWithLifecycle()
+    val recentFirst by store.recentFirst.collectAsStateWithLifecycle()
     val playtime by store.showPlaytime.collectAsStateWithLifecycle()
     FaceHeader(stringResource(R.string.settings_page_library), stringResource(R.string.settings_sub_library), back)
     Caption(stringResource(R.string.settings_row_folder))
@@ -429,6 +431,18 @@ private fun LibraryFace(host: SettingsHost, back: () -> Unit) {
         cycle = enumCycle(LibrarySort.entries, sort, { stringResource(it.labelRes) }, store::setLibrarySort),
         options = LibrarySort.entries.map { stringResource(it.labelRes) },
         body = stringResource(R.string.set_body_sort),
+    )
+    val recentLabel: @Composable (Int) -> String = { count ->
+        if (count == 0) stringResource(R.string.settings_state_off) else pluralStringResource(R.plurals.settings_pill_games, count, count)
+    }
+    SettingLine(
+        id = "recent-first",
+        label = stringResource(R.string.settings_recent_first),
+        glyph = SettingGlyph.Clock,
+        cycle = enumCycle((0..SettingsStore.RECENT_FIRST_MAX).toList(), recentFirst, recentLabel, store::setRecentFirst),
+        options = (0..SettingsStore.RECENT_FIRST_MAX).map { recentLabel(it) },
+        blocked = sort == LibrarySort.MANUAL,
+        body = stringResource(R.string.settings_recent_first_body),
     )
     SettingLine(
         id = "playtime",
