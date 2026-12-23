@@ -2,6 +2,8 @@ package eu.emufii.app.ui.screens.library
 
 import eu.emufii.app.library.PlayLog
 import eu.emufii.app.library.GameOverrides
+import eu.emufii.app.library.GameFolder
+import eu.emufii.app.library.GameFolders
 import eu.emufii.app.library.SortFacts
 import eu.emufii.app.compat.CompatDb
 import android.content.Context
@@ -52,6 +54,7 @@ private class LibraryShelves(
     val favorites: List<Rom>,
     val consoles: List<ConsoleCount>,
     val filter: LibraryFilter,
+    val folders: List<GameFolder>,
 )
 
 internal data class LibraryUiState(
@@ -62,7 +65,7 @@ internal data class LibraryUiState(
     val shown: List<Rom> = emptyList(),
     /** Consoles that have at least one shown game, in console order: the tabs. */
     val consoles: List<ConsoleCount> = emptyList(),
-    /** The tabs but All games as the shelf stands them, whatever the tab or the search. */
+    /** The shelf's piles, whatever the tab or the search: the favourites, the consoles, the games played online, the player's folders. */
     val piles: List<Pile> = emptyList(),
     val total: Int = 0,
     val selected: Rom? = null,
@@ -127,45 +130,63 @@ internal class LibraryScreenState(
         settings.hiddenConsoles, settings.hideIncompatible, _compat, settings.consoleOrder, ::LibraryFilter,
     )
 
-    private val shelves = combine(_roms.filterNotNull(), filters, GameOverrides.revision) { roms, filter, _ ->
+    private val shelves = combine(_roms.filterNotNull(), filters, GameOverrides.revision, GameFolders.folders) { roms, filter, _, folders ->
         val shown = if (filter.hidden.isEmpty() && !filter.hideBroken) roms else roms.filter { rom ->
             rom.console !in filter.hidden && !(filter.hideBroken && filter.compat.isBroken(rom))
         }
         val consoles = shown.groupingBy { it.console }.eachCount().entries
             .sortedBy { it.key.rankIn(filter.order) }.map { ConsoleCount(it.key, it.value) }
-        LibraryShelves(roms, shown, shown.filter(GameOverrides::isFavorite), consoles, filter)
+        LibraryShelves(roms, shown, shown.filter(GameOverrides::isFavorite), consoles, filter, folders)
     }
 
     private val sortOrder = combine(settings.librarySort, settings.recentFirst, PlayLog.revision) { sort, recent, _ -> RowOrder(sort, recent) }
 
-    /**
-     * A tab's games in the order its row shows them. All games opens on the ones played last, except in the player's
-     * own order, where a place in the row is the place they gave.
-     */
-    private fun LibraryShelves.row(tab: LibraryTab, order: RowOrder): List<Rom> {
-        val inTab = when {
-            tab.favorites -> favorites
-            tab.console != null -> shown.filter { it.console == tab.console }
-            else -> shown
+    private fun LibraryShelves.folder(pile: PileId.Folder): GameFolder? = folders.firstOrNull { it.id == pile.id }
+
+    /** What a pile holds among the shown games; the home row, with no pile, holds them all. */
+    private fun LibraryShelves.gamesOf(pile: PileId?): List<Rom> = when (pile) {
+        null -> shown
+        PileId.Favorites -> favorites
+        PileId.Online -> shown.filter(filter.compat::playsOnline)
+        is PileId.OfConsole -> shown.filter { it.console == pile.console }
+        is PileId.Folder -> {
+            val held = folder(pile)?.games.orEmpty().toHashSet()
+            if (held.isEmpty()) emptyList() else shown.filter { it.preferenceKey in held }
         }
-        val sorted = when (order.sort) {
-            LibrarySort.CONSOLE -> inTab.byConsole(filter.order).flatMap { it.second }
-            LibrarySort.MANUAL -> {
-                val manual = GameOverrides.manualOrder().withIndex().associate { (i, key) -> key to i }
-                inTab.sortedFor(order.sort, SortFacts(manualIndex = { manual[it.preferenceKey] ?: Int.MAX_VALUE }))
-            }
-            else -> inTab.sortedFor(order.sort, SortFacts(PlayLog::lastAt, PlayLog::totalMs))
-        }
-        return if (tab == LibraryTab.All && order.sort != LibrarySort.MANUAL) homeRow(sorted, order.recentFirst, PlayLog::lastAt) else sorted
     }
 
+    /**
+     * A pile's games in the order its row shows them. The home row opens on the ones played last, except in the
+     * player's own order, where a place in the row is the place they gave.
+     */
+    private fun LibraryShelves.row(pile: PileId?, order: RowOrder): List<Rom> {
+        val held = gamesOf(pile)
+        val sorted = when (order.sort) {
+            LibrarySort.CONSOLE -> held.byConsole(filter.order).flatMap { it.second }
+            LibrarySort.MANUAL -> {
+                val manual = GameOverrides.manualOrder().withIndex().associate { (i, key) -> key to i }
+                held.sortedFor(order.sort, SortFacts(manualIndex = { manual[it.preferenceKey] ?: Int.MAX_VALUE }))
+            }
+            else -> held.sortedFor(order.sort, SortFacts(PlayLog::lastAt, PlayLog::totalMs))
+        }
+        return if (pile == null && order.sort != LibrarySort.MANUAL) homeRow(sorted, order.recentFirst, PlayLog::lastAt) else sorted
+    }
+
+    private fun LibraryShelves.stand(pile: PileId, order: RowOrder): PileGames {
+        val games = row(pile, order)
+        val front = (pile as? PileId.Folder)?.let { folder(it) }?.front
+        return PileGames(pile, games, front?.let { key -> games.firstOrNull { it.preferenceKey == key } })
+    }
+
+    /** The tabs' piles in the player's order, then the games played online, then the player's folders. */
     private val piles = combine(shelves, sortOrder, settings.tabOrder) { shelf, rowOrder, order ->
-        shelfPiles(tabEntries(shelf.consoles, shelf.shown.size, shelf.favorites.size, order)) { shelf.row(it, rowOrder) }
+        val tabs = tabEntries(shelf.consoles, shelf.shown.size, shelf.favorites.size, order).mapNotNull { it.tab.pile }
+        shelfPiles((tabs + PileId.Online + shelf.folders.map { PileId.Folder(it.id) }).map { shelf.stand(it, rowOrder) })
     }.flowOn(Dispatchers.Default)
 
     private val rows = combine(shelves, _tab, _query, sortOrder) { shelf, tab, query, rowOrder ->
         val needle = query.trim()
-        val games = if (needle.isNotEmpty()) eu.emufii.app.library.GameSearch.find(shelf.source, needle) else shelf.row(tab, rowOrder)
+        val games = if (needle.isNotEmpty()) eu.emufii.app.library.GameSearch.find(shelf.source, needle) else shelf.row(tab.pile, rowOrder)
         shelf.source to LibraryUiState(
             games = games,
             shown = shelf.shown,

@@ -35,6 +35,20 @@ internal fun CompatDb.coverRating(rom: Rom, entry: CompatEntry? = ratingFor(rom.
     return emufiiOnlineRating(rom.console, entry, hasDsProfile = false, db = this, productCode = rom.productCode)
 }
 
+/**
+ * Whether the catalogue has the game played with others: a cartridge it lists on the built-in consoles, a verdict
+ * better than untested on the others. A game nobody tried stays out, where its cover gives it the benefit of the doubt.
+ */
+internal fun CompatDb.playsOnline(rom: Rom): Boolean {
+    val console = rom.console
+    if (console.backend == Backend.NONE) return false
+    if (console.backend == Backend.EMUFII) return isMultiplayerCartridge(console, rom.productCode)
+    if (rom.dsGoldMedal) return true
+    val entry = ratingFor(rom.compatKeys()) ?: return false
+    val rating = if (console == Console.PS2 && entry.online != null && Ps2Revival.picks(entry.servers).isEmpty()) entry.wireless else entry.rating
+    return rating == CompatRating.PERFECT || rating == CompatRating.PARTIAL
+}
+
 internal fun emufiiOnlineRating(
     console: Console,
     entry: CompatEntry?,

@@ -1,30 +1,69 @@
 package eu.emufii.app.ui.screens.library
 
+import eu.emufii.app.library.Console
 import eu.emufii.app.library.Rom
 
-/** A pile on the shelf: one tab's games, [cases] of them stood one behind the other, the first in front. */
-internal data class Pile(val tab: LibraryTab, val count: Int, val cases: List<Rom>) {
-    val front: Rom get() = cases.first()
+/** What a pile holds: one console's games, the favourites, the ones played online, or a folder the player made. */
+internal sealed interface PileId {
+    data class OfConsole(val console: Console) : PileId
+
+    data object Favorites : PileId
+
+    data object Online : PileId
+
+    /** By the id the folder was given when it was made: its name is the player's to change. */
+    data class Folder(val id: String) : PileId
 }
 
+/** The pile a tab opens. All games is the home row: it has none. */
+internal val LibraryTab.pile: PileId? get() = when {
+    favorites -> PileId.Favorites
+    console != null -> PileId.OfConsole(console)
+    else -> null
+}
+
+/** A pile on the shelf: [cases] of its [count] games stood one behind the other, the first in front. */
+internal data class Pile(val id: PileId, val count: Int, val cases: List<Rom>) {
+    val front: Rom? get() = cases.firstOrNull()
+}
+
+/** A pile to stand: its games in the order of its row, and the one its owner put in [front]. */
+internal class PileGames(val id: PileId, val games: List<Rom>, val front: Rom? = null)
+
 /**
- * The shelf of piles: one for each of [tabs] that holds a game, All games left out, in their order. A favourite is in
- * two tabs: each pile stands games the others do not show, as long as there are enough to go round.
+ * The shelf of piles, in the order given. A game is often in several, a favourite in its console's too: each pile
+ * stands games the others do not show, as long as there are enough to go round. One with no game is left out, except
+ * a folder of the player's, which waits for its first.
  */
-internal fun shelfPiles(tabs: List<TabEntry>, gamesOf: (LibraryTab) -> List<Rom>): List<Pile> {
-    val entries = tabs.filter { it.tab != LibraryTab.All }
-    val stood = standCases(entries.map { gamesOf(it.tab) }, PILE_DEPTH, Rom::libraryKey) { !it.console.usesShelfIcon }
-    return entries.mapIndexedNotNull { i, entry -> stood[i].takeIf { it.isNotEmpty() }?.let { Pile(entry.tab, entry.count, it) } }
+internal fun shelfPiles(piles: List<PileGames>): List<Pile> {
+    val stood = standCases(piles.map { it.games }, PILE_DEPTH, Rom::libraryKey, { !it.console.usesShelfIcon }) { piles[it].front }
+    return piles.mapIndexedNotNull { i, pile ->
+        if (stood[i].isEmpty() && pile.id !is PileId.Folder) null else Pile(pile.id, pile.games.size, stood[i])
+    }
 }
 
 /**
  * Up to [depth] entries of each list to stand for it, its front first. A list takes the first entry no other holds;
  * left with none, it takes one from a list that can stand another in its place, and shares its own first entry only
  * when no list can give way. Then each fills up behind its front, with entries no list holds that can stand [behind] one.
+ * The front [chosen] for a list is its front whatever the others hold, and is never given away.
  */
-internal fun <T> standCases(lists: List<List<T>>, depth: Int, key: (T) -> Any, behind: (T) -> Boolean = { true }): List<List<T>> {
+internal fun <T> standCases(
+    lists: List<List<T>>,
+    depth: Int,
+    key: (T) -> Any,
+    behind: (T) -> Boolean = { true },
+    chosen: (Int) -> T? = { null },
+): List<List<T>> {
     val holder = HashMap<Any, Int>()
     val fronts = arrayOfNulls<Any>(lists.size)
+    val kept = BooleanArray(lists.size)
+    for (list in lists.indices) {
+        val wanted = chosen(list)?.let(key) ?: continue
+        fronts[list] = lists[list].firstOrNull { key(it) == wanted } ?: continue
+        kept[list] = true
+        holder.putIfAbsent(wanted, list)
+    }
     fun claim(list: Int, asked: MutableSet<Any>): Boolean {
         val free = lists[list].firstOrNull { key(it) !in holder }
         if (free != null) {
@@ -35,7 +74,8 @@ internal fun <T> standCases(lists: List<List<T>>, depth: Int, key: (T) -> Any, b
         for (entry in lists[list]) {
             val id = key(entry)
             if (!asked.add(id)) continue
-            if (claim(holder.getValue(id), asked)) {
+            val owner = holder.getValue(id)
+            if (!kept[owner] && claim(owner, asked)) {
                 holder[id] = list
                 fronts[list] = entry
                 return true
@@ -43,7 +83,7 @@ internal fun <T> standCases(lists: List<List<T>>, depth: Int, key: (T) -> Any, b
         }
         return false
     }
-    for (list in lists.indices) claim(list, HashSet())
+    for (list in lists.indices) if (!kept[list]) claim(list, HashSet())
     return lists.mapIndexed { list, entries ->
         @Suppress("UNCHECKED_CAST")
         val front = fronts[list] as T? ?: entries.firstOrNull() ?: return@mapIndexed emptyList()
@@ -53,23 +93,19 @@ internal fun <T> standCases(lists: List<List<T>>, depth: Int, key: (T) -> Any, b
     }
 }
 
-/** The pile [tab] opens, where the cursor lands on the way back to the shelf; the first when the tab has none. */
-internal fun pileOf(piles: List<Pile>, tab: LibraryTab): Int = piles.indexOfFirst { it.tab == tab }.coerceAtLeast(0)
+/** Where [id] stands on the shelf, the cursor's place on the way back from it; the first pile when it is gone. */
+internal fun pileOf(piles: List<Pile>, id: PileId): Int = piles.indexOfFirst { it.id == id }.coerceAtLeast(0)
 
-/** The pile [step] away from [tab] in the bumpers' order, round the shelf; null when there is no other. */
-internal fun neighbourPile(piles: List<Pile>, tab: LibraryTab, step: Int): LibraryTab? {
+/** The pile [step] away from [id] in the bumpers' order, round the shelf; null when there is no other. */
+internal fun neighbourPile(piles: List<Pile>, id: PileId, step: Int): PileId? {
     if (piles.size < 2) return null
-    val at = piles.indexOfFirst { it.tab == tab }
-    if (at < 0) return piles.first().tab
-    return piles[(at + step).mod(piles.size)].tab
+    val at = piles.indexOfFirst { it.id == id }
+    if (at < 0) return piles.first().id
+    return piles[(at + step).mod(piles.size)].id
 }
 
 internal const val PILE_DEPTH = 3
 
-/**
- * The games that open the home row: the [slots] played last, the latest first. One never played has no place there,
- * and games played at the same time keep the library's order.
- */
 /**
  * The home row: the [slots] games played last open it, the most recent first, and the others follow in the order
  * they came. A game stands once.
@@ -82,5 +118,6 @@ internal fun <T> homeRow(games: List<T>, slots: Int, playedAt: (T) -> Long): Lis
     return opening.map(games::get) + games.filterIndexed { i, _ -> i !in taken }
 }
 
+/** The [slots] games played last, the latest first. One never played is not among them, and a tie keeps the order given. */
 internal fun <T> lastPlayed(games: List<T>, slots: Int, playedAt: (T) -> Long): List<T> =
     games.filter { playedAt(it) > 0L }.sortedByDescending(playedAt).take(slots.coerceAtLeast(0))

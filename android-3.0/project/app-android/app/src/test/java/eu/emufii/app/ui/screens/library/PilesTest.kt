@@ -6,8 +6,12 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PilesTest {
-    private fun stand(vararg lists: List<String>, depth: Int = 3, behind: (String) -> Boolean = { true }) =
-        standCases(lists.toList(), depth, { it }, behind)
+    private fun stand(
+        vararg lists: List<String>,
+        depth: Int = 3,
+        behind: (String) -> Boolean = { true },
+        chosen: (Int) -> String? = { null },
+    ) = standCases(lists.toList(), depth, { it }, behind, chosen)
 
     @Test fun eachListStandsItsFirstEntriesFrontFirst() {
         assertEquals(
@@ -54,14 +58,52 @@ class PilesTest {
         assertEquals(listOf(emptyList(), listOf("a")), stand(emptyList(), listOf("a")))
     }
 
-    private val piles = listOf(LibraryTab.Favorites, LibraryTab(Console.DS), LibraryTab(Console.NES)).map { Pile(it, 1, emptyList()) }
+    @Test fun aChosenFrontStandsWhateverTheOthersHold() {
+        val console = listOf("mario", "zelda", "kirby")
+        val mine = listOf("kirby", "zelda", "mario")
+        assertEquals(
+            listOf(listOf("zelda", "kirby"), listOf("mario")),
+            stand(console, mine, chosen = { if (it == 1) "mario" else null }),
+        )
+        // The only game of another list: that list shares it and the chosen front stays.
+        assertEquals(
+            listOf(listOf("mario"), listOf("mario", "kirby", "zelda")),
+            stand(listOf("mario"), mine, chosen = { if (it == 1) "mario" else null }),
+        )
+    }
+
+    @Test fun twoListsMayChooseTheSameFront() {
+        assertEquals(
+            listOf(listOf("b", "a"), listOf("b", "c")),
+            stand(listOf("a", "b"), listOf("b", "c"), chosen = { "b" }),
+        )
+    }
+
+    @Test fun aChosenFrontTheListNoLongerHoldsIsForgotten() {
+        assertEquals(listOf(listOf("a", "b")), stand(listOf("a", "b"), chosen = { "gone" }))
+    }
+
+    private val shelf = listOf(PileId.Favorites, PileId.OfConsole(Console.DS), PileId.Folder("f1"))
+    private val piles = shelf.map { Pile(it, 1, emptyList()) }
 
     @Test fun theBumpersGoRoundTheShelf() {
-        assertEquals(LibraryTab(Console.NES), neighbourPile(piles, LibraryTab(Console.DS), 1))
-        assertEquals(LibraryTab.Favorites, neighbourPile(piles, LibraryTab(Console.NES), 1))
-        assertEquals(LibraryTab(Console.NES), neighbourPile(piles, LibraryTab.Favorites, -1))
-        assertEquals(LibraryTab.Favorites, neighbourPile(piles, LibraryTab(Console.PSP), 1))
-        assertNull(neighbourPile(piles.take(1), LibraryTab.Favorites, 1))
+        assertEquals(PileId.Folder("f1"), neighbourPile(piles, PileId.OfConsole(Console.DS), 1))
+        assertEquals(PileId.Favorites, neighbourPile(piles, PileId.Folder("f1"), 1))
+        assertEquals(PileId.Folder("f1"), neighbourPile(piles, PileId.Favorites, -1))
+        assertEquals(PileId.Favorites, neighbourPile(piles, PileId.Online, 1))
+        assertNull(neighbourPile(piles.take(1), PileId.Favorites, 1))
+    }
+
+    @Test fun onlyAFolderOfThePlayersStandsWithNoGame() {
+        val stood = shelfPiles(shelf.map { PileGames(it, emptyList()) })
+        assertEquals(listOf(Pile(PileId.Folder("f1"), 0, emptyList())), stood)
+        assertNull(stood.single().front)
+    }
+
+    @Test fun aTabOpensItsPileAndAllGamesNone() {
+        assertEquals(PileId.Favorites, LibraryTab.Favorites.pile)
+        assertEquals(PileId.OfConsole(Console.NES), LibraryTab(Console.NES).pile)
+        assertNull(LibraryTab.All.pile)
     }
 
     @Test fun theGamesPlayedLastComeMostRecentFirst() {
@@ -88,7 +130,7 @@ class PilesTest {
     }
 
     @Test fun theWayBackLandsOnThePileLeft() {
-        assertEquals(2, pileOf(piles, LibraryTab(Console.NES)))
-        assertEquals(0, pileOf(piles, LibraryTab(Console.PSP)))
+        assertEquals(2, pileOf(piles, PileId.Folder("f1")))
+        assertEquals(0, pileOf(piles, PileId.Online))
     }
 }
