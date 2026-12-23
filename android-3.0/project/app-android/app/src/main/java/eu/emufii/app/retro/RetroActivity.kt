@@ -261,7 +261,7 @@ class RetroActivity : Activity() {
         val opened = RetroEngine.open(File(applicationInfo.nativeLibraryDir, system.coreLibrary).path,
             system, rom.path, (systemDir ?: dir).path, dir.path,
             if (mode == MODE_SOLO) 1 else seats, crc.value, initialSurface).getOrElse { rom.delete(); throw it }
-        opened.releaseRomOnClose(rom)
+        if (!link || !rom.delete()) opened.releaseRomOnClose(rom)
         val failure = opened.start(
             RetroEngine.Start(
                 sessionId = code?.let(RetroSystem::sessionId) ?: 0,
