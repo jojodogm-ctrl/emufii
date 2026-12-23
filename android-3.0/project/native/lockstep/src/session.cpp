@@ -953,6 +953,10 @@ StepResult LockstepSession::step(int waitMs) {
   const uint32_t nextFrame = frame_ + 1;
   core_.runFrame(nextFrame == cfg_.stopFrame ||
                  (cfg_.crcInterval > 0 && nextFrame % uint32_t(cfg_.crcInterval) == 0));
+  if (!core_.healthy()) {
+    endRound("the emulator stopped");
+    return StepResult::Failed;
+  }
   frame_++;
   stats_.framesRun++;
   if (cfg_.roomProgress && canKeepProgress() && frame_ % 120 == 0) cfg_.roomProgress->capture();
@@ -963,6 +967,10 @@ StepResult LockstepSession::step(int waitMs) {
 void LockstepSession::crcCheckpoint() {
   if (cfg_.crcInterval <= 0 || frame_ % uint32_t(cfg_.crcInterval) != 0) return;
   uint64_t h = core_.hash();
+  if (!core_.healthy()) {
+    endRound("the emulator could not verify the session");
+    return;
+  }
   myCrc_[frame_] = h;
   if (myCrc_.size() > 16) {
     if (pendingChecks_.count(myCrc_.begin()->first)) {

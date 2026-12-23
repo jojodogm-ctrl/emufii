@@ -15,6 +15,20 @@ The [written source offer](../app-android/app/src/main/assets/licenses/SOURCE-OF
 also gives a contact address. The Android source ZIP covers the client.
 Use **Online services source code** in About for the running service.
 
+## Android beta additions
+
+The [Game Link build](../native/cores/link/README.md) adds two libraries
+to the reference inventory. Emufii's adapters use AGPL-3.0. The API header
+is covered by the MIT notice in `SameBoy-NOTICES.txt`.
+
+| Library | Source | Third-party licences | Notices |
+| --- | --- | --- | --- |
+| `libemufii_gb_link.so` | SameBoy `aa158a889a48`, including its replacement DMG and CGB boot ROMs | MIT | `SameBoy-NOTICES.txt` |
+| `libemufii_gba_link.so` | mGBA `26b7884bc25a`, including its serial lockstep driver, inih and Blip Buffer | MPL-2.0, BSD-3-Clause, LGPL-2.1-or-later | `mGBA-NOTICES.txt`, `LGPL-2.1.txt` |
+
+Include both source trees, the boot program sources and the Android build
+scripts with the corresponding source distribution for the beta.
+
 ## ARM64 inventory
 
 The table gives source revision prefixes, dependency versions or the

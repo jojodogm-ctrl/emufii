@@ -7,3 +7,6 @@ add_subdirectory("${mgba_DIR}" mgba EXCLUDE_FROM_ALL)
 # Android packages and extracts native libraries named lib*.so.
 set_target_properties(mgba_libretro PROPERTIES PREFIX "lib")
 target_compile_options(mgba_libretro PRIVATE -O2)
+
+emufii_checkout(sameboy https://github.com/libretro/SameBoy.git aa158a889a48b538a0302873704a34577c8eb67d)
+add_subdirectory("${NATIVE}/cores/link" link)

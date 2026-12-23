@@ -334,6 +334,7 @@ endif()
 target_compile_options(emufii_retro PRIVATE -Wall -Wextra -O2)
 # The cores are dlopened by name, never linked: building the bridge builds them too.
 add_dependencies(emufii_retro fceumm_libretro mednafen_supafaust_libretro mgba_libretro blastem_libretro)
+add_dependencies(emufii_retro emufii_gb_link emufii_gba_link)
 if(EMUFII_N64)
   target_sources(emufii_retro PRIVATE "${NATIVE}/cores/n64/n64_core.cpp")
   target_include_directories(emufii_retro PRIVATE "${NATIVE}/cores/n64"

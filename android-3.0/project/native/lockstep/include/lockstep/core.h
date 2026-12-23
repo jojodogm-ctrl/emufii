@@ -21,6 +21,7 @@ struct Core {
   virtual bool loadSized(const uint8_t* data, size_t size) {
     return size == stateSize() && load(data);
   }
+  virtual bool healthy() const { return true; }
 };
 
 /** Battery RAM the host pushes before frame 0; a core without one leaves the session pointer null. */

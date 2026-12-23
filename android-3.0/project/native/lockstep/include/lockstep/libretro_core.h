@@ -32,6 +32,7 @@ struct InputMap {
 
 /** "nes" (1 byte, A B Select Start Up Down Left Right), "snes" (2 bytes), "joypad16", "joypad16a" (+4 axes). */
 bool inputMapFor(const std::string& system, InputMap* out);
+bool isGameLink(const std::string& system);
 
 enum class HashSource { State, SystemRam };
 
@@ -61,6 +62,8 @@ class LibretroCore : public Core, public SaveRam {
   double sampleRate() const { return sampleRate_; }
   /** Audio-only boot previews never need the frontend's retained copy of each video frame. */
   void discardVideo();
+  void setLinkSeat(int seat) { linkSeat_ = seat; }
+  bool healthy() const override { return !halted_; }
 
   int seats() override { return map_.seats; }
   size_t inputSize() override { return map_.size; }
@@ -95,6 +98,9 @@ class LibretroCore : public Core, public SaveRam {
   Api* api_ = nullptr;
   void* handle_ = nullptr;
   bool gameLoaded_ = false;
+  bool ownsLink_ = false;
+  bool halted_ = false;
+  int linkSeat_ = 1;
   Identity identity_;
   double fps_ = 60.0;
   double sampleRate_ = 48000.0;

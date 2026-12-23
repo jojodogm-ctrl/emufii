@@ -1,6 +1,8 @@
 mGBA 0.10.5
 Copyright (c) 2013-2022 Jeffrey Pfau.
 VFame support, Copyright (c) 2016 taizou
+Emufii uses the core for audio previews and the GBA serial lockstep driver
+for Game Link. The Emufii frontends are in native/cores/link.
 Source and bundled libraries used in this build:
 https://github.com/mgba-emu/mgba/tree/26b7884bc25a5933960f3cdcd98bac1ae14d42e2
 

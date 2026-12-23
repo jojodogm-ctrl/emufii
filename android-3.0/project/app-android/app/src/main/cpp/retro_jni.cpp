@@ -56,6 +56,7 @@ struct Retro {
   // One of the two owns the core; core and sram point into it.
   std::unique_ptr<lockstep::LibretroCore> retro;
   bool classic = false;
+  bool gameLink = false;
 #if EMUFII_N64
   std::unique_ptr<N64Core> n64;
 #endif
@@ -453,7 +454,9 @@ JNIEXPORT jlong JNICALL Java_eu_emufii_app_retro_RetroEngine_nativeOpen(
     lockstep::LibretroOptions opt;
     opt.corePath = str(env, corePath);
     opt.system = sys;
-    r->classic = sys == "nes" || sys == "snes" || sys == "sms" || sys == "md";
+    r->gameLink = lockstep::isGameLink(sys);
+    if (r->gameLink && seats != 2) return refuse("Game Link requires two players");
+    r->classic = r->gameLink || sys == "nes" || sys == "snes" || sys == "sms" || sys == "md";
     opt.systemDir = str(env, systemDir);
     opt.saveDir = str(env, saveDir);
     opt.options = overrides;
@@ -468,10 +471,11 @@ JNIEXPORT jlong JNICALL Java_eu_emufii_app_retro_RetroEngine_nativeOpen(
     if (!r->retro->loadGame(game, &err)) return refuse(err);
     if (game.size() >= 4 && game.compare(game.size() - 4, 4, ".gba") == 0) r->jingleConfirm = 1u << 8;
     r->id = r->retro->identity();
+    if (r->gameLink && r->id.romCrc != uint32_t(checksum)) return refuse("Game Link cartridge changed");
     r->fps = r->retro->fps();
     r->rate = r->retro->sampleRate();
     r->core = r->retro.get();
-    r->sram = r->retro.get();
+    if (!r->gameLink) r->sram = r->retro.get();
   }
   auto& id = r->id;
   LOGI("%s %s rom=%08x options=%016llx state0=%016llx fps=%.4f rate=%.1f", id.coreId.c_str(),
@@ -492,6 +496,11 @@ JNIEXPORT jstring JNICALL Java_eu_emufii_app_retro_RetroEngine_nativeStart(
   r->savePath = str(env, savePath);
   const std::string hubAddr = str(env, hub);
   const bool inputsOnly = r->classic && (isHost || !hubAddr.empty());
+  if (r->gameLink) {
+    if (!inputsOnly || expectedSeats != 3 || seat != (isHost ? 1 : 2))
+      return env->NewStringUTF("Game Link requires a host and one guest");
+    r->retro->setLinkSeat(seat);
+  }
   r->persistSave = persistSave && !inputsOnly;
   std::vector<uint8_t> save;
   if (inputsOnly && persistSave && r->sram && r->sram->saveRamSize() && !r->savePath.empty()) {

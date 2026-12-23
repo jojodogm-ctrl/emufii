@@ -24,6 +24,23 @@ The complete ZIP includes the DS engines, other emulator cores, graphics depende
 For the coordinator and relays, use the [service source archive](https://coord.emufii.xyz/source).
 See the [component inventory](project/docs/third-party-licenses.md) and [distribution notices](../docs/android-distribution-notices.md).
 
+## Build the beta branch
+
+Start with steps 1 to 3 above. From this directory in the beta checkout run
+`python -I -B project/tools/prepare-beta-cores.py <build-root>` before
+copying the beta project. This fetches pinned [Game Link](project/native/cores/link/README.md)
+sources and boot programs, adds the mGBA serial driver and brings the
+kit's Mupen64Plus patch and core manifest up to date.
+
+Overlay the contents of this branch's `project` on `<build-root>/project`,
+keeping the other extracted sources. Follow the kit's engine and Gradle
+build steps. The build 170 APK and library checksums apply to the unmodified
+release. The beta includes two additional libraries.
+
+Game Link uses the existing classic tunnel. The Android app checks for
+two players with the same cartridge revision. Building or installing it
+does not update the coordinator.
+
 ## Discord friends on Android
 
 Signing in with Discord syncs the Emufii account. The 3.0.2 build recipe leaves

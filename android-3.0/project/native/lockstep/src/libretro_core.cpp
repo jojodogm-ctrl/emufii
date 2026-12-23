@@ -7,6 +7,7 @@
 #include <dlfcn.h>
 #endif
 
+#include <atomic>
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
@@ -23,6 +24,7 @@ namespace {
 // The core calls back through plain C function pointers: the instance being driven is set before every call in.
 thread_local LibretroCore* g_current = nullptr;
 thread_local bool g_quiet = true;
+std::atomic_flag linkInUse = ATOMIC_FLAG_INIT;
 
 bool envTrampoline(unsigned cmd, void* data) { return g_current && g_current->env(cmd, data); }
 void videoTrampoline(const void* data, unsigned w, unsigned h, size_t pitch) {
@@ -69,10 +71,15 @@ struct LibretroCore::Api {
   bool (*serialize)(void*, size_t);
   bool (*unserialize)(const void*, size_t);
   bool (*load_game)(const retro_game_info*);
+  bool (*load_game_special)(unsigned, const retro_game_info*, size_t);
   void (*unload_game)();
   void* (*get_memory_data)(unsigned);
   size_t (*get_memory_size)(unsigned);
 };
+
+bool isGameLink(const std::string& system) {
+  return system == "gb" || system == "gbc" || system == "gba";
+}
 
 bool inputMapFor(const std::string& system, InputMap* out) {
   InputMap m;
@@ -89,9 +96,10 @@ bool inputMapFor(const std::string& system, InputMap* out) {
     m.size = 2;
     m.seats = 4;
     for (uint8_t b = 0; b < 12; b++) m.buttons.push_back({uint8_t(b / 8), uint8_t(b % 8), ids[b]});
-  } else if (system == "joypad16" || system == "joypad16a" || system == "sms" || system == "md") {
+  } else if (system == "joypad16" || system == "joypad16a" || system == "sms" || system == "md" ||
+             isGameLink(system)) {
     m.size = 2;
-    m.seats = (system == "sms" || system == "md") ? 2 : 4;
+    m.seats = (system == "joypad16" || system == "joypad16a") ? 4 : 2;
     for (uint8_t b = 0; b < 16; b++) m.buttons.push_back({uint8_t(b / 8), uint8_t(b % 8), b});
     if (system == "joypad16a") {
       m.size = 6;
@@ -123,6 +131,7 @@ LibretroCore::~LibretroCore() {
     dlclose(handle_);
 #endif
   }
+  if (ownsLink_) linkInUse.clear();
 }
 
 void LibretroCore::bind() const {
@@ -134,6 +143,14 @@ bool LibretroCore::open(std::string* err) {
   if (!inputMapFor(opt_.system, &map_)) {
     *err = "no input mapping for system '" + opt_.system + "'";
     return false;
+  }
+  // Activity teardown is asynchronous. A second frontend must not deinit the active pair.
+  if (isGameLink(opt_.system)) {
+    if (linkInUse.test_and_set()) {
+      *err = "a Game Link session is still open";
+      return false;
+    }
+    ownsLink_ = true;
   }
 #ifdef _WIN32
   try {
@@ -190,6 +207,7 @@ bool LibretroCore::open(std::string* err) {
   LOAD(serialize, "retro_serialize");
   LOAD(unserialize, "retro_unserialize");
   LOAD(load_game, "retro_load_game");
+  if (isGameLink(opt_.system)) LOAD(load_game_special, "retro_load_game_special");
   LOAD(unload_game, "retro_unload_game");
   LOAD(get_memory_data, "retro_get_memory_data");
   LOAD(get_memory_size, "retro_get_memory_size");
@@ -242,7 +260,10 @@ bool LibretroCore::loadGame(const std::string& romPath, std::string* err) {
   // Full-path cores perform their own format handling (e.g. interleaved Mega Drive cartridges).
   retro_game_info game{romPath_.c_str(), info.need_fullpath ? nullptr : rom_.data(),
                        info.need_fullpath ? 0 : rom_.size(), nullptr};
-  if (!api_->load_game(&game)) {
+  const retro_game_info pair[] = {game, game};
+  const bool link = isGameLink(opt_.system);
+  if (!(link ? api_->load_game_special(opt_.system == "gba" ? 0x201 : 0x101, pair, 2)
+             : api_->load_game(&game))) {
     *err = "the core refused " + romPath;
     return false;
   }
@@ -258,8 +279,16 @@ bool LibretroCore::loadGame(const std::string& romPath, std::string* err) {
   identity_.romCrc = romIdentityCrc(opt_.system, rom_);
   std::string desc = "system=" + opt_.system + "\nmap=" + map_.name + "\n" + effectiveOptions();
   for (auto& kv : opt_.portDevices) desc += "port" + std::to_string(kv.first) + "=" + std::to_string(kv.second) + "\n";
+  if (link) {
+    desc += "cartridge=" + std::to_string(fnv1a64(rom_.data(), rom_.size())) + "\n";
+    runFrame();
+  }
   identity_.optionsHash = fnv1a64(reinterpret_cast<const uint8_t*>(desc.data()), desc.size());
   identity_.state0Hash = hash();
+  if (link && (!healthy() || !identity_.state0Hash)) {
+    *err = "could not initialize the Game Link pair";
+    return false;
+  }
   if (quirks_ & (RETRO_SERIALIZATION_QUIRK_INCOMPLETE | RETRO_SERIALIZATION_QUIRK_CORE_VARIABLE_SIZE |
                  RETRO_SERIALIZATION_QUIRK_SINGLE_SESSION | RETRO_SERIALIZATION_QUIRK_PLATFORM_DEPENDENT |
                  RETRO_SERIALIZATION_QUIRK_ENDIAN_DEPENDENT))
@@ -290,16 +319,19 @@ void LibretroCore::runFrame() {
 }
 
 size_t LibretroCore::stateSize() {
+  if (isGameLink(opt_.system)) return 0;
   bind();
   return api_->serialize_size();
 }
 
 bool LibretroCore::save(uint8_t* out) {
+  if (isGameLink(opt_.system)) return false;
   bind();
   return api_->serialize(out, api_->serialize_size());
 }
 
 bool LibretroCore::load(const uint8_t* in) {
+  if (isGameLink(opt_.system)) return false;
   bind();
   return api_->unserialize(in, api_->serialize_size());
 }
@@ -313,7 +345,10 @@ uint64_t LibretroCore::hash() {
   }
   size_t n = api_->serialize_size();
   scratch_.resize(n);
-  if (!api_->serialize(scratch_.data(), n)) return 0;
+  if (!api_->serialize(scratch_.data(), n)) {
+    if (isGameLink(opt_.system)) halted_ = true;
+    return 0;
+  }
   return fnv1a64(scratch_.data(), n);
 }
 
@@ -359,6 +394,10 @@ uint8_t* LibretroCore::systemRam(size_t* len) {
 
 bool LibretroCore::env(unsigned cmd, void* data) {
   switch (cmd & ~unsigned(RETRO_ENVIRONMENT_EXPERIMENTAL)) {
+    case RETRO_ENVIRONMENT_SHUTDOWN:
+      if (!isGameLink(opt_.system)) return false;
+      halted_ = true;
+      return true;
     case RETRO_ENVIRONMENT_GET_CAN_DUPE:
       *static_cast<bool*>(data) = true;
       return true;
@@ -373,6 +412,10 @@ bool LibretroCore::env(unsigned cmd, void* data) {
       return true;
     case RETRO_ENVIRONMENT_GET_VARIABLE: {
       auto* v = static_cast<retro_variable*>(data);
+      if (v->key && !strcmp(v->key, "emufii_link_seat") && isGameLink(opt_.system)) {
+        v->value = linkSeat_ == 2 ? "2" : "1";
+        return true;
+      }
       auto it = vars_.find(v->key ? v->key : "");
       v->value = it == vars_.end() ? nullptr : it->second.value.c_str();
       return it != vars_.end();
