@@ -16,7 +16,10 @@ import eu.emufii.app.network.RemoteSession
  * An open room as the page shows it: the game found in the player's library, if any, and whether a friend hosts it.
  * [fit] says, for a room that runs on the host's exact file, whether [rom] is that file.
  */
-internal data class FinderRoom(val session: OpenSession, val rom: Rom?, val friend: Boolean, val fit: eu.emufii.app.library.CopyFit? = null) {
+internal data class FinderRoom(
+    val session: OpenSession, val rom: Rom?, val friend: Boolean, val fit: eu.emufii.app.library.CopyFit? = null,
+    val singlePak: Boolean = false,
+) {
     val console: Console? get() = if (session.transport in setOf("ds-hle", "ds-local")) Console.DS else session.console ?: rom?.console
 }
 

@@ -37,6 +37,9 @@ data class Session(
     val hostLaunched: Boolean? = null,
     val hostedPspRoute: HostedPspRoute? = null,
     val tunnelAttempt: Long? = null,
+    val linkRoomId: String? = null,
+    val linkPartner: RomRef? = null,
+    val linkSubnet: String? = null,
 ) {
     enum class Role { HOST, GUEST }
 

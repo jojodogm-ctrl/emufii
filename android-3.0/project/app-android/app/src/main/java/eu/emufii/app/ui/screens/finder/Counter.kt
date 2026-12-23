@@ -835,9 +835,11 @@ private fun RoomFacts(state: FinderState, found: CodeMatch.Found) {
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        val good = room.rom != null && room.fit != eu.emufii.app.library.CopyFit.DIFFERS && room.fit != eu.emufii.app.library.CopyFit.UNKNOWN
+        val good = room.singlePak || (room.rom != null && room.fit != eu.emufii.app.library.CopyFit.DIFFERS &&
+            room.fit != eu.emufii.app.library.CopyFit.UNKNOWN)
         Text(
             stringResource(when {
+                room.singlePak -> R.string.link_no_copy
                 room.rom == null -> R.string.counter_not_in_library
                 room.fit == eu.emufii.app.library.CopyFit.SAME -> R.string.counter_copy_same
                 room.fit == eu.emufii.app.library.CopyFit.DIFFERS -> R.string.counter_copy_differs

@@ -350,7 +350,14 @@ private fun rememberTogether(rom: Rom, ds: DsGameIdentity?, emulatorReady: Boole
     val dsEdition = rom.console == Console.DS && rememberDsEditionPicked()
     val dsMissing = rom.console == Console.DS && !dsEdition && !hle
     val (notice, hint, link) = when {
-        rom.console.usesGameLink -> Triple(stringResource(R.string.retro_link_start), stringResource(R.string.retro_link_saves), null)
+        rom.console.usesGameLink -> {
+            val cart = LocalCompatDb.current.linkGame(rom.console, rom.productCode)
+            when {
+                cart?.save != null -> Triple(stringResource(R.string.link_trade_info), stringResource(R.string.link_trade_preserve), null)
+                cart?.single == true -> Triple(stringResource(R.string.link_single_info), stringResource(R.string.retro_link_saves), null)
+                else -> Triple(stringResource(R.string.retro_link_start), stringResource(R.string.retro_link_saves), null)
+            }
+        }
         ps2Missing -> Triple(stringResource(R.string.launch_ps2_profile_missing), stringResource(R.string.launch_ps2_profile_hint), null)
         pspMissing -> Triple(stringResource(R.string.launch_ppsspp_setup_missing), stringResource(R.string.launch_ppsspp_setup_hint), null)
         wirelessBroken -> Triple(

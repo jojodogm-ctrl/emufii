@@ -877,7 +877,8 @@ internal class SessionScreenState(
                         if (host) eu.emufii.app.retro.RetroActivity.MODE_HOST
                         else eu.emufii.app.retro.RetroActivity.MODE_GUEST,
                         code = session.code, seat = seating.seat, seats = seating.seats, productCode = rom.productCode,
-                        filename = rom.filename
+                        filename = rom.filename, linkRoomId = session.linkRoomId, partner = session.linkPartner,
+                        linkSubnet = session.linkSubnet,
                     )
                 ) to "Emufii"
             }

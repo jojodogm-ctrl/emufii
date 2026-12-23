@@ -114,7 +114,12 @@ import eu.emufii.app.secondscreen.SecondScreen
 import eu.emufii.app.secondscreen.SecondScreenModel
 import eu.emufii.app.secondscreen.rememberPanelLayout
 import eu.emufii.app.session.RomRef
+import eu.emufii.app.retro.LinkMode
+import eu.emufii.app.retro.LinkRoom
+import eu.emufii.app.retro.LinkWire
 import eu.emufii.app.retro.RetroSeats
+import eu.emufii.app.ui.components.LinkHostChoice
+import eu.emufii.app.ui.components.LinkRoomPicker
 import eu.emufii.app.session.Session
 import eu.emufii.app.session.HostedPspRoute
 import eu.emufii.app.session.HostedPspStatus
@@ -358,6 +363,7 @@ private fun EmufiiAppContent(settings: SettingsStore) {
     var dsCreating by remember { mutableStateOf(false) }
     var dsLeaving by remember { mutableStateOf(false) }
     var dsSetup by remember { mutableStateOf<CompletableDeferred<Boolean>?>(null) }
+    var linkChoice by remember { mutableStateOf<LinkHostChoice?>(null) }
     var inviteOnHost by remember { mutableStateOf<String?>(null) }
     val profileStore = remember { ProfileStore(context) }
     val friendStore = remember { FriendStore.get(context) }
@@ -540,7 +546,9 @@ private fun EmufiiAppContent(settings: SettingsStore) {
         }
     }
 
-    fun startLegacyHostSession(rom: Rom, private: Boolean = false, carouselRom: Rom? = null) =
+    fun startLegacyHostSession(
+        rom: Rom, private: Boolean = false, carouselRom: Rom? = null, link: LinkRoom? = null, partner: Rom? = null,
+    ) =
         withTunnelSlot(TunnelHolder.SESSION) {
             val started = prepEpoch
             SessionCartridge.begin(carouselRom ?: rom, { abandonPreparing() }, carousel = carouselRom != null)
@@ -554,7 +562,7 @@ private fun EmufiiAppContent(settings: SettingsStore) {
                 for (attempt in 1..CODE_ATTEMPTS) {
                     code = SessionCodes.generate()
                     val outcome = client.createSession(
-                        code, rom.sessionId, rom.displayName, profile.name, profile.id,
+                        code, link?.id ?: rom.sessionId, link?.title(rom.displayName) ?: rom.displayName, profile.name, profile.id,
                         // Explicit: 3DS and Switch both write titleId, and this picks the VPS room.
                         console = rom.console.wireName,
                         private = private,
@@ -633,6 +641,8 @@ private fun EmufiiAppContent(settings: SettingsStore) {
                             val publishedPort = try {
                                 val port = if (rom.console.backend == Backend.AZAHAR && session.room == null) {
                                     withContext(Dispatchers.IO) { azaharHostPort(info.address) }
+                                } else if (link != null && link.mode != LinkMode.WIRELESS) {
+                                    LinkWire.PORT
                                 } else rom.console.backend.defaultNetplayPort
                                 client.patchSession(code, info.address, port, hostToken).map { port }
                             } catch (error: java.io.IOException) {
@@ -663,6 +673,9 @@ private fun EmufiiAppContent(settings: SettingsStore) {
                                     room = session.room,
                                     region = region,
                                     tunnelAttempt = attempt,
+                                    linkRoomId = link?.id,
+                                    linkPartner = partner?.toRef(),
+                                    linkSubnet = (info.block ?: info.subnet).takeIf { link != null },
                                 )
                             )
                         }.also { job ->
@@ -769,7 +782,11 @@ private fun EmufiiAppContent(settings: SettingsStore) {
 
     // The library file a join takes, the same choice for every way into a room; [read] reads the copies not read yet.
     suspend fun joinCopy(asked: RomRef?, remote: eu.emufii.app.network.RemoteSession, read: Boolean): RomRef? {
-        val host = eu.emufii.app.library.HostCopy(remote.romTitleId, remote.romTitle,
+        val link = LinkRoom.read(remote.romTitleId, remote.console, CompatCheck.warmed())
+        if (link?.mode == LinkMode.SINGLE) {
+            return RomRef(Uri.EMPTY, remote.romTitle ?: link.host.name, Console.GBA, productCode = link.host.id)
+        }
+        val host = eu.emufii.app.library.HostCopy(link?.guest?.id ?: remote.romTitleId, remote.romTitle,
             sha256 = remote.ds?.takeIf { it.guestBoot != "download-play" }?.romSha256,
             crc32 = remote.romHash?.takeIf { remote.ds == null }, console = remote.console,
             partner = eu.emufii.app.ds.DsJoinPolicy.partner(remote.ds))
@@ -784,8 +801,10 @@ private fun EmufiiAppContent(settings: SettingsStore) {
         if (remote.console?.twoPlayerRoom == true && remote.members.size >= RetroSeats.maxPlayers(remote.console)) {
             return fail(R.string.flow_session_full, screen)
         }
+        val link = LinkRoom.read(remote.romTitleId, remote.console, CompatCheck.warmed())
+        val expected = link?.guest?.id ?: link?.host?.id ?: remote.romTitleId
         if (remote.console?.usesGameLink == true || rom?.console?.usesGameLink == true) {
-            if (rom == null || rom.console != remote.console || !remote.romTitleId.equals(rom.productCode, ignoreCase = true) ||
+            if (rom == null || rom.console != remote.console || !expected.equals(rom.productCode, ignoreCase = true) ||
                 !CompatCheck.warmed().isMultiplayerCartridge(rom.console, rom.productCode)) {
                 return fail(R.string.finder_copy_needed, screen)
             }
@@ -797,7 +816,7 @@ private fun EmufiiAppContent(settings: SettingsStore) {
         val usesTunnel = !remote.hostedAzahar
         val prepare: () -> Unit = {
             val started = prepEpoch
-            rom?.let { SessionCartridge.begin(it.toRom(), { abandonPreparing(usesTunnel) }) }
+            rom?.takeUnless { link?.mode == LinkMode.SINGLE }?.let { SessionCartridge.begin(it.toRom(), { abandonPreparing(usesTunnel) }) }
             if (!SessionCartridge.active) screen = Screen.Preparing(context.getString(R.string.flow_finding_session), usesTunnel)
             val job = scope.launch {
                 // Can switch below to another copy of the same game in the library.
@@ -812,8 +831,8 @@ private fun EmufiiAppContent(settings: SettingsStore) {
                 if ((remote.console != null && rom != null && rom.console != remote.console) ||
                     (remote.hostedAzahar && rom != null && rom.console != Console.THREE_DS) ||
                     (remote.hostedAemu && rom != null && rom.console != Console.PSP) ||
-                    (rom?.titleIdHex != null && remote.romTitleId != null &&
-                        !eu.emufii.app.library.JoinCopy.matchesId(rom.console, rom.titleIdHex, rom.productCode, rom.filename, remote.romTitleId))
+                    (rom?.titleIdHex != null && expected != null &&
+                        !eu.emufii.app.library.JoinCopy.matchesId(rom.console, rom.titleIdHex, rom.productCode, rom.filename, expected))
                 ) {
                     return@launch fail(
                         context.getString(
@@ -824,7 +843,7 @@ private fun EmufiiAppContent(settings: SettingsStore) {
                     )
                 }
 
-                if (rom != null && eu.emufii.app.library.JoinCopy.differentNetplayCopy(rom.console, rom.productCode, remote.romTitleId)) {
+                if (rom != null && eu.emufii.app.library.JoinCopy.differentNetplayCopy(rom.console, rom.productCode, expected)) {
                     return@launch fail(R.string.finder_copy_needed, back)
                 }
 
@@ -1029,6 +1048,8 @@ private fun EmufiiAppContent(settings: SettingsStore) {
                                         hostTitle = remote.romTitle,
                                         hostLaunched = endpoint.hostLaunched.takeIf { azahar || dolphin },
                                         tunnelAttempt = attempt,
+                                        linkRoomId = link?.id,
+                                        linkSubnet = (info.block ?: info.subnet).takeIf { link != null },
                                     )
                                 )
                                 entered = true
@@ -1072,7 +1093,7 @@ private fun EmufiiAppContent(settings: SettingsStore) {
     }
 
     fun startHostSession(asked: Rom, private: Boolean = false, carousel: Boolean = false, nsmbBeta: Boolean = false) {
-        if (dsCreating || azaharHostJob?.isCompleted == false || legacyAzaharFallback != null) return
+        if (dsCreating || azaharHostJob?.isCompleted == false || legacyAzaharFallback != null || linkChoice != null) return
         if (asked.console.usesGameLink && !CompatCheck.warmed().isMultiplayerCartridge(asked.console, asked.productCode)) {
             return fail(context.getString(R.string.retro_link_unknown))
         }
@@ -1103,6 +1124,10 @@ private fun EmufiiAppContent(settings: SettingsStore) {
             }
         }
         TeamBulletin.refusing(null)?.let { return fail(closureMessage(context, it, R.string.maintenance_sessions)) }
+        if (rom.console.usesGameLink && CompatCheck.warmed().linkGame(rom.console, rom.productCode) != null) {
+            linkChoice = LinkHostChoice(rom, private, asked.takeIf { carousel })
+            return
+        }
         if (rom.console == Console.THREE_DS) {
             startAzaharHostSession(rom, private, asked.takeIf { carousel })
             return
@@ -1484,7 +1509,7 @@ private fun EmufiiAppContent(settings: SettingsStore) {
                 if(active?.host==true&&emufiiOnline)client.inviteFriend(profile.id,friend,active.code,profile.name)
                 inviteOnHost=null
             }
-            else -> if (!FriendsPopup.open && !dsCreating && legacyAzaharFallback == null) inviteOnHost = null
+            else -> if (!FriendsPopup.open && !dsCreating && legacyAzaharFallback == null && linkChoice == null) inviteOnHost = null
         }
     }
 
@@ -2172,6 +2197,16 @@ private fun EmufiiAppContent(settings: SettingsStore) {
                 )
             }
         }
+    }
+
+    linkChoice?.let { choice ->
+        LinkRoomPicker(choice.rom, romsRepo, onHost = { room, partner ->
+            linkChoice = null
+            startLegacyHostSession(choice.rom, choice.private, choice.carousel, room, partner)
+        }, onDismiss = {
+            linkChoice = null
+            inviteOnHost = null
+        })
     }
 
     dsSetup?.let { answer ->

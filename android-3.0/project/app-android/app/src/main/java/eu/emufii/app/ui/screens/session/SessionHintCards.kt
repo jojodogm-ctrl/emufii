@@ -20,6 +20,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.emufii.app.R
+import eu.emufii.app.compat.CompatCheck
+import eu.emufii.app.retro.LinkMode
+import eu.emufii.app.retro.LinkRoom
 import eu.emufii.app.dolphin.DolphinTarget
 import eu.emufii.app.library.Backend
 import eu.emufii.app.library.Console
@@ -97,11 +100,22 @@ internal fun EmulatorHintCard(
         // Nothing to type, the address travels in the launch; what is left is the order.
         Backend.MELONDS -> DsWirelessHintCard(isHost = isHost, players = players)
         Backend.EMUFII -> if (session.console?.usesGameLink == true) {
+            val mode = LinkRoom.read(session.linkRoomId, session.console, CompatCheck.warmed())?.mode
             HintSheet(session.console, title = stringResource(R.string.retro_link_title)) { inks ->
                 RoleSetupTiles(isHost, true, inks, players = players, maxPlayers = 2)
-                SheetStep(1, stringResource(R.string.retro_link_start), inks.accent)
-                SheetStep(2, stringResource(R.string.retro_link_mode), inks.accent)
-                SheetWarning(stringResource(R.string.retro_link_saves), inks.alarm)
+                SheetStep(1, stringResource(when {
+                    mode == LinkMode.SINGLE -> R.string.link_single_info
+                    mode?.trade == true -> if (isHost) R.string.link_trade_host else R.string.link_trade_guest
+                    else -> R.string.retro_link_start
+                }), inks.accent)
+                SheetStep(2, stringResource(when (mode) {
+                    LinkMode.SINGLE -> R.string.link_single_start
+                    LinkMode.WIRELESS -> R.string.link_radio_start
+                    LinkMode.WIRELESS_TRADE -> R.string.link_union_start
+                    LinkMode.TRADE -> R.string.link_trade_start
+                    null -> R.string.retro_link_mode
+                }), inks.accent)
+                SheetWarning(stringResource(if (mode?.trade == true) R.string.link_trade_hint else R.string.retro_link_saves), inks.alarm)
             }
         }
         Backend.NONE -> UnsupportedHintCard(session.console?.label)

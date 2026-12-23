@@ -30,6 +30,7 @@ import eu.emufii.app.R
 import eu.emufii.app.compat.CompatCheck
 import eu.emufii.app.library.Console
 import eu.emufii.app.psp.HOST_SENTINEL
+import eu.emufii.app.session.RomRef
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.CountDownLatch
@@ -49,6 +50,8 @@ import eu.emufii.app.retro.companion.CompanionDisplay
 class RetroActivity : Activity() {
 
     private var engine: RetroEngine? = null
+    private var linkPlay: LinkPlay? = null
+    private var wireless = false
     private var freshDialog: AlertDialog? = null
     private lateinit var system: RetroSystem
     private lateinit var surface: SurfaceView
@@ -126,6 +129,44 @@ class RetroActivity : Activity() {
         if (BuildConfig.WIIDS_COMPANION && system.dolphin) companionDisplay = CompanionDisplay(this, intent.getIntExtra(EXTRA_SEAT, 1), surface, ::trackGalaxyPointer)
         if (system == RetroSystem.WII) surface.setOnTouchListener { _, event -> pointWii(event) }
         status.text = getString(R.string.retro_loading)
+        val room = intent.getStringExtra(EXTRA_LINK_ROOM)
+        if (room != null) {
+            loading.execute {
+                CompatCheck.warm(this)
+                val link = LinkRoom.read(room, system.console, CompatCheck.warmed())
+                runOnUiThread {
+                    if (!destroyed.get() && !isFinishing) startLink(link)
+                }
+            }
+        } else startStandard()
+    }
+
+    private fun startLink(room: LinkRoom?) {
+        val mode = intent.getStringExtra(EXTRA_MODE)
+        val host = mode == MODE_HOST
+        val code = intent.getStringExtra(EXTRA_CODE)
+        val expected = if (host) room?.host else room?.guest ?: room?.host
+        if (room == null || (!host && mode != MODE_GUEST) || code.isNullOrBlank() ||
+            intent.getIntExtra(EXTRA_SEATS, 1) != 2 || intent.getIntExtra(EXTRA_SEAT, 0) != (if (host) 1 else 2) ||
+            expected?.id != intent.getStringExtra(EXTRA_PRODUCT_CODE)) {
+            return refuse(getString(R.string.link_session_unavailable))
+        }
+        if (room.mode == LinkMode.WIRELESS) {
+            wireless = true
+            return startStandard()
+        }
+        val play = LinkPlay(this, surface, status, system.console, room, code, host,
+            intent.getStringExtra(EXTRA_FILENAME), intent.getStringExtra(EXTRA_LINK_PARTNER)?.let(Uri::parse),
+            intent.getStringExtra(EXTRA_LINK_PARTNER_NAME), intent.getStringExtra(EXTRA_LINK_SUBNET))
+        linkPlay = play
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, play::back)
+        }
+        play.start()
+    }
+
+    private fun startStandard() {
         loading.execute {
             val opened = runCatching {
                 if (system.dolphin) surfaceReady.await()
@@ -258,9 +299,11 @@ class RetroActivity : Activity() {
             rom.delete()
             error(getString(R.string.retro_surface_unavailable))
         }
+        val count = if (mode == MODE_SOLO) 1 else seats
+        val options = system.options(count) + if (wireless) listOf("emufii_link_mode=wireless") else emptyList()
         val opened = RetroEngine.open(File(applicationInfo.nativeLibraryDir, system.coreLibrary).path,
-            system, rom.path, (systemDir ?: dir).path, dir.path,
-            if (mode == MODE_SOLO) 1 else seats, crc.value, initialSurface).getOrElse { rom.delete(); throw it }
+            system.inputMap, rom.path, (systemDir ?: dir).path, dir.path,
+            options, count, crc.value, initialSurface).getOrElse { rom.delete(); throw it }
         if (!link || !rom.delete()) opened.releaseRomOnClose(rom)
         val failure = opened.start(
             RetroEngine.Start(
@@ -362,7 +405,10 @@ class RetroActivity : Activity() {
                 irPosition = galaxyIrPosition),
                 touchPointer.takeIf { galaxyIrPosition == null })
             if (shake.active) ticker.postDelayed(updateShake, 16)
-        } else engine?.setPad(keys or hat or stick)
+        } else {
+            engine?.setPad(keys or hat or stick)
+            linkPlay?.buttons = keys or hat or stick
+        }
     }
 
     private fun trackGalaxyPointer(dx: Float, dy: Float, phase: Int) {
@@ -434,10 +480,20 @@ class RetroActivity : Activity() {
         return true
     }
 
+    @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
+    override fun onBackPressed() {
+        linkPlay?.back() ?: super.onBackPressed()
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        val uri = if (resultCode == RESULT_OK) data?.data else null
+        if (linkPlay?.result(requestCode, uri) != true) super.onActivityResult(requestCode, resultCode, data)
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val code = event.keyCode
         if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_BUTTON_MODE) {
-            if (event.action == KeyEvent.ACTION_UP) finish()
+            if (event.action == KeyEvent.ACTION_UP) linkPlay?.back() ?: finish()
             return true
         }
         if (!::system.isInitialized) return super.dispatchKeyEvent(event)
@@ -535,6 +591,8 @@ class RetroActivity : Activity() {
         companionDisplay = null
         ticker.removeCallbacksAndMessages(null)
         destroyed.set(true)
+        linkPlay?.close()
+        linkPlay = null
         freshDialog?.dismiss()
         freshDialog = null
         surfaceReady.countDown()
@@ -556,6 +614,10 @@ class RetroActivity : Activity() {
         private const val EXTRA_SEATS = "seats"
         private const val EXTRA_PRODUCT_CODE = "productCode"
         private const val EXTRA_FILENAME = "filename"
+        private const val EXTRA_LINK_ROOM = "linkRoom"
+        private const val EXTRA_LINK_PARTNER = "linkPartner"
+        private const val EXTRA_LINK_PARTNER_NAME = "linkPartnerName"
+        private const val EXTRA_LINK_SUBNET = "linkSubnet"
         const val MODE_SOLO = "solo"
         const val MODE_HOST = "host"
         const val MODE_GUEST = "guest"
@@ -563,6 +625,7 @@ class RetroActivity : Activity() {
         fun launchIntent(
             context: Context, rom: Uri, console: Console, mode: String,
             code: String? = null, seat: Int = 1, seats: Int = 1, productCode: String? = null, filename: String? = null,
+            linkRoomId: String? = null, partner: RomRef? = null, linkSubnet: String? = null,
         ): Intent = Intent(context, RetroActivity::class.java)
             .setData(rom)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -573,5 +636,9 @@ class RetroActivity : Activity() {
             .putExtra(EXTRA_SEATS, seats)
             .putExtra(EXTRA_PRODUCT_CODE, productCode)
             .putExtra(EXTRA_FILENAME, filename)
+            .putExtra(EXTRA_LINK_ROOM, linkRoomId)
+            .putExtra(EXTRA_LINK_PARTNER, partner?.uri?.toString())
+            .putExtra(EXTRA_LINK_PARTNER_NAME, partner?.filename)
+            .putExtra(EXTRA_LINK_SUBNET, linkSubnet)
     }
 }
