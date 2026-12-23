@@ -2,8 +2,10 @@
 #include <cstdio>
 #include <cstdlib>
 #include <dlfcn.h>
+#include <fstream>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "lockstep/libretro_core.h"
 #include "lockstep/util.h"
@@ -23,10 +25,14 @@ static void input(int seat, uint32_t frame, uint8_t* out) {
   out[1] = frame >= 240 && seat == 1 ? 1 : 0;
 }
 
-static void validateRam(void* lib) {
+static void validateRam(void* lib, bool single) {
   auto ram = reinterpret_cast<void* (*)(unsigned)>(dlsym(lib, "retro_get_memory_data"));
   auto size = reinterpret_cast<size_t (*)(unsigned)>(dlsym(lib, "retro_get_memory_size"));
   check(ram && size && !ram(0) && !size(0), "unexpected persistent memory");
+  if (single) {
+    check(ram(0x100) && size(0x100) && !ram(0x101) && !size(0x101), "wrong Single-Pak slots");
+    return;
+  }
   int counts[2];
   for (int i = 0; i < 2; ++i) {
     auto* data = static_cast<uint8_t*>(ram(0x100 + i));
@@ -39,19 +45,36 @@ static void validateRam(void* lib) {
 }
 
 int main(int argc, char** argv) {
-  check(argc == 5 || argc == 6, "usage: link-test CORE SYSTEM ROM SEAT [HOST_IP]");
+  const bool single = argc >= 7 && std::string(argv[argc - 2]) == "--single";
+  const int args = argc - (single ? 2 : 0);
+  check(args == 5 || args == 6, "usage: link-test CORE SYSTEM ROM SEAT [HOST_IP] [--single BIOS]");
   LibretroOptions options;
   options.corePath = argv[1];
   options.system = argv[2];
   const int seat = atoi(argv[4]);
   check(isGameLink(options.system) && (seat == 1 || seat == 2), "bad seat or system");
+  std::vector<uint8_t> bios;
+  if (single) {
+    check(options.system == "gba", "Single-Pak requires GBA");
+    std::ifstream file(argv[argc - 1], std::ios::binary | std::ios::ate);
+    check(file.tellg() == 16384, "expected a 16 KiB GBA BIOS");
+    file.seekg(0);
+    bios.resize(16384);
+    check(bool(file.read(reinterpret_cast<char*>(bios.data()), bios.size())), "short BIOS read");
+    options.options["emufii_link_mode"] = "single";
+  }
   void* lib = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
   if (!lib) check(false, dlerror());
   std::string err;
   uint64_t initial;
   {
     LibretroCore cancelled(options);
-    if (!cancelled.open(&err) || !cancelled.loadGame(argv[3], &err)) check(false, err);
+    if (!cancelled.open(&err)) check(false, err);
+    if (single) {
+      check(!cancelled.loadGame(argv[3], &err), "accepted missing BIOS");
+      check(!cancelled.loadGame(argv[3], &err, std::vector<uint8_t>(16384)), "accepted invalid BIOS");
+    }
+    if (!cancelled.loadGame(argv[3], &err, bios)) check(false, err);
     initial = cancelled.identity().state0Hash;
     check(initial && !cancelled.saveRamSize() && !cancelled.stateSize(), "unsafe session memory");
     {
@@ -61,7 +84,7 @@ int main(int argc, char** argv) {
     check(cancelled.hash() == initial, "closing a duplicate affected the running pair");
   }
   LibretroCore core(options);
-  if (!core.open(&err) || !core.loadGame(argv[3], &err)) check(false, err);
+  if (!core.open(&err) || !core.loadGame(argv[3], &err, bios)) check(false, err);
   check(initial == core.identity().state0Hash, "initial state changed after cancellation");
   core.setLinkSeat(seat);
   const bool gba = options.system == "gba";
@@ -69,7 +92,7 @@ int main(int argc, char** argv) {
   std::unique_ptr<Transport> net;
   std::unique_ptr<LockstepSession> session;
   const unsigned frames = 1200;
-  if (argc == 6) {
+  if (args == 6) {
     SessionConfig cfg;
     cfg.mySeat = seat;
     cfg.isHost = seat == 1;
@@ -138,7 +161,7 @@ int main(int argc, char** argv) {
     check(!stats.resyncs && !stats.crcMismatches && !stats.chunksSent &&
           stats.crcChecks + stats.crcAcks >= 10, "missing checkpoints or unexpected sync");
   }
-  validateRam(lib);
+  validateRam(lib, single);
   check(samples > 750 * frames && samples < 850 * frames, "bad audio rate");
   printf("%s seat=%d frames=%u elapsed_ms=%lld initial=%016llx state=%016llx video=%016llx audio=%016llx\n",
          argv[2], seat, frames, (long long)std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start).count(),

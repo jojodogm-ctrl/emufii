@@ -109,6 +109,13 @@ The runner also checks periodic hashes and rejects state transfers.
 The script uses temporary files under `/data/local/tmp` and removes them
 after the run. It does not install an application.
 
+To check Single-Pak boot as well, place your own 16 KiB GBA BIOS in
+`$BUILD/gba_bios.bin` and add `--single`. This copies the file to the
+temporary test directory on each named device. The test rejects a missing
+or invalid BIOS, checks that only the first slot has cartridge memory,
+and compares both peers while the second GBA waits for a download.
+It does not exercise a game's multiboot program.
+
 For a playable example, download [Conway's Conquerors v25](https://github.com/terriblecrow/Pocket-Conquerors/releases/tag/v25)
 from Terrible Crow. Both players should choose the same file and system.
 Use **2 Players** and select **Link Host** on one console and **Link Join**
