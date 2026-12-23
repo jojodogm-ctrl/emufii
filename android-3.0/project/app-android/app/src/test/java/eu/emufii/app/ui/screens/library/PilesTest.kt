@@ -1,0 +1,80 @@
+package eu.emufii.app.ui.screens.library
+
+import eu.emufii.app.library.Console
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class PilesTest {
+    private fun stand(vararg lists: List<String>, depth: Int = 3, behind: (String) -> Boolean = { true }) =
+        standCases(lists.toList(), depth, { it }, behind)
+
+    @Test fun eachListStandsItsFirstEntriesFrontFirst() {
+        assertEquals(
+            listOf(listOf("a", "b", "c"), listOf("x", "y")),
+            stand(listOf("a", "b", "c", "d"), listOf("x", "y")),
+        )
+    }
+
+    @Test fun anEntryOfTwoListsStandsForOneOnly() {
+        val favorites = listOf("zelda", "mario")
+        val console = listOf("mario", "zelda", "kirby", "metroid")
+        // Every list has its front before any fills up behind it.
+        assertEquals(listOf(listOf("zelda"), listOf("mario", "kirby", "metroid")), stand(favorites, console))
+        assertEquals(listOf(listOf("mario", "kirby", "metroid"), listOf("zelda")), stand(console, favorites))
+    }
+
+    @Test fun aListLeftWithNoneTakesItsEntryFromOneThatCanStandAnother() {
+        val console = listOf("mario", "kirby")
+        assertEquals(listOf(listOf("kirby"), listOf("mario")), stand(console, listOf("mario")))
+        // Through two lists: the first gives its entry to the second, which gives its own to the third.
+        assertEquals(
+            listOf(listOf("c"), listOf("a"), listOf("b")),
+            stand(listOf("a", "c"), listOf("b", "a"), listOf("b"), depth = 1),
+        )
+    }
+
+    @Test fun twoListsOfTheSameSingleEntryShareIt() {
+        assertEquals(listOf(listOf("only"), listOf("only")), stand(listOf("only"), listOf("only")))
+        // The first gives "a" to the list that has nothing else, and the last, left with none, shares "b".
+        assertEquals(listOf(listOf("b"), listOf("a"), listOf("b")), stand(listOf("a", "b"), listOf("a"), listOf("b"), depth = 2))
+    }
+
+    @Test fun whatCannotStandBehindStillFronts() {
+        val flat: (String) -> Boolean = { !it.startsWith("icon") }
+        assertEquals(listOf(listOf("icon1")), stand(listOf("icon1", "case1", "case2"), behind = flat))
+        assertEquals(listOf(listOf("case1", "case2")), stand(listOf("case1", "icon1", "case2"), behind = flat))
+    }
+
+    @Test fun depthOneKeepsTheFrontsOnly() {
+        assertEquals(listOf(listOf("a"), listOf("b")), stand(listOf("a", "b"), listOf("a", "b"), depth = 1))
+    }
+
+    @Test fun anEmptyListStandsNothing() {
+        assertEquals(listOf(emptyList(), listOf("a")), stand(emptyList(), listOf("a")))
+    }
+
+    private val piles = listOf(LibraryTab.Favorites, LibraryTab(Console.DS), LibraryTab(Console.NES)).map { Pile(it, 1, emptyList()) }
+
+    @Test fun theBumpersGoRoundTheShelf() {
+        assertEquals(LibraryTab(Console.NES), neighbourPile(piles, LibraryTab(Console.DS), 1))
+        assertEquals(LibraryTab.Favorites, neighbourPile(piles, LibraryTab(Console.NES), 1))
+        assertEquals(LibraryTab(Console.NES), neighbourPile(piles, LibraryTab.Favorites, -1))
+        assertEquals(LibraryTab.Favorites, neighbourPile(piles, LibraryTab(Console.PSP), 1))
+        assertNull(neighbourPile(piles.take(1), LibraryTab.Favorites, 1))
+    }
+
+    @Test fun theHomeRowOpensOnTheGamesPlayedLast() {
+        val played = mapOf("old" to 10L, "new" to 30L, "mid" to 20L, "never" to 0L, "tie" to 20L)
+        val games = listOf("never", "old", "mid", "tie", "new")
+        assertEquals(listOf("new", "mid", "tie"), lastPlayed(games, 3) { played.getValue(it) })
+        assertEquals(listOf("new", "mid", "tie", "old"), lastPlayed(games, 12) { played.getValue(it) })
+        assertEquals(emptyList<String>(), lastPlayed(games, 0) { played.getValue(it) })
+        assertEquals(emptyList<String>(), lastPlayed(listOf("never"), 4) { 0L })
+    }
+
+    @Test fun theWayBackLandsOnThePileLeft() {
+        assertEquals(2, pileOf(piles, LibraryTab(Console.NES)))
+        assertEquals(0, pileOf(piles, LibraryTab(Console.PSP)))
+    }
+}

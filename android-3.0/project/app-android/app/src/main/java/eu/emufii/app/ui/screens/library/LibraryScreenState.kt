@@ -60,6 +60,8 @@ internal data class LibraryUiState(
     val shown: List<Rom> = emptyList(),
     /** Consoles that have at least one shown game, in console order: the tabs. */
     val consoles: List<ConsoleCount> = emptyList(),
+    /** The tabs but All games as the shelf stands them, whatever the tab or the search. */
+    val piles: List<Pile> = emptyList(),
     val total: Int = 0,
     val selected: Rom? = null,
     val tab: LibraryTab = LibraryTab.All,
@@ -133,25 +135,31 @@ internal class LibraryScreenState(
     }
 
     private val sortOrder = combine(settings.librarySort, PlayLog.revision) { sort, _ -> sort }
-    private val library = combine(shelves, _tab, _query, sortOrder) { shelf, tab, query, sort ->
-        val needle = query.trim()
-        val games = if (needle.isNotEmpty()) {
-            eu.emufii.app.library.GameSearch.find(shelf.source, needle)
-        } else {
-            val inTab = when {
-                tab.favorites -> shelf.favorites
-                tab.console != null -> shelf.shown.filter { it.console == tab.console }
-                else -> shelf.shown
-            }
-            when (sort) {
-                LibrarySort.CONSOLE -> inTab.byConsole(shelf.filter.order).flatMap { it.second }
-                LibrarySort.MANUAL -> {
-                    val order = GameOverrides.manualOrder().withIndex().associate { (i, key) -> key to i }
-                    inTab.sortedFor(sort, SortFacts(manualIndex = { order[it.preferenceKey] ?: Int.MAX_VALUE }))
-                }
-                else -> inTab.sortedFor(sort, SortFacts(PlayLog::lastAt, PlayLog::totalMs))
-            }
+
+    /** A tab's games in the order its row shows them. */
+    private fun LibraryShelves.row(tab: LibraryTab, sort: LibrarySort): List<Rom> {
+        val inTab = when {
+            tab.favorites -> favorites
+            tab.console != null -> shown.filter { it.console == tab.console }
+            else -> shown
         }
+        return when (sort) {
+            LibrarySort.CONSOLE -> inTab.byConsole(filter.order).flatMap { it.second }
+            LibrarySort.MANUAL -> {
+                val order = GameOverrides.manualOrder().withIndex().associate { (i, key) -> key to i }
+                inTab.sortedFor(sort, SortFacts(manualIndex = { order[it.preferenceKey] ?: Int.MAX_VALUE }))
+            }
+            else -> inTab.sortedFor(sort, SortFacts(PlayLog::lastAt, PlayLog::totalMs))
+        }
+    }
+
+    private val piles = combine(shelves, sortOrder, settings.tabOrder) { shelf, sort, order ->
+        shelfPiles(tabEntries(shelf.consoles, shelf.shown.size, shelf.favorites.size, order)) { shelf.row(it, sort) }
+    }.flowOn(Dispatchers.Default)
+
+    private val rows = combine(shelves, _tab, _query, sortOrder) { shelf, tab, query, sort ->
+        val needle = query.trim()
+        val games = if (needle.isNotEmpty()) eu.emufii.app.library.GameSearch.find(shelf.source, needle) else shelf.row(tab, sort)
         shelf.source to LibraryUiState(
             games = games,
             shown = shelf.shown,
@@ -165,6 +173,7 @@ internal class LibraryScreenState(
             hiddenConsoles = shelf.filter.hidden,
         )
     }.flowOn(Dispatchers.Default)
+    private val library = combine(rows, piles) { (source, state), stood -> source to state.copy(piles = stood) }
 
     val uiState: StateFlow<LibraryUiState> = combineAll(
         library, _folderUri, _loading, _selected, _searchOpen, _menuFor, _pickIconFor, _renameFor, _hideFor,
