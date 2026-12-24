@@ -26,6 +26,7 @@
         <!-- Azahar still publishes under the identifier inherited from Lime3DS; see AzaharPackage. -->
         <package android:name="io.github.lime3ds.android" />
         <package android:name="io.github.azaharplus.android" />
+        <package android:name="io.github.rfandango.azahar" />
         <package android:name="org.ppsspp.ppsspp" />
         <package android:name="org.ppsspp.ppssppgold" />
         <package android:name="me.magnum.melonds" />

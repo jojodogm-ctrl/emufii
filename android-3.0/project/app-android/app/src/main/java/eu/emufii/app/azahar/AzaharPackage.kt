@@ -8,5 +8,7 @@ object AzaharPackage {
 
     const val PLUS = "io.github.azaharplus.android"
 
-    val candidates = listOf(MAIN, DEBUG, LEGACY, PLUS)
+    const val RF = "io.github.rfandango.azahar"
+
+    val candidates = listOf(MAIN, DEBUG, LEGACY, PLUS, RF)
 }
