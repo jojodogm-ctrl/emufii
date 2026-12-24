@@ -96,6 +96,9 @@ private fun Tool(icon: SettingGlyph, name: String, active: Boolean = false, mirr
     }
 }
 
+private fun shade(alpha: Float) =
+    Gradient.verticalGradient(0f to Color.Transparent, 0.08f to Color.Black.copy(alpha = alpha))
+
 private enum class Brush(val label: Int) { Badge(R.string.badge_place), Paint(R.string.paint_draw), Move(R.string.paint_move), Erase(R.string.paint_erase) }
 
 @Composable
@@ -549,12 +552,12 @@ internal fun PaintStudio(host: SettingsHost, close: () -> Unit) {
                     if (replay > 0) Chip("↻  " + stringResource(R.string.rack_preview)) { replay++ }
                 }
             }
-            Box(Modifier.fillMaxSize().padding(top = 74.dp, start = 10.dp, end = 10.dp, bottom = 10.dp)) {
+            Box(Modifier.fillMaxSize().padding(top = 74.dp)) {
                 AnimatedVisibility(bank, Modifier.align(Alignment.TopCenter),
                     enter = if (moving) fadeIn(tween(160)) + slideInVertically(Motion.morph()) { -it / 6 } else EnterTransition.None,
                     exit = if (moving) fadeOut(tween(140)) + slideOutVertically(Motion.exit()) { -it / 8 } else ExitTransition.None,
                 ) {
-                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.18f))
+                    Box(Modifier.fillMaxSize().background(shade(0.18f))
                         .clickable(interactionSource = null, indication = null) { bank = false })
                     val imported = stringResource(R.string.asset_imported)
                     val collections = remember(art, imported) { art.groupBy { it.source?.takeIf(String::isNotBlank) ?: imported } }
@@ -565,7 +568,7 @@ internal fun PaintStudio(host: SettingsHost, close: () -> Unit) {
                         val placed = layers.map { it.asset }.toSet()
                         surprise = others.filterNot { it.id in placed }.ifEmpty { others }.randomOrNull()
                     }
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                    Box(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 10.dp), contentAlignment = Alignment.TopCenter) {
                         Column(Modifier.widthIn(max = 636.dp).then(frost).padding(12.dp), Arrangement.spacedBy(10.dp)) {
                             Strip {
                                 val count = art.count { it.ext == "wav" }
@@ -609,8 +612,9 @@ internal fun PaintStudio(host: SettingsHost, close: () -> Unit) {
                     }
                     val prize = surprise
                     if (prize != null) {
-                        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.42f))
-                            .clickable(interactionSource = null, indication = null) { surprise = null },
+                        Box(Modifier.fillMaxSize().background(shade(0.42f))
+                            .clickable(interactionSource = null, indication = null) { surprise = null }
+                            .padding(start = 10.dp, end = 10.dp, bottom = 10.dp),
                             contentAlignment = Alignment.Center) {
                             key(prize.id) {
                                 BadgeReveal(store, prize, frost, moving, candidates.size > 1, ::drawBadge) {
