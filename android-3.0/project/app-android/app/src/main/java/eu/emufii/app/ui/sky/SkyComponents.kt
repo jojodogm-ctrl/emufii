@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -33,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.emufii.app.ui.LocalOnGlass
 import eu.emufii.app.ui.Motion
 import eu.emufii.app.ui.nav.LocalNavLayer
 import eu.emufii.app.ui.controlRing
@@ -143,9 +145,11 @@ fun SkyPlate(
                 if (onClick != null) Modifier.tap(interactionSource = interaction, indication = null, onClick = onClick)
                 else Modifier
             )
-            .padding(contentPadding),
-        content = content
-    )
+            .padding(contentPadding)
+    ) {
+        // On the plate's own face, not a caller's fill, what stands on it stands on glass.
+        CompositionLocalProvider(LocalOnGlass provides (fill == null || LocalOnGlass.current)) { content() }
+    }
 }
 
 enum class SkyButtonKind { Primary, Social, Ghost, Danger }

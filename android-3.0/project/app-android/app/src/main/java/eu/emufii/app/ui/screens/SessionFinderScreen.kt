@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,7 +43,14 @@ import eu.emufii.app.network.RelayRegions
 import eu.emufii.app.network.RemoteSession
 import eu.emufii.app.profile.FriendStore
 import eu.emufii.app.session.SessionCodes
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import eu.emufii.app.ui.OnGlass
+import eu.emufii.app.ui.PageArt
 import eu.emufii.app.ui.Sfx
+import eu.emufii.app.ui.frost
+import eu.emufii.app.ui.frostFace
+import eu.emufii.app.ui.theme.SurfaceNames
 import eu.emufii.app.ui.components.SkyDialogFrame
 import eu.emufii.app.ui.dual.DualPanel
 import eu.emufii.app.ui.dual.dualScreen
@@ -231,26 +239,33 @@ fun SessionFinderScreen(
     DualPanel(backdrop = false) {
         if (searching) {
             Box(Modifier.fillMaxSize()) {
-                ShelfRoom(null, 0f, 0f, caseWidth = 0.dp)
+                val room = rememberLayerBackdrop()
+                PageArt(room)
+                ShelfRoom(null, 0f, 0f, caseWidth = 0.dp, modifier = Modifier.layerBackdrop(room))
                 PanelStatusBox()
-                // Not clipped: the keys' ring reaches past the plate's padding.
-                Column(
+                val shape = RoundedCornerShape(24.dp)
+                val ink = if (LocalEmufiiDarkTheme.current) Night.label else labelInk()
+                val frost = frost(SurfaceNames.PLATE)
+                Box(
                     Modifier
                         .align(Alignment.BottomCenter)
                         .padding(start = 20.dp, end = 20.dp, top = PANEL_STATUS_CLEAR, bottom = 16.dp)
                         .widthIn(max = SEARCH_PLATE_MAX)
-                        .background(if (LocalEmufiiDarkTheme.current) Night.label else labelInk(), RoundedCornerShape(24.dp))
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    NavLanding(Unit)
-                    NameFace(
-                        entry = search,
-                        enabled = true,
-                        onDone = closeSearch,
-                        title = stringResource(R.string.sessions_find_room),
-                        hint = stringResource(R.string.fp_search_hint),
-                    )
+                    // The plate lies under the keys, which it does not clip: their ring reaches past its padding.
+                    Spacer(Modifier.matchParentSize().then(if (frost == null) Modifier.background(ink, shape) else Modifier.frostFace(frost, shape, ink)))
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        NavLanding(Unit)
+                        OnGlass {
+                            NameFace(
+                                entry = search,
+                                enabled = true,
+                                onDone = closeSearch,
+                                title = stringResource(R.string.sessions_find_room),
+                                hint = stringResource(R.string.fp_search_hint),
+                            )
+                        }
+                    }
                 }
             }
         } else CounterPanel(state)

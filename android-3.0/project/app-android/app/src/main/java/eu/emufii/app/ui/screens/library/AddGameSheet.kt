@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.emufii.app.R
 import eu.emufii.app.library.Rom
+import eu.emufii.app.ui.GlassPane
 import eu.emufii.app.ui.OverAll
 import eu.emufii.app.ui.components.LocalDialogOpen
 import eu.emufii.app.ui.components.drawFolderGlyph
@@ -117,7 +118,7 @@ internal fun AddGameSheet(
         OverAll {
             CompositionLocalProvider(locals) {
                 if (dual) Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { back() } })
-                else sheet()
+                else GlassPane(content = sheet)
             }
         }
         if (dual) DualOverlay { NavPanelOf(home) { sheet() } }

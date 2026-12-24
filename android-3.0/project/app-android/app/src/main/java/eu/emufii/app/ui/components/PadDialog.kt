@@ -171,13 +171,17 @@ fun SkyDialogFrame(
         }
         val dark = LocalEmufiiDarkTheme.current
         val oled = LocalEmufiiOledTheme.current
+        // The window's own blur is what its plate frosts: without it, the page would show sharp through the prompt.
+        val blurred = remember(view) {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (view.parent as? DialogWindowProvider)?.window?.windowManager?.isCrossWindowBlurEnabled == true
+        }
+        eu.emufii.app.ui.GlassPane(null, if (blurred) eu.emufii.app.ui.FROST_FACE else eu.emufii.app.ui.FROST_FACE_BARE) {
         eu.emufii.app.ui.ShadowsFollow({ motion.rowsLight }) {
         SkyPlate(
             lift = Lift.floating,
             shape = CardShape,
-            // The desktop's flyout surface: a translucent plate would let the page show through the prompt, most of all
-            // while it grows out of its middle.
             fill = when {
+                eu.emufii.app.ui.frost() != null -> null
                 dark && !oled -> Night.panel
                 !dark -> androidx.compose.ui.graphics.Color.White
                 else -> null
@@ -197,6 +201,7 @@ fun SkyDialogFrame(
                 verticalArrangement = Arrangement.spacedBy(spacing),
                 content = content
             )
+        }
         }
         }
         }

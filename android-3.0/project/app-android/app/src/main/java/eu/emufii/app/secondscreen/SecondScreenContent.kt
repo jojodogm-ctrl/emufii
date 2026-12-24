@@ -870,6 +870,7 @@ private fun Gallery(stills: List<Any>, title: String) {
         onDismissRequest = { SecondScreen.closeGallery() },
         properties = PopupProperties(focusable = false)
     ) {
+        eu.emufii.app.ui.GlassPane(null) {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
@@ -955,6 +956,7 @@ private fun Gallery(stills: List<Any>, title: String) {
                 Spacer(Modifier.weight(1f))
                 PadHintRow(PadHint.CLOSE)
             }
+        }
         }
     }
 }

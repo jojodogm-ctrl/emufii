@@ -1834,7 +1834,8 @@ private fun EmufiiAppContent(settings: SettingsStore) {
     val friendsVisible by remember(friendsClock) { derivedStateOf { friendsClock != null && (FriendsPopup.open || !friendsClock.gone) } }
     val skyGlass = LocalGlassPane.current
     val railVisible = shellLayout.hasRail && (pages.currentState.tab != null || screen.tab != null)
-    val pageGlass = if (railVisible || friendsVisible) rememberLayerBackdrop() else null
+    // Whatever lies over the pages frosts them: recorded for the rail and the friends alone where nothing else is glass.
+    val pageGlass = if (railVisible || friendsVisible || !eu.emufii.app.ui.sky.oledInk()) rememberLayerBackdrop() else null
     val railGlass = if (skyGlass != null && pageGlass != null) rememberCombinedBackdrop(skyGlass, pageGlass) else pageGlass
     CompositionLocalProvider(
         LocalReturningFromSettings provides (pages.currentState != pages.targetState && pages.segment.returningFromSettings),
@@ -1844,6 +1845,7 @@ private fun EmufiiAppContent(settings: SettingsStore) {
         LocalScreenMode provides if (panelLive) ScreenMode.Dual else ScreenMode.Single,
         LocalSkyLayout provides shellLayout,
         LocalGlassPane provides railGlass,
+        LocalOverPane provides railGlass,
         LocalFriendsData provides friendsData,
     ) {
         ProvidePanelParent()
@@ -1929,6 +1931,8 @@ private fun EmufiiAppContent(settings: SettingsStore) {
         // No blur on the way in: a full-screen blur clearing held the Thor at 30 fps for the whole entrance.
         Box(Modifier.fillMaxSize()) {
         ShellPage(withNav = s.tab != null) {
+        // A page is recorded into the pane the rail frosts: its own plates frost the sky under it, never that pane.
+        PageGlass(skyGlass) {
         when (s) {
             Screen.Library, Screen.Music -> if (libraryState != null) LibraryScreen(
                 state = libraryState,
@@ -2122,6 +2126,7 @@ private fun EmufiiAppContent(settings: SettingsStore) {
                 }
             )
         }
+        }
                 }
         }
         }
@@ -2185,12 +2190,14 @@ private fun EmufiiAppContent(settings: SettingsStore) {
                 modifier = Modifier.fillMaxSize().shellPadding(),
                 contentAlignment = Alignment.BottomCenter
             ) {
-                PadLegendBar(
-                    legend = legendModel.legend,
-                    modifier = Modifier
-                        .padding(horizontal = 24.dp)
-                        .padding(top = 12.dp, bottom = 10.dp)
-                )
+                GlassPane(railGlass) {
+                    PadLegendBar(
+                        legend = legendModel.legend,
+                        modifier = Modifier
+                            .padding(horizontal = 24.dp)
+                            .padding(top = 12.dp, bottom = 10.dp)
+                    )
+                }
             }
         }
     }
@@ -2335,6 +2342,7 @@ private fun EmufiiAppContent(settings: SettingsStore) {
     CompositionLocalProvider(
         LocalScreenMode provides if (panelLive) ScreenMode.Dual else ScreenMode.Single,
         eu.emufii.app.ui.sky.LocalSkyLayout provides eu.emufii.app.ui.sky.LocalSkyLayout.current.themed(panelLive),
+        LocalGlassPane provides railGlass,
     ) {
         NoticeHost(enabled = !splashing)
     }

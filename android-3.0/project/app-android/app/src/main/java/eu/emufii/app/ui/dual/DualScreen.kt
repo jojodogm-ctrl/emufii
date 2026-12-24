@@ -137,7 +137,7 @@ internal fun PanelWindow(window: FrameLayout, content: @Composable () -> Unit) {
     DisposableEffect(window, parent, home) {
         val view = ComposeView(window.context).apply {
             setParentCompositionContext(parent)
-            setContent { NavPanel(home = home) { latest.value() } }
+            setContent { NavPanel(home = home) { eu.emufii.app.ui.PageGlass(null, hidden = false) { latest.value() } } }
         }
         window.addView(view)
         onDispose {

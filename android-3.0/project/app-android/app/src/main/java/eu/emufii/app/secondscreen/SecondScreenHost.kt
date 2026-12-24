@@ -28,7 +28,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.graphics.graphicsLayer
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import eu.emufii.app.ui.GlassPane
 import eu.emufii.app.ui.LocalReturningFromSettings
+import eu.emufii.app.ui.PageGlass
 import eu.emufii.app.ui.ScreenEnter
 import eu.emufii.app.ui.ScreenExit
 import eu.emufii.app.ui.nav.LocalNavHold
@@ -302,11 +306,20 @@ private fun PanelTheme(settings: SettingsStore, content: @Composable () -> Unit)
 @Composable
 private fun PanelSurface(model: SecondScreenModel) {
     NavPanel {
-        val staged = PanelStage.newest
-        val face = if (staged != null) PanelShows.Staged(staged) else PanelShows.Published(model)
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (PanelStage.covered) 0f else 1f }) { PanelFaces(face) }
-        PanelStage.overlay?.invoke()
-        PanelVeil()
+        // Composed under the app's locals, drawn in another window: none of the top screen's panes reaches the panel.
+        GlassPane(null) {
+            val staged = PanelStage.newest
+            val face = if (staged != null) PanelShows.Staged(staged) else PanelShows.Published(model)
+            val over = PanelStage.overlay
+            // What is laid over the faces frosts them, unless it covers them whole: they are recorded only meanwhile.
+            val faces = if (over == null || eu.emufii.app.ui.sky.oledInk()) null else rememberLayerBackdrop()
+            Box(
+                Modifier.fillMaxSize().graphicsLayer { alpha = if (PanelStage.covered) 0f else 1f }
+                    .then(faces?.let { Modifier.layerBackdrop(it) } ?: Modifier)
+            ) { PanelFaces(face) }
+            GlassPane(faces.takeUnless { PanelStage.covered }) { over?.invoke() }
+            PanelVeil()
+        }
     }
 }
 
@@ -369,13 +382,16 @@ private fun PanelShown(shows: PanelShows) {
     when (shows) {
         // The bottom screen's sky: the planet's edge low across it, an eclipse under the carousel.
         is PanelShows.Staged -> BoxWithConstraints(Modifier.fillMaxSize()) {
-            if (shows.entry.backdrop) {
-                SkyBackdrop(Modifier.fillMaxSize(), horizon = maxHeight.value * PANEL_HORIZON, cover = false, tintMs = PANEL_TINT_MS)
+            val sky = rememberLayerBackdrop().takeIf { shows.entry.backdrop }
+            if (sky != null) {
+                SkyBackdrop(Modifier.fillMaxSize().layerBackdrop(sky), horizon = maxHeight.value * PANEL_HORIZON, cover = false, tintMs = PANEL_TINT_MS)
             }
-            shows.entry.content.value()
-            eu.emufii.app.ui.sky.PanelStatusOver()
+            PageGlass(sky, hidden = false) {
+                shows.entry.content.value()
+                eu.emufii.app.ui.sky.PanelStatusOver()
+            }
         }
-        is PanelShows.Published -> {
+        is PanelShows.Published -> PageGlass(null, hidden = false) {
             SecondScreenContent(shows.model)
             eu.emufii.app.ui.sky.PanelStatusOver()
         }

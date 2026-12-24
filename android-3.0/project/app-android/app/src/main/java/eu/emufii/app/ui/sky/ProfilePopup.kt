@@ -816,7 +816,7 @@ private fun FrameStage(
     val header = frames.header
     val travel = frames.travel
     val tint = avatarTones(profile.name).first
-    val surface = wellInk()
+    val surface = wellInk(onGlass = false)
     BoxWithConstraints(modifier.graphicsLayer {
         alpha = frames.stageAlpha
         compositingStrategy = CompositingStrategy.ModulateAlpha

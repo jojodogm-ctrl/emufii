@@ -112,7 +112,7 @@ internal fun MenuSheet(
     eu.emufii.app.ui.OverAll {
         CompositionLocalProvider(locals) {
             CompositionLocalProvider(eu.emufii.app.ui.LocalSharedMotion provides null) {
-                MenuOverPage(rom, title, subtitle, entries, anchor, onDismiss, columns, shown, onGone)
+                eu.emufii.app.ui.GlassPane { MenuOverPage(rom, title, subtitle, entries, anchor, onDismiss, columns, shown, onGone) }
             }
         }
     }
@@ -232,6 +232,7 @@ internal fun MenuPlate(
         lift = Lift.floating,
         shape = CardShape,
         fill = when {
+            eu.emufii.app.ui.frost() != null -> null
             oled && dark -> Oled.plate
             dark -> Night.panel
             else -> Color.White

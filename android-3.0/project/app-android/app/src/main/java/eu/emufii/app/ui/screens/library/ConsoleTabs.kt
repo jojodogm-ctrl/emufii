@@ -236,7 +236,7 @@ private class ChipShape(private val left: Float, private val right: Float, priva
 
 /** The strip's floor over the art: opaque, the picture under it never decides whether its names read. */
 @Composable
-internal fun stripFloor(): Color = if (oledInk()) Color.Black else wellInk()
+internal fun stripFloor(): Color = if (oledInk()) Color.Black else wellInk(onGlass = false)
 
 @Composable
 private fun chipInk(): Color = when {

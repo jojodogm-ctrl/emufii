@@ -1,5 +1,11 @@
 package eu.emufii.app.ui.screens.finder
 
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import eu.emufii.app.ui.LocalOnGlass
+import eu.emufii.app.ui.PageArt
+import eu.emufii.app.ui.frost
+import eu.emufii.app.ui.frostPane
 import eu.emufii.app.ui.plateShadow
 import eu.emufii.app.ui.rowsIn
 import eu.emufii.app.ui.theme.themeColor
@@ -140,6 +146,7 @@ import eu.emufii.app.ui.screens.library.PopupTokens
 import eu.emufii.app.ui.screens.library.ShelfRoom
 import eu.emufii.app.ui.screens.library.coverTone
 import eu.emufii.app.ui.screens.library.plateInk
+import eu.emufii.app.ui.screens.library.tintOver
 import eu.emufii.app.ui.screens.library.wellInk
 import eu.emufii.app.ui.screens.typedKey
 import eu.emufii.app.ui.sky.STATUS_BOX_HEIGHT
@@ -178,7 +185,9 @@ internal fun CounterPanel(state: FinderState) {
     Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot().y }) {
         val floorY = origin + with(density) { FLOOR_Y.toPx() }
         val lipY = origin + with(density) { DESK_Y.toPx() }
-        ShelfRoom(roomTone(found?.room), floorY, lipY, caseWidth = 0.dp)
+        val room = rememberLayerBackdrop()
+        PageArt(room)
+        ShelfRoom(roomTone(found?.room), floorY, lipY, caseWidth = 0.dp, modifier = Modifier.layerBackdrop(room))
         PanelStatusBox()
         Box(Modifier.align(Alignment.TopEnd).padding(top = 20.dp, end = 16.dp)) {
             RowHint("▲", stringResource(R.string.counter_rooms))
@@ -245,7 +254,8 @@ internal fun CounterPlate(state: FinderState, onClose: () -> Unit, modifier: Mod
         val jump = remember { CounterJump() }
         val lands = rememberLandings(state, jump, canJoin(state, block))
         val context = LocalContext.current
-        val fill = plateInk()
+        val frost = frost()
+        val fill = plateInk().let { if (frost == null) it else it.copy(alpha = frost.face) }
         BoxWithConstraints(Modifier.fillMaxSize()) {
             Box(
                 Modifier
@@ -280,12 +290,13 @@ internal fun CounterPlate(state: FinderState, onClose: () -> Unit, modifier: Mod
                                     compositingStrategy = CompositingStrategy.ModulateAlpha
                                     plateShadow(k.plateLight)
                                 }
+                                .frostPane(frost)
                                 .drawBehind {
                                     drawRect(fill)
                                     drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.04f), 1f to Color.Transparent, endY = 50.dp.toPx()))
                                 }
                         )
-                        CompositionLocalProvider(LocalNavHold provides hold) {
+                        CompositionLocalProvider(LocalNavHold provides hold, LocalOnGlass provides true) {
                             Box(
                                 Modifier
                                     .fillMaxSize()
@@ -1037,13 +1048,13 @@ private fun CodeBoxes(state: FinderState, boxWidth: Dp, boxHeight: Dp, gap: Dp, 
 
     val dark = LocalEmufiiDarkTheme.current
     val ink = if (nobody) (if (dark) ErrorDark else ErrorLight) else MaterialTheme.colorScheme.onSurface
-    val well = wellInk()
+    val well = wellInk(onGlass = plate || LocalOnGlass.current)
     val accent = accentUi()
     val caretAt = if (code.length < CODE_LENGTH && !nobody) code.length else -1
     Box(
         modifier
             .graphicsLayer { translationX = shake.value * density }
-            .then(if (plate) Modifier.labelPlate(RoundedCornerShape(15.dp)) else Modifier),
+            .then(if (plate) Modifier.labelPlate(RoundedCornerShape(15.dp), moved = { shake.value }) else Modifier),
         contentAlignment = Alignment.Center
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) {
@@ -1153,17 +1164,20 @@ private fun Keypad(state: FinderState, jump: CounterJump, keyHeight: Dp, gap: Dp
 @Composable
 private fun PadKey(ch: Char, lit: Boolean, glow: State<Float>, height: Dp, onPlate: Boolean, preferred: Boolean, renew: Any?, onClick: () -> Unit) {
     val dark = LocalEmufiiDarkTheme.current
+    // On the frosted plate the keys are tints, as the wells are.
+    val glass = if (onPlate && frost() != null) plateInk() else null
+    val well = wellInk(onGlass = false)
     // By day a white key on the white plate has no edge: there the keys are wells, as the code boxes are.
     val on = when {
         dark -> themeColor("finder.counter.pad-key-lit-dark", 0xFF1C1925)
-        onPlate -> wellInk()
+        onPlate -> well
         else -> Color.White
-    }
+    }.let { if (glass != null) it.tintOver(glass) else it }
     val off = when {
         dark -> themeColor("finder.counter.pad-key-dark", 0xFF15131C)
-        onPlate -> wellInk().copy(alpha = 0.45f).compositeOver(Color.White)
+        onPlate -> well.copy(alpha = 0.45f).compositeOver(Color.White)
         else -> themeColor("finder.counter.pad-key-light", 0xFFEDEAE4)
-    }
+    }.let { if (glass != null) it.tintOver(glass) else it }
     val shape = KeyShape
     Box(
         Modifier

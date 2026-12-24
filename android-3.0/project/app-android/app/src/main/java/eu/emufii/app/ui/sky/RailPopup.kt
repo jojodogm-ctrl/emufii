@@ -27,7 +27,9 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import eu.emufii.app.ui.LocalGlassPane
+import eu.emufii.app.ui.OnGlass
 import eu.emufii.app.ui.PopupClock
+import eu.emufii.app.ui.frost
 import eu.emufii.app.ui.grownPlate
 import eu.emufii.app.ui.screens.library.plateInk
 import eu.emufii.app.ui.sky.friends.PLATE_WIDTH
@@ -90,8 +92,7 @@ internal fun RailPlate(
             }
             .grownRailPlate(k, anchor, ghosted, intoRound, satin)
             .padding(start = contentInset, end = contentInset, top = contentInset, bottom = 10.dp),
-        content = content,
-    )
+    ) { OnGlass { content() } }
 }
 
 @Composable
@@ -102,8 +103,10 @@ internal fun Modifier.grownRailPlate(
     intoRound: Boolean = false,
     satin: Boolean = false,
 ): Modifier {
-    val backdrop = if (satin) LocalGlassPane.current else null
+    val frost = if (satin) null else frost()
+    val backdrop = if (satin) LocalGlassPane.current else frost?.pane
     val opacity = when {
+        frost != null -> frost.face
         !satin -> 1f
         backdrop == null -> 0.85f
         else -> 0.74f
@@ -111,7 +114,7 @@ internal fun Modifier.grownRailPlate(
     val fill = plateInk().copy(alpha = opacity)
     val surface = themeSurfacePaint(if (satin) SurfaceNames.RAIL else SurfaceNames.CARD)
     return grownPlate(clock, anchor, RAIL_CORNER, fill, ghosted,
-        elevation = if (satin) 0.dp else 22.dp, intoRound = intoRound, backdrop = backdrop) { r ->
+        elevation = if (satin) 0.dp else 22.dp, intoRound = intoRound, backdrop = backdrop, spill = !satin) { r ->
         surface?.draw(this, alpha = opacity)
         drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.035f), 1f to Color.Transparent, startY = r.top, endY = r.top + 40.dp.toPx()))
     }

@@ -69,6 +69,7 @@ import eu.emufii.app.R
 import eu.emufii.app.library.Rom
 import eu.emufii.app.ui.Beat
 import eu.emufii.app.ui.Ease
+import eu.emufii.app.ui.GlassPane
 import eu.emufii.app.ui.OverAll
 import eu.emufii.app.ui.Sfx
 import eu.emufii.app.ui.dual.DualOverlay
@@ -188,9 +189,11 @@ internal fun ConsoleOrderHost(
         val locals = androidx.compose.runtime.currentCompositionLocalContext
         if (!dual) OverAll {
             androidx.compose.runtime.CompositionLocalProvider(locals) {
-                Box(Modifier.fillMaxSize()) {
-                    Veil { shown }
-                    card()
+                GlassPane {
+                    Box(Modifier.fillMaxSize()) {
+                        Veil { shown }
+                        card()
+                    }
                 }
             }
         } else {
@@ -355,7 +358,7 @@ private fun OrderLine(entry: TabEntry, index: Int, owner: OrderOwner, covers: Li
     val accent = accentUi()
     val ink = MaterialTheme.colorScheme.onSurface
     val plate = plateInk()
-    val well = wellInk()
+    val well = wellInk(onGlass = false)
     val lift by animateFloatAsState(if (held) 1f else 0f, spring(dampingRatio = 0.7f, stiffness = 420f), label = "order-lift")
     // Opaque, every one: a see-through fill let the lifted line's own shadow show through it.
     val fill by animateColorAsState(

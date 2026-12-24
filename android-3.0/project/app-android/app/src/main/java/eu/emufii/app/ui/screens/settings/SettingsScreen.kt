@@ -70,6 +70,9 @@ import eu.emufii.app.secondscreen.SecondScreenModel
 import eu.emufii.app.settings.Atmosphere
 import eu.emufii.app.settings.SettingsStore
 import eu.emufii.app.settings.SoundPack
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import eu.emufii.app.ui.PageArt
 import eu.emufii.app.ui.Sfx
 import eu.emufii.app.ui.components.IconPickerDialog
 import eu.emufii.app.ui.components.crashlogs.CrashLogsDetailView
@@ -512,7 +515,9 @@ fun SettingsScreen(
             BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot().y }) {
                 val width = minOf(GAME_CARD_WIDTH, maxWidth - 40.dp)
                 val floorY = origin + with(density) { (maxHeight - PANEL_FOOT - 4.dp).toPx() }
-                ShelfRoom(tone, floorY, 0f, caseWidth = width * 0.86f)
+                val room = rememberLayerBackdrop()
+                PageArt(room)
+                ShelfRoom(tone, floorY, 0f, caseWidth = width * 0.86f, modifier = Modifier.layerBackdrop(room))
                 PanelStatusBox()
                 plate(
                     width, maxHeight - PANEL_FOOT - PANEL_TOP, false,
@@ -561,19 +566,25 @@ private fun DualStage(host: SettingsHost, face: SettingsFace, kicker: String, in
     var origin by remember { mutableFloatStateOf(0f) }
     BoxWithConstraints(modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot().y }) {
         val hero = face == SettingsFace.Appearance
-        // The panel's room carried up: the top screen is the wall the same light falls on, its floor at the foot.
-        ShelfRoom(tone, origin + with(density) { (maxHeight * TOP_FLOOR).toPx() }, 0f, caseWidth = 0.dp)
-        HeroPreview(
-            visible = hero,
-            rom = host.sample,
-            fullBleed = true,
-            logoWidth = maxWidth * 0.46f,
-            logoHeight = maxHeight * 0.36f,
-            modifier = Modifier.fillMaxSize(),
-            logoAlignment = Alignment.TopCenter,
-            logoPadding = maxHeight * 0.12f,
-            skyCovered = true,
-        )
+        val stage = rememberLayerBackdrop()
+        PageArt(stage)
+        val wide = maxWidth
+        val tall = maxHeight
+        Box(Modifier.fillMaxSize().layerBackdrop(stage)) {
+            // The panel's room carried up: the top screen is the wall the same light falls on, its floor at the foot.
+            ShelfRoom(tone, origin + with(density) { (tall * TOP_FLOOR).toPx() }, 0f, caseWidth = 0.dp)
+            HeroPreview(
+                visible = hero,
+                rom = host.sample,
+                fullBleed = true,
+                logoWidth = wide * 0.46f,
+                logoHeight = tall * 0.36f,
+                modifier = Modifier.fillMaxSize(),
+                logoAlignment = Alignment.TopCenter,
+                logoPadding = tall * 0.12f,
+                skyCovered = true,
+            )
+        }
         val inset = Modifier.padding(
             start = page.calculateStartPadding(direction) + layout.gutter,
             top = page.calculateTopPadding() + 18.dp,

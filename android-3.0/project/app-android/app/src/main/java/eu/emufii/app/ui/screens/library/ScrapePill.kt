@@ -118,7 +118,7 @@ internal fun ScrapePill(modifier: Modifier) {
             // Past the edge with its shadow: nothing of it shows before it starts down.
             .graphicsLayer { translationY = -out.value * (size.height + reach) }
             .width(if (jingles) 272.dp else WIDTH)
-            .labelPlate(SHAPE)
+            .labelPlate(SHAPE, moved = { out.value })
             .clip(SHAPE)
             .semantics(mergeDescendants = true) {
                 progressBarRangeInfo = when {

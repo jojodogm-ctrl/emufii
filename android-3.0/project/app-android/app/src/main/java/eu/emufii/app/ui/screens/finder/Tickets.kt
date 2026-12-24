@@ -1,5 +1,8 @@
 package eu.emufii.app.ui.screens.finder
 
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import eu.emufii.app.ui.PageArt
 import eu.emufii.app.ui.theme.themeColor
 
 import android.os.SystemClock
@@ -170,9 +173,13 @@ internal fun TicketsPage(state: FinderState, dual: Boolean, modifier: Modifier =
     Box(modifier.fillMaxSize()) {
         // The theme's picture for this page lies on the room while no game's art is shown over it.
         val picture = eu.emufii.app.ui.theme.themeSurfacePaint(eu.emufii.app.ui.theme.SurfaceNames.PAGE_SESSIONS)
+        val art = rememberLayerBackdrop()
+        PageArt(art)
         WindowBleed {
-            Backdrop(hero, state.offline)
-            if (picture != null && hero == null) Spacer(Modifier.fillMaxSize().drawBehind { picture.draw(this) })
+            Box(Modifier.fillMaxSize().layerBackdrop(art)) {
+                Backdrop(hero, state.offline)
+                if (picture != null && hero == null) Spacer(Modifier.fillMaxSize().drawBehind { picture.draw(this) })
+            }
         }
         // The rail's footprint ends in its own gap; without a rail the page keeps the notch's gap to the edge.
         val edge = if (eu.emufii.app.ui.sky.LocalSkyLayout.current.hasRail) 0.dp else STATUS_BOX_EDGE

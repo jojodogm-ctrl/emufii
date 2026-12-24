@@ -650,6 +650,7 @@ private fun PhysicalGameInspect(request: PhysicalInspectRequest, onClose: () -> 
                             shape = RoundedCornerShape(30.dp),
                             lift = Lift.floating,
                             fill = when {
+                                eu.emufii.app.ui.frost() != null -> null
                                 oled && dark -> Oled.plate
                                 dark -> Night.panel
                                 else -> Color.White

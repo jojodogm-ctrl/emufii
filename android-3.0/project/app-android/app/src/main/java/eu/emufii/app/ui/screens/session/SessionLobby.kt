@@ -48,6 +48,7 @@ import eu.emufii.app.network.Member
 import eu.emufii.app.ui.components.avatarFrame
 import eu.emufii.app.profile.playerDisplayName
 import eu.emufii.app.ui.Ease
+import eu.emufii.app.ui.frostFace
 import eu.emufii.app.ui.components.Avatar
 import eu.emufii.app.ui.rememberAnimationsEnabled
 import eu.emufii.app.ui.sky.SkyTone
@@ -205,12 +206,13 @@ internal fun ArrivalBanner(name: String?, modifier: Modifier = Modifier) {
         enter = fadeIn(tween(300)) + slideInVertically(tween(420, easing = Ease.Rail)) { -it } + scaleIn(tween(420, easing = Ease.Rail), initialScale = 0.9f),
         exit = fadeOut(tween(300)) + slideOutVertically(tween(300)) { -it / 2 }
     ) {
+        val fill = if (dark) themeColor("session.lobby.arrival-banner-dark", 0xFF272238) else Color.White
+        val frost = eu.emufii.app.ui.frost()
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier
-                .clip(PillShape)
-                .background(if (dark) themeColor("session.lobby.arrival-banner-dark", 0xFF272238) else Color.White)
+                .then(if (frost == null) Modifier.clip(PillShape).background(fill) else Modifier.frostFace(frost, PillShape, fill))
                 .border(1.dp, SkyTone.Teal.color().copy(alpha = 0.35f), PillShape)
                 .padding(start = 16.dp, end = 22.dp, top = 11.dp, bottom = 11.dp)
         ) {

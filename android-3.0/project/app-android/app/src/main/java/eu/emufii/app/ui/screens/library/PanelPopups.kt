@@ -63,8 +63,12 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.emufii.app.ui.Frost
+import eu.emufii.app.ui.LocalOnGlass
 import eu.emufii.app.ui.PopupMotion
 import eu.emufii.app.ui.PopupClock
+import eu.emufii.app.ui.frost
+import eu.emufii.app.ui.frostPane
 import eu.emufii.app.ui.grownPlate
 import eu.emufii.app.ui.plateShadow
 import eu.emufii.app.ui.nav.NavDir
@@ -96,12 +100,21 @@ internal fun plateInk(): Color = when {
 @Composable
 internal fun plateRim(): Color = if (LocalEmufiiOledTheme.current && LocalEmufiiDarkTheme.current) eu.emufii.app.ui.theme.Oled.hairline else Color.Transparent
 
+/** On a frosted plate the well is a tint that reads on it as its ink did: opaque, it stood on the glass as a block. */
 @Composable
-internal fun wellInk(): Color = when {
+internal fun wellInk(onGlass: Boolean = LocalOnGlass.current): Color = when {
     LocalEmufiiOledTheme.current && LocalEmufiiDarkTheme.current -> themeColor("library.popups.well-oled", 0xFF0F0F10)
     LocalEmufiiDarkTheme.current -> themeColor("library.popups.well-dark", 0xFF17151F)
     else -> themeColor("library.popups.well-light", 0xFFF1EFEA)
+}.let { if (onGlass && frost() != null) it.tintOver(plateInk()) else it }
+
+/** The tint that gives this colour once laid over [plate]. */
+internal fun Color.tintOver(plate: Color): Color {
+    fun part(own: Float, under: Float) = (under + (own - under) / WELL_ON_GLASS).coerceIn(0f, 1f)
+    return Color(part(red, plate.red), part(green, plate.green), part(blue, plate.blue), WELL_ON_GLASS)
 }
+
+private const val WELL_ON_GLASS = 0.5f
 
 @Composable
 internal fun PopupHeader(title: String, count: String, modifier: Modifier = Modifier) {
@@ -207,6 +220,7 @@ private fun Modifier.revealedCard(
     surface: SurfacePaint?,
     edge: Color,
     rim: Color,
+    frost: Frost?,
 ): Modifier {
     var position by remember { mutableStateOf(Offset.Zero) }
     val corner = PopupTokens.plateCorner
@@ -235,6 +249,7 @@ private fun Modifier.revealedCard(
             }
             plateShadow(progress)
         }
+        .frostPane(frost, shape)
         .background(fill)
         .drawBehind { platePaint(outline(size, corner.toPx()), surface, edge, rim) }
 }
@@ -264,12 +279,13 @@ internal fun GrowCard(
     if (!open && gone && !prepared) return
     var room by remember { mutableStateOf(Dp.Unspecified) }
     val surface = eu.emufii.app.ui.theme.themeSurfacePaint(eu.emufii.app.ui.theme.SurfaceNames.CARD)
+    val frost = frost()
     val rim = plateRim()
-    val fill = plateInk()
+    val fill = plateInk().let { if (frost == null) it else it.copy(alpha = frost.face) }
     val plate = when (entrance) {
-        CardEntrance.Grow -> Modifier.grownPlate(clock, { anchor }, PopupTokens.plateCorner, fill) { platePaint(it, surface, edge, rim) }
-        CardEntrance.Fade -> Modifier.revealedCard(clock, null, fill, surface, edge, rim)
-        CardEntrance.Notch -> Modifier.revealedCard(clock, anchor, fill, surface, edge, rim)
+        CardEntrance.Grow -> Modifier.grownPlate(clock, { anchor }, PopupTokens.plateCorner, fill, backdrop = frost?.pane, spill = true) { platePaint(it, surface, edge, rim) }
+        CardEntrance.Fade -> Modifier.revealedCard(clock, null, fill, surface, edge, rim, frost)
+        CardEntrance.Notch -> Modifier.revealedCard(clock, anchor, fill, surface, edge, rim, frost)
     }
     Box(
         modifier
@@ -286,6 +302,7 @@ internal fun GrowCard(
             eu.emufii.app.ui.nav.LocalNavLayer provides nav,
             eu.emufii.app.ui.nav.LocalNavHold provides hold,
             LocalCardRoom provides room,
+            LocalOnGlass provides true,
         ) {
             Column(
                 Modifier

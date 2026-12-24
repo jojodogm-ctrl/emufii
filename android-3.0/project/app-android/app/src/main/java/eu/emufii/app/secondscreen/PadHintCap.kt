@@ -3,6 +3,9 @@ package eu.emufii.app.secondscreen
 import androidx.compose.foundation.layout.Spacer
 import eu.emufii.app.ui.Motion
 import eu.emufii.app.ui.FadeInPlaceBox
+import eu.emufii.app.ui.OnGlass
+import eu.emufii.app.ui.frost
+import eu.emufii.app.ui.theme.SurfaceNames
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -124,11 +127,11 @@ private fun LegendPill(content: @Composable () -> Unit) {
                 dark = dark,
                 oled = oled,
                 lift = 3.dp,
-                fill = plateColors(dark, oled && dark).first().copy(alpha = LEGEND_FACE)
+                fill = plateColors(dark, oled && dark).first().copy(alpha = LEGEND_FACE).takeIf { frost(SurfaceNames.PLATE)?.pane == null }
             )
             .padding(start = 6.dp, end = 14.dp, top = 5.dp, bottom = 5.dp),
         contentAlignment = Alignment.CenterStart
-    ) { content() }
+    ) { OnGlass(content) }
 }
 
 private const val LEGEND_FACE = 0.88f

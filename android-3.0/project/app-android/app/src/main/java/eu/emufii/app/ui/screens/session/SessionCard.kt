@@ -83,6 +83,7 @@ import eu.emufii.app.ui.components.CopyMark
 import eu.emufii.app.ui.components.LocalSheetMaxHeight
 import eu.emufii.app.ui.components.drawBookGlyph
 import eu.emufii.app.ui.copyToClipboard
+import eu.emufii.app.ui.frostPane
 import eu.emufii.app.ui.nav.LocalNavHold
 import eu.emufii.app.ui.nav.NavLanding
 import eu.emufii.app.ui.rememberAnimationsEnabled
@@ -174,7 +175,7 @@ internal fun SessionCard(
         ) { shown ->
             val swap = transition
             val hold = remember { derivedStateOf { parent?.value == true || swap.isRunning } }
-            CompositionLocalProvider(LocalNavHold provides hold) {
+            CompositionLocalProvider(LocalNavHold provides hold, eu.emufii.app.ui.LocalOnGlass provides true) {
                 Column(
                     Modifier
                         .fillMaxWidth()
@@ -692,22 +693,29 @@ private fun CopyLine(label: String, value: String, enabled: Boolean, preferred: 
 }
 
 /** The library card's plate: two drop shadows, a lit top edge in the cover's tone. */
-internal fun Modifier.sessionPlate(fill: Color, edge: Color): Modifier = this
-    .graphicsLayer {
-        shape = RoundedCornerShape(PopupTokens.plateCorner)
-        clip = true
-        shadowElevation = 22.dp.toPx()
-        ambientShadowColor = eu.emufii.app.ui.theme.ShadowTone.ambient
-        spotShadowColor = eu.emufii.app.ui.theme.ShadowTone.spot
-        // One image: the session's reveal and the rise fade each drawing on its own, and the plate's fill, wells,
-        // rows and words showed through one another on the way in and out.
-        compositingStrategy = CompositingStrategy.Offscreen
-    }
-    .drawBehind {
-        drawRect(fill)
-        drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.035f), 1f to Color.Transparent, endY = 40.dp.toPx()))
-        drawRect(edge.copy(alpha = edge.alpha * 0.55f), size = Size(size.width, 1.dp.toPx()))
-    }
+@Composable
+internal fun Modifier.sessionPlate(fill: Color, edge: Color): Modifier {
+    val frost = eu.emufii.app.ui.frost()
+    val face = if (frost == null) fill else fill.copy(alpha = frost.face)
+    val shape = RoundedCornerShape(PopupTokens.plateCorner)
+    return this
+        .graphicsLayer {
+            this.shape = shape
+            clip = true
+            shadowElevation = 22.dp.toPx()
+            ambientShadowColor = eu.emufii.app.ui.theme.ShadowTone.ambient
+            spotShadowColor = eu.emufii.app.ui.theme.ShadowTone.spot
+            // One image: the session's reveal and the rise fade each drawing on its own, and the plate's fill, wells,
+            // rows and words showed through one another on the way in and out.
+            compositingStrategy = CompositingStrategy.Offscreen
+        }
+        .frostPane(frost)
+        .drawBehind {
+            drawRect(face)
+            drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.035f), 1f to Color.Transparent, endY = 40.dp.toPx()))
+            drawRect(edge.copy(alpha = edge.alpha * 0.55f), size = Size(size.width, 1.dp.toPx()))
+        }
+}
 
 /** A head and shoulders with a plus beside them. */
 private fun DrawScope.drawInviteGlyph(color: Color) {

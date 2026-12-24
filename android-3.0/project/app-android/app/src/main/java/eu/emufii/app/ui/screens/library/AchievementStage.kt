@@ -45,10 +45,13 @@ import coil3.compose.AsyncImage
 import eu.emufii.app.R
 import eu.emufii.app.retroachievements.RaAchievement
 import eu.emufii.app.retroachievements.RaProgress
+import eu.emufii.app.ui.OnGlass
 import eu.emufii.app.ui.components.SkeletonSheen
 import eu.emufii.app.ui.components.rememberSkeletonSheen
 import eu.emufii.app.ui.components.skeleton
 import eu.emufii.app.ui.components.skeletonStage
+import eu.emufii.app.ui.frost
+import eu.emufii.app.ui.frostPane
 import eu.emufii.app.ui.sky.LocalShellPadding
 
 /**
@@ -109,7 +112,8 @@ internal fun AchievementStage(shown: Boolean) {
 /** The popups' plate: the theme's fill under the two drop shadows, a hairline where black meets black. */
 @Composable
 private fun StagePlate(modifier: Modifier, content: @Composable () -> Unit) {
-    val fill = plateInk()
+    val frost = frost()
+    val fill = plateInk().let { if (frost == null) it else it.copy(alpha = frost.face) }
     val rim = plateRim()
     Box(
         modifier
@@ -120,10 +124,11 @@ private fun StagePlate(modifier: Modifier, content: @Composable () -> Unit) {
                 ambientShadowColor = ShadowTone.ambient
                 spotShadowColor = ShadowTone.spot
             }
+            .frostPane(frost)
             .background(fill)
             .then(if (rim != Color.Transparent) Modifier.border(1.dp, rim, PLATE_SHAPE) else Modifier)
             .padding(24.dp)
-    ) { content() }
+    ) { OnGlass(content) }
 }
 
 /** The game's line: icon, name, counts, award and ring, the bar under them. */

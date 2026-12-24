@@ -4,6 +4,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import eu.emufii.app.ui.frost
+import eu.emufii.app.ui.frostFace
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -126,9 +128,13 @@ private fun ModeSummary(
 ) {
     val ink = MaterialTheme.colorScheme.onSurface
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
-    val card = if (wide) modifier
-        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.88f), RoundedCornerShape(15.dp * scale))
-        .padding(15.dp * scale) else modifier
+    val shape = RoundedCornerShape(15.dp * scale)
+    val frost = frost()
+    val card = when {
+        !wide -> modifier
+        frost != null -> modifier.frostFace(frost, shape, MaterialTheme.colorScheme.surface).padding(15.dp * scale)
+        else -> modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = 0.88f), shape).padding(15.dp * scale)
+    }
     Column(card, verticalArrangement = Arrangement.spacedBy(if (wide) 11.dp * scale else 6.dp)) {
         if (!wide) Box(Modifier.fillMaxWidth().height(1.dp).background(ink.copy(alpha = 0.12f)))
         val title = if (console.backend == Backend.NONE) stringResource(R.string.console_only_solo) else modeTitle(console, multi)

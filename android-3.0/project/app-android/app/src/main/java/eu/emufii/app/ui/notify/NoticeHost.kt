@@ -308,6 +308,7 @@ private fun NoticeSlot(
                 armed = armed,
                 onDismiss = { Notices.remove(slot.entry) },
                 life = if (timed) ({ slot.life.value }) else null,
+                moved = { anchor() + slot.shift.value + slot.out.value },
                 onReplaced = {
                     // Not under a question: its buttons hold the ring, which would not follow the plate.
                     if (moving() && !notice.asks) scope.launch {

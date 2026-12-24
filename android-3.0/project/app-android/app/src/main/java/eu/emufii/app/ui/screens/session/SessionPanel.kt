@@ -21,6 +21,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import eu.emufii.app.ui.PageArt
 import eu.emufii.app.ui.components.SessionCartridge
 import eu.emufii.app.ui.riseIn
 import eu.emufii.app.ui.screens.library.ShelfRoom
@@ -35,7 +38,9 @@ internal fun SessionPanel(tone: Color?, card: @Composable (width: Dp, maxHeight:
         val plateWidth = minOf(PANEL_CARD_MAX, maxWidth - 40.dp)
         val plateMax = (maxHeight - PANEL_FOOT - STATUS_ZONE).coerceAtLeast(200.dp)
         val floorY = origin + with(density) { (maxHeight - PANEL_FOOT - 4.dp).toPx() }
-        ShelfRoom(tone, floorY, 0f, caseWidth = plateWidth * 0.86f)
+        val room = rememberLayerBackdrop()
+        PageArt(room)
+        ShelfRoom(tone, floorY, 0f, caseWidth = plateWidth * 0.86f, modifier = Modifier.layerBackdrop(room))
         NoPanelStatus()
         Box(
             Modifier

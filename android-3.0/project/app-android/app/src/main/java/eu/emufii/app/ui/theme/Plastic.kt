@@ -24,7 +24,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import eu.emufii.app.ui.FROST_FACE_BARE
+import eu.emufii.app.ui.Frost
+import eu.emufii.app.ui.LocalOnGlass
 import eu.emufii.app.ui.Motion
+import eu.emufii.app.ui.frost
+import eu.emufii.app.ui.frostFace
 
 /** Parent fade for shadows: a shadow only takes its own layer's alpha. */
 val LocalShadowFade = compositionLocalOf<() -> Float> { { 1f } }
@@ -117,9 +122,14 @@ fun Modifier.plate(
     tint: Color? = null
 ): Modifier {
     // The desktop's dark `.plate`: translucent over the sky, a hairline, no shadow (it would show through).
-    // Lifted above a card it floats over content (a sheet, a prompt): opaque, or the page ghosts through it.
+    // Lifted above a card it floats over content (a sheet, a prompt).
     val floating = lift > Lift.card
     val night = fill == null && dark && !oled && !floating
+    // A fill the caller chose says something (a state, a console's colour): it is neither frosted nor pictured.
+    // A chip or a row blurs nothing: too small to show it, and a blur a row is too much to scroll.
+    val frost = (if (fill == null && !oled) frost(if (floating) SurfaceNames.CARD else SurfaceNames.PLATE) else null)
+        ?.let { if (lift > Lift.chip || it.pane == null) it else Frost(null, FROST_FACE_BARE) }
+    val inner = frost != null && !floating && LocalOnGlass.current
     val brush = fill?.let { SolidColor(it) } ?: when {
         night -> SolidColor(Night.plate)
         floating && dark && !oled -> SolidColor(Night.panel)
@@ -136,6 +146,16 @@ fun Modifier.plate(
         animationSpec = Motion.press(),
         label = "plate-press"
     )
+    val shadowed = !oled && !night && !inner
+    val own = if (night) Night.plate else if (floating && dark) Night.panel else plateColors(dark, false).first()
+    val face = when {
+        frost == null -> Modifier.background(brush)
+            .then(if (fill == null) Modifier.themeSurface(if (floating) SurfaceNames.CARD else SurfaceNames.PLATE, night = dark || oled) else Modifier)
+        // On glass a plate is its own ink as a tint, its hairline and no shadow: blurred again, it showed the picture
+        // its ground already shows.
+        inner -> Modifier.background(own.copy(alpha = minOf(own.alpha, PLATE_ON_GLASS)))
+        else -> Modifier.frostFace(frost, shape, own)
+    }
     return this
         .graphicsLayer {
             val s = 1f - PRESS_SCALE_DROP * sink
@@ -143,7 +163,7 @@ fun Modifier.plate(
             scaleY = s
             this.shape = shape
             clip = true
-            if (!oled && !night) {
+            if (shadowed) {
                 shadowElevation = lift.toPx() * SHADOW_REACH * (1f - sink * 2f / 3f)
                 val f = fade().coerceIn(0f, 1f)
                 val ink = if (dark) SPOT_DARK else SPOT_LIGHT
@@ -154,13 +174,12 @@ fun Modifier.plate(
                 ambientShadowColor = ShadowInk.copy(alpha = (if (dark) AMBIENT_DARK else AMBIENT_LIGHT) * f)
             }
         }
-        .background(brush)
-        // A fill the caller chose says something (a state, a console's colour): no picture over it.
-        .then(if (fill == null) Modifier.themeSurface(if (floating) SurfaceNames.CARD else SurfaceNames.PLATE, night = dark || oled) else Modifier)
+        .then(face)
         .border(1.dp, edge, shape)
 }
 
 private const val PRESS_SCALE_DROP = 0.03f
+private const val PLATE_ON_GLASS = 0.5f
 
 fun DrawScope.engravedGrid(
     @Suppress("UNUSED_PARAMETER") step: Float,

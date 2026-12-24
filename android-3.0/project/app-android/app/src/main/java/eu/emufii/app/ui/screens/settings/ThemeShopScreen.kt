@@ -32,6 +32,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.positionInParent
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import eu.emufii.app.ui.Beat
 import eu.emufii.app.ui.Ease
 import eu.emufii.app.ui.nav.rememberListNavOwner
@@ -86,7 +88,10 @@ import eu.emufii.app.secondscreen.SecondScreen
 import eu.emufii.app.theme.ThemePart
 import eu.emufii.app.theme.ThemeShop
 import eu.emufii.app.theme.ThemeStore
+import eu.emufii.app.ui.PageArt
 import eu.emufii.app.ui.Sfx
+import eu.emufii.app.ui.frost
+import eu.emufii.app.ui.frostFace
 import eu.emufii.app.ui.dual.DualPanel
 import eu.emufii.app.ui.dual.dualScreen
 import eu.emufii.app.ui.nav.NavBack
@@ -254,7 +259,9 @@ fun ThemeShopScreen(profileId: String, onBack: () -> Unit, modifier: Modifier = 
             var origin by remember { mutableFloatStateOf(0f) }
             BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot().y }) {
                 val floorY = origin + with(density) { (maxHeight - 16.dp).toPx() }
-                ShelfRoom(item?.accent, floorY, 0f, caseWidth = 0.dp)
+                val room = rememberLayerBackdrop()
+                PageArt(room)
+                ShelfRoom(item?.accent, floorY, 0f, caseWidth = 0.dp, modifier = Modifier.layerBackdrop(room))
                 PanelStatusBox()
                 ReadingPlate(
                     Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp, top = PANEL_STATUS_CLEAR)
@@ -561,10 +568,11 @@ private fun ShopHead(
     }
     val side = @Composable { i: Int, size: Modifier ->
         val it = items[i]
+        val frost = frost()
         Row(
             tap(i).then(size).then(place(i, SideShape))
                 .shadow(6.dp, SideShape, clip = false, ambientColor = eu.emufii.app.ui.theme.ShadowTone.ambient, spotColor = eu.emufii.app.ui.theme.ShadowTone.spot)
-                .background(plateInk(), SideShape)
+                .then(if (frost == null) Modifier.background(plateInk(), SideShape) else Modifier.frostFace(frost, SideShape, plateInk()))
                 .padding(8.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,

@@ -121,6 +121,7 @@ import eu.emufii.app.profile.Profile
 import eu.emufii.app.settings.SettingsStore
 import eu.emufii.app.ui.LocalCardRom
 import eu.emufii.app.ui.LocalSharedMotion
+import eu.emufii.app.ui.PageArt
 import eu.emufii.app.ui.components.AddGamesChip
 import eu.emufii.app.ui.components.BankSeam
 import eu.emufii.app.ui.components.FolderMark
@@ -1250,6 +1251,7 @@ private fun SingleStage(
         // The floor runs to the window's foot: its front edge and the line along it stay off screen.
         val lipY = with(density) { window.toPx() } + 1f
         val stripBackdrop = rememberLayerBackdrop()
+        PageArt(stripBackdrop)
         WindowBleed {
             Box(Modifier.fillMaxSize().layerBackdrop(stripBackdrop)) {
                 ShelfRoom(if (adding) accentUi() else art?.let { coverTone(it) }, floorY, lipY, caseWidth = 0.dp, raised = { raised.value }, design = room + (window - h))
@@ -1357,7 +1359,6 @@ private fun SingleStage(
             open = pageOpen,
             page = page,
             ui = ui,
-            backdrop = stripBackdrop,
             landOn = landOn,
             apps = appTabs.all,
             cursor = pageCursor,
@@ -1585,6 +1586,7 @@ private fun PanelCarousel(
         val band = eu.emufii.app.ui.screens.library.shelfBand(cover)
         // The apps cast their own shadows, each under its icon: the room's, as wide as a case, goes with the games.
         val stripBackdrop = rememberLayerBackdrop()
+        PageArt(stripBackdrop)
         Box(Modifier.matchParentSize().layerBackdrop(stripBackdrop)) {
             LibraryWallpaper(opacity = 0.55f, opaqueRoom = roomWallIsOpaque()) { opacity ->
                 ShelfRoom(
@@ -1671,7 +1673,6 @@ private fun PanelCarousel(
             open = pageOpen,
             page = page,
             ui = ui,
-            backdrop = stripBackdrop,
             landOn = landOn,
             apps = appTabs.all,
             cursor = pageCursor,

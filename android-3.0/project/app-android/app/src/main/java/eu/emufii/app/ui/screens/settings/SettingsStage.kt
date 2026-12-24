@@ -61,7 +61,10 @@ import androidx.compose.ui.unit.sp
 import eu.emufii.app.R
 import eu.emufii.app.library.Rom
 import eu.emufii.app.ui.Ease
+import eu.emufii.app.ui.OnGlass
 import eu.emufii.app.ui.beat
+import eu.emufii.app.ui.frost
+import eu.emufii.app.ui.frostFace
 import eu.emufii.app.ui.rememberAnimationsEnabled
 import eu.emufii.app.ui.screens.library.HeroBackdrop
 import eu.emufii.app.ui.screens.library.HeroLogo
@@ -246,15 +249,16 @@ private fun StepLine(number: Int, step: RowStep, scale: Float) {
 @Composable
 internal fun ReadingPlate(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val shape: Shape = RoundedCornerShape(PopupTokens.plateCorner)
+    val frost = frost()
     Box(
         modifier
             .shadow(16.dp, shape, clip = false, ambientColor = eu.emufii.app.ui.theme.ShadowTone.ambient, spotColor = eu.emufii.app.ui.theme.ShadowTone.spot)
-            .background(plateInk(), shape)
+            .then(if (frost == null) Modifier.background(plateInk(), shape) else Modifier.frostFace(frost, shape, plateInk()))
             .themeSurface(eu.emufii.app.ui.theme.SurfaceNames.CARD, shape)
             .background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.035f), 0.3f to Color.Transparent), shape)
             .clip(shape)
             .padding(horizontal = 18.dp, vertical = 16.dp)
-    ) { content() }
+    ) { OnGlass(content) }
 }
 
 /**

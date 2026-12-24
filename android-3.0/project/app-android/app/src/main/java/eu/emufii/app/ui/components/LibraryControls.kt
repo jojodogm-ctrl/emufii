@@ -68,6 +68,8 @@ import eu.emufii.app.library.LibraryLayout
 import eu.emufii.app.library.LibrarySort
 import eu.emufii.app.ui.theme.CardShape
 import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
+import eu.emufii.app.ui.frost
+import eu.emufii.app.ui.frostFace
 import eu.emufii.app.ui.theme.PlateDark
 import eu.emufii.app.ui.theme.PlateLight
 import androidx.compose.foundation.text.BasicTextField
@@ -78,6 +80,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.SolidColor
 import eu.emufii.app.ui.theme.PillShape
+import eu.emufii.app.ui.theme.SurfaceNames
 import eu.emufii.app.ui.theme.LocalEmufiiOledTheme
 import eu.emufii.app.ui.theme.plate
 import eu.emufii.app.ui.theme.plateColors
@@ -252,7 +255,9 @@ private fun ChipMenu(
 
         val landing = remember { FocusRequester() }
 
+        eu.emufii.app.ui.PopupGlass({ reveal }) {
         val shape = CardShape
+        val frost = frost()
         Column(
             modifier = Modifier
                 .graphicsLayer {
@@ -271,8 +276,7 @@ private fun ChipMenu(
                     shape, 16.dp, dark, LocalEmufiiOledTheme.current && dark,
                     fade = { (reveal * 1.8f).coerceAtMost(1f) }
                 )
-                .clip(shape)
-                .background(surface)
+                .then(if (frost == null) Modifier.clip(shape).background(surface) else Modifier.frostFace(frost, shape, surface))
                 .padding(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
@@ -283,6 +287,7 @@ private fun ChipMenu(
                 modifier = Modifier.padding(horizontal = 20.dp).padding(top = 4.dp, bottom = 6.dp)
             )
             CompositionLocalProvider(LocalMenuLanding provides landing) { content() }
+        }
         }
         }
     }
@@ -496,7 +501,7 @@ fun SearchField(
                         dark,
                         LocalEmufiiOledTheme.current,
                         lift = 3.dp,
-                        fill = plateColors(dark, LocalEmufiiOledTheme.current && dark).first()
+                        fill = plateColors(dark, LocalEmufiiOledTheme.current && dark).first().takeIf { frost(SurfaceNames.PLATE)?.pane == null }
                     )
                 }
             )
@@ -561,7 +566,7 @@ fun ToolBank(content: @Composable () -> Unit) {
                         dark = dark,
                         oled = LocalEmufiiOledTheme.current,
                         lift = 3.dp,
-                        fill = plateColors(dark, LocalEmufiiOledTheme.current && dark).first()
+                        fill = plateColors(dark, LocalEmufiiOledTheme.current && dark).first().takeIf { frost(SurfaceNames.PLATE)?.pane == null }
                     )
                 }
             )

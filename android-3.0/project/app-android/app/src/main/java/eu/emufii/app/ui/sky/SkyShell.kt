@@ -237,7 +237,7 @@ fun SkyHost(content: @Composable () -> Unit) {
     val sky = remember { SkyState() }
     val nav = remember { ShellNavigation() }
     ProvideSkyLayout {
-        val skyGlass = if (LocalSkyLayout.current.hasRail) rememberLayerBackdrop() else null
+        val skyGlass = if (LocalSkyLayout.current.hasRail || !oledInk()) rememberLayerBackdrop() else null
         CompositionLocalProvider(
             LocalSky provides sky,
             LocalSkyBehind provides true,

@@ -73,6 +73,8 @@ import eu.emufii.app.ui.components.SkeletonSheen
 import eu.emufii.app.ui.components.accented
 import eu.emufii.app.ui.components.skeleton
 import eu.emufii.app.ui.controlRing
+import eu.emufii.app.ui.frost
+import eu.emufii.app.ui.frostFace
 import eu.emufii.app.ui.nav.navTarget
 import eu.emufii.app.ui.nav.ringCover
 import eu.emufii.app.ui.rememberAnimationsEnabled
@@ -552,10 +554,10 @@ internal fun Modifier.obCard(): Modifier {
     val dark = LocalEmufiiDarkTheme.current
     val fill = if (dark) Night.panel else Color.White
     val shape = RoundedCornerShape(32.dp)
+    val frost = frost()
     return this
         .shadow(30.dp, shape, ambientColor = ShadowTone.ambient, spotColor = ShadowTone.spot)
-        .clip(shape)
-        .background(fill)
+        .then(if (frost == null) Modifier.clip(shape).background(fill) else Modifier.frostFace(frost, shape, fill))
         .drawBehind {
             drawRect(Brush.radialGradient(listOf(Coral.bright.copy(alpha = 0.16f), Color.Transparent), Offset(0f, 0f), size.width * 0.66f))
             drawRect(Brush.radialGradient(listOf(themeColor("onboarding.corner-glow", 0xFF6B72E0).copy(alpha = 0.18f), Color.Transparent), Offset(size.width, 0f), size.width * 0.55f))

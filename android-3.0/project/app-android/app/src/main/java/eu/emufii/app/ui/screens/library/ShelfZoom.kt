@@ -103,6 +103,8 @@ import eu.emufii.app.ui.nav.Nav
 import eu.emufii.app.ui.nav.NavKey
 import eu.emufii.app.ui.nav.NavLayer
 import eu.emufii.app.ui.nav.NavShortcut
+import eu.emufii.app.ui.frost
+import eu.emufii.app.ui.frostFace
 import eu.emufii.app.ui.rememberAnimationsEnabled
 import eu.emufii.app.ui.tap
 
@@ -637,11 +639,13 @@ private fun ZoomBar(
     ) {
         val dark = LocalEmufiiDarkTheme.current
         val shape = RoundedCornerShape(24.dp)
+        val ink = if (dark) Night.label else Color.White
+        val frost = frost()
         FlowRow(
             Modifier
                 .padding(horizontal = 12.dp)
                 .shadow(14.dp, shape, clip = false, ambientColor = eu.emufii.app.ui.theme.ShadowTone.ambient, spotColor = eu.emufii.app.ui.theme.ShadowTone.spot)
-                .background(if (dark) Night.label else Color.White, shape)
+                .then(if (frost == null) Modifier.background(ink, shape) else Modifier.frostFace(frost, shape, ink))
                 .navTarget(owner = owner, preferred = true, enabled = visible, shape = shape, ringWidth = 4.dp, ringMax = 7.dp, renew = visible)
                 .animateContentSize(tween(MORPH_MS, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)))
                 .padding(6.dp),

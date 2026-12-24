@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.emufii.app.R
+import eu.emufii.app.ui.GlassPane
 import eu.emufii.app.ui.OverAll
 import eu.emufii.app.ui.dual.DualOverlay
 import eu.emufii.app.ui.dual.dualScreen
@@ -90,7 +91,7 @@ internal fun LauncherVoiceBubble(call: VoiceContext) {
         val locals = currentCompositionLocalContext
         OverAll {
             CompositionLocalProvider(locals) {
-                if (lower) VoiceDismissLayer(close) else menu()
+                GlassPane { if (lower) VoiceDismissLayer(close) else menu() }
             }
         }
         if (lower) {

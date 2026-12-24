@@ -35,6 +35,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Outline
@@ -42,6 +43,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -241,7 +243,8 @@ fun rememberPopupClock(open: Boolean, closeTogether: FiniteAnimationSpec<Float>?
  * dialogs are. It is drawn whole at its size of the moment, past its own bounds while still out at its source, its
  * shadow with it: cut out of its final bounds, a plate showed nothing until the cut reached them. [whole] draws it
  * settled. [paint] dresses it inside its outline; what the modifier holds rides in it as rows. [intoRound]: closing, it
- * folds into a round source as a disc of its size, melting on its way, instead of a square laid over it.
+ * folds into a round source as a disc of its size, melting on its way, instead of a square laid over it. [backdrop] is
+ * frosted under it inside its final bounds only: with [spill], what is still out at its source wears [fill] alone.
  */
 @Composable
 fun Modifier.grownPlate(
@@ -253,6 +256,7 @@ fun Modifier.grownPlate(
     elevation: Dp = 22.dp,
     intoRound: Boolean = false,
     backdrop: Backdrop? = null,
+    spill: Boolean = false,
     paint: DrawScope.(RoundRect) -> Unit = {},
 ): Modifier {
     val at = remember { floatArrayOf(0f, 0f) }
@@ -273,10 +277,18 @@ fun Modifier.grownPlate(
             clip = false
             plateShadow(a, elevation)
         }
-        .then(if (backdrop == null) Modifier else Modifier.drawBackdrop(
-            backdrop = backdrop, shape = { GrownShape(g(), from(), at, corner, round()) },
-            effects = { blur(10.dp.toPx()) }, highlight = null, shadow = null,
-        ))
+        .then(if (backdrop == null) Modifier else Modifier
+            .drawBehind {
+                if (!spill || g() >= 1f) return@drawBehind
+                val r = GrownShape(g(), from(), at, corner, round()).round(size, this)
+                clipRect(0f, 0f, size.width, size.height, ClipOp.Difference) {
+                    drawRoundRect(fill, Offset(r.left, r.top), Size(r.width, r.height), CornerRadius(r.topLeftCornerRadius.x))
+                }
+            }
+            .drawBackdrop(
+                backdrop = backdrop, shape = { GrownShape(g(), from(), at, corner, round()) },
+                effects = { blur(10.dp.toPx()) }, highlight = null, shadow = null,
+            ))
         .drawBehind {
             val r = GrownShape(g(), from(), at, corner, round()).round(size, this)
             drawRoundRect(fill, Offset(r.left, r.top), Size(r.width, r.height), CornerRadius(r.topLeftCornerRadius.x))

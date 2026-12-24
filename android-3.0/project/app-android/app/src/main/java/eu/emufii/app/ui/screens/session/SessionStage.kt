@@ -60,6 +60,11 @@ import eu.emufii.app.ui.components.SessionCartridge
 import eu.emufii.app.ui.components.latencyColor
 import eu.emufii.app.ui.components.regionName
 import eu.emufii.app.secondscreen.PanelStep
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import eu.emufii.app.ui.LocalGlassPane
+import eu.emufii.app.ui.PageArt
+import eu.emufii.app.ui.PageGlass
 import eu.emufii.app.ui.riseIn
 import eu.emufii.app.ui.screens.library.HeroBackdrop
 import eu.emufii.app.ui.screens.library.HeroLogo
@@ -91,27 +96,31 @@ private fun floorInk(): Color = when {
 /** The game's art over the whole screen, as the library's top stage, with the floor rising at its foot where the cartridge stands. */
 @Composable
 internal fun SessionBackdrop(rom: Rom?) {
-    // Softened a little, as a backdrop: the art stays the game's, the text over it reads.
-    WindowBleed { HeroBackdrop(rom, Modifier.fillMaxSize(), floorFrom = 1.08f, softDp = BACKDROP_SOFT_DP, onShown = SessionCartridge::backdropShown) }
-    val floor = floorInk()
-    // Upright, the seats and the plate stand over the art itself, far above the band: the floor rises behind them.
-    val upright = LocalSkyLayout.current.isCompact
-    Spacer(
-        Modifier
-            .fillMaxSize()
-            .drawBehind {
-                drawRect(Brush.verticalGradient(0f to floor.copy(alpha = 0.55f), 0.2f to Color.Transparent, endY = size.height))
-                drawRect(
-                    Brush.verticalGradient(
-                        if (upright) 0.2f to floor.copy(alpha = 0.45f) else 0.38f to Color.Transparent,
-                        1f - SessionCartridge.BAND_HEIGHT to floor.copy(alpha = 0.62f),
-                        0.9f to floor.copy(alpha = 0.92f),
-                        1f to floor,
-                        endY = size.height
+    val art = rememberLayerBackdrop()
+    PageArt(art)
+    Box(Modifier.fillMaxSize().layerBackdrop(art)) {
+        // Softened a little, as a backdrop: the art stays the game's, the text over it reads.
+        WindowBleed { HeroBackdrop(rom, Modifier.fillMaxSize(), floorFrom = 1.08f, softDp = BACKDROP_SOFT_DP, onShown = SessionCartridge::backdropShown) }
+        val floor = floorInk()
+        // Upright, the seats and the plate stand over the art itself, far above the band: the floor rises behind them.
+        val upright = LocalSkyLayout.current.isCompact
+        Spacer(
+            Modifier
+                .fillMaxSize()
+                .drawBehind {
+                    drawRect(Brush.verticalGradient(0f to floor.copy(alpha = 0.55f), 0.2f to Color.Transparent, endY = size.height))
+                    drawRect(
+                        Brush.verticalGradient(
+                            if (upright) 0.2f to floor.copy(alpha = 0.45f) else 0.38f to Color.Transparent,
+                            1f - SessionCartridge.BAND_HEIGHT to floor.copy(alpha = 0.62f),
+                            0.9f to floor.copy(alpha = 0.92f),
+                            1f to floor,
+                            endY = size.height
+                        )
                     )
-                )
-            }
-    )
+                }
+        )
+    }
 }
 
 /**
@@ -133,17 +142,20 @@ internal fun SessionRoom(
     val hero by eu.emufii.app.artwork.rememberHeroArt(rom)
     hero?.let { SkyCoverEffect(it) }
     val dual = dualScreen()
-    Box(modifier.fillMaxSize()) {
-        SessionBackdrop(rom)
-        Box(Modifier.fillMaxSize().sessionReveal(0f)) {
-            SessionScene(
-                logo = { w, h -> SessionLogo(rom, title, w, h) },
-                facts = facts,
-                seats = seats,
-                reserveLauncherSpace = dual || reserveLauncherSpace,
-                card = if (dual) null else { _, maxHeight -> card(reserveLauncherSpace || maxHeight < FULL_CARD_HEIGHT, maxHeight) },
-            )
-            over()
+    // Its own page of glass: the room is also shown where no page holds it, before a game of its own window starts.
+    PageGlass(LocalGlassPane.current) {
+        Box(modifier.fillMaxSize()) {
+            SessionBackdrop(rom)
+            Box(Modifier.fillMaxSize().sessionReveal(0f)) {
+                SessionScene(
+                    logo = { w, h -> SessionLogo(rom, title, w, h) },
+                    facts = facts,
+                    seats = seats,
+                    reserveLauncherSpace = dual || reserveLauncherSpace,
+                    card = if (dual) null else { _, maxHeight -> card(reserveLauncherSpace || maxHeight < FULL_CARD_HEIGHT, maxHeight) },
+                )
+                over()
+            }
         }
     }
     val tone = rom?.let { coverTone(it) }

@@ -61,6 +61,8 @@ import androidx.compose.ui.window.PopupProperties
 import eu.emufii.app.ui.theme.CardShape
 import eu.emufii.app.ui.theme.InkText
 import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
+import eu.emufii.app.ui.frost
+import eu.emufii.app.ui.frostFace
 import eu.emufii.app.ui.theme.PlateDark
 import eu.emufii.app.ui.theme.PlateLight
 
@@ -113,6 +115,7 @@ fun TileMenu(
 
         val openLeft = placement.openLeft
 
+        eu.emufii.app.ui.PopupGlass({ reveal }) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -145,6 +148,7 @@ fun TileMenu(
         }
         }
         }
+        }
     }
 }
 
@@ -164,12 +168,12 @@ private fun MenuCard(
     onJoin: (() -> Unit)?,
 ) {
     val shape = CardShape
+    val frost = frost()
     Column(
         modifier = Modifier
             .width(206.dp)
             .liftShadow(shape, 16.dp, dark, fade = LocalShadowFade.current)
-            .clip(shape)
-            .background(surface)
+            .then(if (frost == null) Modifier.clip(shape).background(surface) else Modifier.frostFace(frost, shape, surface))
             .padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {

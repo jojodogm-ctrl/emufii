@@ -70,13 +70,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import com.kyant.backdrop.Backdrop
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.emufii.app.R
 import eu.emufii.app.artwork.ArtworkStore
 import eu.emufii.app.library.GameFolder
 import eu.emufii.app.library.PlayLog
 import eu.emufii.app.library.Rom
+import eu.emufii.app.ui.LocalOnGlass
 import eu.emufii.app.ui.controlRing
 import eu.emufii.app.ui.glass
 import eu.emufii.app.ui.nav.NavBack
@@ -93,7 +93,6 @@ import eu.emufii.app.ui.screens.settings.SettingGlyph
 import eu.emufii.app.ui.screens.settings.drawSettingGlyph
 import eu.emufii.app.ui.tap
 import eu.emufii.app.ui.tapOrHold
-import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
 import eu.emufii.app.ui.theme.accentUi
 import kotlinx.coroutines.delay
 
@@ -138,7 +137,6 @@ internal fun PageSheet(
     open: Boolean,
     page: HomePage,
     ui: LibraryUiState,
-    backdrop: Backdrop,
     landOn: PileId?,
     apps: Int,
     cursor: PageCursor,
@@ -156,7 +154,7 @@ internal fun PageSheet(
         enter = slideInVertically(tween(SHEET_IN_MS)) { it / 4 } + fadeIn(tween(SHEET_IN_MS)),
         exit = slideOutVertically(tween(SHEET_OUT_MS)) { it / 4 } + fadeOut(tween(SHEET_OUT_MS)),
     ) {
-        if (panel) PageFace(open, page, ui, backdrop, landOn, apps, cursor, edit, actions, padding, keys = true, epoch)
+        if (panel) PageFace(open, page, ui, landOn, apps, cursor, edit, actions, padding, keys = true, epoch)
         else NavLayer(onBack = actions.close) {
             NavBack(enabled = edit.on) { edit.back() }
             NavLanding(edit.on to edit.block)
@@ -165,7 +163,7 @@ internal fun PageSheet(
             // A key nothing takes comes back from Android as a centre press, on the tile under the cursor.
             NavShortcut(NavKey.R3, NavKey.L3) { }
             val pad = LocalInputModeManager.current.inputMode == InputMode.Keyboard
-            PageFace(open, page, ui, backdrop, landOn, apps, cursor, edit, actions, padding, keys = pad, epoch)
+            PageFace(open, page, ui, landOn, apps, cursor, edit, actions, padding, keys = pad, epoch)
         }
     }
 }
@@ -175,7 +173,6 @@ private fun PageFace(
     live: Boolean,
     page: HomePage,
     ui: LibraryUiState,
-    backdrop: Backdrop,
     landOn: PileId?,
     apps: Int,
     cursor: PageCursor,
@@ -205,12 +202,11 @@ private fun PageFace(
         Column(
             Modifier
                 .fillMaxWidth()
-                .glass(backdrop, shape, LocalEmufiiDarkTheme.current, lift = 10.dp)
-                .clip(shape)
+                .glass(shape, lift = 10.dp)
                 .pointerInput(Unit) { detectTapGestures { } },
         ) {
             PageHead(live, edit, actions)
-            CompositionLocalProvider(LocalPageStops provides stops) {
+            CompositionLocalProvider(LocalPageStops provides stops, LocalOnGlass provides true) {
                 Column(
                     Modifier
                         .fillMaxWidth()

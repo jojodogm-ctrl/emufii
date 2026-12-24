@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import eu.emufii.app.ui.GlassPane
 import kotlin.math.abs
 
 enum class WidthClass { Compact, Medium, Expanded }
@@ -116,7 +117,8 @@ fun CanvasDialog(onDismissRequest: () -> Unit, properties: DialogProperties = Di
     val configuration = LocalConfiguration.current
     val host = remember(configuration.densityDpi, configuration.fontScale) { Density(context) }
     CompositionLocalProvider(LocalDensity provides host) {
-        Dialog(onDismissRequest, properties) { CompositionLocalProvider(LocalDensity provides canvas, content = content) }
+        // A window of its own: no pane of the window under it reaches its plates.
+        Dialog(onDismissRequest, properties) { CompositionLocalProvider(LocalDensity provides canvas) { GlassPane(null, content = content) } }
     }
 }
 

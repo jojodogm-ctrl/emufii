@@ -24,8 +24,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -121,15 +125,24 @@ private fun Poster(rom: Rom) {
         else -> eu.emufii.app.ui.theme.Night.panel
     }
     val hero by eu.emufii.app.artwork.rememberHeroArt(rom)
+    // On a frosted plate the art itself fades out: melted into the plate's ink, it ended on an opaque band.
+    val fades = eu.emufii.app.ui.frost() != null
+    val art = if (fades) Modifier.fillMaxSize()
+        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            drawRect(Brush.verticalGradient(0.35f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+        }
+    else Modifier.fillMaxSize()
     Box(Modifier.fillMaxWidth().height(POSTER_HEIGHT).clip(RoundedCornerShape(topStart = CardCorner, topEnd = CardCorner))) {
         val model = hero
         if (model != null) AsyncImage(
             model = ImageRequest.Builder(LocalContext.current).data(model).build(),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-        ) else CoverArt(rom, Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp))
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to plate)))
+            modifier = art
+        ) else CoverArt(rom, art, shape = RoundedCornerShape(0.dp))
+        if (!fades) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to plate)))
         CoverArt(rom, Modifier.align(Alignment.BottomStart).padding(start = 18.dp, bottom = 4.dp).size(56.dp), shape = RoundedCornerShape(10.dp), initialsSize = 16.sp)
     }
 }

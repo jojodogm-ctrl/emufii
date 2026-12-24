@@ -1150,7 +1150,7 @@ internal fun GameCardSheet(
             CompositionLocalProvider(eu.emufii.app.ui.LocalSharedMotion provides null) {
                 NavLayer(onBack = { if (open) onBack() }) {
                     NavShortcut(NavKey.Y, enabled = open) { onClose() }
-                    LibraryCardPlate(open, anchor, onOutside, clock, width, carousel = carousel, content = content)
+                    eu.emufii.app.ui.GlassPane { LibraryCardPlate(open, anchor, onOutside, clock, width, carousel = carousel, content = content) }
                 }
             }
         }

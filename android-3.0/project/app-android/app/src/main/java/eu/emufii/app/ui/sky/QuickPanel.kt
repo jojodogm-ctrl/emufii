@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import eu.emufii.app.R
 import eu.emufii.app.secondscreen.panelDisplayId
 import eu.emufii.app.settings.SettingsStore
+import eu.emufii.app.ui.GlassPane
 import eu.emufii.app.ui.OverAll
 import eu.emufii.app.ui.Sfx
 import eu.emufii.app.ui.dual.DualOverlay
@@ -163,8 +164,10 @@ internal fun QuickPanelHost() {
         val locals = androidx.compose.runtime.currentCompositionLocalContext
         if (!dual) OverAll {
             androidx.compose.runtime.CompositionLocalProvider(locals) {
-                Box(Modifier.fillMaxSize().tap(enabled = open, sound = {}) { QuickPanel.close() })
-                Box(Modifier.fillMaxSize().cornerPlace()) { plate(open) }
+                GlassPane {
+                    Box(Modifier.fillMaxSize().tap(enabled = open, sound = {}) { QuickPanel.close() })
+                    Box(Modifier.fillMaxSize().cornerPlace()) { plate(open) }
+                }
             }
         } else {
             val home = LocalNavLayer.current

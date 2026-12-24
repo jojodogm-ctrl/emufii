@@ -58,6 +58,8 @@ import eu.emufii.app.ui.components.Avatar
 import eu.emufii.app.ui.components.CheckIcon
 import eu.emufii.app.ui.components.CrossIcon
 import eu.emufii.app.ui.components.WarnIcon
+import eu.emufii.app.ui.frost
+import eu.emufii.app.ui.frostFace
 import eu.emufii.app.ui.rememberAnimationsEnabled
 import eu.emufii.app.ui.screens.library.KeyFace
 import eu.emufii.app.ui.screens.library.plateInk
@@ -97,6 +99,7 @@ internal fun NoticePlate(
     modifier: Modifier = Modifier,
     life: (() -> Float)? = null,
     onReplaced: () -> Unit = {},
+    moved: (() -> Float)? = null,
 ) {
     val moving = rememberAnimationsEnabled()
     val replaced by rememberUpdatedState(onReplaced)
@@ -117,6 +120,7 @@ internal fun NoticePlate(
     }
     val shown = held[0]
 
+    val frost = frost()
     val fill = plateInk()
     val oled = oledInk()
     val ink = MaterialTheme.colorScheme.onSurface
@@ -133,8 +137,9 @@ internal fun NoticePlate(
                 ambientShadowColor = eu.emufii.app.ui.theme.ShadowTone.ambient
                 spotShadowColor = eu.emufii.app.ui.theme.ShadowTone.spot
             }
+            .then(if (frost == null) Modifier else Modifier.frostFace(frost, TicketShape, fill, moved))
             .drawWithContent {
-                drawRect(fill)
+                if (frost == null) drawRect(fill)
                 drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.035f), 1f to Color.Transparent, endY = 40.dp.toPx()))
                 drawContent()
                 val left = life?.invoke() ?: 0f
@@ -234,7 +239,7 @@ private fun sourceLabel(source: NoticeSource): String = when (source) {
 
 @Composable
 private fun NoticeButton(action: NoticeAction, isBack: Boolean, armed: () -> Boolean) {
-    val fill = if (action.primary) accentUi() else wellInk()
+    val fill = if (action.primary) accentUi() else wellInk(onGlass = true)
     val ink = if (action.primary) onAccentUi() else MaterialTheme.colorScheme.onSurface
     Row(
         Modifier

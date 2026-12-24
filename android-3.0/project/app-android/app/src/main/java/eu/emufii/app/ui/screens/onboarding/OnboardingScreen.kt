@@ -507,7 +507,8 @@ fun OnboardingScreen(
                 ) { shown ->
                     val live = shown == s.page
                     PageMotion(transition, s.forward, moving) {
-                        CompositionLocalProvider(LocalOnbLive provides live, LocalOnbStep provides stepPosition) {
+                        // The card is the glass: the plates on it wear their face alone.
+                        CompositionLocalProvider(LocalOnbLive provides live, LocalOnbStep provides stepPosition, eu.emufii.app.ui.LocalGlassPane provides null) {
                             PageContent(shown, s, pages, nav, folderLabel, secondFolderLabel, scanning, gameCount)
                         }
                     }
