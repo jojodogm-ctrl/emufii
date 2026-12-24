@@ -1,6 +1,10 @@
 package eu.emufii.app.ui.screens.settings
 
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -43,7 +47,33 @@ internal fun AssetBank(host: SettingsHost, back: () -> Unit) {
     val failed = stringResource(R.string.asset_save_failed)
     var busy by remember { mutableStateOf(false) }
     FaceHeader(stringResource(R.string.asset_bank), stringResource(R.string.asset_bank_body), back)
-    SettingLine("import-images", stringResource(R.string.asset_import_image), SettingGlyph.Folder, first = true, blocked = busy,
+    val filters = listOf(stringResource(R.string.asset_all), stringResource(R.string.asset_imported), stringResource(R.string.asset_artworks))
+    val filter = host.assets.bankFilter
+    SettingLine("origin", stringResource(R.string.asset_origin), SettingGlyph.Database, first = true,
+        cycle = CardCycle(filters[filter], filter, filters.size, filters) {
+            host.assets.bankFilter = (filter + it).mod(filters.size)
+            host.assets.bankPage = 0
+        })
+    val assets = project.assets.asReversed().filter { filter == 0 || (it.source == null) == (filter == 1) }
+    if (assets.isEmpty()) {
+        PlateNote(stringResource(R.string.asset_bank_empty))
+    } else {
+        val page = host.assets.bankPage.coerceIn(0, (assets.size - 1) / ASSET_PAGE_SIZE)
+        AssetPage(page, assets.size) { host.assets.bankPage = it }
+        AssetGrid(assets.drop(page * ASSET_PAGE_SIZE).take(ASSET_PAGE_SIZE)) { asset ->
+            @Composable fun picture(modifier: Modifier) {
+                if (asset.ext == "obj") ModelArt(store.picture(asset), modifier)
+                else AsyncImage(store.picture(asset), null, modifier, filterQuality = FilterQuality.None)
+            }
+            SettingLine(asset.id, asset.label, SettingGlyph.Image, sub = asset.source ?: stringResource(R.string.asset_imported),
+                tile = { picture(Modifier.size(58.dp)) }, preview = { picture(Modifier.size(140.dp)) },
+                onClick = {
+                    host.assets.bankAsset = asset
+                    host.nav.open(SettingsFace.AssetBankItem, asset.id)
+                })
+        }
+    }
+    SettingLine("import-images", stringResource(R.string.asset_import_image), SettingGlyph.Folder, blocked = busy,
         onClick = {
             host.workshopDocument(WorkshopDocument.Images, null) { files ->
                 busy = true
@@ -60,31 +90,15 @@ internal fun AssetBank(host: SettingsHost, back: () -> Unit) {
             }
         })
     FormatImports(host)
-    val filters = listOf(stringResource(R.string.asset_all), stringResource(R.string.asset_imported), stringResource(R.string.asset_artworks))
-    val filter = host.assets.bankFilter
-    SettingLine("origin", stringResource(R.string.asset_origin), SettingGlyph.Database,
-        cycle = CardCycle(filters[filter], filter, filters.size, filters) {
-            host.assets.bankFilter = (filter + it).mod(filters.size)
-            host.assets.bankPage = 0
-        })
-    val assets = project.assets.asReversed().filter { filter == 0 || (it.source == null) == (filter == 1) }
-    if (assets.isEmpty()) {
-        PlateNote(stringResource(R.string.asset_bank_empty))
-        return
-    }
-    val page = host.assets.bankPage.coerceIn(0, (assets.size - 1) / ASSET_PAGE_SIZE)
-    AssetPage(page, assets.size) { host.assets.bankPage = it }
-    for (asset in assets.drop(page * ASSET_PAGE_SIZE).take(ASSET_PAGE_SIZE)) {
-        SettingLine(asset.id, asset.label, SettingGlyph.Image, chevron = true,
-            sub = asset.source ?: stringResource(R.string.asset_imported),
-            leading = {
-                if (asset.ext == "obj") ModelArt(store.picture(asset), Modifier.size(32.dp))
-                else AsyncImage(store.picture(asset), null, Modifier.size(32.dp), filterQuality = FilterQuality.None)
-            },
-            onClick = {
-                host.assets.bankAsset = asset
-                host.nav.open(SettingsFace.AssetBankItem, asset.id)
-            })
+}
+
+@Composable
+internal fun <T> AssetGrid(items: List<T>, content: @Composable (T) -> Unit) {
+    for (row in items.chunked(4)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (item in row) Box(Modifier.weight(1f)) { content(item) }
+            repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+        }
     }
 }
 

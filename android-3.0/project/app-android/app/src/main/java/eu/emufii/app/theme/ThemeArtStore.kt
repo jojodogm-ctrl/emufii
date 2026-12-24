@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.OpenableColumns
+import eu.emufii.app.R
 import eu.emufii.app.artwork.artworkResult
 import eu.emufii.app.artwork.saveArtworkBitmap
 import eu.emufii.app.gameart.WorkshopModel
@@ -40,6 +41,7 @@ internal data class ThemeArtLayer(
     val order: Int = 0,
     val duration: Int = 800,
     val intensity: Int = 12,
+    val fill: Boolean = false,
 )
 
 internal data class ThemeArtProject(val assets: List<ThemeArtAsset>, val layers: List<ThemeArtLayer>) {
@@ -168,12 +170,48 @@ internal class ThemeArtStore private constructor(private val context: Context) {
             ThemeArtLayer(badge, theme, screen = cardScreen, x = 0.91f, y = 0.13f, scale = 0.13f,
                 id = id("card-${cardScreen.name}"), asset = asset.id, surface = ArtSurface.Card, motion = ArtMotion.Appear),
         )
-        return withContext(Dispatchers.IO) {
-            writing.withLock {
-                val current = state.value
-                val added = extras.filter { candidate -> current.layers.none { it.id == candidate.id } }
-                added.isEmpty() || write(current.copy(layers = current.layers + added))
+        return addLayers(extras)
+    }
+
+    suspend fun installPolar(theme: String, cardScreen: ArtScreen): Boolean = withContext(Dispatchers.IO) {
+        val assets = PolarArt.entries.associateWith { art ->
+            val bitmap = art.bitmap()
+            try {
+                keep(context.getString(art.label), context.getString(R.string.polar_night), "polar:${art.name}", bitmap)
+                    ?: return@withContext false
+            } finally {
+                bitmap.recycle()
             }
+        }
+        fun layer(
+            art: PolarArt, x: Float, y: Float, size: Float, motion: ArtMotion = ArtMotion.Still,
+            surface: ArtSurface = ArtSurface.Background, order: Int = -10, slot: String = art.name,
+        ): ThemeArtLayer {
+            val asset = assets.getValue(art)
+            val screen = if (surface == ArtSurface.Card) cardScreen else ArtScreen.Main
+            val id = UUID.nameUUIDFromBytes("polar:$theme:$screen:$slot".toByteArray()).toString()
+            return ThemeArtLayer(asset.label, theme, screen, x, y, size, id, asset.id, surface, motion,
+                order = order, duration = if (motion == ArtMotion.Float) 2100 else 850, fill = art == PolarArt.Valley)
+        }
+        addLayers(listOf(
+            layer(PolarArt.Valley, 0.5f, 0.5f, 1f, order = -50),
+            layer(PolarArt.Moon, 0.82f, 0.23f, 0.17f),
+            layer(PolarArt.Cloud, 0.77f, 0.30f, 0.19f, ArtMotion.Float),
+            layer(PolarArt.Cabin, 0.15f, 0.62f, 0.21f),
+            layer(PolarArt.Pine, 0.067f, 0.61f, 0.27f),
+            layer(PolarArt.Pine, 0.90f, 0.60f, 0.30f, slot = "east"),
+            layer(PolarArt.Fox, 0.825f, 0.69f, 0.13f, ArtMotion.Float),
+            layer(PolarArt.Spark, 0.52f, 0.60f, 0.11f, ArtMotion.Burst, ArtSurface.Foreground, 5),
+            layer(PolarArt.Lantern, 0.08f, 0.16f, 0.14f, ArtMotion.Appear, ArtSurface.Card, 5),
+        ))
+    }
+
+    private suspend fun addLayers(extras: List<ThemeArtLayer>): Boolean = withContext(Dispatchers.IO) {
+        writing.withLock {
+            val current = state.value
+            if (extras.any { current.asset(it.asset) == null }) return@withLock false
+            val added = extras.filter { candidate -> current.layers.none { it.id == candidate.id } }
+            added.isEmpty() || write(current.copy(layers = current.layers + added))
         }
     }
 
@@ -203,7 +241,7 @@ internal class ThemeArtStore private constructor(private val context: Context) {
             .put("id", layer.id).put("label", layer.label).put("theme", layer.theme).put("asset", layer.asset)
             .put("screen", layer.screen.name).put("x", layer.x.toDouble()).put("y", layer.y.toDouble())
             .put("scale", layer.scale.toDouble()).put("surface", layer.surface.name).put("motion", layer.motion.name)
-            .put("game", layer.game).put("order", layer.order).put("duration", layer.duration).put("intensity", layer.intensity))
+            .put("game", layer.game).put("order", layer.order).put("duration", layer.duration).put("intensity", layer.intensity).put("fill", layer.fill))
         if (!prefs.edit().putString("assets", assets.toString()).putString("layers", layers.toString()).commit()) return false
         state.value = next
         return true
@@ -244,6 +282,7 @@ internal class ThemeArtStore private constructor(private val context: Context) {
                 game = item.optString("game").ifEmpty { null },
                 order = item.optInt("order").coerceIn(-50, 50),
                 duration = item.optInt("duration", 800).coerceIn(200, 3000),
+                fill = item.optBoolean("fill"),
                 intensity = item.optInt("intensity", 12).coerceIn(2, 32),
             ).takeIf { it.x.isFinite() && it.y.isFinite() && it.scale.isFinite() }
         }

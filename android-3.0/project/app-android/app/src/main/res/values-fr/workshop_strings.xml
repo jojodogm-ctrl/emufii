@@ -57,4 +57,15 @@
     <string name="asset_winter_snow">Neige d’hiver</string>
     <string name="asset_winter_burst">Rafale d’hiver</string>
     <string name="asset_winter_badge">Flocon sur la fiche</string>
+    <string name="polar_night">Nuit polaire</string>
+    <string name="polar_valley">Vallée boréale</string>
+    <string name="polar_moon">Lune de miel</string>
+    <string name="polar_cabin">Chalet enneigé</string>
+    <string name="polar_pine">Sapin givré</string>
+    <string name="polar_fox">Renard roux</string>
+    <string name="polar_spark">Étincelle</string>
+    <string name="polar_lantern">Lanterne</string>
+    <string name="polar_cloud">Nuage</string>
+    <string name="polar_fill">Remplir l’écran</string>
+    <string name="polar_body">Ajoute un ciel boréal, un village enneigé et un renard à ce thème.</string>
 </resources>

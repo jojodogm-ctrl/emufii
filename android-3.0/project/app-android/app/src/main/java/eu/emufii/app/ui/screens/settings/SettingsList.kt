@@ -279,6 +279,7 @@ internal fun SettingLine(
     preview: (@Composable () -> Unit)? = null,
     showBody: Boolean = false,
     console: Console? = null,
+    tile: (@Composable () -> Unit)? = null,
 ) {
     val lines = LocalLines.current ?: return
     val enabled = lines.live && !blocked
@@ -354,8 +355,7 @@ internal fun SettingLine(
             if (toggle != null) Sfx.toggle() else Sfx.click()
             act()
         }
-    Row(
-        Modifier
+    val frame = Modifier
             .fillMaxWidth()
             .heightIn(min = LINE_HEIGHT)
             .onSizeChanged { height = it.height; width = it.width }
@@ -363,7 +363,15 @@ internal fun SettingLine(
             .bringIntoViewRequester(bring)
             .then(stop)
             .then(if (danger) Modifier else Modifier.background(wellInk(), shape))
-            .padding(horizontal = 8.dp, vertical = if (showBody) 8.dp else if (sub != null || progress != null) 5.dp else 0.dp),
+    if (tile != null) {
+        Column(frame.padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            tile()
+            Text(label, fontSize = 11.sp, lineHeight = 14.sp, color = labelInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        return
+    }
+    Row(
+        frame.padding(horizontal = 8.dp, vertical = if (showBody) 8.dp else if (sub != null || progress != null) 5.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {

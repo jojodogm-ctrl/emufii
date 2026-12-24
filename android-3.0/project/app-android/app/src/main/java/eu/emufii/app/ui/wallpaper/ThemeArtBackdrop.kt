@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -81,6 +82,11 @@ internal fun ArtScenePreview(layers: List<Pair<ThemeArtLayer, File>>, modifier: 
         for ((layer, file) in layers) key(layer.id) {
             val side = minOf(width, height) * layer.scale
             val frame = Modifier.offset(width * layer.x - side / 2, height * layer.y - side / 2).size(side)
+            if (layer.fill) {
+                AsyncImage(file, layer.label, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds,
+                    filterQuality = FilterQuality.None)
+                continue
+            }
             val motion = layer.motion
             if (file.extension == "obj" && motion == ArtMotion.Spin) {
                 ModelArt(file, frame, if (animate) layer.duration * 4 else 0)

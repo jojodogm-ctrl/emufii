@@ -113,6 +113,17 @@ internal fun AssetHome(host: SettingsHost, back: () -> Unit) {
     val failure = stringResource(R.string.asset_save_failed)
     val screen = if (eu.emufii.app.ui.dual.dualScreen()) ArtScreen.Panel else ArtScreen.Main
     var adding by remember { mutableStateOf(false) }
+    SettingLine("polar-scene", stringResource(R.string.polar_night), SettingGlyph.Magic, blocked = adding,
+        sub = stringResource(R.string.polar_body), onClick = {
+            adding = true
+            scope.launch {
+                try {
+                    if (store.installPolar(theme, screen)) host.leave() else Notices.error(failure)
+                } finally {
+                    adding = false
+                }
+            }
+        })
     SettingLine("winter-scene", winter, SettingGlyph.Magic, blocked = adding,
         sub = stringResource(R.string.asset_winter_body), onClick = {
             adding = true
@@ -235,10 +246,11 @@ internal fun AssetImages(host: SettingsHost, back: () -> Unit) {
     }
     val page = state.imagePage.coerceIn(0, (images.size - 1) / ASSET_PAGE_SIZE)
     AssetPage(page, images.size) { state.imagePage = it }
-    for (image in images.drop(page * ASSET_PAGE_SIZE).take(ASSET_PAGE_SIZE)) {
+    AssetGrid(images.drop(page * ASSET_PAGE_SIZE).take(ASSET_PAGE_SIZE)) { image ->
         val label = image.label
         SettingLine(image.id, label, SettingGlyph.Image, chevron = true, first = image == images.first(),
-            sub = "${image.width} × ${image.height}", leading = { AssetThumbnail(image, Modifier.size(32.dp)) },
+            sub = "${image.width} × ${image.height}", tile = { AssetThumbnail(image, Modifier.size(58.dp)) },
+            preview = { AssetThumbnail(image, Modifier.size(140.dp)) },
             onClick = {
                 state.image = image
                 host.nav.open(SettingsFace.AssetUse, image.id)
@@ -419,40 +431,48 @@ internal fun AssetPlace(host: SettingsHost, back: () -> Unit) {
                 change(layer.copy(game = if (layer.game == null) target?.preferenceKey else null))
             })
     }
-    val anchor = artAnchors.indexOfFirst { it.x == layer.x && it.y == layer.y }.takeIf { it >= 0 } ?: 0
-    SettingLine("anchor", stringResource(R.string.asset_anchor), SettingGlyph.Grid,
-        cycle = artCycle(artAnchors, artAnchors[anchor], { stringResource(it.label) }) {
-            change(layer.copy(x = it.x, y = it.y))
-        })
-    ArtAmount("horizontal", R.string.asset_x, layer.x, 0f) { change(layer.copy(x = it)) }
-    ArtAmount("vertical", R.string.asset_y, layer.y, 0f) { change(layer.copy(y = it)) }
-    ArtAmount("scale", R.string.asset_scale, layer.scale, 0.05f) { change(layer.copy(scale = it)) }
+    if (asset.ext != "obj") {
+        SettingLine("fill", stringResource(R.string.polar_fill), SettingGlyph.Screen, toggle = layer.fill,
+            onClick = { change(layer.copy(fill = !layer.fill)) })
+    }
+    if (!layer.fill) {
+        val anchor = artAnchors.indexOfFirst { it.x == layer.x && it.y == layer.y }.takeIf { it >= 0 } ?: 0
+        SettingLine("anchor", stringResource(R.string.asset_anchor), SettingGlyph.Grid,
+            cycle = artCycle(artAnchors, artAnchors[anchor], { stringResource(it.label) }) {
+                change(layer.copy(x = it.x, y = it.y))
+            })
+        ArtAmount("horizontal", R.string.asset_x, layer.x, 0f) { change(layer.copy(x = it)) }
+        ArtAmount("vertical", R.string.asset_y, layer.y, 0f) { change(layer.copy(y = it)) }
+        ArtAmount("scale", R.string.asset_scale, layer.scale, 0.05f) { change(layer.copy(scale = it)) }
+    }
     val layerOrder = layer.order
     SettingLine("order", stringResource(R.string.asset_layer_order), SettingGlyph.Layout,
         cycle = CardCycle(layerOrder.toString(), layerOrder + 50, 0) { delta ->
             change(layer.copy(order = (layerOrder + delta).coerceIn(-50, 50)))
         })
-    SettingLine("motion", stringResource(R.string.asset_motion), SettingGlyph.Motion,
-        cycle = artCycle(ArtMotion.entries.filter {
-            (asset.ext != "obj" || it != ArtMotion.Snow && it != ArtMotion.Burst) &&
-                (it != ArtMotion.Burst || layer.surface == ArtSurface.Background || layer.surface == ArtSurface.Foreground)
-        },
-            layer.motion, { stringResource(it.label) }) {
-            change(layer.copy(motion = it))
-            replay++
-        })
-    if (layer.motion != ArtMotion.Still) {
-        SettingLine("duration", stringResource(R.string.asset_duration), SettingGlyph.Clock,
-            cycle = CardCycle("${layer.duration} ms", layer.duration / 100, 0) { delta ->
-                change(layer.copy(duration = (layer.duration + delta * 100).coerceIn(200, 3000)))
+    if (!layer.fill) {
+        SettingLine("motion", stringResource(R.string.asset_motion), SettingGlyph.Motion,
+            cycle = artCycle(ArtMotion.entries.filter {
+                (asset.ext != "obj" || it != ArtMotion.Snow && it != ArtMotion.Burst) &&
+                    (it != ArtMotion.Burst || layer.surface == ArtSurface.Background || layer.surface == ArtSurface.Foreground)
+            },
+                layer.motion, { stringResource(it.label) }) {
+                change(layer.copy(motion = it))
+                replay++
             })
-        if (layer.motion == ArtMotion.Snow || layer.motion == ArtMotion.Burst) {
-            SettingLine("particles", stringResource(R.string.asset_intensity), SettingGlyph.Magic,
-                cycle = CardCycle(layer.intensity.toString(), layer.intensity, 0) { delta ->
-                    change(layer.copy(intensity = (layer.intensity + delta).coerceIn(2, 32)))
+        if (layer.motion != ArtMotion.Still) {
+            SettingLine("duration", stringResource(R.string.asset_duration), SettingGlyph.Clock,
+                cycle = CardCycle("${layer.duration} ms", layer.duration / 100, 0) { delta ->
+                    change(layer.copy(duration = (layer.duration + delta * 100).coerceIn(200, 3000)))
                 })
+            if (layer.motion == ArtMotion.Snow || layer.motion == ArtMotion.Burst) {
+                SettingLine("particles", stringResource(R.string.asset_intensity), SettingGlyph.Magic,
+                    cycle = CardCycle(layer.intensity.toString(), layer.intensity, 0) { delta ->
+                        change(layer.copy(intensity = (layer.intensity + delta).coerceIn(2, 32)))
+                    })
+            }
+            SettingLine("preview-animation", stringResource(R.string.asset_preview_motion), SettingGlyph.Eye, onClick = { replay++ })
         }
-        SettingLine("preview-animation", stringResource(R.string.asset_preview_motion), SettingGlyph.Eye, onClick = { replay++ })
     }
     SettingLine("undo", stringResource(R.string.asset_undo), SettingGlyph.Refresh, blocked = undo.isEmpty(), onClick = {
         val last = undo.removeLastOrNull() ?: return@SettingLine

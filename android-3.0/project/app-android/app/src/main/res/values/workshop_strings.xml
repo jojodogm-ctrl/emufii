@@ -57,4 +57,15 @@
     <string name="asset_winter_snow">Winter snowfall</string>
     <string name="asset_winter_burst">Winter burst</string>
     <string name="asset_winter_badge">Winter card badge</string>
+    <string name="polar_night">Polar night</string>
+    <string name="polar_valley">Aurora valley</string>
+    <string name="polar_moon">Honey moon</string>
+    <string name="polar_cabin">Snow cabin</string>
+    <string name="polar_pine">Frost pine</string>
+    <string name="polar_fox">Ember fox</string>
+    <string name="polar_spark">Spark</string>
+    <string name="polar_lantern">Lantern</string>
+    <string name="polar_cloud">Cloud</string>
+    <string name="polar_fill">Fill screen</string>
+    <string name="polar_body">Add a night sky, a snowy village and a fox to this theme.</string>
 </resources>
