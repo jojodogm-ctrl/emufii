@@ -1000,6 +1000,8 @@
     <string name="page_edit_reset_again">Appuie encore</string>
     <string name="page_edit_adjust">Régler</string>
     <string name="page_editing">Tu composes ta page</string>
+    <string name="page_empty">Ta page est vide</string>
+    <string name="page_empty_about">Des jeux, des dossiers, des apps : tu y mets ce que tu veux.</string>
     <string name="page_block_folders">Dossiers</string>
     <string name="page_block_game">Épinglé</string>
     <plurals name="page_online_now">
@@ -1012,7 +1014,7 @@
     <string name="page_look_bare">Aucun</string>
     <string name="page_look_size">Taille</string>
     <string name="page_look_spacing">Espacement</string>
-    <string name="page_look_overlap">Chevauchement %1$d %%</string>
+    <string name="page_look_overlap">Recouvre %1$d %%</string>
     <string name="page_look_touching">Bord à bord</string>
     <string name="page_look_apart">Écart %1$d %%</string>
     <string name="page_look_standing">Affichage</string>
@@ -1046,7 +1048,7 @@
     <string name="page_block_remove">Retirer le bloc</string>
     <string name="page_look_of">%1$s · apparence</string>
     <string name="page_look_width">%1$d sur %2$d</string>
-    <string name="page_look_recent">Derniers joués d’abord</string>
+    <string name="page_look_recent">Récents d’abord</string>
     <string name="page_folder_new">Nouveau dossier</string>
     <string name="page_folder_name">Nom du dossier</string>
     <string name="page_folder_front">Jeu devant</string>

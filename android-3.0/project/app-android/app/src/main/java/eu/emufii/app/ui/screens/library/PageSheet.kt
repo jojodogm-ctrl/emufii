@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -87,6 +88,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -103,6 +105,7 @@ import eu.emufii.app.library.Rom
 import eu.emufii.app.settings.EmufiiOnline
 import eu.emufii.app.ui.FrostKind
 import eu.emufii.app.ui.LocalOnGlass
+import eu.emufii.app.ui.OnGlass
 import eu.emufii.app.ui.components.accented
 import eu.emufii.app.ui.components.fadingScroll
 import eu.emufii.app.ui.frost
@@ -123,6 +126,7 @@ import eu.emufii.app.ui.screens.settings.SettingGlyph
 import eu.emufii.app.ui.sky.RAIL_TABS
 import eu.emufii.app.ui.sky.ShellTab
 import eu.emufii.app.ui.sky.SkyIcon
+import eu.emufii.app.ui.sky.SkyPrimaryButton
 import eu.emufii.app.ui.tap
 import eu.emufii.app.ui.tapOrHold
 import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
@@ -271,17 +275,39 @@ private fun PageFace(
         Column(Modifier.fillMaxSize().pointerInput(edit) { detectTapGestures { if (edit.panel != null) edit.back() else if (edit.on) edit.touch(null) } }.padding(padding)) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 Box(Modifier.fillMaxSize().fadingScroll(scroll).padding(horizontal = gutter)) {
-                    PageGrid(slots, heights, edit, pad) { slot, spot ->
+                    PageGrid(slots, heights, edit, pad, Modifier.heightIn(min = if (edit.on) room + TOOLS_ROOM else 0.dp)) { slot, spot ->
                         PageBlockFace(slot, spot, ui, landOn, apps, actions, online.takeIf { !edit.on && slot.block.id == onlineAt })
                     }
+                }
+                if (slots.isEmpty()) EmptyPage(stops, Modifier.align(Alignment.Center)) {
+                    if (!edit.on) edit.start(page)
+                    edit.open(PagePanel.Kinds)
                 }
                 val inHand = slots.firstOrNull { it.block.id == edit.at }
                 // On the side the block leaves free, unless what it shows has yet to be a block.
                 val start = inHand != null && inHand.at > 0f && inHand.at + inHand.wide >= HomePage.COLUMNS - 0.01f && edit.panel.aboutBlock
                 PageSide(edit, ui, apps, actions.pile, start, narrow = area.width < NARROW_PAGE, live, gutter)
             }
-            PageFoot(live, pad, page, cursor, edit, actions, Modifier.padding(start = gutter, end = gutter + FOOT_END - FOOT_START))
+            PageFoot(live, pad, page, slots.isEmpty(), cursor, edit, actions, Modifier.padding(start = gutter, end = gutter + FOOT_END - FOOT_START))
         }
+    }
+}
+
+/** Nothing stands on the page: it says what it is for, and holds the way to start it. */
+@Composable
+private fun EmptyPage(stops: PageStops, modifier: Modifier, onAdd: () -> Unit) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    Column(
+        modifier.widthIn(max = EMPTY_WIDTH).blockGlass(stops) { 0f }.padding(horizontal = 26.dp, vertical = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(stringResource(R.string.page_empty), fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.Black, color = ink, textAlign = TextAlign.Center)
+        Text(
+            stringResource(R.string.page_empty_about), Modifier.padding(top = 5.dp, bottom = 15.dp),
+            fontSize = 12.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium, color = ink.copy(alpha = 0.7f), textAlign = TextAlign.Center,
+        )
+        // A stop of its own each time the cursor lands afresh: it comes back here, not on the keys at the page's foot.
+        key(stops.edit.landing) { OnGlass { SkyPrimaryButton(stringResource(R.string.page_add), onAdd, preferred = true) } }
     }
 }
 
@@ -398,7 +424,7 @@ private fun rememberPageApps(): List<LauncherApp> {
  * which asks twice.
  */
 @Composable
-private fun PageFoot(live: Boolean, pad: Boolean, page: HomePage, cursor: PageCursor, edit: PageEdit, actions: PageActions, modifier: Modifier) {
+private fun PageFoot(live: Boolean, pad: Boolean, page: HomePage, empty: Boolean, cursor: PageCursor, edit: PageEdit, actions: PageActions, modifier: Modifier) {
     val rom = cursor.rom
     val pile = cursor.pile
     FootLine(modifier, end = {
@@ -416,7 +442,7 @@ private fun PageFoot(live: Boolean, pad: Boolean, page: HomePage, cursor: PageCu
             else -> {
                 FootKey("X".takeIf { pad }, stringResource(R.string.page_edit), { edit.start(page) }, glyph = SettingGlyph.Pen, stop = live)
                 if (pad && (rom != null || pile != null)) FootKey("Y", stringResource(R.string.library_hint_multi), { pageKey(NavKey.Y, page, cursor, edit, actions) })
-                if (pad) FootKey("A", stringResource(if (rom != null) R.string.library_play else R.string.pad_hint_confirm), null)
+                if (pad && !empty) FootKey("A", stringResource(if (rom != null) R.string.library_play else R.string.pad_hint_confirm), null)
             }
         }
     }) {
@@ -653,7 +679,7 @@ private fun BlockPlate(block: PageBlock, spot: PageSpot, title: @Composable () -
                     shape = BlockShape, ringMax = RING, renew = edit.panel == null, focusIndicator = { Modifier },
                 ) else Modifier
             )
-            .then(if (block.look.plate) Modifier.blockGlass(stops, spot) else Modifier)
+            .then(if (block.look.plate) Modifier.blockGlass(stops) { stops.scroll.value + spot.moved() } else Modifier)
             .then(if (edit.on) Modifier.dotsUnder(spot) else Modifier),
     ) {
         CompositionLocalProvider(LocalBlockBring provides bring, LocalOnGlass provides block.look.plate) {
@@ -667,10 +693,10 @@ private fun BlockPlate(block: PageBlock, spot: PageSpot, title: @Composable () -
 }
 
 @Composable
-private fun Modifier.blockGlass(stops: PageStops, spot: PageSpot): Modifier {
+private fun Modifier.blockGlass(stops: PageStops, moved: () -> Float): Modifier {
     val frost = frost(SurfaceNames.CARD, FrostKind.Block) ?: return glass(BlockShape, BLOCK_LIFT, kind = FrostKind.Block)
     return liftShadow(BlockShape, BLOCK_LIFT, LocalEmufiiDarkTheme.current)
-        .frostFace(if (stops.soft) frost.still() else frost, BlockShape, moved = { stops.scroll.value + spot.moved() })
+        .frostFace(if (stops.soft) frost.still() else frost, BlockShape, moved = moved)
 }
 
 /**
@@ -1133,6 +1159,7 @@ private val KEY_NAME_SMALL = 58.dp
 private val KEY_MIN = 40.dp
 /** Under this wide a page's column has no room for one case. */
 private val NARROW_PAGE = 640.dp
+private val EMPTY_WIDTH = 330.dp
 private val MEDAL_STEP = 7.dp
 private val SPINE_GAP = 1.5.dp
 private val SPINE_MIN = 6.dp

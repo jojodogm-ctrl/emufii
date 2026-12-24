@@ -1,8 +1,6 @@
 package eu.emufii.app.ui.screens.library
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,16 +19,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import eu.emufii.app.R
 import eu.emufii.app.library.GameFolder
 import eu.emufii.app.ui.Sfx
+import eu.emufii.app.ui.components.SlideTrack
 import eu.emufii.app.ui.components.fadingScroll
 import eu.emufii.app.ui.nav.NavDir
 import eu.emufii.app.ui.nav.NavKey
@@ -395,35 +390,12 @@ private fun LookField(live: Boolean, onTurn: ((Int) -> Unit)?, onActivate: () ->
 @Composable
 private fun LookSlider(
     label: String, value: String, at: Float, zero: Float, live: Boolean, onTurn: (Int) -> Unit, onSlide: (Float) -> Unit,
-) {
-    val slide by rememberUpdatedState(onSlide)
-    val accent = accentUi()
-    val ink = MaterialTheme.colorScheme.onSurface
-    LookField(live, onTurn, { onTurn(1) }) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            LookLabel(label, Modifier.weight(1f))
-            Text(value, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = accent, maxLines = 1)
-        }
-        Canvas(
-            Modifier
-                .fillMaxWidth()
-                .height(THUMB + 6.dp)
-                .pointerInput(live) {
-                    if (live) detectHorizontalDragGestures { change, _ -> slide(((change.position.x - THUMB.toPx() / 2f) / (size.width - THUMB.toPx())).coerceIn(0f, 1f)) }
-                }
-        ) {
-            val r = THUMB.toPx() / 2f
-            val y = size.height / 2f
-            fun x(share: Float) = r + share.coerceIn(0f, 1f) * (size.width - r * 2f)
-            val track = 4.5.dp.toPx()
-            drawLine(ink.copy(alpha = 0.14f), Offset(r, y), Offset(size.width - r, y), track, StrokeCap.Round)
-            if (zero > 0f && zero < 1f) drawLine(ink.copy(alpha = 0.5f), Offset(x(zero), y - 5.dp.toPx()), Offset(x(zero), y + 5.dp.toPx()), 1.dp.toPx())
-            drawLine(accent, Offset(x(zero), y), Offset(x(at), y), track, StrokeCap.Round)
-            drawCircle(Color.Black.copy(alpha = 0.16f), r + 0.6.dp.toPx(), Offset(x(at), y + 1.dp.toPx()))
-            drawCircle(accent, r, Offset(x(at), y))
-            drawCircle(Color.White, r - 1.6.dp.toPx(), Offset(x(at), y))
-        }
+) = LookField(live, onTurn, { onTurn(1) }) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        LookLabel(label, Modifier.weight(1f))
+        Text(value, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = accentUi(), maxLines = 1)
     }
+    SlideTrack(at, zero = zero, enabled = live, onSlide = onSlide)
 }
 
 @Composable
@@ -454,5 +426,4 @@ private fun LookChoice(label: String, first: String, second: String, onSecond: B
     }
 }
 
-private val THUMB = 13.dp
 private const val ASK_AGAIN_MS = 3000L

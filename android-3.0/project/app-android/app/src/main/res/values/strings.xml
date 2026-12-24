@@ -1004,6 +1004,8 @@
     <string name="page_edit_reset_again">Press again</string>
     <string name="page_edit_adjust">Adjust</string>
     <string name="page_editing">Editing your page</string>
+    <string name="page_empty">Your page is empty</string>
+    <string name="page_empty_about">Games, folders, apps: put whatever you like on it.</string>
     <string name="page_block_folders">Folders</string>
     <string name="page_block_game">Pinned</string>
     <plurals name="page_online_now">
@@ -1049,7 +1051,7 @@
     <string name="page_block_remove">Remove the block</string>
     <string name="page_look_of">%1$s · how it looks</string>
     <string name="page_look_width">%1$d of %2$d</string>
-    <string name="page_look_recent">Last played first</string>
+    <string name="page_look_recent">Recent first</string>
     <string name="page_folder_new">New folder</string>
     <string name="page_folder_name">Folder name</string>
     <string name="page_folder_front">Game in front</string>

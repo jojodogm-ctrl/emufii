@@ -18,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.focusProperties
@@ -30,9 +31,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
@@ -47,12 +51,14 @@ import eu.emufii.app.artwork.rememberHeroArt
 import eu.emufii.app.library.Console
 import eu.emufii.app.ui.FROST_FACE_WINDOW
 import eu.emufii.app.ui.FROST_FACE_BARE
+import eu.emufii.app.ui.components.SlideTrack
 import eu.emufii.app.ui.components.drawChevronGlyph
 import eu.emufii.app.ui.glass
 import eu.emufii.app.ui.screens.library.CoverArt
 import eu.emufii.app.ui.screens.library.PopupTokens
 import eu.emufii.app.ui.screens.library.plateInk
 import eu.emufii.app.ui.screens.library.wellInk
+import eu.emufii.app.ui.screens.settings.LineToggle
 import eu.emufii.app.ui.screens.settings.SettingGlyph
 import eu.emufii.app.ui.screens.settings.SettingGlyphIcon
 import eu.emufii.app.ui.sky.friends.Glyphs
@@ -156,28 +162,30 @@ private fun DockGameHeader(modifier: Modifier, state: DsRuntimeUiState, resume: 
     val rom = remember(ref) { ref?.toRom() }
     val banner by if (rom == null) rememberHeroArt(state.title, Console.DS) else rememberHeroArt(rom)
     val corner = RoundedCornerShape(PopupTokens.itemCorner)
-    Box(modifier.clip(corner).background(Night.label)) {
-        if (banner != null) AsyncImage(model = banner, contentDescription = null, modifier = Modifier.matchParentSize(),
-            contentScale = ContentScale.Crop)
-        Box(Modifier.matchParentSize().background(Brush.horizontalGradient(listOf(
-            Night.floor, Night.floor.copy(alpha = .83f), Night.label.copy(alpha = .14f)))))
+    val ink = if (banner == null) MaterialTheme.colorScheme.onSurface else Color.White
+    Box(modifier.clip(corner).background(if (banner == null) wellInk() else Night.label)) {
+        if (banner != null) {
+            AsyncImage(model = banner, contentDescription = null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+            Box(Modifier.matchParentSize().background(Brush.horizontalGradient(listOf(
+                Night.floor, Night.floor.copy(alpha = .83f), Night.label.copy(alpha = .14f)))))
+        }
         Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, top = 10.dp, bottom = 2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 if (rom != null) CoverArt(rom, Modifier.size(35.dp, 44.dp), RoundedCornerShape(4.dp), initialsSize = 13.sp)
-                else Box(Modifier.size(35.dp, 44.dp).background(Color.White.copy(alpha = .12f), RoundedCornerShape(4.dp)),
+                else Box(Modifier.size(35.dp, 44.dp).background(ink.copy(alpha = .12f), RoundedCornerShape(4.dp)),
                     contentAlignment = Alignment.Center) {
-                    SettingGlyphIcon(SettingGlyph.Handheld, Color.White, size = 23.dp)
+                    SettingGlyphIcon(SettingGlyph.Handheld, ink, size = 23.dp)
                 }
                 Column {
-                    Text(state.title, color = Color.White, fontSize = 17.sp, lineHeight = 19.sp, fontWeight = FontWeight.Black,
+                    Text(state.title, color = ink, fontSize = 17.sp, lineHeight = 19.sp, fontWeight = FontWeight.Black,
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         val room = if (state.roomCode.isBlank()) "Nintendo DS" else stringResource(R.string.ds_player_room, state.roomCode)
-                        Text(room, color = Color.White.copy(alpha = .85f), fontSize = 11.sp,
+                        Text(room, color = ink.copy(alpha = .85f), fontSize = 11.sp,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                         Spacer(Modifier.size(4.dp).background(socialUi(), CircleShape))
                         Text(stringResource(if (state.host) R.string.fp_seat_host else R.string.onb_account_state_guest),
-                            color = Color.White, fontSize = 11.sp, maxLines = 1)
+                            color = ink, fontSize = 11.sp, maxLines = 1)
                     }
                 }
             }
@@ -349,9 +357,14 @@ private fun DockSlider(modifier: Modifier, label: String, value: Int, range: Int
             Text(label, fontWeight = FontWeight.SemiBold)
             Text("$value%", color = accentUi(), fontWeight = FontWeight.Bold)
         }
-        Slider(value.toFloat(), onValueChange = { change((it / step).roundToInt() * step) },
-            modifier = Modifier.fillMaxWidth().height(48.dp).focusProperties { canFocus = false }.semantics { contentDescription = label },
-            valueRange = range.first.toFloat()..range.last.toFloat(), colors = SliderDefaults.colors(thumbColor = accentUi(), activeTrackColor = accentUi()))
+        val first = range.first.toFloat()
+        val room = range.last - first
+        val set: (Float) -> Unit = { change((it / step).roundToInt() * step) }
+        SlideTrack((value - first) / room, Modifier.height(44.dp).semantics {
+            contentDescription = label
+            progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), first..range.last.toFloat())
+            setProgress { set(it); true }
+        }) { set(first + it * room) }
     }
 }
 
@@ -375,8 +388,7 @@ private fun DockSwitch(label: String, selected: Boolean, tag: String, enabled: B
         verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else .5f))
-        Switch(checked = selected, onCheckedChange = null, enabled = enabled,
-            colors = SwitchDefaults.colors(checkedTrackColor = accentUi(), checkedThumbColor = onAccentUi()))
+        Box(Modifier.alpha(if (enabled) 1f else .5f)) { LineToggle(selected) }
     }
 }
 

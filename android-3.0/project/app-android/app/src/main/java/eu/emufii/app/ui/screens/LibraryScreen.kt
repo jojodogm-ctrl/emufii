@@ -43,6 +43,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.background
+import eu.emufii.app.ui.theme.Lift
 import eu.emufii.app.ui.theme.Teal
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
@@ -74,7 +75,9 @@ import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -130,7 +133,9 @@ import eu.emufii.app.profile.Profile
 import eu.emufii.app.settings.SettingsStore
 import eu.emufii.app.ui.LocalCardRom
 import eu.emufii.app.ui.LocalSharedMotion
+import eu.emufii.app.ui.OnGlass
 import eu.emufii.app.ui.PageArt
+import eu.emufii.app.ui.glass
 import eu.emufii.app.ui.components.AddGamesChip
 import eu.emufii.app.ui.components.BankSeam
 import eu.emufii.app.ui.components.FolderMark
@@ -206,6 +211,7 @@ import eu.emufii.app.ui.screens.library.launchSolo
 import eu.emufii.app.ui.screens.library.DsSoloDialog
 import eu.emufii.app.ui.screens.library.LibraryScreenState
 import eu.emufii.app.ui.screens.library.tabOrder
+import eu.emufii.app.ui.screens.library.wellInk
 import eu.emufii.app.ui.sky.LocalShellNavigation
 import eu.emufii.app.ui.sky.LocalShellPadding
 import eu.emufii.app.ui.sky.LocalSky
@@ -221,7 +227,6 @@ import eu.emufii.app.ui.sky.SkyTintEffect
 import eu.emufii.app.ui.sky.labelPlate
 import eu.emufii.app.ui.tap
 import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
-import eu.emufii.app.ui.theme.LocalEmufiiOledTheme
 import eu.emufii.app.ui.theme.Spacing
 import eu.emufii.app.ui.theme.themeBlock
 import eu.emufii.app.ui.theme.plate
@@ -1007,7 +1012,10 @@ internal fun LibraryScreen(
             )
 
             ui.loading && !ui.hasEntries -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.lib_scanning), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.lib_scanning), Modifier.labelPlate(PillShape).padding(horizontal = 20.dp, vertical = 10.dp),
+                    fontSize = 14.5.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurface,
+                )
             }
 
             !ui.hasEntries -> EmptyLibrary(
@@ -1960,51 +1968,62 @@ private fun TopRow(
 
 @Composable
 private fun NoMatch(query: String, onClear: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)) {
-        Text(
-            if (query.isBlank()) stringResource(R.string.library_tab_empty) else stringResource(R.string.library_search_none, query.trim()),
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Black,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center
-        )
-        if (query.isNotBlank()) SkyGhostButton(label = stringResource(R.string.library_clear_search), onClick = onClear)
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.glass(RoundedCornerShape(18.dp), lift = Lift.card).padding(horizontal = 26.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                if (query.isBlank()) stringResource(R.string.library_tab_empty) else stringResource(R.string.library_search_none, query.trim()),
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Black,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
+            if (query.isNotBlank()) OnGlass { SkyGhostButton(label = stringResource(R.string.library_clear_search), onClick = onClear) }
+        }
     }
 }
 
 @Composable
 private fun EmptyLibrary(title: String, body: String, onAdd: () -> Unit, onPickFolder: () -> Unit, onRescan: (() -> Unit)?) {
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .padding(LocalShellPadding.current)
             .fadingScroll()
             .padding(horizontal = Spacing.xxl, vertical = Spacing.xl),
-        verticalArrangement = Arrangement.spacedBy(Spacing.l, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally
+        contentAlignment = Alignment.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(96.dp)
-                .riseIn(0)
-                .plate(CircleShape, LocalEmufiiDarkTheme.current, LocalEmufiiOledTheme.current, lift = 0.dp),
-            contentAlignment = Alignment.Center
+        Column(
+            Modifier.widthIn(max = 560.dp).glass(RoundedCornerShape(24.dp)).padding(horizontal = 32.dp, vertical = 26.dp),
+            verticalArrangement = Arrangement.spacedBy(Spacing.m),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            FolderMark(size = 46.dp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Text(title, fontSize = 26.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center, modifier = Modifier.riseIn(1))
-        Text(
-            body,
-            fontSize = 15.sp,
-            lineHeight = 22.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(max = 520.dp).riseIn(2)
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.riseIn(3)) {
-            SkyPrimaryButton(label = stringResource(R.string.library_add_games), onClick = onAdd, large = true)
-            SkyGhostButton(label = stringResource(R.string.lib_choose_folder), onClick = onPickFolder)
-            if (onRescan != null) SkyGhostButton(label = stringResource(R.string.library_rescan), onClick = onRescan)
+            OnGlass {
+                Box(Modifier.size(64.dp).riseIn(0).background(wellInk(), CircleShape), contentAlignment = Alignment.Center) {
+                    FolderMark(size = 30.dp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(title, fontSize = 24.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center, modifier = Modifier.riseIn(1))
+                Text(
+                    body,
+                    fontSize = 14.5.sp,
+                    lineHeight = 21.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.riseIn(2)
+                )
+                FlowRow(
+                    Modifier.padding(top = 6.dp).riseIn(3),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    SkyPrimaryButton(label = stringResource(R.string.library_add_games), onClick = onAdd)
+                    SkyGhostButton(label = stringResource(R.string.lib_choose_folder), onClick = onPickFolder)
+                    if (onRescan != null) SkyGhostButton(label = stringResource(R.string.library_rescan), onClick = onRescan)
+                }
+            }
         }
     }
 }
