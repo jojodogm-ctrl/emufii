@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-18",
+  "updated": "2026-12-24",
   "catalogue": "android-3",
   "files": {
     "catalogue/3ds.json.gz": {
@@ -292,9 +292,9 @@
       "rows": 0
     },
     "compat.json.gz": {
-      "packed": "0af6655c5c51baf80ca147ce9fb33f68bdad89a924defa74ddd954b2dd2cd46c",
-      "sha256": "bcfd26a3a29ddc7ace83f837882c672977005326242adb54dd8bf531df3f014e",
-      "bytes": 6497890,
+      "packed": "6b6d5bc1f9c5f36f161555b60618c01b35c2cbae82a8534d48813699cdbc63a6",
+      "sha256": "33b47a80bb83dca6a033287e0da7973f0f7aa38c0a2f768b9ecfa85ac338d860",
+      "bytes": 6498010,
       "rows": 68090
     },
     "titles.json.gz": {
@@ -310,10 +310,10 @@
       "rows": 0
     },
     "meta.json.gz": {
-      "packed": "500c8088c5fcb191106b8480c626f2dba7c501398dd725615bde2171e3283a5e",
-      "sha256": "e1fc30abd807c61a783be11f77fe5eaae5732f272b4132b32b309c23ff8e04bf",
-      "bytes": 3069915,
-      "rows": 12001
+      "packed": "49d296f7b84ec29187d665bf0089cc54c603eff4ce541e95dba4529beaf3e5c3",
+      "sha256": "a1adf6ae497026ba43c06177d40e9a77fd6ca426d58b74575a98c679d2cdeda9",
+      "bytes": 3070277,
+      "rows": 12002
     }
   },
   "inputs": {

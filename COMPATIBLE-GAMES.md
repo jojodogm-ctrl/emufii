@@ -22,7 +22,7 @@ These lists cover the multiplayer modes below. Some regional releases have diffe
 
 | Console | Emulator | Games |
 | --- | --- | ---: |
-| [Sw](#sw) | Eden | 231 |
+| [Sw](#sw) | Eden | 232 |
 | [3DS](#3ds) | Azahar | 212 |
 | [Wii](#wii) | Dolphin | 1314 |
 | [GC](#gc) | Dolphin | 433 |
@@ -1387,7 +1387,7 @@ If the card offers standard DS wireless, two to four players can use identical, 
 Games with local wireless play.
 
 <details>
-<summary><b>Show the 231 games</b></summary>
+<summary><b>Show the 232 games</b></summary>
 
 - 20XX
 - Ace of Seafood
@@ -1577,6 +1577,7 @@ Games with local wireless play.
 - Super Beat Sports™
 - Super Bomberman R
 - Super Kirby Clash™
+- Super Mario™ 3D World + Bowser’s Fury
 - Super Mario Maker™ 2
 - Super Mario Party™
 - Super Smash Bros.™ Ultimate
