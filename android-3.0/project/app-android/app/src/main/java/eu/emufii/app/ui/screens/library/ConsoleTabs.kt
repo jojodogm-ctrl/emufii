@@ -9,7 +9,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -83,7 +82,6 @@ import eu.emufii.app.R
 import eu.emufii.app.library.Console
 import eu.emufii.app.ui.Beat
 import eu.emufii.app.ui.Ease
-import eu.emufii.app.ui.Motion
 import eu.emufii.app.ui.beat
 import eu.emufii.app.ui.components.SkeletonSheen
 import eu.emufii.app.ui.components.rememberSkeletonSheen
@@ -521,85 +519,10 @@ private fun StripTab(label: String, count: Int, selected: Boolean, fontSize: Tex
     }
 }
 
-/** Y's hint over the art, on the consoles' floor. Shown to the finger too, with dots for the key: it opens what Y opens. */
-@Composable
-internal fun StripOptions(pad: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, label: Boolean = true) {
-    val ink = MaterialTheme.colorScheme.onSurface
-    val floor = stripFloor()
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val sink by animateFloatAsState(if (pressed) 1f else 0f, Motion.press(), label = "options-press")
-    Row(
-        modifier
-            .height(TouchTarget)
-            .graphicsLayer {
-                val s = 1f - PRESS_DROP * sink
-                scaleX = s
-                scaleY = s
-            }
-            .stripPlate(if (label) StripFloor else StripDisc)
-            .focusProperties { canFocus = false }
-            .tap(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
-            // Without its word, a disc the apps' size.
-            .padding(start = if (label) FLOOR_INSET else (TouchTarget - KEY_DISC) / 2, end = if (label) 15.dp else (TouchTarget - KEY_DISC) / 2),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (pad) KeyFace("Y", KEY_DISC, ink, floor, 12.sp) else MoreDots(ink, floor)
-        if (label) Text(stringResource(R.string.library_hint_multi), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = ink, maxLines = 1)
-    }
-}
-
-/**
- * What the row under it shows, on the plate the consoles had: the open pile's name and how many games it holds, or the
- * way [down] to the page when the row is every game; the apps' shelf while they show.
- */
-@Composable
-internal fun StripPage(label: String, count: Int?, onClick: () -> Unit, modifier: Modifier = Modifier, down: Boolean = true) {
-    val ink = MaterialTheme.colorScheme.onSurface
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val sink by animateFloatAsState(if (pressed) 1f else 0f, Motion.press(), label = "page-press")
-    Row(
-        modifier
-            .height(TouchTarget)
-            .graphicsLayer {
-                val s = 1f - PRESS_DROP * sink
-                scaleX = s
-                scaleY = s
-            }
-            .stripPlate(StripFloor)
-            .focusProperties { canFocus = false }
-            .tap(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 15.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (down) Canvas(Modifier.size(11.dp, 6.dp)) {
-            val w = 1.8.dp.toPx()
-            drawLine(ink, Offset(0f, 0f), Offset(size.width / 2f, size.height), w, androidx.compose.ui.graphics.StrokeCap.Round)
-            drawLine(ink, Offset(size.width / 2f, size.height), Offset(size.width, 0f), w, androidx.compose.ui.graphics.StrokeCap.Round)
-        }
-        Text(label, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = ink, maxLines = 1)
-        if (count != null) Text(count.toString(), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ink.copy(alpha = 0.62f), maxLines = 1)
-    }
-}
-
-@Composable
-private fun MoreDots(disc: Color, dot: Color) {
-    Canvas(Modifier.size(KEY_DISC)) {
-        drawCircle(disc)
-        val r = 1.7.dp.toPx()
-        val step = 5.dp.toPx()
-        for (i in -1..1) drawCircle(dot, r, center + Offset(i * step, 0f))
-    }
-}
-
-/** 36 dp drawn in the 48 dp row; the chip 3 dp inside it, the key disc concentric with its rounded end. */
-internal val FLOOR_INSET = 6.dp
+/** 36 dp drawn in the 48 dp row; the chip 3 dp inside it. */
+private val FLOOR_INSET = 6.dp
 private val CHIP_INSET = 9.dp
 private val FLOOR_GAP = 3.dp
-private val KEY_DISC = 24.dp
 private val STRIP_LIFT = 6.dp
 private val CHIP_LIFT = 3.dp
 private val CHIP_NIGHT: Color get() = themeColor("library.console-tabs.chip-night", 0xFF2A2638)
@@ -612,7 +535,5 @@ private val REST_BAR = 10.dp
 private val REST_GAP = 18.dp
 private val REST_LEAST = 26.dp
 private val REST_EDGE = 14.dp
-private const val PRESS_DROP = 0.03f
 internal val StripFloor: Shape = InsetPill(0.dp, FLOOR_INSET)
 private val ConsoleFloor: Shape = InsetPill(0.dp, 4.dp)
-internal val StripDisc: Shape = InsetPill(FLOOR_INSET, FLOOR_INSET)

@@ -63,6 +63,8 @@ internal data class LibraryUiState(
     val folderUri: Uri? = null,
     val loading: Boolean = false,
     val games: List<Rom> = emptyList(),
+    /** How many of [games] open the home row for having been played last. */
+    val recents: Int = 0,
     /** Every game the filters let through, whatever the tab or the search. */
     val shown: List<Rom> = emptyList(),
     /** Consoles that have at least one shown game, in console order: the tabs. */
@@ -205,6 +207,7 @@ internal class LibraryScreenState(
         val games = if (needle.isNotEmpty()) eu.emufii.app.library.GameSearch.find(shelf.source, needle) else shelf.row(tab.pile, rowOrder)
         shelf.source to LibraryUiState(
             games = games,
+            recents = if (needle.isNotEmpty() || tab.pile != null || rowOrder.sort == LibrarySort.MANUAL) 0 else games.take(rowOrder.recentFirst).count { PlayLog.lastAt(it) > 0L },
             shown = shelf.shown,
             consoles = shelf.consoles,
             total = shelf.shown.size,

@@ -998,6 +998,11 @@
     <string name="page_edit_reset">Réinitialiser la page</string>
     <string name="page_edit_reset_again">Rappuie pour réinitialiser</string>
     <string name="page_edit_adjust">Régler</string>
+    <string name="page_editing">Tu composes ta page</string>
+    <string name="page_block_folders">Dossiers</string>
+    <string name="page_look">Apparence</string>
+    <string name="page_look_glass">Verre</string>
+    <string name="page_look_bare">Aucun</string>
     <string name="page_look_size">Taille</string>
     <string name="page_look_spacing">Espacement</string>
     <string name="page_look_overlap">Chevauchement %1$d %%</string>

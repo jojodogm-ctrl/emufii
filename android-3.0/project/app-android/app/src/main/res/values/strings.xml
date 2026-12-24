@@ -1002,6 +1002,11 @@
     <string name="page_edit_reset">Reset the page</string>
     <string name="page_edit_reset_again">Press again to reset</string>
     <string name="page_edit_adjust">Adjust</string>
+    <string name="page_editing">Editing your page</string>
+    <string name="page_block_folders">Folders</string>
+    <string name="page_look">How it looks</string>
+    <string name="page_look_glass">Glass</string>
+    <string name="page_look_bare">None</string>
     <string name="page_look_size">Size</string>
     <string name="page_look_spacing">Spacing</string>
     <string name="page_look_overlap">Overlap %1$d %%</string>

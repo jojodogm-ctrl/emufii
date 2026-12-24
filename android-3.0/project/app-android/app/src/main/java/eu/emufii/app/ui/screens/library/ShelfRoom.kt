@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,7 +32,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.scale
@@ -41,9 +39,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -51,7 +47,6 @@ import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import eu.emufii.app.R
 import eu.emufii.app.ui.rememberAnimationsEnabled
-import eu.emufii.app.ui.sky.skyTap
 import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
 import eu.emufii.app.ui.theme.LocalEmufiiOledTheme
 
@@ -256,47 +251,6 @@ private fun DrawScope.contactShadow(shadow: Color, floor: Float, caseWidth: Floa
             center = Offset(w / 2f, floor)
         )
     }
-}
-
-/**
- * The apps' shelf, beside the consoles': a pad stop, unlike the shelves that LB and RB step through. While the apps
- * are [shown] it is the open shelf, an ink disc with its dots in the strip's floor, and pressing it goes back to the games.
- */
-@Composable
-internal fun AppsButton(enabled: Boolean, shown: Boolean, onClick: () -> Unit, strip: Boolean = true) {
-    val label = stringResource(R.string.panel_apps)
-    val ink = MaterialTheme.colorScheme.onSurface
-    val floor = stripFloor()
-    val open = androidx.compose.animation.core.animateFloatAsState(if (shown) 1f else 0f, eu.emufii.app.ui.beat(200), label = "apps-open")
-    val inset = with(androidx.compose.ui.platform.LocalDensity.current) { FLOOR_INSET.toPx() }
-    Box(
-        Modifier
-            .size(eu.emufii.app.ui.theme.TouchTarget)
-            .stripPlate(StripDisc)
-            .drawBehind {
-                if (open.value > 0f) drawOutline(StripDisc.createOutline(size, layoutDirection, this), ink.copy(alpha = open.value))
-            }
-            .semantics {
-                contentDescription = label
-                selected = shown
-            }
-            // The strip drops into the row's band, level with the grown case's top: seen whole, the button was not
-            // above the row, and Up from the carousel found nothing.
-            .skyTap(CircleShape, enabled = enabled, navBounds = if (strip) ({ it.copy(bottom = it.top + inset) }) else null, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) { AppsGlyph { androidx.compose.ui.graphics.lerp(ink.copy(alpha = 0.85f), floor, open.value) } }
-}
-
-@Composable
-private fun AppsGlyph(ink: () -> Color) {
-    Spacer(
-        Modifier.size(16.dp).drawBehind {
-            val tint = ink()
-            val r = 2.6.dp.toPx()
-            val step = (size.width - r * 2) / 2f
-            for (row in 0..2) for (col in 0..2) drawCircle(tint, r, Offset(r + col * step, r + row * step))
-        }
-    )
 }
 
 /**

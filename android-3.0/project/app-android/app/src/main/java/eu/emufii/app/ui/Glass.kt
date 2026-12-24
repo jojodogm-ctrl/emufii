@@ -85,9 +85,12 @@ data class FrostFace(val top: Color, val foot: Color) {
 data class Rim(val hairline: Color, val light: Color)
 
 /** How a surface is frosted here: [pane] through the [frosting] under its [face], or the face alone where [pane] is null. */
-class Frost(val pane: Backdrop?, val face: FrostFace, val rim: Rim, internal val frosting: BackdropEffectScope.() -> Unit) {
+class Frost internal constructor(val pane: Backdrop?, val face: FrostFace, val rim: Rim, internal val frosting: Frosting) {
     /** For what is too small, or too many on a page, to blur anything. */
     internal fun bare() = Frost(null, face.atLeast(FROST_FACE_BARE), rim, frosting)
+
+    /** Over a picture that is soft already: its colours go through the glass, and nothing is blurred twice. */
+    internal fun still() = Frost(pane, face, rim, frosting.copy(radius = 0.dp))
 }
 
 /** Null where [surface] stays as it was: OLED's black plates, and a theme that lays its own picture on it. */
@@ -125,7 +128,7 @@ private fun frostInk(kind: FrostKind): FrostFace {
 private fun Color.lit(k: Float) = Color((red * k).coerceAtMost(1f), (green * k).coerceAtMost(1f), (blue * k).coerceAtMost(1f))
 
 /** By value, so a plate composed again keeps the effect it already has. */
-private data class Frosting(val night: Boolean, val radius: Dp) : (BackdropEffectScope) -> Unit {
+internal data class Frosting(val night: Boolean, val radius: Dp) : (BackdropEffectScope) -> Unit {
     override fun invoke(scope: BackdropEffectScope) = scope.frosting(night, radius)
 }
 
@@ -135,7 +138,7 @@ private data class Frosting(val night: Boolean, val radius: Dp) : (BackdropEffec
  */
 private fun BackdropEffectScope.frosting(night: Boolean, radius: Dp) {
     if (night) colorControls(-NIGHT_HOLD, 1f - 2f * NIGHT_HOLD, NIGHT_DEPTH) else colorControls(DAY_HOLD, 1f - 2f * DAY_HOLD, DAY_DEPTH)
-    blur(radius.toPx())
+    if (radius > 0.dp) blur(radius.toPx())
 }
 
 @Composable

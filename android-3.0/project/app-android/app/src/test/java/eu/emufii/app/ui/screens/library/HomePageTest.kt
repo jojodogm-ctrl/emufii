@@ -15,6 +15,7 @@ class HomePageTest {
             PageBlock.Shelf("classics", PileId.Folder("a1b2c3d4"), span = 2, look = spinesTight),
             PageBlock.Shelf("everything"),
             PageBlock.Game("pinned", "NTR-ADAE", look = BlockLook(size = 1.5f)),
+            PageBlock.Apps("medals", span = 3, look = BlockLook(names = false)),
         )
     )
 
@@ -69,12 +70,19 @@ class HomePageTest {
         assertEquals("mario-us", pinned(entries + ("mario-us" to emptyList()), "mario-us", { it.first }, { it.second })?.first)
     }
 
+    @Test fun aBlockLeftOutGivesItsColumnsToTheNext() {
+        fun shelf(id: String, span: Int) = PageBlock.Shelf(id, span = span)
+        val page = HomePage(listOf(shelf("a", 2), shelf("b", 2), shelf("c", 2), shelf("d", 2)))
+        assertEquals(listOf(listOf("a", "c"), listOf("d")), page.lines { it.id != "b" }.map { line -> line.map { it.id } })
+        assertEquals(emptyList<List<PageBlock>>(), page.lines { false })
+    }
+
     @Test fun blocksFillTheirLineUntilItsColumnsAreTaken() {
         fun shelf(id: String, span: Int) = PageBlock.Shelf(id, span = span)
         val lines = HomePage(listOf(shelf("a", 2), shelf("b", 1), shelf("c", 2), shelf("d", 4), shelf("e", 1), shelf("f", 9))).lines()
         assertEquals(listOf(listOf("a", "b"), listOf("c"), listOf("d"), listOf("e"), listOf("f")), lines.map { line -> line.map { it.id } })
         assertEquals(emptyList<List<PageBlock>>(), HomePage(emptyList()).lines())
-        assertEquals(listOf(listOf("piles"), listOf("recent", "all")), HomePage.Shipped.lines().map { line -> line.map { it.id } })
+        assertEquals(listOf(listOf("piles"), listOf("recent", "all"), listOf("online", "apps")), HomePage.Shipped.lines().map { line -> line.map { it.id } })
     }
 
     @Test fun thePagePlayersFindFirstComesBackAsItShips() {

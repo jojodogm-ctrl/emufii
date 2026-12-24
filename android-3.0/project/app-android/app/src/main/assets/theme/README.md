@@ -190,7 +190,7 @@ the app's sources lists them all with where Emufii puts them on an 833 × 468 dp
 
 ```json
 "layout": {
-  "home.strip": { "dy": -36 },
+  "home.shelf": { "dy": -12 },
   "home.logo": { "dx": -120, "scale": 0.8 },
   "shell.status": { "hidden": true }
 }
@@ -207,9 +207,9 @@ the app's sources lists them all with where Emufii puts them on an 833 × 468 dp
 | `shell.rail` | every page | The rail of tabs on the left, or the bar at the foot with `"flow": "row"`. | no |
 | `shell.status` | every page | The notch with Wi-Fi, battery and time. | yes |
 | `home.logo` | library | The selected game's logo, with the whole band it sits in. | yes |
-| `home.strip` | library | The line over the row: the open pile's name, or the way down to the page; the search field takes its place while it is open. | no |
-| `home.options` | library | The Options button. | no |
-| `home.apps` | library | The apps button. | no |
+| `home.strip` | library | The name of what the row shows, at the start of the line under it. | no |
+| `home.options` | library | The Options key, at the end of the line under the row. | no |
+| `home.apps` | library | The way to the apps, on the line under the row; the way back to the games while they show. | no |
 | `home.shelf` | library | The row of games, and the row of apps that takes its place. | no |
 | `sessions.title` | sessions | The title and the count of open rooms. | yes |
 | `sessions.search` | sessions | The room search. | no |

@@ -22,24 +22,25 @@ internal data class DockShape(
     val end: Boolean = false,
     val bottom: Boolean = false,
 ) : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+        Outline.Rounded(plate(size, layoutDirection, density))
+
+    fun plate(size: Size, layoutDirection: LayoutDirection, density: Density): RoundRect {
         val out = with(density) { BLEED.toPx() }
         val r = with(density) { corner.toPx() }.coerceAtMost(size.minDimension / 2f)
         val ltr = layoutDirection == LayoutDirection.Ltr
         val left = if (ltr) start else end
         val right = if (ltr) end else start
         fun round(a: Boolean, b: Boolean) = if (a || b) CornerRadius.Zero else CornerRadius(r)
-        return Outline.Rounded(
-            RoundRect(
-                left = if (left) -out else 0f,
-                top = if (top) -out else 0f,
-                right = size.width + if (right) out else 0f,
-                bottom = size.height + if (bottom) out else 0f,
-                topLeftCornerRadius = round(top, left),
-                topRightCornerRadius = round(top, right),
-                bottomRightCornerRadius = round(bottom, right),
-                bottomLeftCornerRadius = round(bottom, left),
-            )
+        return RoundRect(
+            left = if (left) -out else 0f,
+            top = if (top) -out else 0f,
+            right = size.width + if (right) out else 0f,
+            bottom = size.height + if (bottom) out else 0f,
+            topLeftCornerRadius = round(top, left),
+            topRightCornerRadius = round(top, right),
+            bottomRightCornerRadius = round(bottom, right),
+            bottomLeftCornerRadius = round(bottom, left),
         )
     }
 }

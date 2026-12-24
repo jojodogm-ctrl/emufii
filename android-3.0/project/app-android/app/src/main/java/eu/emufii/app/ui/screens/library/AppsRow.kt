@@ -5,7 +5,6 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -106,7 +105,7 @@ internal class AppsShelf {
  * selected one grown to [icon], its name and the letters under it. It moves as the games' row does, by the same
  * drive; [presence] sinks it into the floor and raises it, the icons following in a cascade from the selected one.
  * [inert]: on its way out or under the games, it answers nothing; it stays composed there, so showing it builds
- * nothing. [caps] and [back] letter LB, RB and B beside the letters, where no line of keys stands under the row.
+ * nothing. [caps] letters LB and RB beside the letters, where no line of keys stands under the row.
  */
 @Composable
 internal fun AppsRow(
@@ -119,7 +118,6 @@ internal fun AppsRow(
     enabled: Boolean,
     inert: Boolean,
     caps: Boolean,
-    back: Boolean,
     navEpoch: Int,
     /** Down steps the letters; false where the strip stands under the row (the rear panel), Down going to it. */
     lettersDown: Boolean = true,
@@ -256,31 +254,19 @@ internal fun AppsRow(
         ) {
             if (slots.isNotEmpty()) {
                 val sections = remember(slots) { sectionsOf(slots) }
-                // A narrow row gives the hints' room to the letters: B and Down still do what they said.
+                // A narrow row gives the hints' room to the letters: Down still does what they said.
                 val letters = LETTER_MIN * sections.size
-                val backShown = back && width - BACK_ROOM * 2 - (if (caps) CAP_ROOM * 2 else 0.dp) >= letters
                 val capsShown = caps && width - NAME_MARGIN * 2 - CAP_ROOM * 2 >= letters
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     AppName(slots[selected].app.label, width - NAME_MARGIN * 2)
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        LetterIndex(
-                            sections = sections,
-                            at = sections.indexOf(slots[selected].section).coerceAtLeast(0),
-                            caps = capsShown,
-                            room = width - (if (backShown) BACK_ROOM else NAME_MARGIN) * 2,
-                            enabled = enabled && !inert,
-                            onPick = { s -> sectionStart(slots, sections[s])?.let(select) },
-                        )
-                        if (backShown) Row(
-                            Modifier.align(Alignment.CenterStart).padding(start = NAME_MARGIN),
-                            horizontalArrangement = Arrangement.spacedBy(7.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            val ink = MaterialTheme.colorScheme.onSurface
-                            KeyFace("B", 18.dp, ink.copy(alpha = 0.08f), ink.copy(alpha = 0.7f), 9.sp)
-                            Text(stringResource(R.string.apps_hint_games), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = ink.copy(alpha = 0.7f), maxLines = 1)
-                        }
-                    }
+                    LetterIndex(
+                        sections = sections,
+                        at = sections.indexOf(slots[selected].section).coerceAtLeast(0),
+                        caps = capsShown,
+                        room = width - NAME_MARGIN * 2,
+                        enabled = enabled && !inert,
+                        onPick = { s -> sectionStart(slots, sections[s])?.let(select) },
+                    )
                 }
             }
         }
@@ -332,7 +318,7 @@ private fun AppIcon(
             .focusProperties { canFocus = false }
             .tapOrHold(interactionSource = interaction, indication = null, onLongClick = onHold, onClick = onTap)
     ) {
-        Image(app.icon, contentDescription = null, modifier = Modifier.fillMaxSize())
+        Medal(app.icon, size, shadow = false)
     }
 }
 
@@ -440,7 +426,6 @@ private val LETTER_HEIGHT = 30.dp
 private val LETTER_MIN = 13.dp
 private val LETTER_MAX = 26.dp
 private val CAP_ROOM = 34.dp
-private val BACK_ROOM = 104.dp
 private val MARK_WIDTH = 12.dp
 private const val MARK_OMEGA = 22f
 private const val CASCADE_LAG = 0.12f

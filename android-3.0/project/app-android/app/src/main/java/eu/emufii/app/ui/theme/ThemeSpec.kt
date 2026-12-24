@@ -55,7 +55,7 @@ data class ThemeSpec(
             edge = Edges(light = Color(0x1F221B26), dark = Color(0x1FF0EAF5), oled = Color(0x24FFFFFF)),
             ink = Inks(
                 text = Color(0xFF221B26), textMuted = Color(0xFF6E6475),
-                darkText = Color(0xFFF0EAF5), darkTextMuted = Color(0xFF9B93AC),
+                darkText = Color(0xFFF0EAF5), darkTextMuted = Color(0xFFBDB6CC),
             ),
             teal = Cuts(
                 bright = Color(0xFF3FCFC0), deep = Color(0xFF0E9C8F), ink = Color(0xFF0A4A44),
@@ -78,7 +78,7 @@ data class ThemeSpec(
                 floor = Color(0xFF120F1D), floorLow = Color(0xFF090711),
                 plate = Color(0xBF272238), plateLow = Color(0xB31C1929),
                 hairline = Color(0x14FFFFFF),
-                ink = Color(0xFFF0EAF5), inkSecondary = Color(0xFF9B93AC), inkTertiary = Color(0xFF8C84A0),
+                ink = Color(0xFFF0EAF5), inkSecondary = Color(0xFFBDB6CC), inkTertiary = Color(0xFFA8A0BA),
                 label = Color(0xFF1E1B28), panel = Color(0xFF1C1929),
             ),
             day = DayTokens(

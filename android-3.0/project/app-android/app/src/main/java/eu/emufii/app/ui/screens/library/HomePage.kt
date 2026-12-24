@@ -96,6 +96,15 @@ internal sealed interface PageBlock {
     ) : PageBlock {
         override fun looking(look: BlockLook) = copy(look = look)
     }
+
+    /** The device's other apps, the ones opened last first, each as a medal. */
+    data class Apps(
+        override val id: String,
+        override val span: Int = HomePage.COLUMNS,
+        override val look: BlockLook = BlockLook(),
+    ) : PageBlock {
+        override fun looking(look: BlockLook) = copy(look = look)
+    }
 }
 
 /**
@@ -110,11 +119,12 @@ internal fun List<eu.emufii.app.library.Rom>.pinned(key: String): eu.emufii.app.
 
 /** The page under the home row: the player's blocks, first to last. With none, the home row is the whole library. */
 internal data class HomePage(val blocks: List<PageBlock>) {
-    /** The blocks line by line: a line takes them until its columns are full. */
-    fun lines(): List<List<PageBlock>> {
+    /** The [shown] blocks line by line: a line takes them until its columns are full. */
+    fun lines(shown: (PageBlock) -> Boolean = { true }): List<List<PageBlock>> {
         val lines = ArrayList<MutableList<PageBlock>>()
         var room = 0
         for (block in blocks) {
+            if (!shown(block)) continue
             val span = block.span.coerceIn(1, COLUMNS)
             if (span > room) {
                 lines += ArrayList<PageBlock>()
@@ -134,14 +144,16 @@ internal data class HomePage(val blocks: List<PageBlock>) {
         const val COLUMNS = 4
 
         /**
-         * What a player who arranged nothing finds: every pile on one line, then the games played last beside the
-         * whole library stood on its spines.
+         * What a player who arranged nothing finds: every pile on one line, the games played last beside the whole
+         * library stood on its spines, then the games played online beside the apps. The three lines fill the screen.
          */
         val Shipped = HomePage(
             listOf(
-                PageBlock.Piles("piles", look = BlockLook(size = 0.8f)),
+                PageBlock.Piles("piles", look = BlockLook(size = 0.6f)),
                 PageBlock.Shelf("recent", recent = true, span = 2, look = BlockLook(size = 0.8f)),
                 PageBlock.Shelf("all", span = 2, look = BlockLook(size = 0.8f, spines = true)),
+                PageBlock.Shelf("online", PileId.Online, span = 2, look = BlockLook(size = 0.8f)),
+                PageBlock.Apps("apps", span = 2, look = BlockLook(size = 0.8f)),
             ),
         )
     }
@@ -184,6 +196,7 @@ internal object HomePages {
                     is PageBlock.Piles -> stored.put("kind", PILES).put("piles", JSONArray(block.piles.map { it.token }))
                     is PageBlock.Shelf -> stored.put("kind", SHELF).put("recent", block.recent).apply { block.source?.let { put("source", it.token) } }
                     is PageBlock.Game -> stored.put("kind", GAME).put("game", block.game)
+                    is PageBlock.Apps -> stored.put("kind", APPS)
                 }
                 put(stored)
             }
@@ -219,6 +232,7 @@ internal object HomePages {
                     else PileId.of(source)?.let { PageBlock.Shelf(id, it, block.optBoolean("recent"), span, look) }
                 }
                 GAME -> block.optString("game").takeIf { it.isNotEmpty() }?.let { PageBlock.Game(id, it, span, look) }
+                APPS -> PageBlock.Apps(id, span, look)
                 else -> null
             }?.also { seen += id }
         }.take(BLOCKS_MAX))
@@ -230,6 +244,7 @@ internal object HomePages {
     private const val PILES = "piles"
     private const val SHELF = "shelf"
     private const val GAME = "game"
+    private const val APPS = "apps"
     private const val PREFS = "home_page"
     private const val PAGE = "page"
 }

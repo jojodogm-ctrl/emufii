@@ -29,7 +29,7 @@ import kotlin.math.exp
  * A lazy row or column that holds its own index: the pad moves it along the list's axis, scrolls the item into
  * view with [margin] to spare (a selected tile grows and carries a halo), and hands off at both ends and on the
  * cross axis. Pass it to `Modifier.navTarget(owner = ..., shape = <tile shape>)` on the list itself; [grow] is the
- * selected item's scale, so the ring wraps the grown tile.
+ * selected item's scale, so the ring wraps the grown tile. [hold] takes a direction before the list does.
  */
 @Composable
 fun rememberListNavOwner(
@@ -41,6 +41,7 @@ fun rememberListNavOwner(
     margin: Dp = 48.dp,
     grow: Float = 1f,
     followSteps: Boolean = false,
+    hold: ((NavDir) -> Boolean)? = null,
 ): NavOwner {
     val scope = rememberCoroutineScope()
     val owner = remember(state) { ListNavOwner(state, scope) }
@@ -51,6 +52,7 @@ fun rememberListNavOwner(
     owner.marginPx = with(LocalDensity.current) { margin.toPx() }
     owner.grow = grow
     owner.followSteps = followSteps
+    owner.hold = hold
     if (followSteps) owner.animateSteps = eu.emufii.app.ui.rememberAnimationsEnabled()
     return owner
 }
@@ -86,11 +88,13 @@ internal class ListNavOwner(private val state: LazyListState, private val scope:
     var marginPx = 0f
     var followSteps = false
     var animateSteps = true
+    var hold: ((NavDir) -> Boolean)? = null
     private var following: Job? = null
 
     private val vertical: Boolean get() = state.layoutInfo.orientation == Orientation.Vertical
 
     override fun move(dir: NavDir): Boolean {
+        if (hold?.invoke(dir) == true) return true
         if (dir.isHorizontal == vertical) return false
         val step = if (dir == NavDir.Up || dir == NavDir.Left) -1 else 1
         val visible = state.layoutInfo.visibleItemsInfo

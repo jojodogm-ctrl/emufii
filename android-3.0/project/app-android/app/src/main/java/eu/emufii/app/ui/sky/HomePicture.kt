@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -40,13 +41,17 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
+/** A blurred picture and how [light] it is over all, 0 to 1. */
+@Immutable
+internal class SoftPicture(val image: ImageBitmap, val light: Float)
+
 /** The home's picture, its hero or without one its cover, blurred once into a few pixels: what the menus stand on. */
 internal object HomePicture {
-    private val cache = LruCache<Any, ImageBitmap>(CACHED)
+    private val cache = LruCache<Any, SoftPicture>(CACHED)
 
-    fun cached(model: Any): ImageBitmap? = cache.get(model)
+    fun cached(model: Any): SoftPicture? = cache.get(model)
 
-    suspend fun load(context: Context, model: Any): ImageBitmap? {
+    suspend fun load(context: Context, model: Any): SoftPicture? {
         cached(model)?.let { return it }
         val result = SingletonImageLoader.get(context).execute(
             ImageRequest.Builder(context).data(model).size(WIDTH * 2, HEIGHT * 2).allowHardware(false).build()
@@ -54,7 +59,7 @@ internal object HomePicture {
         return withContext(Dispatchers.Default) { runCatching { bake(result.image.toBitmap()) }.getOrNull() }?.also { cache.put(model, it) }
     }
 
-    private fun bake(source: Bitmap): ImageBitmap {
+    private fun bake(source: Bitmap): SoftPicture {
         val out = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
         val scale = maxOf(WIDTH.toFloat() / source.width, HEIGHT.toFloat() / source.height)
         val w = source.width * scale
@@ -66,7 +71,7 @@ internal object HomePicture {
         out.getPixels(pixels, 0, WIDTH, 0, 0, WIDTH, HEIGHT)
         soften(pixels, WIDTH, HEIGHT, REACH)
         out.setPixels(pixels, 0, WIDTH, 0, 0, WIDTH, HEIGHT)
-        return out.sealed()
+        return SoftPicture(out.sealed(), lightOf(pixels))
     }
 
     private const val WIDTH = 240
@@ -106,6 +111,18 @@ private fun boxed(pixels: IntArray, line: IntArray, from: Int, step: Int, count:
     }
 }
 
+internal fun lightOf(pixels: IntArray): Float {
+    var sum = 0L
+    for (c in pixels) sum += (c shr 16 and 0xFF) * 213 + (c shr 8 and 0xFF) * 715 + (c and 0xFF) * 72
+    return sum / (pixels.size.coerceAtLeast(1) * 255_000f)
+}
+
+/** How far a picture of this [light] is washed out by day, or dimmed by night, for the plates' ink to read over it. */
+internal fun evening(light: Float, night: Boolean): Float = when {
+    night -> if (light <= NIGHT_MOST) 0f else 1f - NIGHT_MOST / light
+    else -> if (light >= DAY_LEAST) 0f else (DAY_LEAST - light) / (1f - light)
+}
+
 /** Keeps the sky's picture on [rom], the game the home shows; with none the last one stays. */
 @Composable
 internal fun HomePictureEffect(rom: Rom?) {
@@ -125,23 +142,27 @@ internal fun HomePictureEffect(rom: Rom?) {
 
 /** The picture a page of menus wears here: none on OLED's black, nor where the theme hangs its own on [surface]. */
 @Composable
-internal fun homePicture(surface: String): ImageBitmap? {
+internal fun homePicture(surface: String): SoftPicture? {
     if (oledInk() || themeSurfacePaint(surface, LocalEmufiiDarkTheme.current) != null) return null
     return LocalSky.current?.picture
 }
 
 @Composable
-internal fun HomePictureFace(picture: ImageBitmap, modifier: Modifier = Modifier, shown: () -> Float = { 1f }) {
-    Canvas(modifier.fillMaxSize().graphicsLayer { alpha = shown(); compositingStrategy = CompositingStrategy.ModulateAlpha }) {
-        val scale = maxOf(size.width / picture.width, size.height / picture.height)
-        val w = picture.width * scale
-        val h = picture.height * scale
+internal fun HomePictureFace(picture: SoftPicture, modifier: Modifier = Modifier, shown: () -> Float = { 1f }) {
+    val night = LocalEmufiiDarkTheme.current
+    val image = picture.image
+    val even = (if (night) Color.Black else Color.White).copy(alpha = evening(picture.light, night))
+    Canvas(modifier.fillMaxSize().graphicsLayer { alpha = shown() }) {
+        val scale = maxOf(size.width / image.width, size.height / image.height)
+        val w = image.width * scale
+        val h = image.height * scale
         drawImage(
-            picture,
+            image,
             dstOffset = IntOffset(((size.width - w) / 2f).roundToInt(), ((size.height - h) / 2f).roundToInt()),
             dstSize = IntSize(w.roundToInt(), h.roundToInt()),
             filterQuality = FilterQuality.Low,
         )
+        if (even.alpha > 0f) drawRect(even)
     }
 }
 
@@ -177,5 +198,7 @@ internal fun skyPicture(): State<Float> {
 }
 
 private val VeilInk = Color(0xFF161028)
+private const val DAY_LEAST = 0.62f
+private const val NIGHT_MOST = 0.6f
 private const val SETTLE_MS = 500L
 private const val PICTURE_MS = 450

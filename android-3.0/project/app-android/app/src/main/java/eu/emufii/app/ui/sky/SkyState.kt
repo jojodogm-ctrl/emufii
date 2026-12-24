@@ -50,7 +50,7 @@ class SkyState {
     var artAlpha by mutableFloatStateOf(1f)
 
     /** The home's picture, blurred ([HomePictureEffect]), and whether the page shown stands on it. */
-    var picture by mutableStateOf<ImageBitmap?>(null)
+    internal var picture by mutableStateOf<SoftPicture?>(null)
     var pictured by mutableStateOf(false)
 
     /** In dp from the window's top, the desktop's `sky.horizon(y)`: where the planet's edge rises. Null hides it; only the library shows it. */

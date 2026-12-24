@@ -28,6 +28,17 @@ import androidx.compose.runtime.getValue
 import android.net.Uri
 import eu.emufii.app.ui.notify.Notices
 import eu.emufii.app.ui.screens.library.AddGameSheet
+import eu.emufii.app.ui.screens.library.FOOT_END
+import eu.emufii.app.ui.screens.library.FOOT_LINE
+import eu.emufii.app.ui.screens.library.FOOT_START
+import eu.emufii.app.ui.screens.library.FootChip
+import eu.emufii.app.ui.screens.library.FootKey
+import eu.emufii.app.ui.screens.library.FootLine
+import eu.emufii.app.ui.screens.library.FootVeil
+import eu.emufii.app.ui.screens.library.FootWay
+import eu.emufii.app.ui.sky.HomePictureFace
+import eu.emufii.app.ui.sky.HomePictureVeil
+import eu.emufii.app.ui.sky.homePicture
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -37,7 +48,6 @@ import eu.emufii.app.ui.theme.Teal
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.layout.wrapContentHeight
 import eu.emufii.app.ui.theme.PillShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.animation.core.animateFloatAsState
@@ -199,6 +209,7 @@ import eu.emufii.app.ui.sky.LocalShellPadding
 import eu.emufii.app.ui.sky.LocalSky
 import eu.emufii.app.ui.sky.LocalSkyLayout
 import eu.emufii.app.ui.sky.NavStyle
+import eu.emufii.app.ui.sky.RAIL_GAP
 import eu.emufii.app.ui.sky.STATUS_BOX_WIDTH
 import eu.emufii.app.ui.sky.SkyCoverEffect
 import eu.emufii.app.ui.sky.SkyGhostButton
@@ -209,7 +220,6 @@ import eu.emufii.app.ui.tap
 import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
 import eu.emufii.app.ui.theme.LocalEmufiiOledTheme
 import eu.emufii.app.ui.theme.Spacing
-import eu.emufii.app.ui.theme.ThemeBlock
 import eu.emufii.app.ui.theme.themeBlock
 import eu.emufii.app.ui.theme.plate
 import eu.emufii.app.ui.wallpaper.LibraryWallpaper
@@ -585,7 +595,9 @@ internal fun LibraryScreen(
     // The panel's page is no layer of its own: B and Y for it are answered here.
     NavBack(enabled = dual && pageOpen) { pageOpen = false }
     NavBack(enabled = dual && pageOpen && pageEdit.on) { pageEdit.back() }
-    NavShortcut(NavKey.Y, enabled = dual && pageOpen && openMenu == null) { if (!pageEdit.on) pageCursor.rom?.let { openCard(it, CardPage.Main) } }
+    NavShortcut(NavKey.Y, enabled = dual && pageOpen && openMenu == null) {
+        if (!pageEdit.on) pageCursor.rom?.let { openCard(it, CardPage.Main) } ?: pageEdit.start()
+    }
     // A key nothing takes comes back from Android as a centre press, which opened what the page's cursor was on.
     NavShortcut(NavKey.R3, NavKey.L3, enabled = dual && pageOpen && openMenu == null) { }
     NavBack(enabled = dual && openMenu != null) { if (openMenu is OpenMenu.Game) cardBack() else openMenu = null }
@@ -890,6 +902,7 @@ internal fun LibraryScreen(
             playSolo(rom)
         },
         card = { rom -> openCard(rom, CardPage.Main) },
+        app = launchApp,
         search = state::openSearch,
         apps = {
             pageOpen = false
@@ -1211,14 +1224,12 @@ private fun SingleStage(
         val cover = if (stacked) (h * 0.13f).coerceIn(96.dp, 150.dp) else (rowRoom * 0.27f).coerceIn(76.dp, 250.dp)
         // The art's lower line stays where the earlier, smaller row put it: the larger row rises into the art instead.
         val banner = if (stacked) cover else (rowRoom * 0.19f).coerceIn(76.dp, 200.dp)
-        // Into the band the row keeps over its grown selection, short of the tallest case: a grown PSP, Switch, Wii or
-        // PS2 case stands a tenth higher than a 3DS one, and a drop set by the 3DS put the strip on their tops.
-        val stripDrop = eu.emufii.app.ui.screens.library.shelfHeadroom(cover) - STRIP_CLEAR
         // The stage's share is of the page's height; laid out at the window's, the art keeps the same line. The window
         // as the layout knows it: the view's own height lagged a resize behind.
         val window = layout.height
-        // Without the rail the notch stands under the page, over the bar: the row ends above it.
-        val foot = if (layout.hasRail) bottom else maxOf(bottom, eu.emufii.app.ui.sky.statusBoxTop() - (window - h) + NOTCH_CLEAR)
+        // Without the rail the notch stands under the page, over the bar: the line and the row over it end above it.
+        val under = if (layout.hasRail) bottom else maxOf(bottom, eu.emufii.app.ui.sky.statusBoxTop() - (window - h) + NOTCH_CLEAR)
+        val foot = under + FOOT_LINE
         val zone = STRIP + banner * 1.15f + 44.dp + foot
         // Worked out at the height the row is sized for, then stood on the window's foot like the row: a taller window's
         // extra height is art, and the melt, the floor and the light meet the row as they do on the Thor.
@@ -1245,33 +1256,44 @@ private fun SingleStage(
             label = "floor-raise"
         )
         val rowWidth = maxWidth - shell.calculateStartPadding(dir) - shell.calculateEndPadding(dir)
-        // Under the page the row is in the floor and its line gone: the page stands in their place.
+        // The page starts a gap right of the rail: the line and the blocks stand from the rail's own edge.
+        val lead = if (layout.hasRail) RAIL_GAP else 0.dp
+        // Under the page the row is in the floor, its line and the logo gone, and the art has softened into what the
+        // page's blocks stand on.
         val paging = animateFloatAsState(if (pageOpen) 1f else 0f, eu.emufii.app.ui.beat(CONSOLE_IN_MS, androidx.compose.animation.core.LinearOutSlowInEasing), label = "page-rise")
         val rowPresence = remember(swap) { { swap.gamesPresence() * (1f - paging.value) } }
         // The floor runs to the window's foot: its front edge and the line along it stay off screen.
         val lipY = with(density) { window.toPx() } + 1f
         val stripBackdrop = rememberLayerBackdrop()
         PageArt(stripBackdrop)
+        val soft = homePicture(eu.emufii.app.ui.theme.SurfacePage.current)
+        val area = androidx.compose.ui.unit.DpSize(maxWidth, maxHeight)
         WindowBleed {
             Box(Modifier.fillMaxSize().layerBackdrop(stripBackdrop)) {
                 ShelfRoom(if (adding) accentUi() else art?.let { coverTone(it) }, floorY, lipY, caseWidth = 0.dp, raised = { raised.value }, design = room + (window - h))
                 val shelfTop = window - artFoot - (room - artFoot) * 0.5f
                 SingleScreenWallpaper(shelfTop = if (art != null || adding) shelfTop else 0.dp)
-                HeroBackdrop(art, Modifier.fillMaxSize(), floorFrom = (window - artFoot) / window, melt = true, meltHeight = room - artFoot, adding = adding, onHero = StageShown::hero)
+                HeroBackdrop(
+                    art,
+                    Modifier.fillMaxSize().graphicsLayer { alpha = if (soft == null) 1f - paging.value else 1f },
+                    floorFrom = (window - artFoot) / window, melt = true, meltHeight = room - artFoot, adding = adding, onHero = StageShown::hero,
+                )
+                if (soft != null && paging.value > 0f) HomePictureFace(soft) { paging.value }
                 ThemeArtBackdrop(ArtScreen.Main)
+                FootVeil(under + FOOT_LINE, Modifier.align(Alignment.BottomCenter))
             }
+            if (soft != null && paging.value > 0f) HomePictureVeil { paging.value }
         }
         Column(Modifier.fillMaxSize().padding(start = shell.calculateStartPadding(dir), end = shell.calculateEndPadding(dir))) {
             Box(
-                Modifier.weight(1f).fillMaxWidth().padding(top = shell.calculateTopPadding()).padding(horizontal = 24.dp, vertical = 12.dp),
+                Modifier.weight(1f).fillMaxWidth().padding(top = shell.calculateTopPadding()).padding(horizontal = 24.dp, vertical = LOGO_PAD),
                 contentAlignment = Alignment.Center
             ) {
                 val placement = eu.emufii.app.artwork.rememberLogoPlacement(art)
-                BoxWithConstraints(Modifier.themeBlock("home.logo").fillMaxSize()) {
-                    // The logo's room runs down past this band to just over the strip's plates: the band alone,
-                    // squeezed by the row, left a logo filling its height no place to go up or down, and the facts
-                    // under the logo never reach the strip.
-                    val below = 12.dp + stripDrop - FACTS_CLEAR
+                BoxWithConstraints(Modifier.themeBlock("home.logo").fillMaxSize().graphicsLayer { alpha = 1f - paging.value }) {
+                    // The logo's room runs down past this band to just over the row's grown case: the band alone,
+                    // squeezed by the row, left a logo filling its height no place to go up or down.
+                    val below = LOGO_PAD + headroom - LOGO_OVER_ROW
                     HeroLogo(
                         art,
                         maxWidth = maxWidth * (if (stacked) 0.86f else 0.56f),
@@ -1285,28 +1307,10 @@ private fun SingleStage(
                     )
                 }
             }
-            HomeLine(
-                ui = ui,
-                onPage = onPage,
-                onQuery = onQuery,
-                onCloseSearch = onCloseSearch,
-                onOptions = { if (appsOpen) onAppOptions() else onMenu(index) },
-                onApps = onApps,
-                appsShown = appsOpen,
-                appTabs = appTabs,
-                optionsLabel = !stacked,
-                modifier = Modifier
-                    .padding(horizontal = layout.gutter)
-                    .offset(y = stripDrop)
-                    // Over the row it drops into: the row, laid out after it, took every tap on the strip's lower half.
-                    .zIndex(1f)
-                    .graphicsLayer { alpha = 1f - paging.value }
-                    .riseIn(1)
-            )
             LandOnChange(swap.apps)
             val gamesLive = !swap.apps && !appsOpen
             val appsLive = swap.apps && appsOpen
-            Box(Modifier.themeBlock("home.shelf").riseIn(2)) {
+            Box(Modifier.themeBlock("home.shelf").riseIn(1)) {
                 if (swap.games.isEmpty() && ui.query.isNotBlank()) {
                     NoMatch(ui.query, { if (swap.gamesLive) onCloseSearch() }, Modifier.fillMaxWidth().height(band).graphicsLayer { alpha = swap.gamesShown() })
                 } else {
@@ -1326,8 +1330,7 @@ private fun SingleStage(
                         navEpoch = swap.epoch,
                         presence = rowPresence,
                         listKey = swap.showing,
-                        // Down off the row is the way to the page under it.
-                        hold = { dir -> dir == eu.emufii.app.ui.nav.NavDir.Down && gamesLive && swap.steady && run { onPage(); true } },
+                        hold = { dir -> gamesLive && swap.steady && !ui.searchOpen && leaveRow(dir, onPage, onApps) },
                         stand = swap.gamesStand,
                         onOwner = { swap.gamesOwner = it },
                     )
@@ -1343,7 +1346,6 @@ private fun SingleStage(
                     enabled = true,
                     inert = !appsLive,
                     caps = pad,
-                    back = pad,
                     navEpoch = rememberRounds(appsLive),
                     stand = swap.appsStand,
                     onOwner = { swap.appsOwner = it },
@@ -1352,26 +1354,58 @@ private fun SingleStage(
                     modifier = Modifier.matchParentSize().zIndex(if (swap.apps) 0f else -1f),
                 )
             }
-            Spacer(Modifier.height(foot))
+            HomeFoot(
+                ui = ui,
+                chip = rowName(ui, index),
+                onPage = onPage,
+                onQuery = onQuery,
+                onCloseSearch = onCloseSearch,
+                onOptions = { if (appsOpen) onAppOptions() else onMenu(index) },
+                onOpen = when {
+                    appsOpen -> ({ appsShelf.current?.let(onOpenApp) })
+                    adding -> null
+                    else -> ({ onActivate(index) })
+                },
+                onApps = onApps,
+                appsShown = appsOpen,
+                appTabs = appTabs,
+                words = !stacked,
+                modifier = Modifier
+                    .padding(start = FOOT_START - lead, end = FOOT_END)
+                    // Over the row, whose band took the taps on the line's upper half.
+                    .zIndex(1f)
+                    .graphicsLayer { alpha = 1f - paging.value }
+                    .riseIn(2)
+            )
+            Spacer(Modifier.height(under))
         }
         eu.emufii.app.ui.screens.library.PageSheet(
             open = pageOpen,
             page = page,
             ui = ui,
             landOn = landOn,
-            apps = appTabs.all,
             cursor = pageCursor,
             edit = pageEdit,
             actions = pageActions,
+            area = area,
             padding = PaddingValues(
-                start = shell.calculateStartPadding(dir) + layout.gutter,
+                start = shell.calculateStartPadding(dir),
                 top = shell.calculateTopPadding() + if (layout.hasRail) PAGE_UNDER_STATUS else 8.dp,
-                end = shell.calculateEndPadding(dir) + layout.gutter,
-                bottom = foot,
+                end = shell.calculateEndPadding(dir),
+                bottom = under,
             ),
-            modifier = Modifier.zIndex(4f),
+            gutter = FOOT_START,
+            soft = soft != null,
+            modifier = Modifier.zIndex(4f).reachingBack(lead),
         )
     }
+}
+
+/** As wide as it is given and [by] more, taken before its start. */
+private fun Modifier.reachingBack(by: Dp): Modifier = layout { measurable, constraints ->
+    val extra = by.roundToPx()
+    val wide = measurable.measure(constraints.copy(minWidth = 0, maxWidth = constraints.maxWidth + extra))
+    layout(wide.width - extra, wide.height) { wide.placeRelative(-extra, 0) }
 }
 
 /** Lifted clear of a soft keyboard that would cover it, riding up with it; where it stands otherwise. */
@@ -1411,9 +1445,11 @@ private val APPS_ICON_MIN = 56.dp
 
 /** How far the caption's plate sits inside its slot: the plate, not the slot, ends on the rail's foot. */
 private val CAPTION_INSET = 10.dp
-private val FACTS_CLEAR = 6.dp
-/** The page's head stands under the status box, which keeps its corner of the screen. */
-private val PAGE_UNDER_STATUS = 58.dp
+private val LOGO_PAD = 12.dp
+/** Between the logo at its lowest and the row's grown case. */
+private val LOGO_OVER_ROW = 12.dp
+/** The page's first blocks stand under the status box, which keeps its corner of the screen. */
+private val PAGE_UNDER_STATUS = 46.dp
 private const val ART_REACH = 0.1f
 
 /**
@@ -1442,71 +1478,87 @@ private fun Modifier.logoRoom(below: Dp): Modifier = layout { measurable, constr
     val room = measurable.measure(Constraints.fixed(constraints.maxWidth, constraints.maxHeight + extra * 2))
     layout(constraints.maxWidth, constraints.maxHeight) { room.place(0, -extra) }
 }
-/** Between the strip and the grown tallest case: the gap a 3DS case had under the fixed drop, 27 px on the Thor. */
-private val STRIP_CLEAR = 12.dp
 /** The Thor's height on the design canvas. */
 private val ROW_ROOM = 468.3.dp
 private val KEYBOARD_GAP = 10.dp
+/** The search field is taller than the line it opens on. */
+private val SEARCH_LIFT = 10.dp
 private val NOTCH_CLEAR = 4.dp
 
+/** Down off the row is the way to the page under it, Up to the apps over it. */
+private fun leaveRow(dir: eu.emufii.app.ui.nav.NavDir, onPage: () -> Unit, onApps: () -> Unit): Boolean = when (dir) {
+    eu.emufii.app.ui.nav.NavDir.Down -> { onPage(); true }
+    eu.emufii.app.ui.nav.NavDir.Up -> { onApps(); true }
+    else -> false
+}
+
+/** What the row shows under its cursor: the open pile, or the games played last and then every other one. */
+@Composable
+private fun rowName(ui: LibraryUiState, index: Int): String {
+    val pile = ui.tab.pile
+    return when {
+        pile != null -> eu.emufii.app.ui.screens.library.pileName(pile, ui.folders)
+        index < ui.recents -> stringResource(R.string.page_recent)
+        else -> stringResource(R.string.library_tab_all)
+    }
+}
+
 /**
- * The line over the row, where the console strip stood: the open pile's name, or the way down to the page, at its
- * start, Y's Options and the app folder at its end, the search field in between. It keeps the [STRIP] slot the art
- * and the logo are measured on, its 48 dp to the finger spilling evenly over it.
+ * The line under the row: what the row shows, the page under it and the apps over it, then the keys. The search field
+ * takes its start while it is open.
  */
 @Composable
-private fun HomeLine(
+private fun HomeFoot(
     ui: LibraryUiState,
+    chip: String,
     onPage: () -> Unit,
     onQuery: (String) -> Unit,
     onCloseSearch: () -> Unit,
     onOptions: () -> Unit,
+    onOpen: (() -> Unit)?,
     onApps: () -> Unit,
     appsShown: Boolean,
     appTabs: eu.emufii.app.ui.screens.library.AppTabs,
-    optionsLabel: Boolean,
+    words: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val pad = LocalInputModeManager.current.inputMode == InputMode.Keyboard
-    Row(
-        modifier.fillMaxWidth().height(STRIP).wrapContentHeight(unbounded = true),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(Modifier.weight(1f).themeBlock("home.strip"), contentAlignment = Alignment.CenterStart) {
-            if (ui.searchOpen) SearchField(value = ui.query, onValueChange = onQuery, onClose = onCloseSearch, modifier = Modifier.fillMaxWidth().aboveKeyboard())
-            else RowChip(ui, onPage, appsShown, appTabs)
-        }
-        // One plate for the games' Options and the apps': it opens the card of whichever row shows, and never moves.
-        if (!ui.searchOpen && (appsShown || ui.games.isNotEmpty())) Box(Modifier.padding(start = 10.dp).themeBlock("home.options"), contentAlignment = Alignment.CenterEnd) {
-            eu.emufii.app.ui.screens.library.StripOptions(pad, onOptions, label = optionsLabel)
-        }
-        Spacer(Modifier.width(6.dp))
-        ThemeBlock("home.apps") { eu.emufii.app.ui.screens.library.AppsButton(enabled = !ui.searchOpen, shown = appsShown, onClick = onApps) }
+    FootLine(modifier, end = {
+        if (ui.searchOpen || !appsShown && ui.games.isEmpty()) return@FootLine
+        FootKey("Y".takeIf { pad }, stringResource(R.string.library_hint_multi), onOptions, Modifier.themeBlock("home.options"), word = words)
+        if (pad && onOpen != null) FootKey("A", stringResource(if (appsShown) R.string.panel_hint_open else R.string.library_play), onOpen)
+    }) {
+        if (ui.searchOpen) SearchField(
+            value = ui.query, onValueChange = onQuery, onClose = onCloseSearch,
+            modifier = Modifier.weight(1f).offset(y = -SEARCH_LIFT).aboveKeyboard(),
+        ) else RowWays(ui, chip, onPage, onApps, appsShown, appTabs, pad, words)
     }
 }
 
-/** What the row shows, on its chip: the apps' shelf, the open pile, or the way down to the page. */
+/** What the row shows and the ways off it; while it shows the apps, their shelf and the way back to the games. */
 @Composable
-private fun RowChip(
+private fun RowWays(
     ui: LibraryUiState,
+    chip: String,
     onPage: () -> Unit,
+    onApps: () -> Unit,
     appsShown: Boolean,
     appTabs: eu.emufii.app.ui.screens.library.AppTabs,
+    pad: Boolean,
+    words: Boolean,
 ) {
-    if (appsShown) {
-        eu.emufii.app.ui.screens.library.StripPage(
-            stringResource(if (appTabs.favoritesOnly) R.string.library_tab_favorites else R.string.apps_tab_all),
+    Box(Modifier.themeBlock("home.strip")) {
+        if (appsShown) FootChip(
+            stringResource(if (appTabs.favoritesOnly) R.string.library_tab_favorites else R.string.panel_apps),
             if (appTabs.favoritesOnly) appTabs.favorites else appTabs.all,
-            onClick = { appTabs.onPick(!appTabs.favoritesOnly) },
-            down = false,
-        )
-    } else {
-        val pile = ui.tab.pile
-        eu.emufii.app.ui.screens.library.StripPage(
-            if (pile == null) stringResource(R.string.page_open) else eu.emufii.app.ui.screens.library.pileName(pile, ui.folders),
-            ui.games.size.takeIf { pile != null }, onPage,
-        )
+        ) { appTabs.onPick(!appTabs.favoritesOnly) }
+        else FootChip(chip, ui.games.size.takeIf { ui.tab.pile != null }, onPage)
     }
+    if (!appsShown) FootWay(stringResource(R.string.page_open), up = false, onPage)
+    FootWay(
+        stringResource(if (appsShown) R.string.apps_hint_games else R.string.panel_apps), up = !appsShown, onApps,
+        Modifier.themeBlock("home.apps"), letter = "B".takeIf { appsShown && pad }, word = words || appsShown,
+    )
 }
 
 /**
@@ -1584,6 +1636,8 @@ private fun PanelCarousel(
         // The apps cast their own shadows, each under its icon: the room's, as wide as a case, goes with the games.
         val stripBackdrop = rememberLayerBackdrop()
         PageArt(stripBackdrop)
+        val soft = homePicture(eu.emufii.app.ui.theme.SurfaceNames.PANEL)
+        val area = androidx.compose.ui.unit.DpSize(maxWidth, maxHeight)
         Box(Modifier.matchParentSize().layerBackdrop(stripBackdrop)) {
             LibraryWallpaper(opacity = 0.55f, opaqueRoom = roomWallIsOpaque()) { opacity ->
                 ShelfRoom(
@@ -1593,8 +1647,11 @@ private fun PanelCarousel(
                     caseShadow = rowPresence,
                 )
             }
+            if (soft != null && paging.value > 0f) HomePictureFace(soft) { paging.value }
             ThemeArtBackdrop(ArtScreen.Panel)
+            FootVeil(FOOT_LINE, Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = paging.value })
         }
+        if (soft != null && paging.value > 0f) HomePictureVeil { paging.value }
         eu.emufii.app.ui.sky.PanelStatusBox()
         Column(Modifier.fillMaxSize().padding(bottom = 10.dp)) {
             Spacer(Modifier.weight(1f))
@@ -1620,11 +1677,7 @@ private fun PanelCarousel(
                         navEpoch = rounds[0],
                         presence = rowPresence,
                         listKey = swap.showing,
-                        // Down off the row is the way to the page under it.
-                        hold = { dir ->
-                            hold?.invoke(dir) == true ||
-                                dir == eu.emufii.app.ui.nav.NavDir.Down && !blocked && swap.gamesLive && swap.steady && run { onPage(); true }
-                        },
+                        hold = { dir -> hold?.invoke(dir) == true || !blocked && swap.gamesLive && swap.steady && leaveRow(dir, onPage, onApps) },
                         stand = swap.gamesStand,
                         onOwner = { swap.gamesOwner = it },
                         caption = { Spacer(Modifier.height(PANEL_CAPTION)) }
@@ -1641,7 +1694,6 @@ private fun PanelCarousel(
                     enabled = !overlay,
                     inert = !appsLive,
                     caps = false,
-                    back = false,
                     navEpoch = rememberRounds(appsLive && !overlay),
                     lettersDown = false,
                     stand = swap.appsStand,
@@ -1654,12 +1706,9 @@ private fun PanelCarousel(
             Spacer(Modifier.weight(0.3f))
             Row(
                 Modifier.align(Alignment.CenterHorizontally).graphicsLayer { alpha = 1f - paging.value },
+                horizontalArrangement = Arrangement.spacedBy(13.dp),
                 verticalAlignment = Alignment.CenterVertically
-            ) {
-                RowChip(ui, onPage, appsOpen, appTabs)
-                Spacer(Modifier.width(6.dp))
-                eu.emufii.app.ui.screens.library.AppsButton(enabled = !overlay && !zoomActive && !pageOpen, shown = appsOpen, onClick = onApps, strip = false)
-            }
+            ) { RowWays(ui, rowName(ui, index), onPage, onApps, appsOpen, appTabs, pad = true, words = true) }
             Spacer(Modifier.height(10.dp))
             ShelfHints(
                 Modifier.fillMaxWidth(), onYHint = { yHint = it }, onAppsYHint = { appsYHint = it },
@@ -1671,11 +1720,13 @@ private fun PanelCarousel(
             page = page,
             ui = ui,
             landOn = landOn,
-            apps = appTabs.all,
             cursor = pageCursor,
             edit = pageEdit,
             actions = pageActions,
-            padding = PaddingValues(start = 10.dp, top = eu.emufii.app.ui.sky.PANEL_STATUS_CLEAR, end = 10.dp, bottom = 10.dp),
+            area = area,
+            padding = PaddingValues(top = eu.emufii.app.ui.sky.PANEL_STATUS_CLEAR, bottom = 6.dp),
+            gutter = 12.dp,
+            soft = soft != null,
             panel = true,
             epoch = rememberRounds(pageOpen && !overlay),
         )

@@ -1,36 +1,43 @@
 package eu.emufii.app.ui.screens.library
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,14 +55,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.pointerInput
@@ -64,9 +78,12 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -76,8 +93,11 @@ import eu.emufii.app.artwork.ArtworkStore
 import eu.emufii.app.library.GameFolder
 import eu.emufii.app.library.PlayLog
 import eu.emufii.app.library.Rom
+import eu.emufii.app.ui.FrostKind
 import eu.emufii.app.ui.LocalOnGlass
-import eu.emufii.app.ui.controlRing
+import eu.emufii.app.ui.components.fadingScroll
+import eu.emufii.app.ui.frost
+import eu.emufii.app.ui.frostFace
 import eu.emufii.app.ui.glass
 import eu.emufii.app.ui.nav.NavBack
 import eu.emufii.app.ui.nav.NavDir
@@ -90,17 +110,20 @@ import eu.emufii.app.ui.nav.navItem
 import eu.emufii.app.ui.nav.navTarget
 import eu.emufii.app.ui.nav.rememberListNavOwner
 import eu.emufii.app.ui.screens.settings.SettingGlyph
-import eu.emufii.app.ui.screens.settings.drawSettingGlyph
 import eu.emufii.app.ui.tap
 import eu.emufii.app.ui.tapOrHold
+import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
+import eu.emufii.app.ui.theme.SurfaceNames
 import eu.emufii.app.ui.theme.accentUi
+import eu.emufii.app.ui.theme.liftShadow
 import kotlinx.coroutines.delay
 
-/** What the page's tiles do: a pile, or the apps, opens in the home row, a game plays, and held or on Y it shows its card. */
+/** What the page's tiles do: a pile opens in the home row, a game plays, an app opens, and a game held or on Y shows its card. */
 internal class PageActions(
     val pile: (PileId) -> Unit,
     val play: (Rom) -> Unit,
     val card: (Rom) -> Unit,
+    val app: (LauncherApp) -> Unit,
     val search: () -> Unit,
     val apps: () -> Unit,
     val close: () -> Unit,
@@ -108,7 +131,7 @@ internal class PageActions(
     val reset: () -> Unit,
 )
 
-/** The game under the page's cursor, for Y and the keys at the sheet's foot: a pile has none. */
+/** The game under the page's cursor, for Y and the keys at the page's foot: a pile has none. */
 internal class PageCursor {
     var rom by mutableStateOf<Rom?>(null)
         private set
@@ -127,10 +150,11 @@ internal class PageCursor {
 }
 
 /**
- * The player's page, risen over the home row: its blocks line by line, each drawn the way its own look says. The
- * cursor lands on [landOn], the pile the row was showing, else on the first block. On the rear [panel] it is no layer
- * of its own, that window taking no key: its rows are the panel's stops, renewed at each [epoch] so a card closing
- * over them lands the cursor back, and the screen that shows it answers B and Y.
+ * The player's page, risen in the home row's place: its blocks line by line, each on a glass of its own, drawn the way
+ * its look says, in a window of [area]. The cursor lands on [landOn], the pile the row was showing, else on the first
+ * block. On the rear [panel] it is no layer of its own, that window taking no key: its rows are the panel's stops,
+ * renewed at each [epoch] so a card closing over them lands the cursor back, and the screen that shows it answers B and
+ * Y. [soft], the picture behind it is blurred already.
  */
 @Composable
 internal fun PageSheet(
@@ -138,11 +162,13 @@ internal fun PageSheet(
     page: HomePage,
     ui: LibraryUiState,
     landOn: PileId?,
-    apps: Int,
     cursor: PageCursor,
     edit: PageEdit,
     actions: PageActions,
+    area: DpSize,
     padding: PaddingValues,
+    gutter: Dp,
+    soft: Boolean,
     modifier: Modifier = Modifier,
     panel: Boolean = false,
     epoch: Int = 0,
@@ -151,19 +177,19 @@ internal fun PageSheet(
     AnimatedVisibility(
         open,
         modifier.fillMaxSize(),
-        enter = slideInVertically(tween(SHEET_IN_MS)) { it / 4 } + fadeIn(tween(SHEET_IN_MS)),
-        exit = slideOutVertically(tween(SHEET_OUT_MS)) { it / 4 } + fadeOut(tween(SHEET_OUT_MS)),
+        enter = slideInVertically(tween(SHEET_IN_MS)) { it / 5 } + fadeIn(tween(SHEET_IN_MS)),
+        exit = slideOutVertically(tween(SHEET_OUT_MS)) { it / 5 } + fadeOut(tween(SHEET_OUT_MS)),
     ) {
-        if (panel) PageFace(open, page, ui, landOn, apps, cursor, edit, actions, padding, keys = true, epoch)
+        if (panel) PageFace(open, page, ui, landOn, cursor, edit, actions, area, padding, gutter, soft, pad = true, epoch)
         else NavLayer(onBack = actions.close) {
             NavBack(enabled = edit.on) { edit.back() }
             NavLanding(edit.on to edit.block)
-            NavShortcut(NavKey.Y) { if (!edit.on) cursor.rom?.let(actions.card) }
+            NavShortcut(NavKey.Y) { if (!edit.on) cursor.rom?.let(actions.card) ?: edit.start() }
             NavShortcut(NavKey.X, NavKey.Select) { if (!edit.on) actions.search() }
             // A key nothing takes comes back from Android as a centre press, on the tile under the cursor.
             NavShortcut(NavKey.R3, NavKey.L3) { }
             val pad = LocalInputModeManager.current.inputMode == InputMode.Keyboard
-            PageFace(open, page, ui, landOn, apps, cursor, edit, actions, padding, keys = pad, epoch)
+            PageFace(open, page, ui, landOn, cursor, edit, actions, area, padding, gutter, soft, pad, epoch)
         }
     }
 }
@@ -174,64 +200,105 @@ private fun PageFace(
     page: HomePage,
     ui: LibraryUiState,
     landOn: PileId?,
-    apps: Int,
     cursor: PageCursor,
     edit: PageEdit,
     actions: PageActions,
+    area: DpSize,
     padding: PaddingValues,
-    keys: Boolean,
+    gutter: Dp,
+    soft: Boolean,
+    pad: Boolean,
     epoch: Int,
 ) {
-    val shape = RoundedCornerShape(SHEET_CORNER)
-    val lines = remember(page) { page.lines() }
+    val apps = rememberPageApps()
+    // A block with nothing to show stands only while the page is arranged.
+    val lines = remember(page, ui.rows, ui.piles, ui.shown, apps, edit.on) { page.lines { edit.on || it.holds(ui, apps) } }
     val first = remember(lines, landOn, ui.piles) { landingBlock(lines, landOn, ui.piles) }
     // The block the cursor was last on: where it comes back once a card over the page has closed.
     var held by remember { mutableStateOf<String?>(null) }
-    val landing = held ?: first
-    val stops = remember(live, cursor, epoch, landing, edit) { PageStops(live, cursor, epoch, landing, edit) { held = it } }
-    // A tap beside the sheet closes it, and none goes through it to the row it covers.
-    Box(
-        Modifier
-            .fillMaxSize()
-            .focusProperties { canFocus = false }
-            .tap(remember { MutableInteractionSource() }, null, onClick = actions.close)
-            .padding(padding),
-        contentAlignment = Alignment.BottomCenter,
-    ) {
-        // As tall as its blocks, standing on the screen's foot: a short page leaves the game's art over it.
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .glass(shape, lift = 10.dp)
-                .pointerInput(Unit) { detectTapGestures { } },
-        ) {
-            PageHead(live, edit, actions)
-            CompositionLocalProvider(LocalPageStops provides stops, LocalOnGlass provides true) {
+    val landing = held?.takeIf { id -> lines.any { line -> line.any { it.id == id } } } ?: first
+    val scroll = rememberScrollState()
+    val stops = remember(live, cursor, epoch, landing, edit, lines, scroll, soft) {
+        PageStops(live, cursor, epoch, landing, edit, lines.firstOrNull().orEmpty().map { it.id }, scroll, soft, actions.close) { held = it }
+    }
+    val room = area.height - padding.calculateTopPadding() - padding.calculateBottomPadding() - FOOT_LINE
+    val heights = remember(lines, room) { lineHeights(lines, room) }
+    CompositionLocalProvider(LocalPageStops provides stops) {
+        // None of its taps goes through to the row under it.
+        Column(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }.padding(padding)) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
                 Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .weight(1f, fill = false)
-                        .verticalScroll(rememberScrollState())
-                        .padding(start = SHEET_PAD, end = SHEET_PAD, bottom = if (keys) 0.dp else SHEET_PAD),
+                    Modifier.fillMaxSize().fadingScroll(scroll).padding(horizontal = gutter),
                     verticalArrangement = Arrangement.spacedBy(LINE_GAP),
                 ) {
-                    for (line in lines) key(line.first().id) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(LINE_GAP)) {
-                            for (block in line) {
-                                Box(Modifier.weight(block.span.coerceIn(1, HomePage.COLUMNS).toFloat())) {
-                                    PageBlockFace(block, ui, landOn, apps, actions)
+                    lines.forEachIndexed { i, line ->
+                        key(line.first().id) {
+                            Row(Modifier.fillMaxWidth().height(heights[i]), horizontalArrangement = Arrangement.spacedBy(LINE_GAP)) {
+                                for (block in line) key(block.id) {
+                                    PageBlockFace(block, ui, landOn, apps, actions, Modifier.weight(block.span.coerceIn(1, HomePage.COLUMNS).toFloat()).fillMaxHeight())
                                 }
                             }
                         }
-                        line.firstOrNull { it.id == edit.block }?.let { block ->
-                            LookPlate(block, live) { look -> actions.change(page.changed(block.id) { it.looking(look) }) }
-                        }
                     }
                 }
+                val open = remember(lines, edit.block) { lines.flatten().firstOrNull { it.id == edit.block } }
+                LookSide(open, before = lines.any { it.size > 1 && it.last() == open }, live, ui, gutter) { block, look ->
+                    actions.change(page.changed(block.id) { it.looking(look) })
+                }
             }
-            if (keys) PageKeys(game = cursor.rom != null, edit)
+            PageFoot(live, pad, cursor.rom, edit, actions, Modifier.padding(start = gutter, end = gutter + FOOT_END - FOOT_START))
         }
     }
+}
+
+/** The [open] block's look, on the side the block leaves free: [before] it when it ends its line. */
+@Composable
+private fun BoxScope.LookSide(open: PageBlock?, before: Boolean, live: Boolean, ui: LibraryUiState, gutter: Dp, onLook: (PageBlock, BlockLook) -> Unit) {
+    val last = remember { arrayOfNulls<PageBlock>(1) }
+    val start = remember { booleanArrayOf(false) }
+    if (open != null) {
+        last[0] = open
+        start[0] = before
+    }
+    AnimatedVisibility(
+        open != null,
+        Modifier.align(if (start[0]) Alignment.CenterStart else Alignment.CenterEnd),
+        enter = slideInHorizontally(tween(SHEET_IN_MS)) { if (start[0]) -it / 4 else it / 4 } + fadeIn(tween(SHEET_IN_MS)),
+        exit = fadeOut(tween(SHEET_OUT_MS)),
+    ) {
+        val block = last[0] ?: return@AnimatedVisibility
+        LookPanel(
+            block, blockName(block, ui), live && open != null, { onLook(block, it) },
+            Modifier.padding(horizontal = gutter).width(LOOK_WIDTH).fillMaxHeight(),
+        )
+    }
+}
+
+/** What the page is made of may have gone: an empty pile, a pinned game no longer there. */
+private fun PageBlock.holds(ui: LibraryUiState, apps: List<LauncherApp>): Boolean = when (this) {
+    is PageBlock.Piles -> piles.isEmpty() || ui.piles.any { it.id in piles }
+    is PageBlock.Shelf -> !ui.rows[source].isNullOrEmpty()
+    is PageBlock.Game -> ui.shown.pinned(game) != null
+    is PageBlock.Apps -> apps.isNotEmpty()
+}
+
+/** How tall a block stands at its own look. */
+private fun PageBlock.height(): Dp {
+    val case = CASE * look.size
+    val body = when (this) {
+        is PageBlock.Piles -> case * (1f + PILE_RISE) + TILE_PAD * 2 + (if (look.names) NAME_ROOM else 0.dp) + PILES_FOOT
+        is PageBlock.Apps -> case * MEDAL_SHARE + PLATE_FOOT
+        else -> case + PLATE_FOOT
+    }
+    return body + if (look.names) PLATE_TOP + TITLE_ROOM + TITLE_GAP else PLATE_TOP
+}
+
+/** Each line as tall as its tallest block. A page nearly as tall as its [room] fills it, the rest shared between its lines. */
+private fun lineHeights(lines: List<List<PageBlock>>, room: Dp): List<Dp> {
+    val own = lines.map { line -> line.maxOf { it.height() } }
+    val spare = room - own.fold(0.dp) { sum, it -> sum + it } - LINE_GAP * (own.size - 1).coerceAtLeast(0)
+    if (own.isEmpty() || spare <= 0.dp || spare > room * SPARE_SHARED) return own
+    return own.map { it + spare / own.size }
 }
 
 /** The block the cursor lands on: the first that shows [landOn], else the page's first. */
@@ -243,13 +310,20 @@ private fun landingBlock(lines: List<List<PageBlock>>, landOn: PileId?, piles: L
     return (showing ?: blocks.firstOrNull())?.id
 }
 
-/** What the page's rows share: whether they take the cursor, where it lands, and who hears which game it is on. */
+/**
+ * What the page's rows share: whether they take the cursor, where it lands, who hears which game it is on, and which
+ * blocks stand on the [top] line, whose Up goes back to the games.
+ */
 private class PageStops(
     val live: Boolean,
     val cursor: PageCursor,
     val epoch: Int,
     val landing: String?,
     val edit: PageEdit,
+    val top: List<String>,
+    val scroll: ScrollState,
+    val soft: Boolean,
+    val close: () -> Unit,
     val hold: (String) -> Unit,
 )
 
@@ -258,102 +332,63 @@ private val LocalPageStops = compositionLocalOf<PageStops?> { null }
 @OptIn(ExperimentalFoundationApi::class)
 private val LocalBlockBring = compositionLocalOf<BringIntoViewRequester?> { null }
 
+/** The device's apps, the ones opened from Emufii last first. */
 @Composable
-private fun PageKeys(game: Boolean, edit: PageEdit) {
-    Row(
-        Modifier.fillMaxWidth().height(KEYS_ROOM),
-        horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        when {
-            edit.block != null -> {
-                KeyCap("◀ ▶", stringResource(R.string.settings_hint_toggle))
-                KeyCap("B", stringResource(R.string.pad_hint_back))
-            }
-            edit.on -> {
-                KeyCap("A", stringResource(if (edit.under != null) R.string.page_edit_adjust else R.string.panel_hint_choose))
-                KeyCap("B", stringResource(R.string.page_edit_done))
-            }
-            else -> {
-                KeyCap("A", stringResource(if (game) R.string.library_play else R.string.pad_hint_confirm))
-                if (game) KeyCap("Y", stringResource(R.string.library_hint_multi))
-                KeyCap("B", stringResource(R.string.pad_hint_back))
-            }
-        }
+private fun rememberPageApps(): List<LauncherApp> {
+    val context = LocalContext.current
+    val apps by LauncherApps.apps.collectAsStateWithLifecycle()
+    return remember(apps) {
+        val recents = AppRecents.read(context).withIndex().associate { (i, key) -> key to i }
+        apps.orEmpty().sortedBy { recents[it.key] ?: Int.MAX_VALUE }
     }
 }
 
 /**
- * The sheet's head: back up to the games, for a finger as for the pad coming up off the first line, and the way into
- * arranging the page. Arranged, it holds the way out and the page as it shipped, which asks twice.
+ * The page's foot: the way back up to the games, the way into arranging the page, which the pad also reaches under the
+ * last line, and the keys. Arranged, it says so, and holds the way out and the page as it shipped, which asks twice.
  */
 @Composable
-private fun PageHead(live: Boolean, edit: PageEdit, actions: PageActions) {
-    val ink = MaterialTheme.colorScheme.onSurfaceVariant
-    Box(Modifier.fillMaxWidth().height(HANDLE_ROOM).padding(horizontal = SHEET_PAD)) {
-        if (edit.on) {
-            var asked by remember { mutableStateOf(false) }
-            LaunchedEffect(asked) {
-                if (!asked) return@LaunchedEffect
-                delay(RESET_ASK_MS)
-                asked = false
+private fun PageFoot(live: Boolean, pad: Boolean, rom: Rom?, edit: PageEdit, actions: PageActions, modifier: Modifier) {
+    FootLine(modifier, end = {
+        when {
+            edit.block != null -> {
+                if (pad) FootKey("◀ ▶", stringResource(R.string.settings_hint_toggle), null)
+                FootKey("B".takeIf { pad }, stringResource(R.string.pad_hint_back), edit::back, glyph = SettingGlyph.Check)
             }
-            // With a look open the cursor stays on its lines: these two are then a finger's only.
-            val stop = edit.block == null
-            HeadPill(
-                stringResource(if (asked) R.string.page_edit_reset_again else R.string.page_edit_reset), SettingGlyph.Refresh,
-                if (asked) errorTone() else ink, live, stop, Modifier.align(Alignment.CenterStart),
-            ) {
-                if (asked) {
-                    if (edit.block != null) edit.back()
-                    actions.reset()
-                }
-                asked = !asked
+            edit.on -> {
+                if (pad && edit.under != null) FootKey("A", stringResource(R.string.page_edit_adjust), null)
+                FootKey("B".takeIf { pad }, stringResource(R.string.page_edit_done), edit::end, glyph = SettingGlyph.Check)
             }
-            HeadPill(stringResource(R.string.page_edit_done), SettingGlyph.Check, accentUi(), live, stop, Modifier.align(Alignment.CenterEnd), edit::end)
-        } else {
-            Row(
-                Modifier
-                    .align(Alignment.Center)
-                    .pageStop(RoundedCornerShape(50), live, onClick = actions.close)
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Canvas(Modifier.size(12.dp, 7.dp)) {
-                    val w = 1.8.dp.toPx()
-                    drawLine(ink, Offset(0f, size.height), Offset(size.width / 2f, 0f), w, StrokeCap.Round)
-                    drawLine(ink, Offset(size.width / 2f, 0f), Offset(size.width, size.height), w, StrokeCap.Round)
-                }
-                Text(stringResource(R.string.library_tab_all), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ink, maxLines = 1)
+            else -> {
+                if (pad && rom != null) FootKey("Y", stringResource(R.string.library_hint_multi), { actions.card(rom) })
+                FootKey("Y".takeIf { pad && rom == null }, stringResource(R.string.page_edit), edit::start, glyph = SettingGlyph.Pen, stop = live)
+                if (pad) FootKey("A", stringResource(if (rom != null) R.string.library_play else R.string.pad_hint_confirm), null)
             }
-            HeadPill(stringResource(R.string.page_edit), SettingGlyph.Pen, ink, live, true, Modifier.align(Alignment.CenterEnd), edit::start)
         }
+    }) {
+        if (edit.on) {
+            FootChip(stringResource(R.string.page_editing))
+            ResetKey(live && edit.block == null, edit, actions.reset)
+        } else FootWay(stringResource(R.string.apps_hint_games), up = true, actions.close)
     }
 }
 
 @Composable
-private fun HeadPill(label: String, glyph: SettingGlyph, ink: Color, enabled: Boolean, stop: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(50)
-    Row(
-        modifier
-            .pageStop(shape, enabled, stop, onClick)
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
-            .padding(horizontal = 12.dp, vertical = 5.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Canvas(Modifier.size(13.dp)) { drawSettingGlyph(glyph, ink) }
-        Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ink, maxLines = 1)
+private fun ResetKey(stop: Boolean, edit: PageEdit, onReset: () -> Unit) {
+    var asked by remember { mutableStateOf(false) }
+    LaunchedEffect(asked) {
+        if (!asked) return@LaunchedEffect
+        delay(RESET_ASK_MS)
+        asked = false
     }
+    FootKey(null, stringResource(if (asked) R.string.page_edit_reset_again else R.string.page_edit_reset), {
+        if (asked) {
+            if (edit.block != null) edit.back()
+            onReset()
+        }
+        asked = !asked
+    }, glyph = SettingGlyph.Refresh, stop = stop)
 }
-
-/** A stop for the pad and a target for the finger, without `skyTap`'s 48 dp floor: the sheet's head is lower than that. */
-@Composable
-private fun Modifier.pageStop(shape: Shape, enabled: Boolean, stop: Boolean = true, onClick: () -> Unit): Modifier = this
-    .controlRing(shape, enabled = enabled && stop, onActivate = onClick, ringMax = RING)
-    .clip(shape)
-    .tap(remember { MutableInteractionSource() }, null, enabled = enabled, onClick = onClick)
 
 /** A block while the page is arranged: one stop, which A opens, and which says when the cursor is on it. */
 private class BlockOwner : NavOwner() {
@@ -366,17 +401,6 @@ private class BlockOwner : NavOwner() {
     }
 }
 
-/** The open block's look, under its line and brought into view with it. */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun LookPlate(block: PageBlock, live: Boolean, onLook: (BlockLook) -> Unit) {
-    val bring = remember { BringIntoViewRequester() }
-    LaunchedEffect(block.id) { bring.bringIntoView() }
-    Box(Modifier.fillMaxWidth().bringIntoViewRequester(bring), contentAlignment = Alignment.Center) {
-        LookLines(block, live, onLook, Modifier.widthIn(max = LOOK_WIDTH))
-    }
-}
-
 private sealed interface PileSlot {
     val key: String
 
@@ -384,84 +408,90 @@ private sealed interface PileSlot {
         override val key: String get() = "pile:" + pile.id.token
     }
 
-    class Apps(val count: Int) : PileSlot {
+    data object Apps : PileSlot {
         override val key: String get() = "apps"
     }
 }
 
+/** What a block is called, over it and in the panel that sets its look. */
 @Composable
-private fun PageBlockFace(block: PageBlock, ui: LibraryUiState, landOn: PileId?, apps: Int, actions: PageActions) {
-    when (block) {
-        is PageBlock.Piles -> {
-            val named = block.piles
-            val piles = if (named.isEmpty()) ui.piles else named.mapNotNull { id -> ui.piles.firstOrNull { it.id == id } }
-            // The row of every pile ends on the apps' shelf, which opens in the home row as a pile does.
-            val slots = remember(piles, named.isEmpty(), apps) {
-                piles.map<Pile, PileSlot> { PileSlot.Of(it) } + listOfNotNull(PileSlot.Apps(apps).takeIf { named.isEmpty() && apps > 0 })
-            }
-            val open: (PileSlot) -> Unit = { slot -> if (slot is PileSlot.Of) actions.pile(slot.pile.id) else actions.apps() }
-            BlockPlate(block) {
-                TileRow(
-                    tiles = slots,
-                    key = { it.key },
-                    shape = RoundedCornerShape(10.dp),
-                    ring = RING,
-                    spacing = CASE * block.look.size * block.look.spacing.coerceAtLeast(0f),
-                    block = block.id,
-                    rom = { null },
-                    onOpen = open,
-                    startAt = slots.indexOfFirst { it is PileSlot.Of && it.pile.id == landOn }.coerceAtLeast(0),
-                ) { slot, _, drawn, _ ->
-                    when (slot) {
-                        is PileSlot.Of -> PileTile(slot.pile, ui.folders, block.look, drawn) { open(slot) }
-                        is PileSlot.Apps -> AppsTile(slot.count, block.look, drawn) { open(slot) }
-                    }
+private fun blockName(block: PageBlock, ui: LibraryUiState): String = when (block) {
+    is PageBlock.Piles -> stringResource(R.string.page_block_folders)
+    is PageBlock.Shelf -> when {
+        !block.recent -> pileName(block.source, ui.folders)
+        block.source == null -> stringResource(R.string.page_recent)
+        else -> stringResource(R.string.page_block_recent, pileName(block.source, ui.folders))
+    }
+    is PageBlock.Game -> ui.shown.pinned(block.game)?.displayName.orEmpty()
+    is PageBlock.Apps -> stringResource(R.string.panel_apps)
+}
+
+@Composable
+private fun PageBlockFace(block: PageBlock, ui: LibraryUiState, landOn: PileId?, apps: List<LauncherApp>, actions: PageActions, modifier: Modifier) {
+    val name = blockName(block, ui)
+    var under by remember { mutableStateOf<String?>(null) }
+    BlockPlate(block, name, under, modifier) {
+        when (block) {
+            is PageBlock.Piles -> PilesRow(block, ui, landOn, apps, actions)
+            is PageBlock.Shelf -> {
+                val held = ui.rows[block.source].orEmpty()
+                val games = remember(held, block.recent) {
+                    if (block.recent) homeRow(held, held.size, PlayLog::lastAt) else held
                 }
+                GameRow(games, block, actions) { under = it?.displayName }
             }
+            is PageBlock.Game -> ui.shown.pinned(block.game)?.let { rom -> GameRow(remember(rom) { listOf(rom) }, block, actions) {} }
+            is PageBlock.Apps -> TileRow(
+                tiles = apps,
+                key = { it.key },
+                shape = CircleShape,
+                ring = RING,
+                spacing = CASE * block.look.size * block.look.spacing.coerceAtLeast(0f),
+                block = block,
+                rom = { null },
+                onOpen = actions.app,
+                onUnder = { under = it?.label },
+            ) { app, _, drawn, _ -> MedalTile(app, CASE * block.look.size * MEDAL_SHARE, drawn) { actions.app(app) } }
         }
-        is PageBlock.Shelf -> {
-            val held = ui.rows[block.source].orEmpty()
-            val games = remember(held, block.recent) {
-                if (block.recent) homeRow(held, held.size, PlayLog::lastAt) else held
-            }
-            var under by remember { mutableStateOf<Rom?>(null) }
-            BlockPlate(block) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (block.look.names) BlockTitle(
-                        when {
-                            !block.recent -> pileName(block.source, ui.folders)
-                            block.source == null -> stringResource(R.string.page_recent)
-                            else -> stringResource(R.string.page_block_recent, pileName(block.source, ui.folders))
-                        },
-                        games.size,
-                        under?.displayName,
-                    )
-                    GameRow(games, block, actions) { under = it }
-                }
-            }
-        }
-        is PageBlock.Game -> ui.shown.pinned(block.game)?.let { rom ->
-            BlockPlate(block) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    GameRow(remember(rom) { listOf(rom) }, block, actions) {}
-                    if (block.look.names) TileName(rom.displayName, caseWidth(rom, CASE * block.look.size) + 24.dp)
-                }
-            }
+    }
+}
+
+@Composable
+private fun PilesRow(block: PageBlock.Piles, ui: LibraryUiState, landOn: PileId?, apps: List<LauncherApp>, actions: PageActions) {
+    val named = block.piles
+    val piles = if (named.isEmpty()) ui.piles else named.mapNotNull { id -> ui.piles.firstOrNull { it.id == id } }
+    // The row of every pile ends on the apps' shelf, which opens in the home row as a pile does.
+    val slots = remember(piles, named.isEmpty(), apps.isEmpty()) {
+        piles.map<Pile, PileSlot> { PileSlot.Of(it) } + listOfNotNull(PileSlot.Apps.takeIf { named.isEmpty() && apps.isNotEmpty() })
+    }
+    val open: (PileSlot) -> Unit = { slot -> if (slot is PileSlot.Of) actions.pile(slot.pile.id) else actions.apps() }
+    TileRow(
+        tiles = slots,
+        key = { it.key },
+        shape = RoundedCornerShape(10.dp),
+        ring = RING,
+        spacing = CASE * block.look.size * block.look.spacing.coerceAtLeast(0f),
+        block = block,
+        rom = { null },
+        onOpen = open,
+        startAt = slots.indexOfFirst { it is PileSlot.Of && it.pile.id == landOn }.coerceAtLeast(0),
+    ) { slot, _, drawn, _ ->
+        when (slot) {
+            is PileSlot.Of -> PileTile(slot.pile, ui.folders, block.look, drawn) { open(slot) }
+            is PileSlot.Apps -> AppsTile(apps, block.look, drawn) { open(slot) }
         }
     }
 }
 
 /**
- * The block's own plate, a recess in the sheet, or nothing at all when its look leaves it out. While the page is
+ * The block's own glass, or nothing at all when its look leaves it out: its name over what it holds. While the page is
  * arranged the whole block is one stop, outlined once its look is open, and none of its tiles answers a finger.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BlockPlate(block: PageBlock, content: @Composable () -> Unit) {
+private fun BlockPlate(block: PageBlock, name: String, under: String?, modifier: Modifier, content: @Composable () -> Unit) {
     val stops = LocalPageStops.current ?: return
     val edit = stops.edit
-    val shape = RoundedCornerShape(18.dp)
-    val fill = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
     val bring = remember { BringIntoViewRequester() }
     val open = { stops.hold(block.id); if (edit.block == block.id) edit.back() else edit.open(block.id) }
     val owner = remember { BlockOwner() }
@@ -471,38 +501,58 @@ private fun BlockPlate(block: PageBlock, content: @Composable () -> Unit) {
         if (owner.focused) bring.bringIntoView()
     }
     Box(
-        Modifier
+        modifier
             .bringIntoViewRequester(bring)
             .then(
                 if (edit.on) Modifier.navTarget(
                     owner = owner, preferred = edit.block == null && block.id == (edit.last ?: stops.landing), enabled = stops.live && edit.block == null,
-                    shape = shape, ringMax = RING, renew = edit.block == null,
+                    shape = BlockShape, ringMax = RING, renew = edit.block == null,
                 ) else Modifier
             )
-            .then(if (edit.on && edit.block == block.id) Modifier.border(1.5.dp, accentUi(), shape) else Modifier)
-            .then(if (block.look.plate) Modifier.clip(shape).background(fill).padding(horizontal = 12.dp, vertical = 10.dp) else Modifier.padding(vertical = 4.dp))
-            .fillMaxWidth(),
+            .then(if (block.look.plate) Modifier.blockGlass(stops) else Modifier)
+            .then(if (edit.on && edit.block == block.id) Modifier.border(2.dp, accentUi(), BlockShape) else Modifier),
     ) {
-        CompositionLocalProvider(LocalBlockBring provides bring, content = content)
+        CompositionLocalProvider(LocalBlockBring provides bring, LocalOnGlass provides block.look.plate) {
+            Column(Modifier.fillMaxSize().padding(top = PLATE_TOP)) {
+                if (block.look.names) BlockTitle(name, under)
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomStart) { content() }
+            }
+        }
         if (edit.on) Box(Modifier.matchParentSize().tap(remember { MutableInteractionSource() }, null, onClick = open))
     }
 }
 
-/** The block's name and how many games it holds, then the game [under] the cursor: a spine is too narrow to read. */
 @Composable
-private fun BlockTitle(title: String, count: Int, under: String?) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(count.toString(), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        if (under != null) Text(under, Modifier.weight(1f), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = accentUi(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun Modifier.blockGlass(stops: PageStops): Modifier {
+    val frost = frost(SurfaceNames.CARD, FrostKind.Block) ?: return glass(BlockShape, BLOCK_LIFT, kind = FrostKind.Block)
+    return liftShadow(BlockShape, BLOCK_LIFT, LocalEmufiiDarkTheme.current)
+        .frostFace(if (stops.soft) frost.still() else frost, BlockShape, moved = { stops.scroll.value.toFloat() })
+}
+
+/** The block's name, then what is [under] the cursor: a spine is too narrow to read. */
+@Composable
+private fun BlockTitle(title: String, under: String?) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = PLATE_SIDE).height(TITLE_ROOM),
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            title.uppercase(), fontSize = 9.5.sp, lineHeight = 12.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        if (under != null) Text(
+            under, Modifier.weight(1f), fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold,
+            color = accentUi(), maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
 @Composable
 private fun TileName(name: String, width: Dp, count: Int? = null) {
-    Row(Modifier.widthIn(max = width), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(name, Modifier.weight(1f, fill = false), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (count != null) Text(count.toString(), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    Row(Modifier.widthIn(max = width).height(NAME_ROOM), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(name, Modifier.weight(1f, fill = false), fontSize = 11.5.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (count != null) Text(count.toString(), fontSize = 10.5.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.66f), maxLines = 1)
     }
 }
 
@@ -518,7 +568,8 @@ internal fun pileName(id: PileId?, folders: List<GameFolder>): String = when (id
 
 /**
  * A block's row as one stop of the pad, which walks its tiles and scrolls to the one under the cursor: on the rear
- * panel no tile ever holds the focus, and a row longer than the sheet has tiles that are not there yet.
+ * panel no tile ever holds the focus, and a row longer than the block has tiles that are not there yet. It runs to the
+ * plate's edges and fades there.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -528,7 +579,7 @@ private fun <T : Any> TileRow(
     shape: Shape,
     ring: Dp,
     spacing: Dp,
-    block: String,
+    block: PageBlock,
     rom: (T) -> Rom?,
     onOpen: (T) -> Unit,
     startAt: Int = 0,
@@ -540,12 +591,16 @@ private fun <T : Any> TileRow(
     val state = rememberLazyListState()
     var at by remember { mutableIntStateOf(startAt) }
     val index = at.coerceIn(0, (tiles.size - 1).coerceAtLeast(0))
-    val owner = rememberListNavOwner(state, tiles.size, index, onSelect = { at = it }, onActivate = { tiles.getOrNull(index)?.let(onOpen) }, margin = ROW_MARGIN)
+    val owner = rememberListNavOwner(
+        state, tiles.size, index, onSelect = { at = it }, onActivate = { tiles.getOrNull(index)?.let(onOpen) }, margin = ROW_MARGIN,
+        // Up off the page's first line is the way back to the games, as Down off their row came here.
+        hold = { dir -> dir == NavDir.Up && block.id in stops.top && run { stops.close(); true } },
+    )
     val here = owner.focused
     val under = tiles.getOrNull(index).takeIf { here }
     LaunchedEffect(here) {
         if (!here) return@LaunchedEffect
-        stops.hold(block)
+        stops.hold(block.id)
         bring?.bringIntoView()
     }
     LaunchedEffect(under) {
@@ -554,12 +609,17 @@ private fun <T : Any> TileRow(
     }
     DisposableEffect(owner) { onDispose { stops.cursor.off(owner) } }
     LazyRow(
-        Modifier.navTarget(
-            // Preferred while switched off, a row would be waited for and the cursor land nowhere.
-            owner = owner, preferred = stops.landing == block && !stops.edit.on, enabled = stops.live && !stops.edit.on && tiles.isNotEmpty(),
-            shape = shape, ringMax = ring, renew = stops.epoch to stops.edit.on,
-        ),
+        Modifier
+            .fillMaxWidth()
+            .rowEdges(state)
+            .navTarget(
+                // Preferred while switched off, a row would be waited for and the cursor land nowhere.
+                owner = owner, preferred = stops.landing == block.id && !stops.edit.on, enabled = stops.live && !stops.edit.on && tiles.isNotEmpty(),
+                shape = shape, ringMax = ring, renew = stops.epoch to stops.edit.on,
+            ),
         state = state,
+        // The plate's foot is the row's: a case's shadow falls there, and the row draws nothing past its own edges.
+        contentPadding = PaddingValues(start = PLATE_SIDE, end = PLATE_SIDE, bottom = if (block is PageBlock.Piles) PILES_FOOT else PLATE_FOOT),
         horizontalArrangement = Arrangement.spacedBy(spacing),
         verticalAlignment = Alignment.Bottom,
     ) {
@@ -567,33 +627,76 @@ private fun <T : Any> TileRow(
     }
 }
 
-/** A pile: its cases one behind the other, the front one whole, and its name with how many games it holds. */
+/** Cut by its plate's edge the row fades into it, and an arrow says there is more that way. */
+@Composable
+private fun Modifier.rowEdges(state: LazyListState): Modifier {
+    val ink = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+    val before = animateFloatAsState(if (state.canScrollBackward) 1f else 0f, tween(EDGE_MS), label = "row-before")
+    val after = animateFloatAsState(if (state.canScrollForward) 1f else 0f, tween(EDGE_MS), label = "row-after")
+    return this
+        .graphicsLayer { compositingStrategy = if (before.value > 0f || after.value > 0f) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
+        .drawWithContent {
+            drawContent()
+            val reach = EDGE_REACH.toPx()
+            if (before.value > 0f) drawRect(
+                Brush.horizontalGradient(listOf(Color.Black.copy(alpha = before.value), Color.Transparent), endX = reach),
+                size = Size(reach, size.height), blendMode = BlendMode.DstOut,
+            )
+            if (after.value <= 0f) return@drawWithContent
+            drawRect(
+                Brush.horizontalGradient(0f to Color.Transparent, 0.7f to Color.Black.copy(alpha = 0.94f * after.value), 1f to Color.Black.copy(alpha = after.value), startX = size.width - reach, endX = size.width),
+                topLeft = Offset(size.width - reach, 0f), size = Size(reach, size.height), blendMode = BlendMode.DstOut,
+            )
+            val dx = 3.dp.toPx()
+            val tip = Offset(size.width - 9.dp.toPx(), size.height / 2f)
+            val line = 2.2.dp.toPx()
+            val tint = ink.copy(alpha = ink.alpha * after.value)
+            drawLine(tint, tip + Offset(-dx, -dx * 1.7f), tip, line, StrokeCap.Round)
+            drawLine(tint, tip, tip + Offset(-dx, dx * 1.7f), line, StrokeCap.Round)
+        }
+}
+
+/** A pile: its front case whole, the others leaning out behind it, and its name with how many games it holds. */
 @Composable
 private fun PileTile(pile: Pile, folders: List<GameFolder>, look: BlockLook, drawn: Modifier, onOpen: () -> Unit) {
     val height = CASE * look.size
-    val step = PILE_STEP * look.size
     val front = pile.front
-    val width = (front?.let { caseWidth(it, height) } ?: height * 0.72f) + step * (PILE_DEPTH - 1)
+    val face = front?.let { caseWidth(it, height * shelfScale(it)) } ?: (height * 0.72f)
     val shape = RoundedCornerShape(10.dp)
     Column(
         drawn
             .focusProperties { canFocus = false }
             .clip(shape)
             .tap(remember { MutableInteractionSource() }, null, onClick = onOpen)
-            .padding(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(horizontal = 6.dp, vertical = TILE_PAD),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.size(width, height), contentAlignment = Alignment.BottomStart) {
-            if (front == null) EmptyPile(Modifier.size(height * 0.72f, height))
+        Box(Modifier.size(face * (1f + PILE_LEAN * 2f), height * (1f + PILE_RISE)), contentAlignment = Alignment.BottomCenter) {
+            if (front == null) EmptyPile(Modifier.size(face, height))
+            Box(Modifier.size(face, height).footShadow())
             pile.cases.asReversed().forEachIndexed { i, rom ->
-                val depth = pile.cases.lastIndex - i
-                val tall = height * (1f - PILE_SHRINK * depth) * shelfScale(rom)
-                CaseFace(rom, tall, Modifier.padding(start = step * depth), shade = PILE_SHADE * depth)
+                val behind = PileBehind.getOrNull(pile.cases.lastIndex - i - 1)
+                if (behind == null) CaseFace(rom, height * shelfScale(rom))
+                else CaseFace(
+                    rom, height * shelfScale(rom) * behind.size,
+                    Modifier.graphicsLayer {
+                        transformOrigin = TransformOrigin(0.5f, 1f)
+                        translationX = face.toPx() * behind.aside
+                        translationY = -height.toPx() * behind.up
+                        rotationZ = behind.lean
+                    },
+                    shade = behind.shade,
+                )
             }
         }
-        if (look.names) TileName(pileName(pile.id, folders), maxOf(width, PILE_NAME_ROOM), pile.count)
+        if (look.names) TileName(pileName(pile.id, folders), maxOf(face, PILE_NAME_ROOM), pile.count)
     }
 }
+
+/** How a case behind a pile's front one stands, in shares of the front one's size. */
+private class Behind(val aside: Float, val up: Float, val lean: Float, val size: Float, val shade: Float)
+
+private val PileBehind = listOf(Behind(-0.062f, 0.072f, -2.6f, 0.955f, 0.07f), Behind(0.07f, 0.112f, 3.1f, 0.93f, 0.13f))
 
 @Composable
 private fun EmptyPile(modifier: Modifier) {
@@ -607,31 +710,35 @@ private fun EmptyPile(modifier: Modifier) {
     }
 }
 
-/** The apps' shelf among the piles: their folder's dots on a disc, and how many there are. */
+/** The apps' shelf among the piles: their medals one behind the other, the last opened in front. */
 @Composable
-private fun AppsTile(count: Int, look: BlockLook, drawn: Modifier, onOpen: () -> Unit) {
+private fun AppsTile(apps: List<LauncherApp>, look: BlockLook, drawn: Modifier, onOpen: () -> Unit) {
     val height = CASE * look.size
-    val disc = height * APPS_DISC
-    val ink = MaterialTheme.colorScheme.onSurface
-    val shape = RoundedCornerShape(10.dp)
+    val coin = height * MEDAL_SHARE
+    val step = MEDAL_STEP * look.size
     Column(
         drawn
             .focusProperties { canFocus = false }
-            .clip(shape)
+            .clip(RoundedCornerShape(10.dp))
             .tap(remember { MutableInteractionSource() }, null, onClick = onOpen)
-            .padding(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(horizontal = 6.dp, vertical = TILE_PAD),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.size(disc, height), contentAlignment = Alignment.BottomCenter) {
-            Canvas(Modifier.size(disc)) {
-                drawCircle(ink.copy(alpha = 0.1f))
-                val dot = size.minDimension * 0.05f
-                val step = size.minDimension * 0.17f
-                for (row in -1..1) for (col in -1..1) drawCircle(ink.copy(alpha = 0.85f), dot, center + Offset(col * step, row * step))
-            }
+        Box(Modifier.size(coin + step * 2, height), contentAlignment = Alignment.BottomStart) {
+            for (i in 2 downTo 0) Medal(apps.firstOrNull()?.icon.takeIf { i == 0 }, coin, Modifier.padding(start = step * i))
         }
-        if (look.names) TileName(stringResource(R.string.panel_apps), maxOf(disc, PILE_NAME_ROOM), count)
+        if (look.names) TileName(stringResource(R.string.panel_apps), maxOf(coin, PILE_NAME_ROOM), apps.size)
     }
+}
+
+@Composable
+private fun MedalTile(app: LauncherApp, size: Dp, drawn: Modifier, onOpen: () -> Unit) {
+    Box(
+        drawn
+            .semantics { contentDescription = app.label }
+            .focusProperties { canFocus = false }
+            .tap(remember { MutableInteractionSource() }, null, onClick = onOpen),
+    ) { Medal(app.icon, size) }
 }
 
 /** A row of games that scrolls sideways, face on or stood on their spines, as far apart or as overlapped as the block's look says. */
@@ -646,7 +753,7 @@ private fun GameRow(games: List<Rom>, block: PageBlock, actions: PageActions, on
             shape = RoundedCornerShape(SPINE_CORNER),
             ring = SPINE_RING,
             spacing = SPINE_GAP * (1f + look.spacing).coerceAtLeast(0f),
-            block = block.id,
+            block = block,
             rom = { it },
             onOpen = actions.play,
             onUnder = onUnder,
@@ -658,7 +765,7 @@ private fun GameRow(games: List<Rom>, block: PageBlock, actions: PageActions, on
             shape = RoundedCornerShape(CASE_CORNER),
             ring = RING,
             spacing = 0.dp,
-            block = block.id,
+            block = block,
             rom = { it },
             onOpen = actions.play,
             onUnder = onUnder,
@@ -681,6 +788,7 @@ private fun CaseTile(rom: Rom, height: Dp, drawn: Modifier, actions: PageActions
     val shape = RoundedCornerShape(CASE_CORNER)
     Box(
         drawn
+            .footShadow()
             .focusProperties { canFocus = false }
             .clip(shape)
             .tapOrHold(remember { MutableInteractionSource() }, null, onLongClick = { actions.card(rom) }, onClick = { actions.play(rom) }),
@@ -716,6 +824,7 @@ private fun SpineTile(rom: Rom, height: Dp, drawn: Modifier, actions: PageAction
     val tone = coverTone(rom) ?: MaterialTheme.colorScheme.surfaceVariant
     Box(
         drawn
+            .footShadow(1.dp)
             .focusProperties { canFocus = false }
             .size(width.coerceAtLeast(SPINE_MIN), tall)
             .clip(shape)
@@ -749,24 +858,35 @@ private fun SpineTile(rom: Rom, height: Dp, drawn: Modifier, actions: PageAction
     }
 }
 
-private val SHEET_CORNER = 26.dp
-private val SHEET_PAD = 14.dp
-private val HANDLE_ROOM = 34.dp
-private val KEYS_ROOM = 34.dp
-private val LINE_GAP = 10.dp
+private val BlockShape = RoundedCornerShape(13.dp)
+private val BLOCK_LIFT = 2.dp
+private val LINE_GAP = 8.dp
+/** How much of its room a page may leave empty and still be stretched to fill it. */
+private const val SPARE_SHARED = 0.25f
+private val PLATE_SIDE = 12.dp
+private val PLATE_TOP = 7.dp
+private val PLATE_FOOT = 12.dp
+private val PILES_FOOT = 3.dp
+private val TITLE_ROOM = 15.dp
+private val TITLE_GAP = 5.dp
+private val TILE_PAD = 4.dp
+private val NAME_ROOM = 19.dp
 private val CASE = 104.dp
 private val CASE_CORNER = 3.dp
-private val PILE_STEP = 15.dp
-private const val PILE_SHRINK = 0.1f
-private const val PILE_SHADE = 0.2f
-private const val APPS_DISC = 0.72f
+/** The room the cases behind a pile's front one lean into, over it and on either side, in shares of its size. */
+private const val PILE_RISE = 0.09f
+private const val PILE_LEAN = 0.12f
+private const val MEDAL_SHARE = 0.86f
+private val MEDAL_STEP = 7.dp
 private val SPINE_GAP = 1.5.dp
 private val SPINE_MIN = 6.dp
 private val SPINE_CORNER = 1.5.dp
 private val RING = 7.dp
 private val SPINE_RING = 4.dp
 private val ROW_MARGIN = 24.dp
-private val LOOK_WIDTH = 440.dp
+private val LOOK_WIDTH = 188.dp
+private val EDGE_REACH = 34.dp
+private const val EDGE_MS = 160
 // A pile shrunk small keeps this much for its name.
 private val PILE_NAME_ROOM = 96.dp
 private const val RESET_ASK_MS = 3000L
