@@ -9,6 +9,8 @@ import eu.emufii.app.R
 import eu.emufii.app.artwork.artworkResult
 import eu.emufii.app.artwork.saveArtworkBitmap
 import eu.emufii.app.gameart.WorkshopModel
+import eu.emufii.app.gameart.hasTag
+import eu.emufii.app.gameart.glbMesh
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
@@ -22,9 +24,10 @@ import org.json.JSONObject
 
 internal enum class ArtScreen { Main, Panel }
 internal enum class ArtSurface { Background, Foreground, Page, Card }
-internal enum class ArtMotion { Still, Float, Spin, Snow, Burst, Appear }
+internal enum class ArtMotion { Still, Float, Spin, Snow, Burst, Appear, Walk, Fly, Bounce, Follow, Hide, Jump }
+internal enum class ArtTrigger { Auto, Enter, Change, Idle, Touch, Hour, Month, Contact }
 
-internal data class ThemeArtAsset(val id: String, val label: String, val source: String?, val ext: String = "webp")
+internal data class ThemeArtAsset(val id: String, val label: String, val source: String?, val ext: String = "webp", val ticks: List<Int> = emptyList())
 
 internal data class ThemeArtLayer(
     val label: String,
@@ -42,7 +45,17 @@ internal data class ThemeArtLayer(
     val duration: Int = 800,
     val intensity: Int = 12,
     val fill: Boolean = false,
-)
+    val trigger: ArtTrigger = ArtTrigger.Auto,
+    val delayMs: Int = 0,
+    val condition: Int = 0,
+    val sound: String? = null,
+    val target: String? = null,
+    val travel: Float = 0.3f,
+    val repeat: Boolean = false,
+) {
+    val loops get() = repeat || trigger == ArtTrigger.Auto && motion in
+        listOf(ArtMotion.Float, ArtMotion.Spin, ArtMotion.Walk, ArtMotion.Fly, ArtMotion.Bounce)
+}
 
 internal data class ThemeArtProject(val assets: List<ThemeArtAsset>, val layers: List<ThemeArtLayer>) {
     fun asset(id: String): ThemeArtAsset? = assets.firstOrNull { it.id == id }
@@ -57,13 +70,13 @@ internal class ThemeArtStore private constructor(private val context: Context) {
 
     fun picture(asset: ThemeArtAsset): File = File(dir, "${asset.id}.${asset.ext}")
 
-    suspend fun keep(label: String, source: String?, key: String, bitmap: Bitmap): ThemeArtAsset? =
+    suspend fun keep(label: String, source: String?, key: String, bitmap: Bitmap, ticks: List<Int> = emptyList()): ThemeArtAsset? =
         withContext(Dispatchers.IO) {
             val id = UUID.nameUUIDFromBytes(key.toByteArray()).toString()
             writing.withLock {
                 val current = state.value
                 current.asset(id)?.let { return@withLock it }
-                val asset = ThemeArtAsset(id, label, source)
+                val asset = ThemeArtAsset(id, label, source, ticks = ticks)
                 val file = picture(asset)
                 if (!saveArtworkBitmap(file, bitmap, 100, replace = true)) return@withLock null
                 if (write(current.copy(assets = current.assets + asset))) asset else {
@@ -73,7 +86,24 @@ internal class ThemeArtStore private constructor(private val context: Context) {
             }
         }
 
-    suspend fun importImage(uri: Uri, model: Boolean = false): ThemeArtAsset? = withContext(Dispatchers.IO) {
+    suspend fun keepSound(label: String, source: String?, bytes: ByteArray): ThemeArtAsset? = withContext(Dispatchers.IO) {
+        if (bytes.size !in 45..2_000_000 || !bytes.hasTag(0, "RIFF") || !bytes.hasTag(8, "WAVE")) return@withContext null
+        val id = UUID.nameUUIDFromBytes(bytes).toString()
+        writing.withLock {
+            val current = state.value
+            current.asset(id)?.let { return@withLock it }
+            val asset = ThemeArtAsset(id, label, source, "wav")
+            val file = picture(asset)
+            if (!artworkResult { dir.mkdirs(); file.writeBytes(bytes); write(current.copy(assets = current.assets + asset)) }
+                    .getOrDefault(false)) {
+                file.delete()
+                return@withLock null
+            }
+            asset
+        }
+    }
+
+    suspend fun importImage(uri: Uri, model: Boolean = false, source: String? = null): ThemeArtAsset? = withContext(Dispatchers.IO) {
         artworkResult {
             val resolver = context.contentResolver
             val label = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
@@ -96,6 +126,10 @@ internal class ThemeArtStore private constructor(private val context: Context) {
                     }
                 } ?: return@artworkResult null
                 val ext = if (model) {
+                    if (staging.inputStream().use { it.read() } == 'g'.code && staging.readBytes().hasTag(0, "glTF")) {
+                        val mesh = glbMesh(staging.readBytes()) ?: return@artworkResult null
+                        staging.writeText(mesh)
+                    }
                     if (staging.reader().use(WorkshopModel::read) == null) return@artworkResult null
                     "obj"
                 } else {
@@ -123,7 +157,7 @@ internal class ThemeArtStore private constructor(private val context: Context) {
                 writing.withLock {
                     val current = state.value
                     current.asset(id)?.let { return@withLock it }
-                    val asset = ThemeArtAsset(id, label, null, ext)
+                    val asset = ThemeArtAsset(id, label, source, ext)
                     val target = picture(asset)
                     if (!staging.renameTo(target)) return@withLock null
                     if (write(current.copy(assets = current.assets + asset))) asset else {
@@ -137,13 +171,19 @@ internal class ThemeArtStore private constructor(private val context: Context) {
         }.getOrNull()
     }
 
-    suspend fun put(layer: ThemeArtLayer): Boolean = withContext(Dispatchers.IO) {
+    suspend fun put(layer: ThemeArtLayer): Boolean = putLayers(listOf(layer))
+
+    suspend fun putLayers(changes: List<ThemeArtLayer>): Boolean = withContext(Dispatchers.IO) {
         writing.withLock {
             val current = state.value
-            if (current.asset(layer.asset) == null) return@withLock false
             val next = current.layers.toMutableList()
-            val index = next.indexOfFirst { it.id == layer.id }
-            if (index < 0) next.add(layer) else next[index] = layer
+            for (layer in changes) {
+                if (current.asset(layer.asset) == null || current.asset(layer.asset)?.ext == "wav") return@withLock false
+                if (layer.sound != null && current.asset(layer.sound)?.ext != "wav") return@withLock false
+                if (layer.target != null && current.layers.none { it.id == layer.target && it.id != layer.id }) return@withLock false
+                val index = next.indexOfFirst { it.id == layer.id }
+                if (index < 0) next.add(layer) else next[index] = layer
+            }
             write(current.copy(layers = next))
         }
     }
@@ -218,14 +258,16 @@ internal class ThemeArtStore private constructor(private val context: Context) {
     suspend fun remove(layer: ThemeArtLayer): Boolean = withContext(Dispatchers.IO) {
         writing.withLock {
             val current = state.value
-            write(current.copy(layers = current.layers.filterNot { it.id == layer.id }))
+            write(current.copy(layers = current.layers.filterNot { it.id == layer.id }.map {
+                if (it.target == layer.id) it.copy(target = null, trigger = ArtTrigger.Auto) else it
+            }))
         }
     }
 
     suspend fun remove(asset: ThemeArtAsset): Boolean = withContext(Dispatchers.IO) {
         writing.withLock {
             val current = state.value
-            if (current.layers.any { it.asset == asset.id }) return@withLock false
+            if (current.layers.any { it.asset == asset.id || it.sound == asset.id }) return@withLock false
             if (!write(current.copy(assets = current.assets.filterNot { it.id == asset.id }))) return@withLock false
             picture(asset).delete()
             true
@@ -235,10 +277,12 @@ internal class ThemeArtStore private constructor(private val context: Context) {
     private fun write(next: ThemeArtProject): Boolean {
         val assets = JSONArray()
         for (asset in next.assets) assets.put(JSONObject().put("id", asset.id).put("label", asset.label)
-            .put("source", asset.source).put("ext", asset.ext))
+            .put("source", asset.source).put("ext", asset.ext).put("ticks", JSONArray(asset.ticks)))
         val layers = JSONArray()
         for (layer in next.layers) layers.put(JSONObject()
             .put("id", layer.id).put("label", layer.label).put("theme", layer.theme).put("asset", layer.asset)
+            .put("trigger", layer.trigger.name).put("condition", layer.condition).put("delay", layer.delayMs)
+            .put("sound", layer.sound).put("target", layer.target).put("repeat", layer.repeat).put("travel", layer.travel.toDouble())
             .put("screen", layer.screen.name).put("x", layer.x.toDouble()).put("y", layer.y.toDouble())
             .put("scale", layer.scale.toDouble()).put("surface", layer.surface.name).put("motion", layer.motion.name)
             .put("game", layer.game).put("order", layer.order).put("duration", layer.duration).put("intensity", layer.intensity).put("fill", layer.fill))
@@ -258,7 +302,10 @@ internal class ThemeArtStore private constructor(private val context: Context) {
             val id = item.optString("id")
             val ext = item.optString("ext")
             if (!ID.matches(id) || ext !in IMAGE_FORMATS) continue
-            val asset = ThemeArtAsset(id, item.optString("label"), item.optString("source").ifEmpty { null }, ext)
+            val timing = item.optJSONArray("ticks")
+            val ticks = if (timing == null || timing.length() !in 2..64) emptyList()
+                else List(timing.length()) { timing.optInt(it).coerceIn(1, 3600) }
+            val asset = ThemeArtAsset(id, item.optString("label"), item.optString("source").ifEmpty { null }, ext, ticks)
             if (picture(asset).isFile) assets[id] = asset
         }
         val layers = items("layers").mapNotNull { item ->
@@ -282,6 +329,13 @@ internal class ThemeArtStore private constructor(private val context: Context) {
                 game = item.optString("game").ifEmpty { null },
                 order = item.optInt("order").coerceIn(-50, 50),
                 duration = item.optInt("duration", 800).coerceIn(200, 3000),
+                trigger = ArtTrigger.entries.find { it.name == item.optString("trigger") } ?: ArtTrigger.Auto,
+                condition = item.optInt("condition").coerceIn(0, 60),
+                delayMs = item.optInt("delay").coerceIn(0, 10000),
+                sound = item.optString("sound").takeIf { assets[it]?.ext == "wav" },
+                target = item.optString("target").takeIf { ID.matches(it) },
+                repeat = item.optBoolean("repeat"),
+                travel = item.optDouble("travel", 0.3).toFloat().coerceIn(0f, 1f),
                 fill = item.optBoolean("fill"),
                 intensity = item.optInt("intensity", 12).coerceIn(2, 32),
             ).takeIf { it.x.isFinite() && it.y.isFinite() && it.scale.isFinite() }
@@ -291,7 +345,7 @@ internal class ThemeArtStore private constructor(private val context: Context) {
 
     companion object {
         private val ID = Regex("[0-9a-f-]{36}")
-        private val IMAGE_FORMATS = setOf("png", "jpg", "webp", "gif", "obj")
+        private val IMAGE_FORMATS = setOf("png", "jpg", "webp", "gif", "obj", "wav")
         private const val MAX_SIDE = 2048
         private const val MAX_BYTES = 16 * 1024 * 1024
         @Volatile private var instance: ThemeArtStore? = null

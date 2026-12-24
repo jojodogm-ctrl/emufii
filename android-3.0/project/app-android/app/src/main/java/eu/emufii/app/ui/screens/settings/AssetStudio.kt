@@ -46,6 +46,7 @@ import eu.emufii.app.gameart.gameAssetGroups
 import eu.emufii.app.gameart.gameAssetImages
 import eu.emufii.app.library.Rom
 import eu.emufii.app.theme.ArtMotion
+import eu.emufii.app.ui.wallpaper.FrameStrip
 import eu.emufii.app.theme.ArtScreen
 import eu.emufii.app.theme.ArtSurface
 import eu.emufii.app.theme.ThemeArtAsset
@@ -69,6 +70,9 @@ internal class AssetStudioState {
     var group by mutableStateOf<ArtCandidate?>(null)
     var images by mutableStateOf<List<ArtImage>?>(null)
     var image by mutableStateOf<ArtImage?>(null)
+    var ruleId by mutableStateOf<String?>(null)
+    var draft by mutableStateOf<ThemeArtLayer?>(null)
+    var demo by mutableIntStateOf(0)
     var gameAt by mutableIntStateOf(0)
     var groupPage by mutableIntStateOf(0)
     var groupFilter by mutableIntStateOf(0)
@@ -99,11 +103,66 @@ internal fun AssetHome(host: SettingsHost, back: () -> Unit) {
     val theme = assetTheme()
     val store = remember(host) { ThemeArtStore.get(host.context) }
     val project by store.project.collectAsStateWithLifecycle()
-    FaceHeader(stringResource(R.string.asset_workshop), stringResource(R.string.asset_workshop_body), back)
+    val placed = project.layers.filter { it.theme == theme }
+    FaceHeader(stringResource(R.string.asset_workshop), null, back)
+    SettingLine("resources", stringResource(R.string.rack_resources), SettingGlyph.Grid,
+        sub = stringResource(R.string.rack_resources_body), value = project.assets.size.toString(),
+        opens = SettingsFace.Resources, first = true)
+    SettingLine("scene", stringResource(R.string.rack_scene), SettingGlyph.Layout,
+        sub = stringResource(R.string.rack_scene_body), value = placed.size.toString(), opens = SettingsFace.Scene)
+    SettingLine("events", stringResource(R.string.rack_events), SettingGlyph.Clock,
+        sub = stringResource(R.string.rack_events_body), opens = SettingsFace.Events)
+    SettingLine("behaviors", stringResource(R.string.rack_behaviors), SettingGlyph.Motion,
+        sub = stringResource(R.string.rack_behaviors_body), opens = SettingsFace.Behaviors)
+}
+
+@Composable
+internal fun ResourceHome(host: SettingsHost, back: () -> Unit) {
+    val project by ThemeArtStore.get(host.context).project.collectAsStateWithLifecycle()
+    FaceHeader(stringResource(R.string.rack_resources), null, back)
     SettingLine("pick-game", stringResource(R.string.asset_choose_game), SettingGlyph.Gamepad,
         opens = SettingsFace.AssetGamePicker, first = true)
     SettingLine("bank", stringResource(R.string.asset_bank), SettingGlyph.Grid,
         opens = SettingsFace.AssetBank, value = project.assets.size.toString())
+    SettingLine("tools", stringResource(R.string.rack_tools), SettingGlyph.Folder, opens = SettingsFace.AssetTools)
+}
+
+@Composable
+internal fun SceneHome(host: SettingsHost, back: () -> Unit) {
+    val theme = assetTheme()
+    val store = remember(host) { ThemeArtStore.get(host.context) }
+    val project by store.project.collectAsStateWithLifecycle()
+    FaceHeader(stringResource(R.string.rack_scene), stringResource(R.string.rack_scene_body), back)
+    val placed = project.layers.filter { it.theme == theme }.sortedBy { it.order }
+    SettingLine("add", stringResource(R.string.rack_add), SettingGlyph.Grid, first = true, opens = SettingsFace.AssetBank)
+    if (placed.isNotEmpty()) {
+        val views = placed.map { Triple(it.screen, it.surface, it.game) }.distinct()
+        val chosen = placed.find { it.id == host.assets.ruleId } ?: placed.first()
+        var view by remember(views) { mutableStateOf(Triple(chosen.screen, chosen.surface, chosen.game)) }
+        val visible = placed.filter { it.screen == view.first && it.surface == view.second && (it.game == null || it.game == view.third) }
+        val ratio = if (view.first == ArtScreen.Main) 16f / 9f else 1240f / 1080f
+        SettingLine("view", stringResource(R.string.asset_surface), SettingGlyph.Screen, cycle = artCycle(views, view, {
+            stringResource(it.first.label) + " · " + stringResource(it.second.label) + if (it.third != null) " · " + it.third else ""
+        }) { view = it })
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            val scene = visible.mapNotNull { item -> project.asset(item.asset)?.let { item to store.picture(it) } }
+            ArtScenePreview(scene, Modifier.widthIn(max = 144.dp * ratio).fillMaxWidth().aspectRatio(ratio)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .pointerInput(visible) {
+                    detectTapGestures { point ->
+                        val hit = visible.asReversed().firstOrNull {
+                            val radius = minOf(size.width, size.height) * it.scale / 2f
+                            it.fill || kotlin.math.abs(point.x - it.x * size.width) <= radius &&
+                                kotlin.math.abs(point.y - it.y * size.height) <= radius
+                        } ?: return@detectTapGestures
+                        host.assets.ruleId = hit.id
+                        host.assets.layer = hit
+                        host.assets.targetGame = null
+                        host.nav.open(SettingsFace.AssetEditLayer, "layer-${hit.id}")
+                    }
+                }, editing = true)
+        }
+    }
     val scope = rememberCoroutineScope()
     val winter = stringResource(R.string.asset_winter)
     val flake = stringResource(R.string.asset_winter_flake)
@@ -136,7 +195,6 @@ internal fun AssetHome(host: SettingsHost, back: () -> Unit) {
                 }
             }
         })
-    val placed = project.layers.filter { it.theme == theme }.sortedBy { it.order }
     if (placed.isEmpty()) return
     Caption(stringResource(R.string.asset_layers))
     for (layer in placed) {
@@ -149,6 +207,7 @@ internal fun AssetHome(host: SettingsHost, back: () -> Unit) {
                 else AsyncImage(store.picture(asset), null, Modifier.size(28.dp))
             },
             onClick = {
+                host.assets.ruleId = layer.id
                 host.assets.layer = layer
                 host.assets.targetGame = null
                 host.nav.open(SettingsFace.AssetEditLayer, id)
@@ -179,13 +238,16 @@ internal fun AssetGroups(host: SettingsHost, back: () -> Unit) {
     }
     FaceHeader(stringResource(R.string.asset_title), rom.displayName, back)
     SettingLine("artworks", stringResource(R.string.asset_artworks), SettingGlyph.Image, opens = SettingsFace.AssetArtworks, first = true)
+    if (rom.console == eu.emufii.app.library.Console.DS) {
+        SettingLine("sounds", stringResource(R.string.rack_sounds), SettingGlyph.Sound, opens = SettingsFace.AssetSounds)
+    }
     val found = groups
     if (found.isNullOrEmpty()) {
         PlateNote(stringResource(if (found == null) R.string.asset_reading else R.string.asset_empty_formats))
         return
     }
     val filters = listOf(stringResource(R.string.asset_all), stringResource(R.string.asset_sprites),
-        stringResource(R.string.asset_textures), stringResource(R.string.asset_models))
+        stringResource(R.string.asset_textures), stringResource(R.string.asset_models), stringResource(R.string.rack_animation))
     SettingLine("format", stringResource(R.string.asset_format), SettingGlyph.Grid, first = true,
         cycle = CardCycle(filters[state.groupFilter], state.groupFilter, filters.size, filters) {
             state.groupFilter = (state.groupFilter + it).mod(filters.size)
@@ -197,6 +259,7 @@ internal fun AssetGroups(host: SettingsHost, back: () -> Unit) {
             1 -> !it.texture
             2 -> it.texture && !model
             3 -> model
+            4 -> it.animation != null
             else -> true
         }
     }
@@ -306,7 +369,7 @@ internal fun AssetUse(host: SettingsHost, back: () -> Unit) {
             try {
                 val bitmap = image.bitmap()
                 val savedAsset = try {
-                    store.keep(image.label, rom.displayName, "${rom.uri}:${rom.size}:${image.id}", bitmap)
+                    store.keep(image.label, rom.displayName, "${rom.uri}:${rom.size}:${image.id}", bitmap, image.ticks)
                 } finally {
                     bitmap.recycle()
                 }
@@ -389,6 +452,7 @@ internal fun AssetPlace(host: SettingsHost, back: () -> Unit) {
     val asset = project.asset(initial.asset) ?: return
     var replay by remember(initial) { mutableIntStateOf(0) }
     FaceHeader(stringResource(R.string.asset_place), layer.label, back)
+    ShareDraft(host, layer, replay)
     val ratio = if (screen == ArtScreen.Main) 16f / 9f else 1240f / 1080f
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         BoxWithConstraints(Modifier.widthIn(max = 132.dp * ratio).fillMaxWidth().aspectRatio(ratio)
@@ -411,7 +475,7 @@ internal fun AssetPlace(host: SettingsHost, back: () -> Unit) {
             val shown = (others + layer).sortedBy { it.order }.mapNotNull { item ->
                 project.asset(item.asset)?.let { item to store.picture(it) }
             }
-            ArtScenePreview(shown, preview = replay)
+            ArtScenePreview(shown, preview = replay, editing = true)
         }
     }
     val screens = ArtScreen.entries.map { stringResource(it.label) }
@@ -431,7 +495,7 @@ internal fun AssetPlace(host: SettingsHost, back: () -> Unit) {
                 change(layer.copy(game = if (layer.game == null) target?.preferenceKey else null))
             })
     }
-    if (asset.ext != "obj") {
+    if (asset.ext != "obj" && asset.ticks.isEmpty()) {
         SettingLine("fill", stringResource(R.string.polar_fill), SettingGlyph.Screen, toggle = layer.fill,
             onClick = { change(layer.copy(fill = !layer.fill)) })
     }
@@ -453,7 +517,7 @@ internal fun AssetPlace(host: SettingsHost, back: () -> Unit) {
     if (!layer.fill) {
         SettingLine("motion", stringResource(R.string.asset_motion), SettingGlyph.Motion,
             cycle = artCycle(ArtMotion.entries.filter {
-                (asset.ext != "obj" || it != ArtMotion.Snow && it != ArtMotion.Burst) &&
+                (asset.ext != "obj" && asset.ticks.isEmpty() || it != ArtMotion.Snow && it != ArtMotion.Burst) &&
                     (it != ArtMotion.Burst || layer.surface == ArtSurface.Background || layer.surface == ArtSurface.Foreground)
             },
                 layer.motion, { stringResource(it.label) }) {
@@ -489,13 +553,22 @@ internal fun AssetPlace(host: SettingsHost, back: () -> Unit) {
         writing = true
         scope.launch {
             try {
-                if (store.put(current)) done() else Notices.error(failed)
+                if (store.put(current)) {
+                    host.assets.ruleId = current.id
+                    done()
+                } else Notices.error(failed)
             } finally {
                 writing = false
             }
         }
     }
-    SettingLine("save", stringResource(R.string.asset_save), SettingGlyph.Check, blocked = writing, onClick = { save(back) })
+    SettingLine("save", stringResource(R.string.asset_save), SettingGlyph.Check, blocked = writing, onClick = {
+        save {
+            if (host.nav.face == SettingsFace.AssetBankPlace || host.nav.face == SettingsFace.AssetBankGamePlace) {
+                host.nav.finishPlacement()
+            } else back()
+        }
+    })
     SettingLine("show-in-library", stringResource(R.string.asset_save_and_preview), SettingGlyph.Eye,
         blocked = writing, onClick = { save(host.leave) })
     if (existing) SettingLine("remove", stringResource(R.string.asset_remove), SettingGlyph.Trash, blocked = writing, onClick = {
@@ -510,7 +583,8 @@ internal fun AssetPlace(host: SettingsHost, back: () -> Unit) {
 @Composable
 private fun AssetThumbnail(image: ArtImage, modifier: Modifier) {
     val bitmap = remember(image) { image.bitmap().asImageBitmap() }
-    Image(bitmap, image.label, modifier, filterQuality = FilterQuality.None)
+    if (image.ticks.isEmpty()) Image(bitmap, image.label, modifier, filterQuality = FilterQuality.None)
+    else FrameStrip(bitmap, image.ticks, modifier, eu.emufii.app.ui.rememberAnimationsEnabled())
 }
 
 @Composable
@@ -523,7 +597,7 @@ internal fun AssetPage(page: Int, count: Int, set: (Int) -> Unit) {
 }
 
 @Composable
-private fun ArtAmount(id: String, label: Int, value: Float, minimum: Float, set: (Float) -> Unit) {
+internal fun ArtAmount(id: String, label: Int, value: Float, minimum: Float, set: (Float) -> Unit) {
     val first = (minimum * 100).roundToInt()
     val percent = (value * 100).roundToInt()
     SettingLine(id, stringResource(label), SettingGlyph.Sliders,
@@ -559,7 +633,7 @@ internal fun applyArt(host: SettingsHost, rom: Rom, bitmap: Bitmap, destination:
 }
 
 @Composable
-private fun <T> artCycle(items: List<T>, selected: T, label: @Composable (T) -> String, set: (T) -> Unit): CardCycle {
+internal fun <T> artCycle(items: List<T>, selected: T, label: @Composable (T) -> String, set: (T) -> Unit): CardCycle {
     val index = items.indexOf(selected).coerceAtLeast(0)
     val labels = items.map { label(it) }
     return CardCycle(labels[index], index, items.size, labels) { set(items[(index + it).mod(items.size)]) }
@@ -579,13 +653,19 @@ private val ArtSurface.label get() = when (this) {
     ArtSurface.Card -> R.string.asset_card
 }
 
-private val ArtMotion.label get() = when (this) {
+internal val ArtMotion.label get() = when (this) {
     ArtMotion.Still -> R.string.asset_still
     ArtMotion.Float -> R.string.asset_float
     ArtMotion.Spin -> R.string.asset_spin
     ArtMotion.Snow -> R.string.asset_snow
     ArtMotion.Burst -> R.string.asset_burst
     ArtMotion.Appear -> R.string.asset_appear
+    ArtMotion.Walk -> R.string.rack_walk
+    ArtMotion.Fly -> R.string.rack_fly
+    ArtMotion.Jump -> R.string.rack_jump
+    ArtMotion.Follow -> R.string.rack_follow
+    ArtMotion.Bounce -> R.string.rack_bounce
+    ArtMotion.Hide -> R.string.rack_hide
 }
 
 private val ArtImage.label get() = id.substringAfter('#', "").ifEmpty { id.substringAfterLast('/') }

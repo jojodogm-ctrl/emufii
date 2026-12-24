@@ -512,7 +512,7 @@ fun SettingsScreen(
         explainedFace = face
     }
     val explanation = if (waitingForFocus) explainedFace else face
-    val info = focus.info?.takeIf { focusedFace == explanation } ?: sectionInfo(explanation)
+    val info = focus.info?.takeIf { focusedFace == explanation } ?: workshopInfo(explanation) ?: sectionInfo(explanation)
     val kicker = sectionTitle(explanation)
 
     if (dual) {
@@ -613,6 +613,7 @@ private fun DualStage(host: SettingsHost, face: SettingsFace, kicker: String, in
         val typing = host.typing
         val top = maxHeight * 0.2f
         when {
+            face.hasScenePreview -> WorkshopStage(host, inset.align(Alignment.Center).widthIn(max = 760.dp))
             face.consoleMenu && host.showConsole(face) -> ConsolePreview(host, face, large = true, inset.align(Alignment.Center))
             face.typing && typing != null -> ReadingPlate(inset.align(Alignment.TopStart).padding(top = top).widthIn(max = 760.dp)) {
                 TypingStage(
@@ -670,7 +671,11 @@ private fun SingleStage(host: SettingsHost, face: SettingsFace, kicker: String, 
                 kicker,
                 info,
                 large = false,
-                top = if (face == SettingsFace.Appearance) ({ MiniStage(host.sample); Spacer(Modifier.padding(top = 4.dp)) }) else null,
+                top = when {
+                    face.hasScenePreview -> ({ WorkshopStage(host) })
+                    face == SettingsFace.Appearance -> ({ MiniStage(host.sample); Spacer(Modifier.padding(top = 4.dp)) })
+                    else -> null
+                },
             )
         }
     }

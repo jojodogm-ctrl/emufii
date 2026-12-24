@@ -239,6 +239,8 @@ import eu.emufii.app.ui.wallpaper.ThemeArtBackdrop
 import eu.emufii.app.theme.ArtScreen
 import eu.emufii.app.theme.ArtSurface
 import eu.emufii.app.ui.wallpaper.ArtScene
+import eu.emufii.app.ui.wallpaper.SceneInput
+import eu.emufii.app.ui.wallpaper.sceneInput
 import eu.emufii.app.ui.wallpaper.LocalArtScene
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -1022,7 +1024,7 @@ internal fun LibraryScreen(
 
     SharedTransitionLayout(Modifier.fillMaxSize()) {
     CompositionLocalProvider(LocalSharedMotion provides this, LocalCardRom provides ui.selected?.libraryKey, LocalArtScene provides artScene) {
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().sceneInput(artScene.input)) {
         val page = LocalShellPadding.current
         val dir = LocalLayoutDirection.current
         val layout = LocalSkyLayout.current
@@ -1230,7 +1232,7 @@ private fun rememberArtScene(
         }
         previous = game
     }
-    return ArtScene(hovered?.preferenceKey, revision, direction, active)
+    return ArtScene(hovered?.preferenceKey, revision, direction, active, remember { SceneInput() })
 }
 
 @Composable
@@ -1732,7 +1734,7 @@ private fun PanelCarousel(
     // Under the page the row is in the floor, its line and its keys gone: the page stands in their place.
     val paging = animateFloatAsState(if (pageOpen) 1f else 0f, eu.emufii.app.ui.beat(CONSOLE_IN_MS, androidx.compose.animation.core.LinearOutSlowInEasing), label = "page-rise")
     val rowPresence = remember(swap) { { swap.gamesPresence() * (1f - paging.value) } }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize().sceneInput(LocalArtScene.current.input)) {
         // The Thor's panel is 538 x 468 dp: a 159 dp cover leaves the row's line and the keys theirs.
         val cover = (maxHeight * 0.34f).coerceIn(96.dp, 180.dp)
         val width = maxWidth

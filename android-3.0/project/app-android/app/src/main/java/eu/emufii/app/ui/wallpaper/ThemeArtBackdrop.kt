@@ -1,8 +1,5 @@
 package eu.emufii.app.ui.wallpaper
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,7 +23,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,6 +30,7 @@ import coil3.compose.AsyncImage
 import coil3.compose.rememberAsyncImagePainter
 import eu.emufii.app.gameart.ModelPoint
 import eu.emufii.app.gameart.WorkshopModel
+import eu.emufii.app.theme.ArtTrigger
 import eu.emufii.app.theme.ArtMotion
 import eu.emufii.app.theme.ArtScreen
 import eu.emufii.app.theme.ArtSurface
@@ -49,7 +46,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.random.Random
 
-internal data class ArtScene(val game: String?, val change: Int, val direction: Int, val visible: Boolean)
+internal data class ArtScene(val game: String?, val change: Int, val direction: Int, val visible: Boolean, val input: SceneInput = SceneInput())
 internal val LocalArtScene = staticCompositionLocalOf { ArtScene(null, 0, 1, true) }
 
 @Composable
@@ -72,61 +69,41 @@ internal fun ThemeArtBackdrop(
 }
 
 @Composable
-internal fun ArtScenePreview(layers: List<Pair<ThemeArtLayer, File>>, modifier: Modifier = Modifier, preview: Int = 0) {
+internal fun ArtScenePreview(layers: List<Pair<ThemeArtLayer, File>>, modifier: Modifier = Modifier, preview: Int = 0, editing: Boolean = false, silent: Boolean = false) {
     if (layers.isEmpty()) return
     val scene = LocalArtScene.current
-    val animate = rememberAnimationsEnabled() && scene.visible
+    val animate = rememberAnimationsEnabled() && (editing || scene.visible)
+    val context = LocalContext.current
+    val project by ThemeArtStore.get(context).project.collectAsStateWithLifecycle()
+    val items = layers.map { it.first }
+    val actors = items.associate { it.id to key(it.id) { remember { Actor() } } }
     BoxWithConstraints(modifier.fillMaxSize().clipToBounds()) {
         val width = maxWidth
         val height = maxHeight
+        if (width.value <= 0f || height.value <= 0f) return@BoxWithConstraints
         for ((layer, file) in layers) key(layer.id) {
             val side = minOf(width, height) * layer.scale
-            val frame = Modifier.offset(width * layer.x - side / 2, height * layer.y - side / 2).size(side)
-            if (layer.fill) {
-                AsyncImage(file, layer.label, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds,
+            val actor = actors.getValue(layer.id)
+            val action = playLayer(layer, actor, actors, items, preview, animate, editing, width / height, silent)
+            val frame = if (layer.fill) Modifier.fillMaxSize() else Modifier
+                .offset(width * layer.x - side / 2, height * layer.y - side / 2).size(side)
+            val ticks = project.asset(layer.asset)?.ticks.orEmpty()
+            when {
+                layer.motion == ArtMotion.Snow || layer.motion == ArtMotion.Burst -> {
+                    if (animate && actor.running) ParticleArt(layer, file, scene.direction) { actor.progress }
+                }
+                file.extension == "obj" -> {
+                    if (layer.motion == ArtMotion.Spin) ModelArt(file, frame, phase = { actor.progress })
+                    else ModelArt(file, frame.then(action))
+                }
+                ticks.isNotEmpty() -> SavedStrip(file, ticks, frame.then(action), animate &&
+                    (layer.trigger == ArtTrigger.Auto || actor.running))
+                else -> AsyncImage(file, layer.label, frame.then(action),
+                    contentScale = if (layer.fill) ContentScale.FillBounds else ContentScale.Fit,
                     filterQuality = FilterQuality.None)
-                continue
-            }
-            val motion = layer.motion
-            if (file.extension == "obj" && motion == ArtMotion.Spin) {
-                ModelArt(file, frame, if (animate) layer.duration * 4 else 0)
-                continue
-            }
-            if (!animate || motion == ArtMotion.Still) {
-                if (motion != ArtMotion.Burst && motion != ArtMotion.Snow) PlacedArt(layer, file, frame)
-                continue
-            }
-            val progress = remember(motion) { Animatable(if (motion == ArtMotion.Burst || motion == ArtMotion.Appear) 1f else 0f) }
-            val initial = remember { scene.change }
-            val cue = if (motion == ArtMotion.Burst) scene.change else 0
-            LaunchedEffect(motion, cue, preview, layer.duration) {
-                if (motion == ArtMotion.Burst && cue == initial && preview == 0) return@LaunchedEffect
-                if (motion == ArtMotion.Burst || motion == ArtMotion.Appear) {
-                    progress.snapTo(0f)
-                    progress.animateTo(1f, tween(layer.duration, easing = LinearEasing))
-                }
-            }
-            when (motion) {
-                ArtMotion.Snow, ArtMotion.Burst -> ParticleArt(layer, file, scene.direction) { progress.value }
-                ArtMotion.Float, ArtMotion.Spin -> {
-                    val time = loopingTime()
-                    PlacedArt(layer, file, frame.graphicsLayer {
-                        val phase = time() / (layer.duration * 4f)
-                        if (motion == ArtMotion.Spin) rotationZ = phase * 360f % 360f
-                        else translationY = sin(phase * 2f * PI).toFloat() * size.height * 0.16f
-                    })
-                }
-                ArtMotion.Appear -> PlacedArt(layer, file, frame.graphicsLayer { alpha = progress.value })
-                ArtMotion.Still -> Unit
             }
         }
     }
-}
-
-@Composable
-internal fun PlacedArt(layer: ThemeArtLayer, model: Any, modifier: Modifier) {
-    if (model is File && model.extension == "obj") ModelArt(model, modifier)
-    else AsyncImage(model, layer.label, modifier, filterQuality = FilterQuality.None)
 }
 
 @Composable
@@ -166,7 +143,7 @@ private fun ParticleArt(layer: ThemeArtLayer, model: File, direction: Int, event
 }
 
 @Composable
-private fun loopingTime(): () -> Long {
+internal fun loopingTime(): () -> Long {
     var millis by remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) {
         val start = withFrameNanos { it }
@@ -176,16 +153,15 @@ private fun loopingTime(): () -> Long {
 }
 
 @Composable
-internal fun ModelArt(file: File, modifier: Modifier, turnMillis: Int = 0) {
+internal fun ModelArt(file: File, modifier: Modifier, phase: () -> Float = { 0f }) {
     val model by produceState<WorkshopModel?>(null, file) {
         value = withContext(Dispatchers.IO) {
             runCatching { file.reader().use(WorkshopModel::read) }.getOrNull()
         }
     }
     val shape = model ?: return
-    val time = if (turnMillis > 0) loopingTime() else null
     Canvas(modifier) {
-        val angle = if (time == null) 0.6f else (time() % turnMillis) * (2f * PI.toFloat() / turnMillis)
+        val angle = 0.6f + phase() * (2f * PI.toFloat())
         val sine = sin(angle)
         val cosine = cos(angle)
         val points = shape.vertices.map { vertex ->

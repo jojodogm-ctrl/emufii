@@ -127,7 +127,10 @@ internal class SettingsNav {
         private set
     private val openedFrom = mutableStateMapOf<SettingsFace, String>()
 
+    private var bankOrigin = SettingsFace.Resources
+
     fun open(to: SettingsFace, from: String) {
+        if (to == SettingsFace.AssetBank) bankOrigin = face
         openedFrom[face] = from
         enter(to)
     }
@@ -139,8 +142,12 @@ internal class SettingsNav {
     }
 
     fun back(): Boolean {
-        face = face.parent ?: return false
+        face = if (face == SettingsFace.AssetBank) bankOrigin else face.parent ?: return false
         return true
+    }
+
+    fun finishPlacement() {
+        face = if (bankOrigin == SettingsFace.Scene) SettingsFace.Scene else SettingsFace.AssetBank
     }
 
     /** LB and RB: the next section in place of this one, Home remembering it. */

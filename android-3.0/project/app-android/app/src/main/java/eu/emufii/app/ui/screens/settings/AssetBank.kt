@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -34,6 +35,9 @@ import eu.emufii.app.theme.ThemeArtStore
 import eu.emufii.app.ui.notify.Notices
 import eu.emufii.app.ui.screens.library.CardCycle
 import eu.emufii.app.ui.wallpaper.ModelArt
+import eu.emufii.app.ui.wallpaper.SavedStrip
+import eu.emufii.app.ui.wallpaper.rememberClipPlayer
+import androidx.compose.material3.Text
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -62,7 +66,9 @@ internal fun AssetBank(host: SettingsHost, back: () -> Unit) {
         AssetPage(page, assets.size) { host.assets.bankPage = it }
         AssetGrid(assets.drop(page * ASSET_PAGE_SIZE).take(ASSET_PAGE_SIZE)) { asset ->
             @Composable fun picture(modifier: Modifier) {
-                if (asset.ext == "obj") ModelArt(store.picture(asset), modifier)
+                if (asset.ext == "wav") Box(modifier, contentAlignment = androidx.compose.ui.Alignment.Center) { Text("♫") }
+                else if (asset.ticks.isNotEmpty()) SavedStrip(store.picture(asset), asset.ticks, modifier, eu.emufii.app.ui.rememberAnimationsEnabled())
+                else if (asset.ext == "obj") ModelArt(store.picture(asset), modifier)
                 else AsyncImage(store.picture(asset), null, modifier, filterQuality = FilterQuality.None)
             }
             SettingLine(asset.id, asset.label, SettingGlyph.Image, sub = asset.source ?: stringResource(R.string.asset_imported),
@@ -108,21 +114,78 @@ internal fun AssetBankItem(host: SettingsHost, back: () -> Unit) {
     val store = remember(host) { ThemeArtStore.get(host.context) }
     val theme = assetTheme()
     val project by store.project.collectAsStateWithLifecycle()
-    val used = project.layers.count { it.asset == asset.id }
+    val used = project.layers.count { it.asset == asset.id || it.sound == asset.id }
     val scope = rememberCoroutineScope()
     val failure = stringResource(R.string.asset_save_failed)
     FaceHeader(asset.label, asset.source, back)
-    val frame = Modifier.fillMaxWidth().size(104.dp)
-    if (asset.ext == "obj") ModelArt(store.picture(asset), frame)
-    else AsyncImage(store.picture(asset), asset.label, frame, filterQuality = FilterQuality.None)
-    SettingLine("place", stringResource(R.string.asset_place), SettingGlyph.Layout, first = true, chevron = true,
-        onClick = {
-            host.assets.layer = ThemeArtLayer(asset.label, theme, asset = asset.id)
-            host.assets.targetGame = null
-            host.nav.open(SettingsFace.AssetBankPlace, "place")
-        })
-    SettingLine("game", stringResource(R.string.asset_use_in_game), SettingGlyph.Gamepad,
-        opens = SettingsFace.AssetBankGame)
+    if (asset.ext == "wav") {
+        val player = rememberClipPlayer()
+        SettingLine("hear", stringResource(R.string.rack_hear), SettingGlyph.Sound, first = true,
+            onClick = { player.play(store.picture(asset)) })
+        PlateNote(stringResource(R.string.rack_bind))
+    } else {
+        val frame = Modifier.fillMaxWidth().size(104.dp)
+        if (asset.ticks.isNotEmpty()) SavedStrip(store.picture(asset), asset.ticks, frame, eu.emufii.app.ui.rememberAnimationsEnabled())
+        else if (asset.ext == "obj") ModelArt(store.picture(asset), frame)
+        else AsyncImage(store.picture(asset), asset.label, frame, filterQuality = FilterQuality.None)
+        SettingLine("place", stringResource(R.string.asset_place), SettingGlyph.Layout, first = true, chevron = true,
+            onClick = {
+                host.assets.layer = ThemeArtLayer(asset.label, theme, asset = asset.id)
+                host.assets.targetGame = null
+                host.nav.open(SettingsFace.AssetBankPlace, "place")
+            })
+        SettingLine("game", stringResource(R.string.asset_use_in_game), SettingGlyph.Gamepad,
+            opens = SettingsFace.AssetBankGame)
+        if (asset.ext == "png" && asset.ticks.isEmpty()) {
+            var columns by remember(asset) { mutableIntStateOf(1) }
+            var row by remember(asset) { mutableIntStateOf(1) }
+            var rows by remember(asset) { mutableIntStateOf(1) }
+            var fps by remember(asset) { mutableIntStateOf(12) }
+            val saved = stringResource(R.string.asset_saved)
+            SettingLine("columns", stringResource(R.string.rack_strip), SettingGlyph.Grid,
+                cycle = artCycle((1..32).toList(), columns, { it.toString() }) { columns = it })
+            if (columns > 1) {
+                SettingLine("rows", stringResource(R.string.rack_rows), SettingGlyph.Grid,
+                    cycle = artCycle((1..32).toList(), rows, { it.toString() }) {
+                        rows = it
+                        row = row.coerceAtMost(it)
+                    })
+                if (rows > 1) SettingLine("row", stringResource(R.string.rack_row), SettingGlyph.List,
+                    cycle = artCycle((1..rows).toList(), row, { it.toString() }) { row = it })
+                SettingLine("fps", stringResource(R.string.rack_fps), SettingGlyph.Clock,
+                    cycle = artCycle(listOf(4, 5, 6, 10, 12, 15, 20, 30, 60), fps, { it.toString() }) { fps = it })
+                SettingLine("strip", stringResource(R.string.rack_slice), SettingGlyph.Motion, onClick = {
+                    val count = columns
+                    val height = rows
+                    val selected = row
+                    val rate = fps
+                    scope.launch {
+                        val result = withContext(Dispatchers.IO) {
+                            val bitmap = BitmapFactory.decodeFile(store.picture(asset).path) ?: return@withContext null
+                            try {
+                                if (bitmap.width % count != 0 || bitmap.height % height != 0) return@withContext null
+                                val h = bitmap.height / height
+                                val strip = android.graphics.Bitmap.createBitmap(bitmap, 0, (selected - 1) * h, bitmap.width, h)
+                                try {
+                                    store.keep("${asset.label} · $selected · $rate fps", asset.source,
+                                        "${asset.id}:$count:$height:$selected:$rate", strip, List(count) { 60 / rate })
+                                } finally {
+                                    if (strip !== bitmap) strip.recycle()
+                                }
+                            } finally {
+                                bitmap.recycle()
+                            }
+                        }
+                        if (result == null) Notices.error(failure) else {
+                            host.assets.bankPage = 0
+                            Notices.success(saved)
+                            back()
+                        }
+                    }
+                })
+            }
+        }
+    }
     SettingLine("delete-asset", stringResource(R.string.asset_remove_from_bank), SettingGlyph.Trash, blocked = used != 0,
         sub = if (used == 0) null else stringResource(R.string.asset_used_by_layer),
         onClick = { scope.launch { if (store.remove(asset)) back() else Notices.error(failure) } })

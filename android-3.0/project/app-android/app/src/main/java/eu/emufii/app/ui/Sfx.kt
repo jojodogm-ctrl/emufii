@@ -257,6 +257,13 @@ object Sfx {
      */
     private val audio = android.os.HandlerThread("Sfx", android.os.Process.THREAD_PRIORITY_AUDIO).apply { start() }.let { android.os.Handler(it.looper) }
 
+    internal fun workshopEnabled(): Boolean {
+        val context = app ?: return false
+        return pack != SoundPack.OFF && runCatching {
+            Settings.System.getInt(context.contentResolver, Settings.System.SOUND_EFFECTS_ENABLED, 1) != 0
+        }.getOrDefault(true)
+    }
+
     private fun play(id: Int, volume: Float, stream: (Int) -> Unit = {}) {
         val context = app ?: return
         val b = bank ?: return

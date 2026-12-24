@@ -183,6 +183,12 @@ internal fun ColumnScope.SettingsFaceContent(face: SettingsFace, host: SettingsH
         SettingsFace.Themes -> ThemesFace(host, back)
         SettingsFace.ThemeDetail -> ThemeDetailFace(host, back)
         SettingsFace.AssetGames -> AssetHome(host, back)
+        SettingsFace.Resources -> ResourceHome(host, back)
+        SettingsFace.Scene -> SceneHome(host, back)
+        SettingsFace.Events -> RuleEditor(host, back, events = true)
+        SettingsFace.Behaviors -> RuleEditor(host, back, events = false)
+        SettingsFace.AssetTools -> ToolImports(host, back)
+        SettingsFace.AssetSounds -> GameClips(host, back)
         SettingsFace.AssetGamePicker -> AssetGamePicker(host, back)
         SettingsFace.AssetGroups -> AssetGroups(host, back)
         SettingsFace.AssetImages -> AssetImages(host, back)
@@ -220,7 +226,8 @@ internal fun SettingsFaceFooter(face: SettingsFace) {
     }
 }
 
-private val ART_TURNING = setOf(SettingsFace.AssetPlace, SettingsFace.AssetEditLayer, SettingsFace.AssetBankPlace, SettingsFace.AssetBankGamePlace,
+private val ART_TURNING = setOf(SettingsFace.Scene, SettingsFace.Events, SettingsFace.Behaviors, SettingsFace.AssetSounds, SettingsFace.AssetTools,
+    SettingsFace.AssetPlace, SettingsFace.AssetEditLayer, SettingsFace.AssetBankPlace, SettingsFace.AssetBankGamePlace,
     SettingsFace.AssetGroups, SettingsFace.AssetImages, SettingsFace.AssetBank, SettingsFace.AssetDump)
 
 private val TURNING = setOf(SettingsFace.Online, SettingsFace.Library, SettingsFace.Appearance, SettingsFace.Artwork, SettingsFace.Themes)
