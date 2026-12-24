@@ -45,7 +45,7 @@ import coil3.compose.AsyncImage
 import eu.emufii.app.R
 import eu.emufii.app.artwork.rememberHeroArt
 import eu.emufii.app.library.Console
-import eu.emufii.app.ui.FROST_FACE
+import eu.emufii.app.ui.FROST_FACE_WINDOW
 import eu.emufii.app.ui.FROST_FACE_BARE
 import eu.emufii.app.ui.components.drawChevronGlyph
 import eu.emufii.app.ui.glass
@@ -76,7 +76,7 @@ internal enum class DockPage { Home, Controls, Placement, Saves, Room }
 @Composable
 internal fun DsDockTab(modifier: Modifier, tryingLayout: Boolean, microphoneActive: Boolean, open: () -> Unit) {
     Box(modifier.heightIn(min = 48.dp).testTag("ds-player-menu").then(touchOnly(open)), contentAlignment = Alignment.Center) {
-        Row(Modifier.shadow(3.dp, CircleShape).background(Night.label.copy(alpha = FROST_FACE), CircleShape)
+        Row(Modifier.shadow(3.dp, CircleShape).background(Night.label.copy(alpha = FROST_FACE_WINDOW), CircleShape)
             .border(1.dp, Color.White.copy(alpha = .17f), CircleShape).padding(start = 7.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Image(painterResource(R.drawable.emufii_logo_v3), null, Modifier.size(19.dp))

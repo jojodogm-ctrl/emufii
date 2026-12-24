@@ -1,6 +1,10 @@
 package eu.emufii.app.ui.sky
 
-import eu.emufii.app.ui.frosting
+import eu.emufii.app.ui.FrostKind
+import eu.emufii.app.ui.frostFace
+import eu.emufii.app.ui.frostOver
+import eu.emufii.app.ui.frostPane
+import eu.emufii.app.ui.theme.LayoutBlocks
 import eu.emufii.app.ui.theme.themeColor
 
 import androidx.compose.animation.core.LinearEasing
@@ -13,6 +17,7 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.compositeOver
@@ -29,8 +34,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.drawOutline
 import eu.emufii.app.ui.rememberAnimationsEnabled
 import eu.emufii.app.ui.screens.library.KeyFace
-import eu.emufii.app.ui.screens.library.plateInk
-import eu.emufii.app.ui.screens.library.selectorRim
 import eu.emufii.app.ui.screens.library.wellInk
 import eu.emufii.app.ui.theme.accentUi
 import androidx.compose.animation.AnimatedVisibility
@@ -46,7 +49,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -58,7 +60,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -136,7 +137,6 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.kyant.backdrop.drawBackdrop
 import eu.emufii.app.R
 import eu.emufii.app.ui.Beat
 import eu.emufii.app.ui.FriendsPopup
@@ -211,8 +211,8 @@ val LocalShellPadding = compositionLocalOf { PaddingValues(0.dp) }
 fun Modifier.shellPadding(): Modifier = this.padding(LocalShellPadding.current)
 
 /**
- * The rail's gap above and below it, the same at both ends: the navigation bar's reserve at the foot alone left the
- * rail sitting high on the screen. Pages lining up with the rail's ends read it here.
+ * A page's margin above and below its plates, the same at both ends: the navigation bar's reserve at the foot alone left
+ * them sitting high on the screen. A rail a theme has moved off the edge keeps it too.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -246,6 +246,8 @@ fun SkyHost(content: @Composable () -> Unit) {
             LocalShellPadding provides safePadding(),
         ) {
             SkyBackdrop(Modifier.fillMaxSize().then(skyGlass?.let { Modifier.layerBackdrop(it) } ?: Modifier))
+            val picture = skyPicture()
+            if (picture.value > 0f && !sky.covered) HomePictureVeil { picture.value }
             ThemeResetHold()
             NavRoot(Modifier.fillMaxSize(), content = content)
         }
@@ -405,7 +407,13 @@ internal fun SkyNavigation(
 }
 
 internal fun railFootprint(style: NavStyle): Dp =
-    RAIL_GAP + (if (style == NavStyle.RailOpen) RAIL_OPEN else RAIL_FOLDED) + RAIL_GAP
+    (if (docked(LayoutBlocks.RAIL)) 0.dp else RAIL_GAP) + (if (style == NavStyle.RailOpen) RAIL_OPEN else RAIL_FOLDED) + RAIL_GAP
+
+/** What the rail's content keeps clear at the screen's foot: a taskbar or a 3-button bar is drawn opaque, a gesture bar is not. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun barInset(): Dp =
+    WindowInsets.tappableElementIgnoringVisibility.union(WindowInsets.displayCutout).asPaddingValues().calculateBottomPadding()
 
 /** Follows the font scale: the labels under the icons grow with it. */
 internal fun barFootprint(density: Density): Dp = BAR_GAP + barHeight(density) + BAR_GAP
@@ -483,8 +491,13 @@ private fun Rail(
     val safe = safePadding()
     val dir = LocalLayoutDirection.current
     val density = LocalDensity.current
+    val dock = docked(LayoutBlocks.RAIL)
+    val edge = safe.calculateStartPadding(dir)
     val margin = railMargin()
-    val fullHeight = (layout.height - margin * 2).coerceAtLeast(0.dp)
+    val outer = if (dock) PaddingValues(0.dp) else PaddingValues(start = edge + RAIL_GAP, top = margin, bottom = margin)
+    // Against the edge the plate runs under a cutout and the bars, and what it holds keeps clear of them.
+    val inner = if (dock) PaddingValues(start = edge, top = safe.calculateTopPadding(), bottom = barInset()) else PaddingValues(0.dp)
+    val fullHeight = (layout.height - if (dock) inner.calculateTopPadding() + inner.calculateBottomPadding() else margin * 2).coerceAtLeast(0.dp)
     val dual = eu.emufii.app.ui.dual.dualScreen()
     val avatarFocus = remember { FocusRequester() }
     val online by eu.emufii.app.settings.EmufiiOnline.enabled.collectAsStateWithLifecycle()
@@ -569,42 +582,31 @@ private fun Rail(
     val client = remember { eu.emufii.app.network.CoordinatorClient() }
     LaunchedEffect(face, online) { if (face == RailFace.Tabs && online) OpenSessions.refreshIfStale(client) }
 
-    val rim = if (LocalEmufiiDarkTheme.current) {
-        Modifier.selectorRim(RAIL_SHAPE, strength = 1.05f + 0.6f * opened)
-    } else {
-        Modifier.border(1.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.56f), RAIL_SHAPE)
-    }
+    val shape = if (dock) DockShape(RAIL_CORNER, start = true, top = true, bottom = !detailVisible) else RAIL_SHAPE
     Box(
         Modifier
-            .padding(
-                start = safe.calculateStartPadding(dir) + RAIL_GAP,
-                top = margin,
-                bottom = margin
-            )
-            .themeBlock("shell.rail")
-            .width(width)
-            .then(rim)
+            .padding(outer)
+            .themeBlock(LayoutBlocks.RAIL)
+            .width(width + inner.calculateStartPadding(dir))
             .semantics { paneTitle = title }
             .hoverable(hover)
             .onFocusChanged { onFocusInside(it.hasFocus) }
     ) {
-        Box(Modifier.matchParentSize().railPlate { opened })
-        val tint = plateInk()
-        Spacer(Modifier.matchParentSize().graphicsLayer { alpha = 0.76f * rail.profile.floatValue + 0.16f * (rail.friends.floatValue + rail.music.floatValue) }
-            .background(tint, RAIL_SHAPE))
+        Box(Modifier.matchParentSize().railPlate(shape))
         val foot = if (short) FOOT_COMPACT else FOOT
         val identityHeight = if (profile.bannerFile != null) with(density) { 34.sp.toDp() } + 4.dp else 0.dp
         val friendsHeader = if (short) 48.dp else 58.dp
         val friendsExtent = profileExtent(rail.friends.floatValue)
         val musicHeader = musicHeaderHeight(short, !dual && profile.bannerFile != null)
         Box(
-            Modifier.fillMaxWidth().clip(RAIL_SHAPE)
+            Modifier.fillMaxWidth().clip(shape)
                 .animateContentSize(
                     if (keyboardReturn && detailVisible) beat(Beat.PAGE_OUT - KEYBOARD_LEAD_MS, Ease.Dissolve, KEYBOARD_LEAD_MS)
                     else beat(PopupMotion.PLATE_IN_MS, FaceEase),
                     Alignment.TopStart,
                 )
-                .then(if (compact) Modifier else Modifier.fillMaxHeight()),
+                .then(if (compact) Modifier else Modifier.fillMaxHeight())
+                .padding(inner),
             propagateMinConstraints = true,
         ) {
             Box(Modifier.matchParentSize().wrapContentHeight(Alignment.Top, unbounded = true).height(fullHeight)
@@ -730,26 +732,14 @@ private fun ColumnScope.RailTabs(
 }
 
 @Composable
-private fun Modifier.railPlate(opened: () -> Float): Modifier {
-    val night = LocalEmufiiDarkTheme.current
-    val fill = if (night) labelInk() else Day.rail
-    val surface = eu.emufii.app.ui.theme.themeSurfacePaint(eu.emufii.app.ui.theme.SurfaceNames.RAIL)
-    val backdrop = LocalGlassPane.current
-    val plate = if (backdrop == null) this else drawBackdrop(
-        backdrop = backdrop, shape = { RAIL_SHAPE },
-        effects = { frosting(night, 4.dp + 6.dp * opened()) }, highlight = null, shadow = null
-    )
-    if (surface == null) {
-        if (backdrop == null) return background(fill.copy(alpha = 0.85f), RAIL_SHAPE)
-        val tint = remember(fill) {
-            Brush.horizontalGradient(listOf(fill.copy(alpha = RAIL_TINT_START), fill.copy(alpha = RAIL_TINT_END)))
-        }
-        return plate.background(tint, RAIL_SHAPE)
-    }
-    return plate
-        .graphicsLayer { alpha = if (backdrop == null) 0.85f else 0.74f }
+private fun Modifier.railPlate(shape: Shape): Modifier {
+    val frost = frostOver(LocalGlassPane.current, FrostKind.Rail)
+    val surface = eu.emufii.app.ui.theme.themeSurfacePaint(eu.emufii.app.ui.theme.SurfaceNames.RAIL) ?: return frostFace(frost, shape)
+    val fill = if (LocalEmufiiDarkTheme.current) labelInk() else Day.rail
+    return frostPane(frost) { shape }
+        .graphicsLayer { alpha = PICTURED_RAIL }
         .drawWithCache {
-            val outline = RAIL_SHAPE.createOutline(size, layoutDirection, this)
+            val outline = shape.createOutline(size, layoutDirection, this)
             onDrawBehind {
                 drawOutline(outline, fill)
                 surface.draw(this, outline)
@@ -758,8 +748,9 @@ private fun Modifier.railPlate(opened: () -> Float): Modifier {
 }
 
 private fun Modifier.bannerTrim(music: Float): Modifier {
+    val top = if (docked(LayoutBlocks.RAIL)) 0.dp else RAIL_CORNER
     val bottom = RAIL_CORNER * (1f - music)
-    val shape = if (music == 0f) RAIL_SHAPE else RoundedCornerShape(RAIL_CORNER, RAIL_CORNER, bottom, bottom)
+    val shape = RoundedCornerShape(top, top, bottom, bottom)
     return graphicsLayer {
         this.shape = shape
         clip = true
@@ -1331,8 +1322,6 @@ internal val RAIL_GAP = 14.dp
 private val RAIL_PAD = 10.dp
 private val RAIL_CORNER = 16.dp
 private val RAIL_SHAPE = RoundedCornerShape(RAIL_CORNER)
-private const val RAIL_TINT_START = 0.74f
-private const val RAIL_TINT_END = 0.62f
 private val ITEM_SHAPE = RoundedCornerShape(14.dp)
 /** The discs, the avatar and the server's bars all sit on the folded rail's centre line, so folding moves none of them. */
 private val DISC_CENTRE = RAIL_FOLDED / 2

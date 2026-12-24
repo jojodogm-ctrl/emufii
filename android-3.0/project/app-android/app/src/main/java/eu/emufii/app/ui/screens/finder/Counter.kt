@@ -4,10 +4,11 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import eu.emufii.app.ui.LocalOnGlass
 import eu.emufii.app.ui.PageArt
+import eu.emufii.app.ui.drawRim
 import eu.emufii.app.ui.frost
 import eu.emufii.app.ui.frostPane
 import eu.emufii.app.ui.plateShadow
-import eu.emufii.app.ui.rimBrush
+import eu.emufii.app.ui.rim
 import eu.emufii.app.ui.rowsIn
 import eu.emufii.app.ui.theme.themeColor
 
@@ -82,6 +83,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -90,7 +92,6 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
@@ -257,8 +258,8 @@ internal fun CounterPlate(state: FinderState, onClose: () -> Unit, modifier: Mod
         val lands = rememberLandings(state, jump, canJoin(state, block))
         val context = LocalContext.current
         val frost = frost()
-        val fill = plateInk().let { if (frost == null) it else it.copy(alpha = frost.face) }
-        val rim = rimBrush(frost)
+        val fill = frost?.face?.brush() ?: SolidColor(plateInk())
+        val rim = rim(frost)
         BoxWithConstraints(Modifier.fillMaxSize()) {
             Box(
                 Modifier
@@ -297,10 +298,7 @@ internal fun CounterPlate(state: FinderState, onClose: () -> Unit, modifier: Mod
                                 .drawBehind {
                                     drawRect(fill)
                                     drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.04f), 1f to Color.Transparent, endY = 50.dp.toPx()))
-                                    if (rim != null) drawOutline(
-                                        GrowShape(k.grown, PILL_FROM.toPx(this), PLATE_CORNER, PILL_CORNER).createOutline(size, layoutDirection, this),
-                                        rim, style = Stroke(2.dp.toPx())
-                                    )
+                                    if (rim != null) drawRim(rim, GrowShape(k.grown, PILL_FROM.toPx(this), PLATE_CORNER, PILL_CORNER).createOutline(size, layoutDirection, this))
                                 }
                         )
                         CompositionLocalProvider(LocalNavHold provides hold, LocalOnGlass provides true) {

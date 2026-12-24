@@ -24,8 +24,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import eu.emufii.app.ui.FROST_FACE_BARE
-import eu.emufii.app.ui.Frost
 import eu.emufii.app.ui.LocalOnGlass
 import eu.emufii.app.ui.Motion
 import eu.emufii.app.ui.frost
@@ -128,7 +126,7 @@ fun Modifier.plate(
     // A fill the caller chose says something (a state, a console's colour): it is neither frosted nor pictured.
     // A chip or a row blurs nothing: too small to show it, and a blur a row is too much to scroll.
     val frost = (if (fill == null && !oled) frost(if (floating) SurfaceNames.CARD else SurfaceNames.PLATE) else null)
-        ?.let { if (lift > Lift.chip || it.pane == null) it else Frost(null, FROST_FACE_BARE) }
+        ?.let { if (lift > Lift.chip || it.pane == null) it else it.bare() }
     val inner = frost != null && !floating && LocalOnGlass.current
     val brush = fill?.let { SolidColor(it) } ?: when {
         night -> SolidColor(Night.plate)
@@ -151,10 +149,10 @@ fun Modifier.plate(
     val face = when {
         frost == null -> Modifier.background(brush)
             .then(if (fill == null) Modifier.themeSurface(if (floating) SurfaceNames.CARD else SurfaceNames.PLATE, night = dark || oled) else Modifier)
-        // On glass a plate is its own ink as a tint, its hairline and no shadow: blurred again, it showed the picture
+        // On glass a plate is a shade of its ground, its hairline and no shadow: blurred again, it showed the picture
         // its ground already shows.
-        inner -> Modifier.background(own.copy(alpha = minOf(own.alpha, PLATE_ON_GLASS)))
-        else -> Modifier.frostFace(frost, shape, own, rim = floating)
+        inner -> Modifier.background(if (dark) Night.floor.copy(alpha = PLATE_NIGHT) else own.copy(alpha = PLATE_DAY))
+        else -> Modifier.frostFace(frost, shape, rim = floating)
     }
     return this
         .graphicsLayer {
@@ -179,7 +177,8 @@ fun Modifier.plate(
 }
 
 private const val PRESS_SCALE_DROP = 0.03f
-private const val PLATE_ON_GLASS = 0.5f
+private const val PLATE_NIGHT = 0.34f
+private const val PLATE_DAY = 0.5f
 
 fun DrawScope.engravedGrid(
     @Suppress("UNUSED_PARAMETER") step: Float,

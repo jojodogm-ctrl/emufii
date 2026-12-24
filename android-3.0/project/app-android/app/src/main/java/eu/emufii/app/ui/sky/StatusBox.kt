@@ -12,8 +12,10 @@ import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.RoundedCornerShape
+import eu.emufii.app.ui.FrostKind
 import eu.emufii.app.ui.dual.dualScreen
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -51,6 +53,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.StrokeCap
@@ -72,8 +75,9 @@ import kotlinx.coroutines.delay
 import java.util.Date
 
 /**
- * Wi-Fi, battery and time in the top screen's bottom-right corner, on every page, on one screen. Pages keep
- * [STATUS_BOX_WIDTH] by [STATUS_BOX_HEIGHT] free there. With the panel on it moves to the panel's top-left corner.
+ * Wi-Fi, battery and time against the top screen's corner, top right on the library and bottom right on the other
+ * pages, on one screen. Pages keep [STATUS_BOX_WIDTH] by [STATUS_BOX_HEIGHT] free there. With the panel on it moves to
+ * the panel's top-left corner.
  */
 @Composable
 fun StatusBox() {
@@ -83,8 +87,8 @@ fun StatusBox() {
     val safe = safePadding()
     val dir = LocalLayoutDirection.current
     val density = LocalDensity.current
-    val bottom = safe.calculateBottomPadding() + if (layout.hasRail) EDGE else barFootprint(density)
-    val end = safe.calculateEndPadding(dir) + EDGE
+    val end = safe.calculateEndPadding(dir)
+    val dock = layout.hasRail && docked(STATUS)
     // Between pages the notch fades out of one corner and into the other: it never slides across the screen. The
     // corner follows the page chosen: waiting for the library to compose and claim the top one, it showed for a few
     // frames in the bottom corner on the way back from the settings, then jumped up.
@@ -105,18 +109,31 @@ fun StatusBox() {
             Box(Modifier.fillMaxSize())
             return@AnimatedContent
         }
-        val live = if (top) androidx.compose.foundation.layout.PaddingValues(end = end, top = StatusSpot.topPadding ?: railMargin())
-        else androidx.compose.foundation.layout.PaddingValues(end = end, bottom = bottom)
+        val live = when {
+            dock && top && StatusSpot.topPadding == null ->
+                StatusStand(DockShape(DOCK_CORNER, top = true, end = true), inner = PaddingValues(end = end, top = safe.calculateTopPadding()))
+            dock && !top -> StatusStand(DockShape(DOCK_CORNER, bottom = true, end = true), inner = PaddingValues(end = end, bottom = barInset()))
+            top -> StatusStand(Loose, outer = PaddingValues(end = end + EDGE, top = StatusSpot.topPadding ?: railMargin()))
+            else -> StatusStand(Loose, outer = PaddingValues(end = end + EDGE,
+                bottom = safe.calculateBottomPadding() + if (layout.hasRail) EDGE else barFootprint(density)))
+        }
         // Fading out, the notch keeps the place it stood at: the settings drop the rail, and the corner it was leaving
         // moved under it.
         val held = remember { arrayOf(live) }
         val staying = transition.targetState == androidx.compose.animation.EnterExitState.Visible
         if (staying) held[0] = live
         Box(Modifier.fillMaxSize(), contentAlignment = if (top) Alignment.TopEnd else Alignment.BottomEnd) {
-            StatusPlate(Modifier.padding(held[0]).themeBlock("shell.status"), anchors = staying)
+            StatusPlate(held[0], Modifier.themeBlock(STATUS), anchors = staying)
         }
     }
 }
+
+/** Where the notch stands: against the screen's corner, what it holds kept [inner] clear of a cutout or a bar, or [outer] off it. */
+private class StatusStand(val shape: Shape, val outer: PaddingValues = PaddingValues(0.dp), val inner: PaddingValues = PaddingValues(0.dp))
+
+private val DOCK_CORNER = 13.dp
+private val Loose = RoundedCornerShape(LabelCorner)
+private val PanelStand = StatusStand(DockShape(DOCK_CORNER, start = true, top = true))
 
 /** [library]: the page that wants the notch in the top-right corner, over its art. [hidden]: the settings and the friends popup, whose plates take its room. */
 object StatusSpot {
@@ -141,7 +158,7 @@ internal object PanelStatus {
 fun PanelStatusBox() {
     NoPanelStatus()
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopStart) {
-        StatusPlate(Modifier.padding(start = PANEL_STATUS_EDGE, top = PANEL_STATUS_EDGE))
+        StatusPlate(PanelStand)
     }
 }
 
@@ -159,19 +176,21 @@ fun NoPanelStatus() {
 fun PanelStatusOver() {
     if (!dualScreen() || PanelStatus.inPage > 0) return
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopStart) {
-        StatusPlate(Modifier.padding(start = PANEL_STATUS_EDGE, top = PANEL_STATUS_EDGE))
+        StatusPlate(PanelStand)
     }
 }
 
 /** The notch: ZR or a finger opens its popup of quick settings ([QuickPanel]), grown out of it. */
 @Composable
-private fun StatusPlate(modifier: Modifier, anchors: Boolean = true) {
+private fun StatusPlate(stand: StatusStand, modifier: Modifier = Modifier, anchors: Boolean = true) {
     val battery = rememberBattery()
     val wifi = rememberWifi()
     val time = rememberClock()
     Row(
-        modifier
-            .height(STATUS_BOX_HEIGHT)
+        Modifier
+            .padding(stand.outer)
+            .then(modifier)
+            .height(STATUS_BOX_HEIGHT + stand.inner.calculateTopPadding() + stand.inner.calculateBottomPadding())
             .onGloballyPositioned {
                 // The notch fading out of the corner it leaves is not the one the popup grows out of.
                 if (!anchors) return@onGloballyPositioned
@@ -181,9 +200,10 @@ private fun StatusPlate(modifier: Modifier, anchors: Boolean = true) {
                 QuickPanel.notchRight = bounds.center.x > window.width / 2f
                 QuickPanel.notchLow = bounds.center.y > window.height / 2f
             }
-            .labelPlate(RoundedCornerShape(LabelCorner))
-            .clip(RoundedCornerShape(LabelCorner))
+            .labelPlate(stand.shape, FrostKind.Status)
+            .clip(stand.shape)
             .tap(sound = {}) { QuickPanel.toggle() }
+            .padding(stand.inner)
             .padding(start = 8.dp, end = 14.dp)
             .semantics { contentDescription = "${battery.percent} % · $time" },
         verticalAlignment = Alignment.CenterVertically,
@@ -380,6 +400,11 @@ private val WIFI_RADII = floatArrayOf(5.2f, 9.4f, 13.6f)
 
 val STATUS_BOX_HEIGHT = 36.dp
 
+/** Where the status box ends under the window's top, on the library. */
+@Composable
+internal fun statusBoxFoot(): Dp =
+    (StatusSpot.topPadding ?: if (docked(STATUS)) safePadding().calculateTopPadding() else railMargin()) + STATUS_BOX_HEIGHT
+
 /** How far above the window's foot the status box ends: without a rail it stands over the bottom bar's place, with the panel on it is not there. */
 @Composable
 internal fun statusBoxTop(): Dp {
@@ -389,6 +414,7 @@ internal fun statusBoxTop(): Dp {
     return safePadding().calculateBottomPadding() + (if (layout.hasRail) EDGE else barFootprint(density)) + STATUS_BOX_HEIGHT
 }
 val STATUS_BOX_WIDTH = 220.dp
+private const val STATUS = "shell.status"
 /** The status box's gap to the screen's corner on one screen; pages line their bottom-right controls up with it. */
 val STATUS_BOX_EDGE = 8.dp
 private val EDGE = STATUS_BOX_EDGE

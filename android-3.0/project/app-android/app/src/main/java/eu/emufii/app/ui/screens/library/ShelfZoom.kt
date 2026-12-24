@@ -645,7 +645,7 @@ private fun ZoomBar(
             Modifier
                 .padding(horizontal = 12.dp)
                 .shadow(14.dp, shape, clip = false, ambientColor = eu.emufii.app.ui.theme.ShadowTone.ambient, spotColor = eu.emufii.app.ui.theme.ShadowTone.spot)
-                .then(if (frost == null) Modifier.background(ink, shape) else Modifier.frostFace(frost, shape, ink))
+                .then(if (frost == null) Modifier.background(ink, shape) else Modifier.frostFace(frost, shape))
                 .navTarget(owner = owner, preferred = true, enabled = visible, shape = shape, ringWidth = 4.dp, ringMax = 7.dp, renew = visible)
                 .animateContentSize(tween(MORPH_MS, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)))
                 .padding(6.dp),

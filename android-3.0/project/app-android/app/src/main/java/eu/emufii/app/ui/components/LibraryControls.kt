@@ -276,7 +276,7 @@ private fun ChipMenu(
                     shape, 16.dp, dark, LocalEmufiiOledTheme.current && dark,
                     fade = { (reveal * 1.8f).coerceAtMost(1f) }
                 )
-                .then(if (frost == null) Modifier.clip(shape).background(surface) else Modifier.frostFace(frost, shape, surface))
+                .then(if (frost == null) Modifier.clip(shape).background(surface) else Modifier.frostFace(frost, shape))
                 .padding(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {

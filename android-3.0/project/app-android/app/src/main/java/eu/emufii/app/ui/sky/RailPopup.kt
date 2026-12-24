@@ -16,26 +16,26 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import eu.emufii.app.ui.FrostKind
 import eu.emufii.app.ui.LocalGlassPane
 import eu.emufii.app.ui.OnGlass
 import eu.emufii.app.ui.PopupClock
+import eu.emufii.app.ui.drawRim
 import eu.emufii.app.ui.frost
 import eu.emufii.app.ui.frostOver
 import eu.emufii.app.ui.grownPlate
-import eu.emufii.app.ui.rimBrush
+import eu.emufii.app.ui.rim
 import eu.emufii.app.ui.screens.library.plateInk
 import eu.emufii.app.ui.sky.friends.PLATE_WIDTH
 import eu.emufii.app.ui.sky.friends.touchOnly
@@ -109,16 +109,14 @@ internal fun Modifier.grownRailPlate(
     satin: Boolean = false,
 ): Modifier {
     val pane = LocalGlassPane.current
-    val frost = if (satin) frostOver(pane, if (pane == null) 0.85f else 0.74f) else frost()
-    val opacity = frost?.face ?: 1f
-    val fill = plateInk().copy(alpha = opacity)
-    val rim = rimBrush(frost)
+    val frost = if (satin) frostOver(pane, FrostKind.Rail) else frost()
+    val rim = rim(frost)
     val surface = themeSurfacePaint(if (satin) SurfaceNames.RAIL else SurfaceNames.CARD)
-    return grownPlate(clock, anchor, RAIL_CORNER, fill, ghosted,
+    return grownPlate(clock, anchor, RAIL_CORNER, plateInk(), ghosted,
         elevation = if (satin) 0.dp else 22.dp, intoRound = intoRound, frost = frost, spill = !satin) { r ->
-        surface?.draw(this, alpha = opacity)
+        surface?.draw(this, alpha = if (satin) PICTURED_RAIL else 1f)
         drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.035f), 1f to Color.Transparent, startY = r.top, endY = r.top + 40.dp.toPx()))
-        if (rim != null) drawRoundRect(rim, Offset(r.left, r.top), Size(r.width, r.height), r.topLeftCornerRadius, style = Stroke(2.dp.toPx()))
+        if (rim != null) drawRim(rim, Outline.Rounded(r))
     }
 }
 
@@ -137,6 +135,8 @@ private val RAIL_CORNER = 15.dp
 internal val RAIL_PLATE_INSET = 12.dp
 internal val RailPlateShape = RoundedCornerShape(RAIL_CORNER)
 private const val VEIL_PACE = 1.3f
+/** The rail where a theme hangs its picture on it: the room still shows through. */
+internal const val PICTURED_RAIL = 0.74f
 internal const val RAIL_GHOST = 0.03f
 
 /**

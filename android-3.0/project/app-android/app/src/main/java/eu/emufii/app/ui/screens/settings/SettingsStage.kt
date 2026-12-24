@@ -253,7 +253,7 @@ internal fun ReadingPlate(modifier: Modifier = Modifier, content: @Composable ()
     Box(
         modifier
             .shadow(16.dp, shape, clip = false, ambientColor = eu.emufii.app.ui.theme.ShadowTone.ambient, spotColor = eu.emufii.app.ui.theme.ShadowTone.spot)
-            .then(if (frost == null) Modifier.background(plateInk(), shape) else Modifier.frostFace(frost, shape, plateInk()))
+            .then(if (frost == null) Modifier.background(plateInk(), shape) else Modifier.frostFace(frost, shape))
             .themeSurface(eu.emufii.app.ui.theme.SurfaceNames.CARD, shape)
             .background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.035f), 0.3f to Color.Transparent), shape)
             .clip(shape)

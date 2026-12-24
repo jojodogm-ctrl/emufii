@@ -253,7 +253,7 @@ fun SessionFinderScreen(
                         .widthIn(max = SEARCH_PLATE_MAX)
                 ) {
                     // The plate lies under the keys, which it does not clip: their ring reaches past its padding.
-                    Spacer(Modifier.matchParentSize().then(if (frost == null) Modifier.background(ink, shape) else Modifier.frostFace(frost, shape, ink)))
+                    Spacer(Modifier.matchParentSize().then(if (frost == null) Modifier.background(ink, shape) else Modifier.frostFace(frost, shape)))
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         NavLanding(Unit)
                         OnGlass {

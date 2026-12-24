@@ -1,10 +1,11 @@
 package eu.emufii.app.ui.screens.library
 
-import eu.emufii.app.ui.rimBrush
+import eu.emufii.app.ui.frostRim
+import eu.emufii.app.ui.rim
 import eu.emufii.app.ui.theme.ShadowTone
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.border
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -51,9 +52,9 @@ import eu.emufii.app.ui.components.SkeletonSheen
 import eu.emufii.app.ui.components.rememberSkeletonSheen
 import eu.emufii.app.ui.components.skeleton
 import eu.emufii.app.ui.components.skeletonStage
+import eu.emufii.app.ui.sky.LocalShellPadding
 import eu.emufii.app.ui.frost
 import eu.emufii.app.ui.frostPane
-import eu.emufii.app.ui.sky.LocalShellPadding
 
 /**
  * Two screens: the panel holds the list, the top screen shows the game's standing and the achievement under the cursor
@@ -114,8 +115,8 @@ internal fun AchievementStage(shown: Boolean) {
 @Composable
 private fun StagePlate(modifier: Modifier, content: @Composable () -> Unit) {
     val frost = frost()
-    val fill = plateInk().let { if (frost == null) it else it.copy(alpha = frost.face) }
-    val rim = rimBrush(frost)
+    val fill = frost?.face?.brush() ?: SolidColor(plateInk())
+    val rim = rim(frost)
     Box(
         modifier
             .graphicsLayer {
@@ -127,7 +128,7 @@ private fun StagePlate(modifier: Modifier, content: @Composable () -> Unit) {
             }
             .frostPane(frost)
             .background(fill)
-            .then(if (rim != null) Modifier.border(1.dp, rim, PLATE_SHAPE) else Modifier)
+            .then(if (rim != null) Modifier.frostRim(rim, PLATE_SHAPE) else Modifier)
             .padding(24.dp)
     ) { OnGlass(content) }
 }

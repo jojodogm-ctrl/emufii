@@ -557,7 +557,7 @@ internal fun Modifier.obCard(): Modifier {
     val frost = frost()
     return this
         .shadow(30.dp, shape, ambientColor = ShadowTone.ambient, spotColor = ShadowTone.spot)
-        .then(if (frost == null) Modifier.clip(shape).background(fill) else Modifier.frostFace(frost, shape, fill))
+        .then(if (frost == null) Modifier.clip(shape).background(fill) else Modifier.frostFace(frost, shape))
         .drawBehind {
             drawRect(Brush.radialGradient(listOf(Coral.bright.copy(alpha = 0.16f), Color.Transparent), Offset(0f, 0f), size.width * 0.66f))
             drawRect(Brush.radialGradient(listOf(themeColor("onboarding.corner-glow", 0xFF6B72E0).copy(alpha = 0.18f), Color.Transparent), Offset(size.width, 0f), size.width * 0.55f))

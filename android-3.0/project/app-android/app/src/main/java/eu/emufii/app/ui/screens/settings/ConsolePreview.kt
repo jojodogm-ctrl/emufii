@@ -132,7 +132,7 @@ private fun ModeSummary(
     val frost = frost()
     val card = when {
         !wide -> modifier
-        frost != null -> modifier.frostFace(frost, shape, MaterialTheme.colorScheme.surface).padding(15.dp * scale)
+        frost != null -> modifier.frostFace(frost, shape).padding(15.dp * scale)
         else -> modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = 0.88f), shape).padding(15.dp * scale)
     }
     Column(card, verticalArrangement = Arrangement.spacedBy(if (wide) 11.dp * scale else 6.dp)) {

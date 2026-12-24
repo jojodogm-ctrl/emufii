@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -260,6 +261,7 @@ fun Modifier.grownPlate(
     val cut = remember { Path() }
     val g = { if (whole()) 1f else clock.grown }
     val round = { intoRound && !clock.open && !whole() }
+    val ink = { r: RoundRect -> frost?.face?.brush(r.top, r.bottom) ?: SolidColor(fill) }
     return this
         .onGloballyPositioned {
             val p = it.positionInRoot()
@@ -279,13 +281,13 @@ fun Modifier.grownPlate(
                 if (!spill || g() >= 1f) return@drawBehind
                 val r = GrownShape(g(), from(), at, corner, round()).round(size, this)
                 clipRect(0f, 0f, size.width, size.height, ClipOp.Difference) {
-                    drawRoundRect(fill, Offset(r.left, r.top), Size(r.width, r.height), CornerRadius(r.topLeftCornerRadius.x))
+                    drawRoundRect(ink(r), Offset(r.left, r.top), Size(r.width, r.height), CornerRadius(r.topLeftCornerRadius.x))
                 }
             }
             .frostPane(frost) { GrownShape(g(), from(), at, corner, round()) })
         .drawBehind {
             val r = GrownShape(g(), from(), at, corner, round()).round(size, this)
-            drawRoundRect(fill, Offset(r.left, r.top), Size(r.width, r.height), CornerRadius(r.topLeftCornerRadius.x))
+            drawRoundRect(ink(r), Offset(r.left, r.top), Size(r.width, r.height), CornerRadius(r.topLeftCornerRadius.x))
             cut.rewind()
             cut.addRoundRect(r)
             clipPath(cut) { paint(r) }

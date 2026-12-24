@@ -137,7 +137,7 @@ internal fun NoticePlate(
                 ambientShadowColor = eu.emufii.app.ui.theme.ShadowTone.ambient
                 spotShadowColor = eu.emufii.app.ui.theme.ShadowTone.spot
             }
-            .then(if (frost == null) Modifier else Modifier.frostFace(frost, TicketShape, fill, moved))
+            .then(if (frost == null) Modifier else Modifier.frostFace(frost, TicketShape, moved))
             .drawWithContent {
                 if (frost == null) drawRect(fill)
                 drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.035f), 1f to Color.Transparent, endY = 40.dp.toPx()))

@@ -7,6 +7,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
@@ -74,12 +75,17 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import eu.emufii.app.ui.PageArt
 import eu.emufii.app.ui.Sfx
+import eu.emufii.app.ui.beat
 import eu.emufii.app.ui.components.IconPickerDialog
 import eu.emufii.app.ui.components.crashlogs.CrashLogsDetailView
 import eu.emufii.app.ui.dual.DualPanel
 import eu.emufii.app.ui.dual.dualScreen
+import eu.emufii.app.ui.sky.HomePictureFace
+import eu.emufii.app.ui.sky.HomePictureVeil
+import eu.emufii.app.ui.sky.MenuRoom
 import eu.emufii.app.ui.sky.PANEL_STATUS_CLEAR
 import eu.emufii.app.ui.sky.PanelStatusBox
+import eu.emufii.app.ui.sky.homePicture
 import eu.emufii.app.ui.sky.railMargin
 import eu.emufii.app.ui.nav.Nav
 import eu.emufii.app.ui.nav.NavBack
@@ -517,7 +523,7 @@ fun SettingsScreen(
                 val floorY = origin + with(density) { (maxHeight - PANEL_FOOT - 4.dp).toPx() }
                 val room = rememberLayerBackdrop()
                 PageArt(room)
-                ShelfRoom(tone, floorY, 0f, caseWidth = width * 0.86f, modifier = Modifier.layerBackdrop(room))
+                MenuRoom(eu.emufii.app.ui.theme.SurfaceNames.PANEL, room) { ShelfRoom(tone, floorY, 0f, caseWidth = width * 0.86f, modifier = it) }
                 PanelStatusBox()
                 plate(
                     width, maxHeight - PANEL_FOOT - PANEL_TOP, false,
@@ -530,6 +536,7 @@ fun SettingsScreen(
             val leaving = rememberLayerBackdrop()
             PageArt(leaving)
             SettingsExitBackdrop(Modifier.layerBackdrop(leaving))
+            if (homePicture(eu.emufii.app.ui.theme.SurfaceNames.PAGE_SETTINGS) != null) HomePictureVeil()
         }
         SingleStage(host, face, kicker, info, modifier) { width, height -> plate(width, height, true, Modifier) }
     }
@@ -574,9 +581,11 @@ private fun DualStage(host: SettingsHost, face: SettingsFace, kicker: String, in
         PageArt(stage)
         val wide = maxWidth
         val tall = maxHeight
+        val picture = homePicture(eu.emufii.app.ui.theme.SurfaceNames.PANEL)
         Box(Modifier.fillMaxSize().layerBackdrop(stage)) {
             // The panel's room carried up: the top screen is the wall the same light falls on, its floor at the foot.
-            ShelfRoom(tone, origin + with(density) { (tall * TOP_FLOOR).toPx() }, 0f, caseWidth = 0.dp)
+            if (picture == null) ShelfRoom(tone, origin + with(density) { (tall * TOP_FLOOR).toPx() }, 0f, caseWidth = 0.dp)
+            else HomePictureFace(picture)
             HeroPreview(
                 visible = hero,
                 rom = host.sample,
@@ -589,6 +598,10 @@ private fun DualStage(host: SettingsHost, face: SettingsFace, kicker: String, in
                 skyCovered = true,
             )
         }
+        if (picture != null) {
+            val dimmed = animateFloatAsState(if (hero) 0f else 1f, beat(STAGE_MS), label = "settings-stage-veil")
+            HomePictureVeil { dimmed.value }
+        }
         val inset = Modifier.padding(
             start = page.calculateStartPadding(direction) + layout.gutter,
             top = page.calculateTopPadding() + 18.dp,
@@ -599,12 +612,13 @@ private fun DualStage(host: SettingsHost, face: SettingsFace, kicker: String, in
         val top = maxHeight * 0.2f
         when {
             face.consoleMenu && host.showConsole(face) -> ConsolePreview(host, face, large = true, inset.align(Alignment.Center))
-            face.typing && typing != null -> TypingStage(
-                typing.title,
-                if (typing.masked) "•".repeat(host.entry.text.length) else host.entry.text,
-                typing.check(host.entry.text) ?: typing.hint,
-                inset.align(Alignment.TopStart).padding(top = top).widthIn(max = 760.dp)
-            )
+            face.typing && typing != null -> ReadingPlate(inset.align(Alignment.TopStart).padding(top = top).widthIn(max = 760.dp)) {
+                TypingStage(
+                    typing.title,
+                    if (typing.masked) "•".repeat(host.entry.text.length) else host.entry.text,
+                    typing.check(host.entry.text) ?: typing.hint,
+                )
+            }
             hero -> ReadingPlate(inset.align(Alignment.BottomStart).width(STAGE_PLATE).height(maxHeight * 0.5f)) {
                 Explain(kicker, info, large = false)
             }
@@ -613,7 +627,7 @@ private fun DualStage(host: SettingsHost, face: SettingsFace, kicker: String, in
                     info.glyph,
                     Modifier.align(Alignment.CenterEnd).padding(end = layout.gutter + 24.dp).size(maxHeight * 0.56f)
                 )
-                Explain(kicker, info, large = true, modifier = inset.align(Alignment.TopStart).padding(top = top).widthIn(max = 480.dp))
+                ReadingPlate(inset.align(Alignment.CenterStart).width(READING_LARGE)) { Explain(kicker, info, large = true) }
             }
         }
     }
@@ -731,6 +745,8 @@ private const val EXPLAIN_FOCUS_WAIT_MS = 60
 private val PANEL_FOOT = 16.dp
 private val PANEL_TOP = PANEL_STATUS_CLEAR
 private val STAGE_PLATE = 440.dp
+private val READING_LARGE = 520.dp
+private const val STAGE_MS = 300
 private val STAGE_GAP = 16.dp
 private const val UPRIGHT_PLATE = 0.58f
 private val UPRIGHT_READING = 320.dp

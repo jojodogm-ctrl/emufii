@@ -1,6 +1,5 @@
 package eu.emufii.app.ui.sky
 
-import androidx.compose.ui.util.lerp
 import eu.emufii.app.ui.theme.themeColor
 
 import android.graphics.Bitmap
@@ -102,7 +101,6 @@ fun SkyBackdrop(
     val rimTop = rememberFade(tint?.primary?.let { horizonTop(it) }, memory, 3)
     val masks = remember { HorizonMasks() }
     val wash by animateFloatAsState(artAlpha, tween(ART_MS), label = "sky-art")
-    val wide = animateFloatAsState(if (LocalSky.current?.artWide == true) 1f else 0f, tween(ART_MS), label = "sky-art-wide")
     val shownState = animateFloatAsState(if (horizon != null) 1f else 0f, tween(HORIZON_FADE_MS), label = "horizon-in")
     val shown by shownState
     // Read in composition only as on or off: the fade's own frames stay in the layer.
@@ -134,7 +132,7 @@ fun SkyBackdrop(
             val (a, b) = nebula.to
             drawNebula(paints, night, oled, a, b)
         }
-        if (cover && picture == null) SkyArtFade(tint, alpha = { wash * if (night) ART_NIGHT else ART_DAY }, wide = { wide.value }, moving = moving)
+        if (cover && picture == null) SkyArtFade(tint, alpha = { wash * if (night) ART_NIGHT else ART_DAY }, moving = moving)
         if (horizonOn) {
             Canvas(Modifier.fillMaxSize().graphicsLayer {
                 alpha = shown
@@ -144,10 +142,15 @@ fun SkyBackdrop(
                 drawHorizon(top.dp(this), rimGlow, rimTop, night, masks)
             }
         }
+        val home = LocalSky.current?.picture
+        if (cover && home != null) {
+            val worn = skyPicture()
+            if (worn.value > 0f) HomePictureFace(home) { worn.value }
+        }
         if (picture != null) {
             // Over the planet, whose floor is opaque: under it, the lower half of the library's picture was the floor's colour.
             Spacer(Modifier.fillMaxSize().drawBehind { picture.draw(this) })
-            if (cover) SkyArtFade(tint, alpha = { wash * if (night) ART_NIGHT else ART_DAY }, wide = { wide.value }, moving = moving)
+            if (cover) SkyArtFade(tint, alpha = { wash * if (night) ART_NIGHT else ART_DAY }, moving = moving)
         }
     }
 }
@@ -160,29 +163,21 @@ private object TintMemory {
     val panel = arrayOfNulls<Color>(4)
 }
 
-/** The cover's wash behind the settings' glass; none on OLED's black, nor over the picture a theme hangs there. */
-@Composable
-internal fun settingsWash(): Float {
-    val oled = LocalEmufiiOledTheme.current
-    return if (oled || themeSurfacePaint(SurfaceNames.PAGE_SETTINGS, LocalEmufiiDarkTheme.current) != null) 0f else SETTINGS_WASH
-}
-
 /** The shared sky already belongs to the library while the settings panels fade out. */
 @Composable
 internal fun SettingsExitBackdrop(modifier: Modifier = Modifier) {
+    homePicture(SurfaceNames.PAGE_SETTINGS)?.let {
+        HomePictureFace(it, modifier)
+        return
+    }
     val oled = LocalEmufiiOledTheme.current
     val night = LocalEmufiiDarkTheme.current || oled
     val picture = themeSurfacePaint(SurfaceNames.PAGE_SETTINGS, night)
     val paints = remember { SkyPaints() }
     val tint = remember { TintMemory.top.copyOf() }
-    val art = LocalSky.current?.tint
-    val wash = settingsWash()
-    Box(modifier.fillMaxSize()) {
-        Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
-            drawNebula(paints, night, oled, tint[0] ?: Color.Transparent, tint[1] ?: Color.Transparent)
-            picture?.draw(this)
-        }
-        if (wash > 0f) SkyArtFade(art, alpha = { wash * if (night) ART_NIGHT else ART_DAY }, wide = { 1f }, moving = false)
+    Canvas(modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
+        drawNebula(paints, night, oled, tint[0] ?: Color.Transparent, tint[1] ?: Color.Transparent)
+        picture?.draw(this)
     }
 }
 
@@ -325,7 +320,7 @@ private class SkyArtLayer(val tint: SkyTint, initial: Float) {
 }
 
 @Composable
-private fun SkyArtFade(tint: SkyTint?, alpha: () -> Float, wide: () -> Float, moving: Boolean) {
+private fun SkyArtFade(tint: SkyTint?, alpha: () -> Float, moving: Boolean) {
     val layers = remember { mutableStateListOf<SkyArtLayer>().apply { tint?.let { add(SkyArtLayer(it, 1f)) } } }
     LaunchedEffect(tint) {
         if (tint != null && layers.none { it.tint == tint }) layers.add(SkyArtLayer(tint, 0f))
@@ -337,13 +332,13 @@ private fun SkyArtFade(tint: SkyTint?, alpha: () -> Float, wide: () -> Float, mo
             // Each full-screen texture expires on its own, even while the next games keep arriving.
             if (!selected) layers.remove(layer)
         }
-        ArtSlot(layer.tint, alpha = { alpha() * layer.opacity.value }, wide = wide, moving = moving)
+        ArtSlot(layer.tint, alpha = { alpha() * layer.opacity.value }, moving = moving)
     }
 }
 
 /** `.sky-art`: 82 % wide, 92 % tall, overhanging the top right; the cover's colour beneath, masked to an oval. */
 @Composable
-private fun ArtSlot(tint: SkyTint, alpha: () -> Float, wide: () -> Float, moving: Boolean) {
+private fun ArtSlot(tint: SkyTint, alpha: () -> Float, moving: Boolean) {
     val grow = remember { Animatable(if (moving) ART_START_SCALE else 1f) }
     LaunchedEffect(Unit) { grow.animateTo(1f, tween(ART_SETTLE_MS, easing = Glide)) }
     Canvas(
@@ -356,11 +351,10 @@ private fun ArtSlot(tint: SkyTint, alpha: () -> Float, wide: () -> Float, moving
             compositingStrategy = CompositingStrategy.Offscreen
         }
     ) {
-        val spread = wide()
-        val left = size.width * lerp(0.22f, -0.16f, spread)
-        val top = size.height * lerp(-0.06f, -0.2f, spread)
-        val w = size.width * lerp(0.82f, 1.32f, spread)
-        val h = size.height * lerp(0.92f, 1.4f, spread)
+        val left = size.width * 0.22f
+        val top = -size.height * 0.06f
+        val w = size.width * 0.82f
+        val h = size.height * 0.92f
         val cx = left + w * 0.72f
         val cy = top + h * 0.32f
         val r = w * 0.6f
@@ -380,7 +374,6 @@ private fun ArtSlot(tint: SkyTint, alpha: () -> Float, wide: () -> Float, moving
                 filterQuality = FilterQuality.Low
             )
         }
-        if (spread >= 1f) return@Canvas
         val mx = left + w * 0.62f
         val my = top + h * 0.40f
         val mr = w * 0.60f
@@ -389,7 +382,7 @@ private fun ArtSlot(tint: SkyTint, alpha: () -> Float, wide: () -> Float, moving
                 Brush.radialGradient(
                     0f to Color.Black,
                     0.30f to Color.Black,
-                    0.78f to Color.Black.copy(alpha = spread),
+                    0.78f to Color.Transparent,
                     center = Offset(mx, my),
                     radius = mr
                 ),
@@ -531,7 +524,6 @@ private val TintEase = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
 
 // OLED is black: the nebula and its glows at half strength kept a violet sky that read as the dark theme.
 private const val OLED_NEBULA = 0f
-private const val SETTINGS_WASH = 1.6f
 private const val ART_NIGHT = 0.5f
 private const val ART_DAY = 0.22f
 private const val ART_IMAGE_ALPHA = 0.95f

@@ -1,5 +1,8 @@
 package eu.emufii.app.secondscreen
 
+import eu.emufii.app.ui.FrostKind
+import eu.emufii.app.ui.frostFace
+import eu.emufii.app.ui.frostOver
 import eu.emufii.app.ui.theme.themeColor
 
 import androidx.compose.ui.graphics.Brush
@@ -180,7 +183,6 @@ import eu.emufii.app.ui.theme.socket
 import eu.emufii.app.ui.theme.tilePlateBrush
 import eu.emufii.app.ui.wallpaper.LibraryWallpaper
 import eu.emufii.app.ui.wallpaper.TrayBackdrop
-import eu.emufii.app.ui.glass
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.Backdrop
@@ -344,7 +346,8 @@ private fun ConsoleCard(console: Console, pane: Backdrop) {
         label = "console-card",
         modifier = Modifier
             .fillMaxWidth(0.86f)
-            .glass(pane, CardShape, dark = dark, lift = 8.dp)
+            .liftShadow(CardShape, 8.dp, dark)
+            .frostFace(frostOver(pane, FrostKind.Menu), CardShape)
     ) { shown ->
         ConsoleSheet(shown, dark)
     }

@@ -49,8 +49,9 @@ class SkyState {
     /** 0..1, how much of the cover wash shows; the shell sets it per page. */
     var artAlpha by mutableFloatStateOf(1f)
 
-    /** The wash laid across the whole window instead of its corner, behind a page whose every word is on a plate. */
-    var artWide by mutableStateOf(false)
+    /** The home's picture, blurred ([HomePictureEffect]), and whether the page shown stands on it. */
+    var picture by mutableStateOf<ImageBitmap?>(null)
+    var pictured by mutableStateOf(false)
 
     /** In dp from the window's top, the desktop's `sky.horizon(y)`: where the planet's edge rises. Null hides it; only the library shows it. */
     var horizon by mutableStateOf<Float?>(null)

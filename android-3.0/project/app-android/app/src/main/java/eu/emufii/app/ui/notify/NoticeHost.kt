@@ -45,12 +45,12 @@ import eu.emufii.app.ui.sky.LocalShellNavigation
 import eu.emufii.app.ui.sky.LocalSkyLayout
 import eu.emufii.app.ui.sky.NavStyle
 import eu.emufii.app.ui.sky.STATUS_BOX_EDGE
-import eu.emufii.app.ui.sky.STATUS_BOX_HEIGHT
 import eu.emufii.app.ui.sky.StatusSpot
 import eu.emufii.app.ui.sky.barFootprint
 import eu.emufii.app.ui.sky.railFootprint
 import eu.emufii.app.ui.sky.railMargin
 import eu.emufii.app.ui.sky.safePadding
+import eu.emufii.app.ui.sky.statusBoxFoot
 import eu.emufii.app.ui.sky.statusBoxTop
 import eu.emufii.app.ui.theme.NoticeCorner
 import eu.emufii.app.ui.theme.ThemeRegistry
@@ -175,7 +175,7 @@ fun NoticeHost(enabled: Boolean = true) {
     val density = LocalDensity.current
     val anchorPx = with(density) {
         when {
-            atStart -> if (top) notchTop() else startBottom()
+            atStart -> if (top) StatusSpot.topPadding ?: railMargin() else startBottom()
             top -> cornerTop()
             else -> cornerBottom()
         }.toPx()
@@ -239,12 +239,9 @@ fun NoticeHost(enabled: Boolean = true) {
 @Composable
 private fun notchAbove(): Boolean = !dualScreen() && !StatusSpot.hidden && StatusSpot.library && LocalSkyLayout.current.hasRail
 
+/** Under the notch while the library keeps it top-right on one screen, else at the pages' own margin. */
 @Composable
-private fun notchTop(): Dp = StatusSpot.topPadding ?: railMargin()
-
-/** Under the notch while the library keeps it top-right on one screen, else level with the rail's top. */
-@Composable
-private fun cornerTop(): Dp = if (notchAbove()) notchTop() + STATUS_BOX_HEIGHT + STACK_GAP else notchTop()
+private fun cornerTop(): Dp = if (notchAbove()) statusBoxFoot() + STACK_GAP else StatusSpot.topPadding ?: railMargin()
 
 @Composable
 private fun cornerBottom(): Dp = statusBoxTop() + STACK_GAP

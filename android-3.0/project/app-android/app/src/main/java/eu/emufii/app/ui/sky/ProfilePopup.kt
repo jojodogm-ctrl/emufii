@@ -607,6 +607,9 @@ private fun Head(profileStore: ProfileStore, server: ServerProfile, header: Prof
     }
 }
 
+/** Over the banner, which shows through it. */
+private const val NAME_FACE = 0.66f
+
 @Composable
 internal fun ProfileIdentity(
     name: String,
@@ -618,7 +621,7 @@ internal fun ProfileIdentity(
     val colors = MaterialTheme.colorScheme
     Column(
         modifier
-            .background(labelInk(), shape)
+            .background(labelInk().copy(alpha = NAME_FACE), shape)
             .border(1.dp, colors.onSurface.copy(alpha = 0.12f), shape)
             .padding(horizontal = 10.dp, vertical = 4.dp)
     ) {

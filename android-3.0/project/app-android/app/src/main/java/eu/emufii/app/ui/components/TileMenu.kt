@@ -173,7 +173,7 @@ private fun MenuCard(
         modifier = Modifier
             .width(206.dp)
             .liftShadow(shape, 16.dp, dark, fade = LocalShadowFade.current)
-            .then(if (frost == null) Modifier.clip(shape).background(surface) else Modifier.frostFace(frost, shape, surface))
+            .then(if (frost == null) Modifier.clip(shape).background(surface) else Modifier.frostFace(frost, shape))
             .padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {

@@ -1,6 +1,9 @@
 package eu.emufii.app.ui.screens.library
 
-import eu.emufii.app.ui.rimBrush
+import eu.emufii.app.ui.Rim
+import eu.emufii.app.ui.drawRim
+import eu.emufii.app.ui.rim
+import eu.emufii.app.ui.theme.Day
 import eu.emufii.app.ui.theme.themeColor
 
 import androidx.compose.ui.layout.layout
@@ -48,9 +51,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -97,15 +100,16 @@ internal fun plateInk(): Color = when {
     else -> Color.White
 }
 
-/** On a frosted plate the well is the light tint its tiles are: its own ink stood on the glass as a dark block. */
+/** On a frosted plate the well is a shade of it, the picture still showing through: its own ink stood there as a block. */
 @Composable
 internal fun wellInk(onGlass: Boolean = LocalOnGlass.current): Color {
     val glass = onGlass && frost() != null
     return when {
         LocalEmufiiOledTheme.current && LocalEmufiiDarkTheme.current -> themeColor("library.popups.well-oled", 0xFF0F0F10)
-        glass && LocalEmufiiDarkTheme.current -> Night.plate.copy(alpha = WELL_ON_GLASS)
+        glass && LocalEmufiiDarkTheme.current -> Night.floor.copy(alpha = WELL_NIGHT)
+        glass -> Day.ink.copy(alpha = WELL_DAY)
         LocalEmufiiDarkTheme.current -> themeColor("library.popups.well-dark", 0xFF17151F)
-        else -> themeColor("library.popups.well-light", 0xFFF1EFEA).let { if (glass) it.tintOver(plateInk()) else it }
+        else -> themeColor("library.popups.well-light", 0xFFF1EFEA)
     }
 }
 
@@ -116,6 +120,8 @@ internal fun Color.tintOver(plate: Color): Color {
 }
 
 private const val WELL_ON_GLASS = 0.5f
+private const val WELL_NIGHT = 0.34f
+private const val WELL_DAY = 0.06f
 
 @Composable
 internal fun PopupHeader(title: String, count: String, modifier: Modifier = Modifier) {
@@ -180,12 +186,12 @@ internal fun PopupHint(key: String, label: String, labelColor: Color? = null) {
 }
 
 /** The plate's lit top edge and its theme's dressing, inside the outline [r] it has at the moment. */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.platePaint(r: RoundRect, surface: eu.emufii.app.ui.theme.SurfacePaint?, edge: Color, rim: Brush?) {
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.platePaint(r: RoundRect, surface: eu.emufii.app.ui.theme.SurfacePaint?, edge: Color, rim: Rim?) {
     surface?.draw(this)
     drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.035f), 1f to Color.Transparent, startY = r.top, endY = r.top + 40.dp.toPx()))
     // Color.Transparent is black at alpha 0: lifted to 0.55 it drew a dark hairline across the plate's top.
     if (edge.alpha > 0f) drawRect(edge.copy(alpha = 0.55f), Offset(r.left, r.top), Size(r.width, 1.dp.toPx()))
-    if (rim != null) drawRoundRect(rim, Offset(r.left, r.top), Size(r.width, r.height), r.topLeftCornerRadius, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+    if (rim != null) drawRim(rim, Outline.Rounded(r))
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -220,7 +226,7 @@ private fun Modifier.revealedCard(
     fill: Color,
     surface: SurfacePaint?,
     edge: Color,
-    rim: Brush?,
+    rim: Rim?,
     frost: Frost?,
 ): Modifier {
     var position by remember { mutableStateOf(Offset.Zero) }
@@ -251,7 +257,7 @@ private fun Modifier.revealedCard(
             plateShadow(progress)
         }
         .frostPane(frost) { shape }
-        .background(fill)
+        .background(frost?.face?.brush() ?: SolidColor(fill))
         .drawBehind { platePaint(outline(size, corner.toPx()), surface, edge, rim) }
 }
 
@@ -281,8 +287,8 @@ internal fun GrowCard(
     var room by remember { mutableStateOf(Dp.Unspecified) }
     val surface = eu.emufii.app.ui.theme.themeSurfacePaint(eu.emufii.app.ui.theme.SurfaceNames.CARD)
     val frost = frost()
-    val rim = rimBrush(frost)
-    val fill = plateInk().let { if (frost == null) it else it.copy(alpha = frost.face) }
+    val rim = rim(frost)
+    val fill = plateInk()
     val plate = when (entrance) {
         CardEntrance.Grow -> Modifier.grownPlate(clock, { anchor }, PopupTokens.plateCorner, fill, frost = frost, spill = true) { platePaint(it, surface, edge, rim) }
         CardEntrance.Fade -> Modifier.revealedCard(clock, null, fill, surface, edge, rim, frost)

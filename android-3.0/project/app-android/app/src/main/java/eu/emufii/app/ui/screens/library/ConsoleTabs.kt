@@ -2,7 +2,7 @@ package eu.emufii.app.ui.screens.library
 
 import eu.emufii.app.ui.frost
 import eu.emufii.app.ui.frostFace
-import eu.emufii.app.ui.rimBrush
+import eu.emufii.app.ui.theme.Oled
 import eu.emufii.app.ui.theme.themeColor
 
 import androidx.compose.animation.animateColorAsState
@@ -11,6 +11,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -244,27 +245,14 @@ private fun chipInk(): Color = when {
 }
 
 @Composable
-internal fun Modifier.selectorRim(shape: Shape, strength: Float = 1f): Modifier {
-    val edge = rimBrush(strength)
-    return drawWithCache {
-        val outline = shape.createOutline(size, layoutDirection, this)
-        val stroke = Stroke(1.dp.toPx() * strength)
-        onDrawWithContent {
-            drawContent()
-            drawOutline(outline, edge, style = stroke)
-        }
-    }
-}
-
-@Composable
 internal fun Modifier.stripPlate(shape: Shape = StripFloor): Modifier {
     val oled = oledInk()
     val fill = stripFloor()
     val surface = eu.emufii.app.ui.theme.themeSurfacePaint(eu.emufii.app.ui.theme.SurfaceNames.STRIP)
     val frost = frost(eu.emufii.app.ui.theme.SurfaceNames.STRIP)
     val lifted = if (oled) this else this.shadow(STRIP_LIFT, shape, clip = false, ambientColor = ShadowTone.ambient, spotColor = ShadowTone.spot)
-    if (frost != null) return lifted.frostFace(frost, shape, fill)
-    return (if (oled) lifted.selectorRim(shape) else lifted).drawWithCache {
+    if (frost != null) return lifted.frostFace(frost, shape)
+    return (if (oled) lifted.border(1.dp, Oled.hairline, shape) else lifted).drawWithCache {
         val outline = shape.createOutline(size, layoutDirection, this)
         onDrawBehind {
             drawOutline(outline, fill)

@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
+import eu.emufii.app.ui.FrostKind
 import eu.emufii.app.ui.frost
 import eu.emufii.app.ui.frostFace
 import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
@@ -29,11 +30,11 @@ fun labelInk(): Color = when {
  * it cuts what it holds to [shape]; [moved] as for [frostFace].
  */
 @Composable
-fun Modifier.labelPlate(shape: Shape, moved: (() -> Float)? = null): Modifier {
-    val frost = frost(SurfaceNames.PLATE)
+fun Modifier.labelPlate(shape: Shape, kind: FrostKind = FrostKind.Menu, moved: (() -> Float)? = null): Modifier {
+    val frost = frost(SurfaceNames.PLATE, kind)
     return this
         .shadow(8.dp, shape, clip = false, ambientColor = eu.emufii.app.ui.theme.ShadowTone.ambient, spotColor = eu.emufii.app.ui.theme.ShadowTone.spot)
-        .then(if (frost == null) Modifier.background(labelInk(), shape) else Modifier.frostFace(frost, shape, labelInk(), moved))
+        .then(if (frost == null) Modifier.background(labelInk(), shape) else Modifier.frostFace(frost, shape, moved))
         .background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.035f), 0.4f to Color.Transparent), shape)
         .then(if (oledInk()) Modifier.border(1.dp, eu.emufii.app.ui.theme.Oled.hairline, shape) else Modifier)
 }

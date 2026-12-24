@@ -572,7 +572,7 @@ private fun ShopHead(
         Row(
             tap(i).then(size).then(place(i, SideShape))
                 .shadow(6.dp, SideShape, clip = false, ambientColor = eu.emufii.app.ui.theme.ShadowTone.ambient, spotColor = eu.emufii.app.ui.theme.ShadowTone.spot)
-                .then(if (frost == null) Modifier.background(plateInk(), SideShape) else Modifier.frostFace(frost, SideShape, plateInk()))
+                .then(if (frost == null) Modifier.background(plateInk(), SideShape) else Modifier.frostFace(frost, SideShape))
                 .padding(8.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,

@@ -444,6 +444,7 @@ internal fun LibraryScreen(
     val addStage = staged == null && ui.hasEntries && (ui.games.isNotEmpty() || ui.query.isBlank())
     if (addStage) SkyTintEffect(SkyTint(accentUi()))
     else SkyCoverEffect(staged?.let { rememberTileArt(it).value.model }, staged?.accentArgb?.let(::Color))
+    eu.emufii.app.ui.sky.HomePictureEffect(staged)
     val atmosphere = remember(context) { eu.emufii.app.settings.Atmosphere.get(context) }
     val musicOn by atmosphere.music.collectAsStateWithLifecycle()
     val musicVolume by atmosphere.musicVolume.collectAsStateWithLifecycle()
