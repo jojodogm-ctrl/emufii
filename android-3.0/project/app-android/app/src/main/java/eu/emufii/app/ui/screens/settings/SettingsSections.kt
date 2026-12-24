@@ -182,6 +182,12 @@ internal fun ColumnScope.SettingsFaceContent(face: SettingsFace, host: SettingsH
         SettingsFace.GameArt -> GameArtFace(host, back)
         SettingsFace.Themes -> ThemesFace(host, back)
         SettingsFace.ThemeDetail -> ThemeDetailFace(host, back)
+        SettingsFace.AssetGames -> AssetHome(host, back)
+        SettingsFace.AssetGamePicker -> AssetGamePicker(host, back)
+        SettingsFace.AssetGroups -> AssetGroups(host, back)
+        SettingsFace.AssetImages -> AssetImages(host, back)
+        SettingsFace.AssetUse -> AssetUse(host, back)
+        SettingsFace.AssetPlace, SettingsFace.AssetEditLayer -> AssetPlace(host, back)
         SettingsFace.ThemeDelete -> ThemeDeleteFace(host, back)
         SettingsFace.ThemePublish -> ThemePublishFace(host, back)
     }
@@ -1038,7 +1044,7 @@ private fun ColumnScope.GameArtFace(host: SettingsHost, back: () -> Unit) {
 }
 
 @Composable
-private fun rememberGames(host: SettingsHost): List<Rom> {
+internal fun rememberGames(host: SettingsHost): List<Rom> {
     var games by remember { mutableStateOf<List<Rom>>(emptyList()) }
     LaunchedEffect(Unit) {
         games = withContext(Dispatchers.IO) {
@@ -1050,7 +1056,7 @@ private fun rememberGames(host: SettingsHost): List<Rom> {
 
 /** A lazy list the pad walks by itself, of the plate's height whether loaded or not, so the plate never jumps. */
 @Composable
-private fun GameList(
+internal fun GameList(
     host: SettingsHost,
     games: List<Rom>,
     selected: Int,

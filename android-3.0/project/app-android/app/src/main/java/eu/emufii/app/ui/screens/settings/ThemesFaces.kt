@@ -158,6 +158,10 @@ internal fun ThemesFace(host: SettingsHost, back: () -> Unit) {
             },
         )
     }
+    SettingLine(
+        id = "game-assets", label = stringResource(R.string.asset_title), glyph = SettingGlyph.Image,
+        opens = SettingsFace.AssetGames,
+    )
     Caption(stringResource(R.string.themes_group_mix))
     val partBody = stringResource(R.string.themes_part_body)
     for (part in ThemePart.entries) {

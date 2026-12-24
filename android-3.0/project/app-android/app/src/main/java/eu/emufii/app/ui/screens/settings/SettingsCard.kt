@@ -111,6 +111,13 @@ internal enum class SettingsFace(val parent: SettingsFace?, val lazy: Boolean = 
     JingleRepo(Artwork, typing = true),
     Themes(Appearance),
     ThemeDetail(Themes),
+    AssetGames(Themes),
+    AssetGamePicker(AssetGames, lazy = true),
+    AssetGroups(AssetGamePicker),
+    AssetImages(AssetGroups),
+    AssetUse(AssetImages),
+    AssetPlace(AssetUse),
+    AssetEditLayer(AssetGames),
     ThemeDelete(ThemeDetail),
     ThemePublish(ThemeDetail);
 

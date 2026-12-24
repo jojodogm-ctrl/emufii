@@ -166,6 +166,7 @@ internal class SettingsHost(
     var crashShown by mutableStateOf<CrashLog?>(null)
     var noticeShown by mutableStateOf<LicenceNotice?>(null)
     var themeShown by mutableStateOf<String?>(null)
+    val assets = AssetStudioState()
     var samples by mutableStateOf<List<Rom>>(emptyList())
     var sampleAt by mutableIntStateOf(0)
 

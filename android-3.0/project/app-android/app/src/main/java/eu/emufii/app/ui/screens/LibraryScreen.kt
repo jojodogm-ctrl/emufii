@@ -214,6 +214,8 @@ import eu.emufii.app.ui.theme.themeBlock
 import eu.emufii.app.ui.theme.plate
 import eu.emufii.app.ui.wallpaper.LibraryWallpaper
 import eu.emufii.app.ui.wallpaper.SingleScreenWallpaper
+import eu.emufii.app.ui.wallpaper.ThemeArtBackdrop
+import eu.emufii.app.theme.ArtScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -956,7 +958,10 @@ internal fun LibraryScreen(
         val bottomNav = nav?.isShown == true && nav.style == NavStyle.Bottom
         val bottom = page.calculateBottomPadding() + if (bottomNav) Spacing.s else Spacing.m
         if (!dual && (!ui.hasEntries || !stageLayout)) {
-            WindowBleed { SingleScreenWallpaper() }
+            WindowBleed {
+                SingleScreenWallpaper()
+                ThemeArtBackdrop(ArtScreen.Main)
+            }
         }
         if (dual) NameStage(nameEntry, cardPage == CardPage.Name && gameOpen)
         if (dual) eu.emufii.app.ui.screens.library.AchievementStage(cardPage == CardPage.Achievements && gameOpen)
@@ -1133,7 +1138,10 @@ private fun TopStage(rom: Rom?, adding: Boolean, search: @Composable () -> Unit 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = maxWidth
         val h = maxHeight
-        WindowBleed { HeroBackdrop(rom, Modifier.fillMaxSize(), floorFrom = 1.08f, trimBorders = true, adding = adding, onHero = StageShown::hero) }
+        WindowBleed {
+            HeroBackdrop(rom, Modifier.fillMaxSize(), floorFrom = 1.08f, trimBorders = true, adding = adding, onHero = StageShown::hero)
+            ThemeArtBackdrop(ArtScreen.Main)
+        }
         val page = LocalShellPadding.current
         // The page starts one 14 dp gap right of the rail while the art shows from the rail's edge: centre on the art.
         val art = Modifier.padding(page).padding(end = if (LocalSkyLayout.current.hasRail) 14.dp else 0.dp)
@@ -1248,6 +1256,7 @@ private fun SingleStage(
                 val shelfTop = window - artFoot - (room - artFoot) * 0.5f
                 SingleScreenWallpaper(shelfTop = if (art != null || adding) shelfTop else 0.dp)
                 HeroBackdrop(art, Modifier.fillMaxSize(), floorFrom = (window - artFoot) / window, melt = true, meltHeight = room - artFoot, adding = adding, onHero = StageShown::hero)
+                ThemeArtBackdrop(ArtScreen.Main)
             }
         }
         Column(Modifier.fillMaxSize().padding(start = shell.calculateStartPadding(dir), end = shell.calculateEndPadding(dir))) {
@@ -1585,6 +1594,7 @@ private fun PanelCarousel(
                     caseShadow = rowPresence,
                 )
             }
+            ThemeArtBackdrop(ArtScreen.Panel)
         }
         eu.emufii.app.ui.sky.PanelStatusBox()
         Column(Modifier.fillMaxSize().padding(bottom = 10.dp)) {
