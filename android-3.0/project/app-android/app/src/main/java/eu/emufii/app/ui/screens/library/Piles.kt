@@ -143,6 +143,21 @@ internal fun <T> homeRow(games: List<T>, slots: Int, playedAt: (T) -> Long): Lis
     return opening.map(games::get) + games.filterIndexed { i, _ -> i !in taken }
 }
 
+/**
+ * [row] with the [apps] opened lately among the [opening] games played last that open it, each at its time. An app
+ * opened before all of those has left the row, as a game played before them has.
+ */
+internal fun <T> amongLastPlayed(row: List<T>, opening: Int, apps: List<T>, at: (T) -> Long): List<T> {
+    if (opening == 0 || apps.isEmpty()) return row
+    val waiting = ArrayDeque(apps.sortedByDescending(at))
+    return buildList(row.size + apps.size) {
+        row.forEachIndexed { i, game ->
+            if (i < opening) while (waiting.isNotEmpty() && at(waiting.first()) > at(game)) add(waiting.removeFirst())
+            add(game)
+        }
+    }
+}
+
 /** The [slots] games played last, the latest first. One never played is not among them, and a tie keeps the order given. */
 internal fun <T> lastPlayed(games: List<T>, slots: Int, playedAt: (T) -> Long): List<T> =
     games.filter { playedAt(it) > 0L }.sortedByDescending(playedAt).take(slots.coerceAtLeast(0))

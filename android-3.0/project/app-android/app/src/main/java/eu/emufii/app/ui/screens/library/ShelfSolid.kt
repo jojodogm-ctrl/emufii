@@ -600,7 +600,7 @@ private const val SPINE_PX = 1024
 
 internal fun shelfItems(
     state: LazyListState,
-    games: List<Rom>,
+    row: List<ShelfEntry>,
     gamesByKey: Map<String, Rom>,
     selected: Int,
     bottomPad: Float,
@@ -614,11 +614,11 @@ internal fun shelfItems(
     val point = if (following) focusPoint(info) else null
     val bottom = info.viewportSize.height - bottomPad
     val lifted = CaseZoom.key
-    val chosen = games.getOrNull(selected)?.libraryKey
+    val chosen = row.getOrNull(selected)?.key
     return info.visibleItemsInfo.mapNotNull { item ->
         // By key: a game added or removed shifts the indices before the row has measured again.
         val key = item.key as? String ?: return@mapNotNull null
-        val rom = games.getOrNull(item.index)?.takeIf { it.libraryKey == key }
+        val rom = row.getOrNull(item.index)?.takeIf { it.key == key }?.rom
             ?: gamesByKey[key] ?: return@mapNotNull null
         val near = point?.let { focusAt(item, info.mainAxisItemSpacing, it) }
         ShelfItem(

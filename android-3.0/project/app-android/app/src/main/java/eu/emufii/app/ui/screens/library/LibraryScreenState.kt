@@ -69,6 +69,8 @@ internal data class LibraryUiState(
     val games: List<Rom> = emptyList(),
     /** How many of [games] open the home row for having been played last. */
     val recents: Int = 0,
+    /** [games] as the carousel stands them, the apps opened lately among the ones played last. */
+    val row: List<ShelfEntry> = emptyList(),
     /** Every game the filters let through, whatever the tab or the search. */
     val shown: List<Rom> = emptyList(),
     /** Consoles that have at least one shown game, in console order: the tabs. */
@@ -210,12 +212,15 @@ internal class LibraryScreenState(
         Shelved(shelfPiles(stood), rows, shelf.folders)
     }.flowOn(Dispatchers.Default)
 
-    private val rows = combine(shelves, _tab, _query, sortOrder) { shelf, tab, query, rowOrder ->
+    private val rows = combine(shelves, _tab, _query, sortOrder, AppRecents.last) { shelf, tab, query, rowOrder, apps ->
         val needle = query.trim()
         val games = if (needle.isNotEmpty()) eu.emufii.app.library.GameSearch.find(shelf.source, needle) else shelf.row(tab.pile, rowOrder)
+        val recents = if (needle.isNotEmpty() || tab.pile != null || rowOrder.sort == LibrarySort.MANUAL) 0
+            else games.take(rowOrder.recentFirst).count { PlayLog.lastAt(it) > 0L }
         shelf.source to LibraryUiState(
             games = games,
-            recents = if (needle.isNotEmpty() || tab.pile != null || rowOrder.sort == LibrarySort.MANUAL) 0 else games.take(rowOrder.recentFirst).count { PlayLog.lastAt(it) > 0L },
+            recents = recents,
+            row = amongLastPlayed(games.map(ShelfEntry::Game), recents, apps, ShelfEntry::lastAt),
             shown = shelf.shown,
             consoles = shelf.consoles,
             total = shelf.shown.size,

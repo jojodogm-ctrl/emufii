@@ -98,18 +98,18 @@ import kotlin.math.roundToInt
 /**
  * The selected game's artwork filling the stage, crossfading on a new game and drifting slowly (Ken Burns).
  * [floorFrom] is where, as a share of the height, the art is gone and the sky holds the carousel.
- * No hero art yet: the cover itself, blown up and blurred, so the stage is never empty.
+ * No hero art yet: the cover itself, blown up and blurred, so the stage is never empty. An [app] has its icon for one.
  */
 @Composable
 /** [softDp]: the hero itself softened by a blur of that radius, baked like the wash, for text read over it. */
-internal fun HeroBackdrop(rom: Rom?, modifier: Modifier = Modifier, floorFrom: Float = 0.55f, softDp: Float = 0f, melt: Boolean = false, meltHeight: Dp = Dp.Unspecified, trimBorders: Boolean = false, adding: Boolean = false, onShown: () -> Unit = {}, onHero: () -> Unit = {}) {
+internal fun HeroBackdrop(rom: Rom?, modifier: Modifier = Modifier, floorFrom: Float = 0.55f, softDp: Float = 0f, melt: Boolean = false, meltHeight: Dp = Dp.Unspecified, trimBorders: Boolean = false, adding: Boolean = false, app: LauncherApp? = null, onShown: () -> Unit = {}, onHero: () -> Unit = {}) {
     val hero by rememberHeroArt(rom)
     val placement = eu.emufii.app.artwork.rememberLogoPlacement(rom)
-    if (rom == null && !adding) {
+    if (rom == null && app == null && !adding) {
         Box(modifier)
         return
     }
-    val cover = rom?.let { rememberTileArt(it).value.model }
+    val cover = rom?.let { rememberTileArt(it).value.model } ?: app?.pixels
     // The hero falls back to the cover itself: a square box art cropped to a wide stage is blurred into a wash.
     val shown: Pair<Any?, Boolean> = (hero ?: cover) to (hero == null || hero == cover)
     val dark = LocalEmufiiDarkTheme.current
@@ -148,7 +148,7 @@ internal fun HeroBackdrop(rom: Rom?, modifier: Modifier = Modifier, floorFrom: F
                 )
             } else Modifier
         Box(Modifier.fillMaxWidth().fillMaxHeight(stage).clipToBounds().then(melted)) {
-        HeroLayers(shown, cover, rom?.libraryKey ?: ADD_KEY, softDp, ownLayer = !melt, fullStage = floorFrom >= 1f,
+        HeroLayers(shown, cover, rom?.libraryKey ?: app?.key ?: ADD_KEY, softDp, ownLayer = !melt, fullStage = floorFrom >= 1f,
             trimBorders = trimBorders, onShown = onShown, onHero = onHero)
         if (!melt && stage < 1f) Box(
             Modifier.fillMaxSize().drawWithCache {
@@ -376,23 +376,28 @@ private fun heroArtRequest(context: Context, model: Any, blurred: Boolean, softD
     }.crossfade(false).build()
 
 /**
- * The game the stage shows: [rom] once its hero, its logo and the sky's wash are decoded, so the art, the logo, the
+ * What the stage shows: [entry] once its hero, its logo and the sky's wash are decoded, so the art, the logo, the
  * room's light and the sky all turn on the same frame, with nothing left to load halfway through. Held at most
  * [STAGE_READY_MS]: past that the game shows as it comes.
  */
 @Composable
-internal fun rememberStagedRom(rom: Rom?, ready: Boolean, dual: Boolean): Rom? {
+internal fun rememberStaged(entry: ShelfEntry?, ready: Boolean, dual: Boolean): ShelfEntry? {
     val context = LocalContext.current
     val density = LocalDensity.current.density
-    var staged by remember { mutableStateOf(rom) }
-    LaunchedEffect(rom, ready, dual) {
-        if (!ready || staged == rom) return@LaunchedEffect
+    var staged by remember { mutableStateOf(entry) }
+    LaunchedEffect(entry, ready, dual) {
+        if (!ready || staged == entry) return@LaunchedEffect
         withTimeoutOrNull(STAGE_READY_MS) {
-            if (rom != null) prepareStage(context, rom, density, trimBorders = dual)
+            entry?.rom?.let { prepareStage(context, it, density, trimBorders = dual) }
+            entry?.app?.let { app ->
+                withContext(Dispatchers.IO) {
+                    if (HeroArea.size != IntSize.Zero) coil3.SingletonImageLoader.get(context).execute(heroArtRequest(context, app.pixels, true, 0f, density, HeroArea.size))
+                }
+            }
             // Decode during the glide, but leave the GPU to the panel until the row settles.
             if (dual) androidx.compose.runtime.snapshotFlow { CaseZoom.row?.scrolling?.invoke() != true }.first { it }
         }
-        staged = rom
+        staged = entry
     }
     return staged
 }
@@ -525,8 +530,8 @@ private fun blur(pixels: IntArray, w: Int, h: Int, sigma: Float) {
 }
 
 /**
- * The title as the game's own logo, centred on the art; until one exists (or if none does), the title set in
- * Figtree Black, large, with a soft shadow so it reads on any art.
+ * The title as the game's own logo, centred on the art; until one exists (or if none does), and for an [app], the title
+ * set in Figtree Black, large, with a soft shadow so it reads on any art.
  */
 @Composable
 internal fun HeroLogo(
@@ -538,9 +543,10 @@ internal fun HeroLogo(
     placement: eu.emufii.app.artwork.LogoPlacement = eu.emufii.app.artwork.LogoPlacement.CENTRE,
     place: ((eu.emufii.app.artwork.LogoPlacement) -> Modifier)? = null,
     adding: Boolean = false,
+    app: LauncherApp? = null,
     onShown: () -> Unit = {},
 ) {
-    if (rom == null && !adding) return
+    if (rom == null && app == null && !adding) return
     val logo by rememberLogoArt(rom)
     val context = LocalContext.current
     val atmosphere = Atmosphere.get(context)
@@ -551,7 +557,7 @@ internal fun HeroLogo(
     val boxHeight = maxHeight
     val letters = fontSize
     var failed by remember(logo) { mutableStateOf(false) }
-    val wanted = (rom?.libraryKey ?: ADD_KEY) to (logo?.takeIf { !failed })
+    val wanted = (rom?.libraryKey ?: app?.key ?: ADD_KEY) to (logo?.takeIf { !failed })
     // The next logo is decoded before it replaces this one: switched at once, its fade ran over an empty image.
     var key by remember { mutableStateOf(wanted) }
     LaunchedEffect(wanted) {
@@ -585,6 +591,8 @@ internal fun HeroLogo(
         val source = remember { arrayOf(rom) }
         if (uri == rom?.libraryKey) source[0] = rom
         val game = source[0]
+        val name = remember { arrayOf(app?.label) }
+        if (uri == app?.key) name[0] = app?.label
         val placement = held[0]
         val alignment = placement.alignment()
         val maxWidth = boxWidth * size.scale * placement.scale
@@ -608,9 +616,10 @@ internal fun HeroLogo(
                 )
             }
             // Letters only for a game known to have no logo, or whose logo failed: never while one is on its way.
-            if (uri != ADD_KEY && game != null && model == null && (failed || GameArt.hasNoLogo(context, game))) {
+            val title = name[0] ?: game?.takeIf { model == null && (failed || GameArt.hasNoLogo(context, it)) }?.artworkTitle
+            if (uri != ADD_KEY && title != null) {
                 Text(
-                    game.artworkTitle,
+                    title,
                     style = androidx.compose.material3.LocalTextStyle.current.merge(
                         fontSize = fontSize,
                         lineHeight = fontSize * 1.02f,

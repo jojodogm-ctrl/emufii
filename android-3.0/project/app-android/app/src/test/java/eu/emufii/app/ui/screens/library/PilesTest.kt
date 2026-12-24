@@ -151,6 +151,25 @@ class PilesTest {
         assertEquals(listOf("y", "x", "x"), homeRow(listOf("x", "x", "y"), 1) { if (it == "y") 9L else 5L })
     }
 
+    @Test fun anAppStandsAtItsTimeAmongTheGamesPlayedLast() {
+        val at = mapOf("a" to 50L, "b" to 40L, "c" to 30L, "never" to 0L, "web" to 45L, "chat" to 60L, "older" to 10L, "same" to 40L)
+        val row = listOf("a", "b", "c", "never")
+        fun with(opening: Int, vararg apps: String) = amongLastPlayed(row, opening, apps.toList()) { at.getValue(it) }
+        assertEquals(listOf("a", "web", "b", "c", "never"), with(3, "web"))
+        assertEquals(listOf("chat", "a", "web", "b", "c", "never"), with(3, "web", "chat"))
+        assertEquals(listOf("a", "b", "same", "c", "never"), with(3, "same"))
+        assertEquals(row, with(3, "older"))
+        assertEquals(row, with(1, "web"))
+        assertEquals(row, with(0, "web", "chat"))
+        assertEquals(row, with(3))
+    }
+
+    @Test fun theGamesKeepTheirOrderAroundTheApps() {
+        val at = mapOf("x" to 5L, "y" to 5L, "z" to 0L, "app" to 9L)
+        assertEquals(listOf("app", "x", "y", "z"), amongLastPlayed(listOf("x", "y", "z"), 2, listOf("app")) { at.getValue(it) })
+        assertEquals(emptyList<String>(), amongLastPlayed(emptyList(), 0, listOf("app")) { at.getValue(it) })
+    }
+
     @Test fun theWayBackLandsOnThePileLeft() {
         assertEquals(2, pileOf(piles, PileId.Folder("f1")))
         assertEquals(0, pileOf(piles, PileId.Online))

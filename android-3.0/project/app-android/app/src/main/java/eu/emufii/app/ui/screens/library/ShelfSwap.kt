@@ -17,7 +17,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
-import eu.emufii.app.library.Rom
 import eu.emufii.app.ui.nav.Nav
 import eu.emufii.app.ui.nav.NavOwner
 import eu.emufii.app.ui.rememberAnimationsEnabled
@@ -49,7 +48,7 @@ internal fun rowStand(shown: Boolean, settled: Boolean, presence: Float, held: B
  * rises, the two overlapping. Nothing is composed or dropped on the way, only layers move.
  */
 @Stable
-internal class ShelfSwap(first: Any, games: List<Rom>, index: Int) {
+internal class ShelfSwap(first: Any, row: List<ShelfEntry>, index: Int) {
     val gamesRise = Animatable(if (first is AppsRayon) 0f else 1f)
     val appsRise = Animatable(if (first is AppsRayon) 1f else 0f)
     var showing by mutableStateOf(first)
@@ -62,8 +61,8 @@ internal class ShelfSwap(first: Any, games: List<Rom>, index: Int) {
     /** The apps' shelf their row holds, kept while the row sinks under the games. */
     var rayon by mutableStateOf(first as? AppsRayon ?: AppsRayon.All)
 
-    /** The games the row holds: the last shelf's while it sinks. */
-    var games: List<Rom> = games
+    /** What the games' row holds: the last shelf's while it sinks. */
+    var row: List<ShelfEntry> = row
     var index = index
 
     /** The apps are asked for, whatever still shows. */
@@ -91,10 +90,10 @@ internal class ShelfSwap(first: Any, games: List<Rom>, index: Int) {
     val appsStand: () -> Stand = { appsStanding }
     val busy by derivedStateOf { !steady || (if (apps) appsRise.value else gamesRise.value) < STAND_AT }
 
-    fun flip(to: Any, incoming: List<Rom>, selected: Int) {
+    fun flip(to: Any, incoming: List<ShelfEntry>, selected: Int) {
         if (apps && to !is AppsRayon) epoch++
         if (to is AppsRayon) rayon = to else {
-            games = incoming
+            row = incoming
             index = selected
         }
         showing = to
@@ -102,15 +101,15 @@ internal class ShelfSwap(first: Any, games: List<Rom>, index: Int) {
 }
 
 @Composable
-internal fun rememberShelfSwap(tab: LibraryTab, games: List<Rom>, index: Int, apps: AppsRayon?): ShelfSwap {
+internal fun rememberShelfSwap(tab: LibraryTab, row: List<ShelfEntry>, index: Int, apps: AppsRayon?): ShelfSwap {
     val want: Any = apps ?: tab
     val animate = rememberAnimationsEnabled()
-    val currentGames by rememberUpdatedState(games)
+    val currentRow by rememberUpdatedState(row)
     val currentIndex by rememberUpdatedState(index)
-    val swap = remember { ShelfSwap(want, games, index) }
+    val swap = remember { ShelfSwap(want, row, index) }
     swap.open = apps != null
     if (swap.showing == tab) {
-        swap.games = games
+        swap.row = row
         swap.index = index
     }
     LaunchedEffect(want) {
@@ -122,14 +121,14 @@ internal fun rememberShelfSwap(tab: LibraryTab, games: List<Rom>, index: Int, ap
         val other = if (toApps) swap.gamesRise else swap.appsRise
         suspend fun awaitCovers() {
             if (!toApps && into.value == 0f) {
-                while (currentGames.isNotEmpty() && swap.gamesOwner?.readyForRow?.invoke(want, currentGames, currentIndex) != true) {
+                while (currentRow.isNotEmpty() && swap.gamesOwner?.readyForRow?.invoke(want, currentRow, currentIndex) != true) {
                     withFrameNanos { }
                 }
             }
         }
         if (!animate) {
             if (!toApps && swap.showing != want) into.snapTo(0f)
-            swap.flip(want, currentGames, currentIndex)
+            swap.flip(want, currentRow, currentIndex)
             other.snapTo(0f)
             awaitCovers()
             into.snapTo(1f)
@@ -147,7 +146,7 @@ internal fun rememberShelfSwap(tab: LibraryTab, games: List<Rom>, index: Int, ap
             if (swap.showing != want) {
                 if (crossing) snapshotFlow { other.value }.first { it <= SWAP_OVERLAP }
                 else into.animateTo(0f, sink)
-                swap.flip(want, currentGames, currentIndex)
+                swap.flip(want, currentRow, currentIndex)
             }
             awaitCovers()
             into.animateTo(1f, rise)

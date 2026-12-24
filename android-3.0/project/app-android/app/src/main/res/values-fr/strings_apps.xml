@@ -8,6 +8,7 @@
     <string name="apps_menu_favorite_remove">Retirer des favoris</string>
     <string name="apps_menu_show_favorites">Afficher seulement les favoris</string>
     <string name="apps_menu_show_all">Afficher toutes les applications</string>
+    <string name="apps_menu_leave">Retirer de l’accueil</string>
     <string name="apps_menu_info">Infos sur l’application</string>
     <string name="apps_menu_favorite">Favori</string>
     <string name="apps_menu_app">Application</string>

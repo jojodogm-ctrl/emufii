@@ -37,16 +37,20 @@ import eu.emufii.app.R
 import eu.emufii.app.ui.nav.NavAxis
 import eu.emufii.app.ui.nav.NavGroup
 
-/** [openBelow]: two screens, where the app can go to the rear panel instead. */
+/**
+ * [openBelow]: two screens, where the app can go to the rear panel instead. [filter] on the apps' row, [leave] on the
+ * medal it has among the games played last.
+ */
 internal class AppMenuActions(
     val open: () -> Unit,
     val openBelow: (() -> Unit)?,
     val favorite: () -> Unit,
-    val filter: () -> Unit,
+    val filter: (() -> Unit)?,
+    val leave: (() -> Unit)?,
     val info: () -> Unit,
 )
 
-/** An app's Y card, on the games' plate and in its lines: open it, star it, show the starred ones alone, Android's page for it. */
+/** An app's Y card, on the games' plate and in its lines: open it, star it, what its row offers, Android's page for it. */
 @Composable
 internal fun ColumnScope.AppMenuFace(app: LauncherApp, favoritesOnly: Boolean, enabled: Boolean, actions: AppMenuActions) {
     val favorites by AppFavorites.keys.collectAsStateWithLifecycle()
@@ -84,13 +88,16 @@ internal fun ColumnScope.AppMenuFace(app: LauncherApp, favoritesOnly: Boolean, e
         actions.favorite,
         enabled,
     )
-    CardLine(
-        stringResource(if (favoritesOnly) R.string.apps_menu_show_all else R.string.apps_menu_show_favorites),
-        { drawSlidersGlyph(it) },
-        actions.filter,
-        enabled,
-        plain = true,
-    )
+    actions.filter?.let {
+        CardLine(
+            stringResource(if (favoritesOnly) R.string.apps_menu_show_all else R.string.apps_menu_show_favorites),
+            { drawSlidersGlyph(it) },
+            it,
+            enabled,
+            plain = true,
+        )
+    }
+    actions.leave?.let { CardLine(stringResource(R.string.apps_menu_leave), { drawBinGlyph(it) }, it, enabled, plain = true) }
     CardLine(stringResource(R.string.apps_menu_info), { drawAboutGlyph(it) }, actions.info, enabled, plain = true)
     }
     Spacer(Modifier.height(2.dp))

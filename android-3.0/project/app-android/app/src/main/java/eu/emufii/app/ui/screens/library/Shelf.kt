@@ -95,7 +95,7 @@ import kotlin.math.roundToInt
  */
 @Composable
 internal fun Shelf(
-    games: List<Rom>,
+    row: List<ShelfEntry>,
     selected: Int,
     onSelect: (Int) -> Unit,
     onActivate: (Int) -> Unit,
@@ -122,12 +122,12 @@ internal fun Shelf(
     // from the caller: a BoxWithConstraints here registers the row's stop after the panel menu's, and the cursor
     // lands on the hidden row instead of the menu.
     val side = if (centred) ((centredIn - cover) / 2f).coerceAtLeast(gutter) else gutter
-    ShelfRow(games, selected, onSelect, onActivate, onPress, onLongPress, cover, side, modifier, enabled, captionEndReserve, centred, onAnchor, onFloor, navEpoch, presence, listKey, hold, stand, onOwner, caption)
+    ShelfRow(row, selected, onSelect, onActivate, onPress, onLongPress, cover, side, modifier, enabled, captionEndReserve, centred, onAnchor, onFloor, navEpoch, presence, listKey, hold, stand, onOwner, caption)
 }
 
 @Composable
 private fun ShelfRow(
-    games: List<Rom>,
+    row: List<ShelfEntry>,
     selected: Int,
     onSelect: (Int) -> Unit,
     onActivate: (Int) -> Unit,
@@ -149,7 +149,7 @@ private fun ShelfRow(
     onOwner: ((ShelfOwner) -> Unit)?,
     caption: @Composable (Int) -> Unit,
 ) {
-    val count = games.size + 1
+    val count = row.size + 1
     // The cursor's band is 12 % of the grown cover's side (4 to 24 dp) plus its halo, all outside the cover:
     // the row keeps that much free on every side, or the panel's edge cuts it on the first and last games.
     val ringRoom = shelfHeadroom(cover)
@@ -160,7 +160,7 @@ private fun ShelfRow(
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = selected.coerceIn(0, count - 1))
     val density = LocalDensity.current
     val owner = remember(listState) { ShelfOwner(listState) }
-    owner.heightShare = { i -> games.getOrNull(i)?.let(::shelfScale) ?: 1f }
+    owner.heightShare = { i -> row.getOrNull(i)?.let(::entryScale) ?: 1f }
     owner.count = count
     owner.selected = selected
     owner.onSelect = onSelect
@@ -184,22 +184,29 @@ private fun ShelfRow(
     val longPress by rememberUpdatedState(onLongPress)
     val bottomPx = with(density) { ringRoom.toPx() }
     val stage = rememberShelfStage(moving, kept = true)
-    owner.readyForRow = { target, targetGames, targetIndex ->
+    owner.readyForRow = { target, targetRow, targetIndex ->
         target == listKey && owner.selected == targetIndex && shelfRowReady(listState.layoutInfo.visibleItemsInfo, targetIndex,
-            { index -> targetGames.getOrNull(index)?.libraryKey ?: ADD_KEY },
-            { index -> targetGames.getOrNull(index)?.console }, stage::prepareRise)
+            { index -> targetRow.getOrNull(index)?.key ?: ADD_KEY },
+            { index -> targetRow.getOrNull(index)?.rom?.console }, stage::prepareRise)
     }
     stage.scrolling = { listState.isScrollInProgress }
     stage.presence = sunk
     stage.holdFrameWhileHidden = enabled && !moving
-    val gamesByKey = remember(games) {
-        buildMap<String, Rom>(games.size) { games.forEach { putIfAbsent(it.libraryKey, it) } }
+    val gamesByKey = remember(row) {
+        buildMap<String, Rom>(row.size) { row.forEach { entry -> entry.rom?.let { putIfAbsent(entry.key, it) } } }
     }
-    ShelfRowCovers(games, listState, stage, selected)
-    stage.items = remember(games, listState, bottomPx, owner, sunk) {
+    ShelfRowCovers(row, listState, stage, selected)
+    stage.items = remember(row, listState, bottomPx, owner, sunk) {
         {
-            shelfItems(listState, games, gamesByKey, owner.selected, bottomPx, owner.itemHeight,
+            shelfItems(listState, row, gamesByKey, owner.selected, bottomPx, owner.itemHeight,
                 owner.fingered, owner.carry.px, owner.touched, sunk())
+        }
+    }
+    stage.medalAt = remember(row, listState, owner) {
+        {
+            val info = listState.layoutInfo
+            info.visibleItemsInfo.takeIf { row.getOrNull(owner.selected)?.app != null }?.firstOrNull { it.index == owner.selected }
+                ?.let { it.offset - info.viewportStartOffset + it.size / 2f - owner.carry.px }
         }
     }
     // Off-centre, the selection walks along the row: the camera walks with it, so the cases either side of it turn
@@ -230,7 +237,7 @@ private fun ShelfRow(
             }
         }
         // A narrower first slot still reaches the middle: the start makes up what it lacks.
-        val lead = if (centred) cover * (1f - (games.firstOrNull()?.let { slotShare(it) * shelfScale(it) } ?: 1f)) / 2f else 0.dp
+        val lead = if (centred) cover * (1f - (row.firstOrNull()?.let { (it.rom?.let(::slotShare) ?: 1f) * entryScale(it) } ?: 1f)) / 2f else 0.dp
         LazyRow(
             state = listState,
             userScrollEnabled = enabled,
@@ -255,10 +262,12 @@ private fun ShelfRow(
         ) {
             items(
                 count = count,
-                key = { i -> games.getOrNull(i)?.libraryKey ?: ADD_KEY },
-                contentType = { i -> if (i < games.size) "game" else "add" }
+                key = { i -> row.getOrNull(i)?.key ?: ADD_KEY },
+                contentType = { i -> row.getOrNull(i)?.let { if (it.rom != null) "game" else "app" } ?: "add" }
             ) { i ->
-                val rom = games.getOrNull(i)
+                val entry = row.getOrNull(i)
+                val rom = entry?.rom
+                val app = entry?.app
                 val on by remember(owner, i) { derivedStateOf { i == owner.selected } }
                 val tap = { if (on) press(i) else owner.onSelect(i) }
                 val anchor = if (on) Modifier.onGloballyPositioned {
@@ -270,28 +279,32 @@ private fun ShelfRow(
                     }
                     onAnchor(bounds)
                 } else Modifier
-                if (rom == null) {
-                    AddCover(cover, on, tap, anchor, Modifier.navItem(owner, i), follow = { focusOf(i) }, sunk = sunk)
-                } else {
+                val edge = {
+                    if (centred || leading != i) ShelfEdge.Full else {
+                        val info = listState.layoutInfo
+                        val item = info.visibleItemsInfo.first()
+                        ShelfEdge.fit((item.offset - info.viewportStartOffset + item.size).toFloat(), item.size.toFloat())
+                    }
+                }
+                val hold = { owner.onSelect(i); longPress(i) }
+                if (rom != null) {
                     ShelfCover(
                         rom = rom,
                         size = cover * shelfScale(rom),
                         selected = on,
                         onTap = tap,
-                        onLongPress = { owner.onSelect(i); longPress(i) },
+                        onLongPress = hold,
                         modifier = anchor,
                         drawn = Modifier.navItem(owner, i),
                         stage = stage,
                         follow = { focusOf(i) },
-                        edge = {
-                            if (centred || leading != i) ShelfEdge.Full else {
-                                val info = listState.layoutInfo
-                                val item = info.visibleItemsInfo.first()
-                                ShelfEdge.fit((item.offset - info.viewportStartOffset + item.size).toFloat(), item.size.toFloat())
-                            }
-                        },
+                        edge = edge,
                         sunk = sunk,
                     )
+                } else if (app != null) {
+                    AppCover(app, cover * MEDAL_SHARE, on, tap, hold, anchor, Modifier.navItem(owner, i), edge, follow = { focusOf(i) }, sunk = sunk)
+                } else {
+                    AddCover(cover, on, tap, anchor, Modifier.navItem(owner, i), follow = { focusOf(i) }, sunk = sunk)
                 }
             }
         }
@@ -410,23 +423,23 @@ internal fun shelfRowReady(
 }
 
 @Composable
-private fun ShelfRowCovers(games: List<Rom>, state: LazyListState, stage: ShelfStage, selected: Int) {
+private fun ShelfRowCovers(row: List<ShelfEntry>, state: LazyListState, stage: ShelfStage, selected: Int) {
     val context = LocalContext.current
     val releases by ShelfReleases.version.collectAsState()
-    val visible by remember(state, games.size) {
+    val visible by remember(state, row.size) {
         derivedStateOf {
             val items = state.layoutInfo.visibleItemsInfo
             val first = items.firstOrNull()?.index ?: state.firstVisibleItemIndex
             val last = items.lastOrNull()?.index ?: first
-            first.coerceAtMost(games.lastIndex)..last.coerceAtMost(games.lastIndex)
+            first.coerceAtMost(row.lastIndex)..last.coerceAtMost(row.lastIndex)
         }
     }
-    val nearby = (visible.first - COVER_LOOKAHEAD).coerceAtLeast(0)..(visible.last + COVER_LOOKAHEAD).coerceAtMost(games.lastIndex)
+    val nearby = (visible.first - COVER_LOOKAHEAD).coerceAtLeast(0)..(visible.last + COVER_LOOKAHEAD).coerceAtMost(row.lastIndex)
     val latestRange by rememberUpdatedState(nearby)
-    val unavailable = remember(games) { androidx.compose.runtime.mutableStateMapOf<String, Unit>() }
-    LaunchedEffect(context, games) {
+    val unavailable = remember(row) { androidx.compose.runtime.mutableStateMapOf<String, Unit>() }
+    LaunchedEffect(context, row) {
         snapshotFlow { latestRange }.collect { range ->
-            val missing = range.mapNotNull(games::getOrNull).filter { !it.console.usesShelfIcon && ShelfReleases.of(it) == null }
+            val missing = range.mapNotNull { row.getOrNull(it)?.rom }.filter { !it.console.usesShelfIcon && ShelfReleases.of(it) == null }
             if (missing.isNotEmpty()) {
                 ShelfReleases.warm(context, missing)
                 missing.filter { ShelfReleases.of(it) == null }.forEach { unavailable[it.libraryKey] = Unit }
@@ -434,7 +447,7 @@ private fun ShelfRowCovers(games: List<Rom>, state: LazyListState, stage: ShelfS
         }
     }
     for (index in nearby) {
-        val rom = games[index]
+        val rom = row[index].rom ?: continue
         if (rom.console.usesShelfIcon) continue
         key(rom.libraryKey) {
             val lots = remember(rom.libraryKey, releases) { ShelfReleases.of(rom) }
@@ -469,14 +482,7 @@ private fun ShelfCover(
         modifier
             .size(size * slotShare(rom), size)
             .zIndex(if (selected) 1f else 0f)
-            .graphicsLayer {
-                transformOrigin = TransformOrigin(0.5f, 1f)
-                val fit = edge()
-                translationX = fit.shift(this.size.width)
-                val g = (follow()?.let { 1f + (GROW - 1f) * it } ?: grow) * press * sunk() * fit.scale
-                scaleX = g
-                scaleY = g
-            }
+            .standing(edge) { (follow()?.let { 1f + (GROW - 1f) * it } ?: grow) * press * sunk() }
             .then(drawn)
     ) {
         val face = Modifier
@@ -510,6 +516,47 @@ private fun ShelfCover(
             )
         }
         DsProfileCheck(rom)
+    }
+}
+
+/** Grown to [scale] from its foot, and fitted into what the row's start leaves of its slot. */
+private fun Modifier.standing(edge: () -> ShelfEdge, scale: () -> Float): Modifier = graphicsLayer {
+    transformOrigin = TransformOrigin(0.5f, 1f)
+    val fit = edge()
+    translationX = fit.shift(size.width)
+    val g = scale() * fit.scale
+    scaleX = g
+    scaleY = g
+}
+
+/** An app among the games: its medal, on the floor the cases stand on. */
+@Composable
+private fun AppCover(
+    app: LauncherApp,
+    size: Dp,
+    selected: Boolean,
+    onTap: () -> Unit,
+    onLongPress: () -> Unit,
+    modifier: Modifier,
+    drawn: Modifier,
+    edge: () -> ShelfEdge,
+    follow: () -> Float?,
+    sunk: () -> Float,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val grow by animateFloatAsState(if (selected) GROW else 1f, beat(460, SHELF_SPRING), label = "medal-grow")
+    val press by animateFloatAsState(if (pressed) 0.97f else 1f, beat(120), label = "medal-press")
+    Box(
+        modifier
+            .zIndex(if (selected) 1f else 0f)
+            .standing(edge) { (follow()?.let { 1f + (GROW - 1f) * it } ?: grow) * press * sunk() }
+            .then(drawn)
+            .focusProperties { canFocus = false }
+            .tapOrHold(interactionSource = interaction, indication = null, onClick = onTap, onLongClick = onLongPress)
+            .clearAndSetSemantics { contentDescription = app.label }
+    ) {
+        Medal(app.icon, size)
     }
 }
 
@@ -552,7 +599,7 @@ private fun AddCover(size: Dp, selected: Boolean, onTap: () -> Unit, modifier: M
 
 /** Left and Right step the selection; the ring wraps the grown cover from its base, as the scale does. */
 internal class ShelfOwner(private val state: LazyListState) : NavOwner() {
-    var readyForRow: (Any, List<Rom>, Int) -> Boolean = { _, _, _ -> false }
+    var readyForRow: (Any, List<ShelfEntry>, Int) -> Boolean = { _, _, _ -> false }
     var count = 0
     var selected by mutableIntStateOf(0)
     var grow = 1f
@@ -1035,6 +1082,11 @@ internal value class ShelfEdge private constructor(private val fraction: Float) 
 }
 
 internal fun shelfScale(rom: Rom) = if (rom.console == eu.emufii.app.library.Console.GBA) .92f else 1f
+
+private fun entryScale(entry: ShelfEntry) = entry.rom?.let(::shelfScale) ?: MEDAL_SHARE
+
+/** A medal's height, for a case's of one. */
+private const val MEDAL_SHARE = 0.8f
 
 private const val PS2_SLOT = 0.78f
 private const val ROW_DEPTH = 2.5f

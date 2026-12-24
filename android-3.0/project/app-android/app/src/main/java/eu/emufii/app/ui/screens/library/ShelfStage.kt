@@ -472,6 +472,13 @@ internal class ShelfStage(private val context: Context, val animated: Boolean) {
             field = value
             wake()
         }
+    /** Where the selection stands when it is no case, in the row's pixels: the cursor goes to it as it does to one. */
+    var medalAt: () -> Float? = { null }
+        set(value) {
+            if (field === value) return
+            field = value
+            wake()
+        }
     var dragX: () -> Float = { Float.NaN }
 
     var lifting = false
@@ -1091,10 +1098,12 @@ internal class ShelfStage(private val context: Context, val animated: Boolean) {
         if (width == 0) return false
         var list: List<ShelfItem> = emptyList()
         var held: Float? = null
+        var medal: Float? = null
         var veiled = false
         reads.observeReads(this, changed) {
             list = items()
             held = cursorAt()
+            medal = medalAt()
             scrollingNow = scrolling()
             veiled = inkSlots.isNotEmpty() && (Nav.veiled || SplashGate.visible)
         }
@@ -1127,22 +1136,23 @@ internal class ShelfStage(private val context: Context, val animated: Boolean) {
         }
 
         val aim = held
+        val goal = target?.centerX ?: medal
         if (aim != null) {
             // Under a finger the cursor stands where the held game will rest: chasing each new selection, it sprang a
             // slot at every game passing the middle, leaning the cases round it and, on one screen, moving the camera.
             cursorX = aim
             cursorVelocity = 0f
-        } else if (target != null) {
+        } else if (goal != null) {
             if (cursorX.isNaN() || !animated) {
-                cursorX = target.centerX
+                cursorX = goal
                 cursorVelocity = 0f
             } else {
                 // Critically damped, the cursor's own glide: what the cases feel passing over them.
                 val k = CURSOR_STIFFNESS
-                val a = k * (target.centerX - cursorX) - 2f * sqrt(k) * cursorVelocity
+                val a = k * (goal - cursorX) - 2f * sqrt(k) * cursorVelocity
                 cursorVelocity += a * dt
                 cursorX += cursorVelocity * dt
-                if (abs(target.centerX - cursorX) > 0.5f || abs(cursorVelocity) > 1f) moving = true
+                if (abs(goal - cursorX) > 0.5f || abs(cursorVelocity) > 1f) moving = true
             }
         }
 

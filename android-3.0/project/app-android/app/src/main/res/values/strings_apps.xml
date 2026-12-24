@@ -8,6 +8,7 @@
     <string name="apps_menu_favorite_remove">Remove from favourites</string>
     <string name="apps_menu_show_favorites">Show favourites only</string>
     <string name="apps_menu_show_all">Show all apps</string>
+    <string name="apps_menu_leave">Remove from home</string>
     <string name="apps_menu_info">App info</string>
     <string name="apps_menu_favorite">Favourite</string>
     <string name="apps_menu_app">App</string>

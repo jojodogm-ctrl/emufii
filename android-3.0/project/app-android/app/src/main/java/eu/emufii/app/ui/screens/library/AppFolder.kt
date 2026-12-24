@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -62,19 +63,41 @@ import kotlinx.coroutines.withContext
 
 internal class LauncherApp(val label: String, val component: android.content.ComponentName, val icon: ImageBitmap) {
     val key: String = component.flattenToString()
+
+    /** The icon out of the GPU's memory, for the stage to blur. */
+    val pixels: android.graphics.Bitmap by lazy { icon.asAndroidBitmap().copy(android.graphics.Bitmap.Config.ARGB_8888, false) }
 }
 
-/** The apps opened from Emufii, most recent first: the row's first places. */
+/** The apps opened from Emufii, most recent first: the row's first places, and the medals among the games played last. */
 internal object AppRecents {
     private const val PREFS = "app_shelf"
     private const val KEY = "recents"
+    private const val AT = "opened:"
+    private const val MEDALS = 2
+    private val stood = kotlinx.coroutines.flow.MutableStateFlow<List<ShelfEntry.App>>(emptyList())
+
+    /** The last [MEDALS] as they were when Emufii last came to the front: a medal would move under the app it opens. */
+    val last: kotlinx.coroutines.flow.StateFlow<List<ShelfEntry.App>> = stood
 
     fun read(context: Context): List<String> =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)?.split('|')?.filter { it.isNotBlank() }.orEmpty()
 
     fun opened(context: Context, app: LauncherApp) {
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        prefs.edit().putString(KEY, recorded(read(context), app.key).joinToString("|")).apply()
+        prefs.edit().putString(KEY, recorded(read(context), app.key).joinToString("|")).putLong(AT + app.key, System.currentTimeMillis()).apply()
+    }
+
+    suspend fun refresh(context: Context, iconPx: Int) = withContext(Dispatchers.IO) {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val fresh = read(context).map { it to prefs.getLong(AT + it, 0L) }.filter { it.second > 0L }.sortedByDescending { it.second }
+            .take(MEDALS).mapNotNull { (key, at) -> LauncherApps.find(context, key, iconPx)?.let { ShelfEntry.App(it, at) } }
+        if (fresh.map { it.key to it.lastAt } != stood.value.map { it.key to it.lastAt }) stood.value = fresh
+    }
+
+    /** Off the home row until it is opened again; the apps' row keeps it. */
+    fun leave(context: Context, app: LauncherApp) {
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(AT + app.key).apply()
+        stood.value = stood.value.filter { it.app.key != app.key }
     }
 }
 
@@ -105,12 +128,18 @@ internal object LauncherApps {
     private val loaded = kotlinx.coroutines.flow.MutableStateFlow<List<LauncherApp>?>(null)
     val apps: kotlinx.coroutines.flow.StateFlow<List<LauncherApp>?> = loaded
     private val lock = kotlinx.coroutines.sync.Mutex()
-    private var known = emptyMap<String, LauncherApp>()
+    @Volatile private var known = emptyMap<String, LauncherApp>()
 
     suspend fun refresh(context: Context, iconPx: Int) = lock.withLock {
         val (fresh, kept) = launcherApps(context.applicationContext, iconPx, known)
         known = kept
         if (fresh.map { it.component } != loaded.value?.map { it.component }) loaded.value = fresh
+    }
+
+    /** One app alone, without waiting for the others; null once it is gone. */
+    suspend fun find(context: Context, key: String, iconPx: Int): LauncherApp? {
+        val component = android.content.ComponentName.unflattenFromString(key) ?: return null
+        return launcherApps(context.applicationContext, iconPx, known, component).first.firstOrNull()
     }
 }
 
@@ -119,9 +148,11 @@ internal object LauncherApps {
  * and the locale are the same: read again on each opening, every label and icon was loaded and decoded while the
  * folder unfolded.
  */
-private suspend fun launcherApps(context: Context, iconPx: Int, known: Map<String, LauncherApp>): Pair<List<LauncherApp>, Map<String, LauncherApp>> = withContext(Dispatchers.IO) {
+private suspend fun launcherApps(
+    context: Context, iconPx: Int, known: Map<String, LauncherApp>, only: android.content.ComponentName? = null,
+): Pair<List<LauncherApp>, Map<String, LauncherApp>> = withContext(Dispatchers.IO) {
     val pm = context.packageManager
-    val main = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+    val main = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(only)
     val locale = context.resources.configuration.locales[0].toLanguageTag()
     val kept = HashMap<String, LauncherApp>()
     val list = pm.queryIntentActivities(main, 0)

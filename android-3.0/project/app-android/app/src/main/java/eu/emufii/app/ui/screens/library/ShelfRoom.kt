@@ -268,6 +268,7 @@ internal fun ShelfHints(
     onAppsYHint: (Rect) -> Unit = {},
     games: () -> Float = { 1f },
     apps: (() -> Float)? = null,
+    onApp: Boolean = false,
 ) {
     Box(modifier, contentAlignment = Alignment.Center) {
         Row(
@@ -275,7 +276,7 @@ internal fun ShelfHints(
             horizontalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            PanelHint("A", stringResource(R.string.library_play))
+            PanelHint("A", stringResource(if (onApp) R.string.panel_hint_open_top else R.string.library_play))
             PanelHint("Y", stringResource(R.string.library_hint_multi), Modifier.onGloballyPositioned { onYHint(it.boundsInRoot()) })
             PanelHint("Select", stringResource(R.string.lib_search))
         }
