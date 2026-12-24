@@ -85,8 +85,13 @@ internal fun Modifier.sceneInput(input: SceneInput) = composed {
 
 internal class ClipPlayer {
     private var player: MediaPlayer? = null
+    var playing by mutableStateOf<File?>(null)
+        private set
+    var duration by mutableIntStateOf(0)
+        private set
 
     fun stop() {
+        playing = null
         player?.release()
         player = null
     }
@@ -99,7 +104,12 @@ internal class ClipPlayer {
             player = next
             next.setDataSource(file.path)
             next.setOnPreparedListener {
-                if (it === player && it.duration in 1..10000) it.start() else if (it === player) stop()
+                if (it !== player) return@setOnPreparedListener
+                if (it.duration !in 1..10000) stop() else {
+                    duration = it.duration
+                    it.start()
+                    playing = file
+                }
             }
             next.setOnCompletionListener { if (it === player) stop() }
             next.setOnErrorListener { _, _, _ -> stop(); true }
