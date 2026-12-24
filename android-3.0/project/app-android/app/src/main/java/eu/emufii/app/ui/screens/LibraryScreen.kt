@@ -404,7 +404,9 @@ internal fun LibraryScreen(
         }
         // And the selected game's scene itself, built and held at its first frame: A then only starts it.
         val top = androidx.compose.ui.platform.LocalView.current
-        LaunchedEffect(hovered?.libraryKey, settled?.libraryKey, panel, bay, fingerDown) {
+        val artRevision by eu.emufii.app.artwork.ArtworkStore.revision.collectAsStateWithLifecycle()
+        val shellRevision by eu.emufii.app.artwork.ArtworkStore.shellRevision.collectAsStateWithLifecycle()
+        LaunchedEffect(hovered?.libraryKey, settled?.libraryKey, panel, bay, fingerDown, artRevision, shellRevision) {
             val rom = settled?.takeIf { !fingerDown && it.libraryKey == hovered?.libraryKey } ?: return@LaunchedEffect
             if (rom.console !in STACKED_CONSOLES) return@LaunchedEffect
             // Again each time a launch hands its page back unstaged: the same game pressed again after a game or a
@@ -509,7 +511,7 @@ internal fun LibraryScreen(
     val cardBack: () -> Unit = {
         when {
             cardPage == CardPage.Name -> if (!nameEntry.erase()) cardPage = CardPage.Edit
-            cardPage == CardPage.ImageSearch -> if (!nameEntry.erase()) cardPage = CardPage.Images
+            cardPage == CardPage.ImageSearch -> if (!nameEntry.erase()) cardPage = CardPage.Edit
             cardPage != CardPage.Main -> cardPage = CardPage.Main
             else -> openMenu = null
         }
@@ -518,7 +520,7 @@ internal fun LibraryScreen(
     val cardOutside: () -> Unit = {
         when (cardPage) {
             CardPage.Name -> cardPage = CardPage.Edit
-            CardPage.ImageSearch -> cardPage = CardPage.Images
+            CardPage.ImageSearch -> cardPage = CardPage.Edit
             CardPage.Main -> openMenu = null
             else -> cardPage = CardPage.Main
         }
@@ -537,6 +539,7 @@ internal fun LibraryScreen(
     }
     val openCard: (Rom, CardPage) -> Unit = { rom, page ->
         quietLanding = false
+        if (page == CardPage.Edit) studioTabs.open(rom)
         cardPage = page
         openMenu = OpenMenu.Game(rom)
     }
@@ -754,14 +757,14 @@ internal fun LibraryScreen(
     val naming = dual && gameOpen && (cardPage == CardPage.Name || searching)
     // Above the shell's Start, which opens the rail at priority 1.
     NavShortcut(NavKey.Y, enabled = naming, priority = 2) { nameEntry.shift = !nameEntry.shift }
-    NavShortcut(NavKey.X, enabled = naming, priority = 2) { cardPage = if (searching) CardPage.Images else CardPage.Edit }
+    NavShortcut(NavKey.X, enabled = naming, priority = 2) { cardPage = CardPage.Edit }
     NavShortcut(NavKey.Start, enabled = naming, priority = 2) {
         if (!searching) saveName?.invoke() else {
             studioTabs.searched(nameEntry.text)
-            cardPage = CardPage.Images
+            cardPage = CardPage.Edit
         }
     }
-    NavBumpers(enabled = dual && gameOpen && cardPage == CardPage.Images) { studioTabs.turn(it) }
+    NavBumpers(enabled = dual && gameOpen && cardPage == CardPage.Edit) { studioTabs.turn(it) }
     NavShortcut(NavKey.Y, enabled = ui.hasEntries && (panelFree || dual && gameOpen && !naming)) {
         if (gameOpen) openMenu = null else menuAt(index)
     }

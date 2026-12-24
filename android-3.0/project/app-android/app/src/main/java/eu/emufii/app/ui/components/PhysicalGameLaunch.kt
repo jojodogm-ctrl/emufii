@@ -614,6 +614,7 @@ internal fun launchPayload(context: android.content.Context, rom: Rom, artwork: 
     put("title", rom.displayName)
     put("productCode", rom.productCode)
     put("artwork", artwork ?: JSONObject())
+    put("shellColors", eu.emufii.app.artwork.ArtworkStore(context).shellColors(rom).json())
     put("holdBlack", true)
     put("paced", true)
     put("labels", JSONObject().apply {
@@ -673,7 +674,8 @@ internal fun payloadText(payload: JSONObject): String {
     return out.append("}}").toString()
 }
 
-internal fun stackKey(rom: Rom, layout: String): String = "${rom.uri}|${layout.hashCode()}"
+internal fun stackKey(rom: Rom, layout: String): String =
+    "${rom.libraryKey}|${layout.hashCode()}|${eu.emufii.app.artwork.ArtworkStore.revision.value}|${eu.emufii.app.artwork.ArtworkStore.shellRevision.value}"
 
 /**
  * One screen laid out as a two-screen launch's panel: the app's own view, the carousel slot of its selected case and

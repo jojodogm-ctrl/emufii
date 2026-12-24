@@ -26,6 +26,7 @@ async function open(input, token = null) {
   const labels = { inserting: 'Inserting game', launching: 'Ready to play', ...payload.labels };
   // In a host's zoom the page stays unseen until the host reveals it, and the host names the game itself.
   if (payload.host) { document.body.dataset.host = payload.host; document.documentElement.style.opacity = '0'; }
+  if (payload.appearancePreview) document.body.dataset.host = 'studio';
   document.getElementById('console').textContent = profile.name;
   document.getElementById('title').textContent = payload.title;
   document.body.dataset.phase = 'inspect';
@@ -41,7 +42,7 @@ async function open(input, token = null) {
     });
     if (current.closed) { scene.dispose(); return 'closed'; }
     current.scene = scene;
-    current.reader = createManualReader(payload,
+    if (!payload.appearancePreview) current.reader = createManualReader(payload,
       (event, detail) => { if (session === current) post(event, detail); },
       () => { if (session === current) scene.set({ manual: false }); },
       (canvas, metadata) => { if (session === current) scene.setManualCover(canvas, metadata); });
@@ -51,8 +52,10 @@ async function open(input, token = null) {
     console.warn('Box viewer unavailable:', error?.message || error);
     current.reader?.dispose();
     current.scene?.dispose();
-    if (session === current) session = null;
-    post('unavailable', { token });
+    if (session === current) {
+      session = null;
+      post('unavailable', { token });
+    }
     return 'unavailable';
   }
 }
@@ -90,6 +93,7 @@ window.addEventListener('pagehide', close);
 window.EmufiiInspect = {
   open, close, insert,
   set,
+  appearance: (colors, pose) => session?.scene?.appearance(colors, pose),
   manual: result => session?.reader?.accept(result) ?? Promise.resolve(false),
   spin: (yaw, pitch) => session?.scene?.spin(yaw, pitch),
   settle: (time) => session?.scene?.settle(time),

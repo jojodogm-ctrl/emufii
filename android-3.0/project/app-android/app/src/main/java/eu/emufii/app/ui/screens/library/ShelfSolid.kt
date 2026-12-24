@@ -174,7 +174,9 @@ internal fun ShelfCoverFeed(rom: Rom, stage: ShelfStage, turnable: Boolean = tru
     }
     val apiKey by remember(context) { SettingsStore.get(context).steamGridDbKey }.collectAsState()
     val artRevision by ArtworkStore.revision.collectAsState()
+    val shellRevision by ArtworkStore.shellRevision.collectAsState()
     val store = stage.artworkStore
+    LaunchedEffect(rom, stage, shellRevision) { stage.refreshBoxColor(rom) }
     LaunchedEffect(rom.libraryKey, rom.emufiiEdition, rom.displayName, stage, lots, apiKey, artRevision, stage.requests[rom.libraryKey]) {
         val key = rom.libraryKey
         stage.localCoversChecked(key, false)
@@ -273,7 +275,8 @@ private suspend fun printLot(
         if (slot in sources) return
         val checkTemplate = switch && (slot == "front" || slot == "full")
         for (url in lot[slot].orEmpty()) {
-            if (checkTemplate && EshopTemplates.known(context, url)) continue
+            val chosen = slot == "front" && url == print.choice
+            if (!chosen && checkTemplate && EshopTemplates.known(context, url)) continue
             val bitmap = fetch(context, url, px, keep = false, localOnly = localOnly)
             if (bitmap == null) {
                 if (!localOnly && !MissingArtwork.contains(context, url)) unreached += slot
@@ -283,11 +286,11 @@ private suspend fun printLot(
                 bitmap.freeLater()
                 continue
             }
-            if (switch && slot != "spine" && !switchSleeveFits(bitmap.width, bitmap.height, wrap = slot == "full")) {
+            if (!chosen && switch && slot != "spine" && !switchSleeveFits(bitmap.width, bitmap.height, wrap = slot == "full")) {
                 bitmap.freeLater()
                 continue
             }
-            if (checkTemplate && withContext(eu.emufii.app.ImageWork) { EshopTemplates.looksLikeTemplate(bitmap, wrap = slot == "full") }) {
+            if (!chosen && checkTemplate && withContext(eu.emufii.app.ImageWork) { EshopTemplates.looksLikeTemplate(bitmap, wrap = slot == "full") }) {
                 EshopTemplates.mark(context, url)
                 bitmap.freeLater()
                 continue
@@ -354,6 +357,8 @@ internal data class ShelfSleeve(
     val jacketOnly: Boolean = false,
     val preview: Bitmap? = null,
     val spineMade: Boolean = false,
+    val choice: String? = print?.choice,
+    val spineChoice: String? = print?.spine,
 ) {
     val front get() = faces["front"]
     val hasPrintedSpine get() = "spine" in faces && !spineMade
@@ -361,7 +366,8 @@ internal data class ShelfSleeve(
 
 /** What the shelf printed on each case, face by face: the box viewer that takes a case over shows the same. */
 internal object ShelfFaces {
-    val chosen = ConcurrentHashMap<String, Map<String, Any>>()
+    private class Printed(val sources: Map<String, Any>, val cover: String?, val spine: String?)
+    private val printed = ConcurrentHashMap<String, Printed>()
 
     private val cut = object : android.util.LruCache<String, ShelfSleeve>(48 * 1024 * 1024) {
         override fun sizeOf(key: String, value: ShelfSleeve) = value.faces.values.sumOf { it.allocationByteCount }
@@ -374,8 +380,11 @@ internal object ShelfFaces {
     fun keep(key: String, sleeve: ShelfSleeve) {
         cut.put(key, sleeve)
         if (sleeve.preview != null && sleeve.print != null) previews.put(key, Preview(sleeve.preview, sleeve.print.choice))
-        if (!sleeve.jacketOnly) chosen[key] = sleeve.sources
+        if (!sleeve.jacketOnly) printed[key] = Printed(sleeve.sources, sleeve.choice, sleeve.spineChoice)
     }
+
+    fun printedFor(key: String, cover: String?, spine: String?): Map<String, Any>? =
+        printed[key]?.takeIf { it.cover == cover && it.spine == spine }?.sources
 
     fun previewFor(rom: Rom, choice: String?): Bitmap? = previews.get(rom.libraryKey)?.takeIf { it.choice == choice }?.image
 

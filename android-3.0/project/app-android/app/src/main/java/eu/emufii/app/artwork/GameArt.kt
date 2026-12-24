@@ -275,6 +275,8 @@ object GameArt {
 
     fun chosenLogo(context: Context, rom: Rom): String? = chosen(context, ArtKind.LOGO, keyOf(rom))
 
+    internal fun referencesImage(context: Context, url: String): Boolean = store(context).all.values.contains(url)
+
     fun chooseHero(context: Context, rom: Rom, url: String?) = choose(context, ArtKind.HERO, keyOf(rom), url)
 
     fun chooseLogo(context: Context, rom: Rom, url: String?) = choose(context, ArtKind.LOGO, keyOf(rom), url)

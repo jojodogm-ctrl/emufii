@@ -7,8 +7,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.json.JSONObject
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
@@ -137,6 +139,48 @@ class ArtworkStore(context: Context) {
 
     fun chosenFor(rom: Rom): String? = chosen(key(rom))
 
+    internal fun referencesImage(url: String): Boolean = prefs.all.values.contains(url)
+
+    internal fun shellColors(rom: Rom) = ShellColors(
+        box = shellColor(rom, BOX_COLOR_PREFIX),
+        cartridge = shellColor(rom, CARTRIDGE_COLOR_PREFIX),
+    )
+
+    internal fun chooseShellColor(rom: Rom, cartridge: Boolean, rgb: Int?) {
+        val prefix = if (cartridge) CARTRIDGE_COLOR_PREFIX else BOX_COLOR_PREFIX
+        prefs.edit {
+            shellKeys(rom).forEach { key ->
+                if (rgb == null) remove(prefix + key) else putInt(prefix + key, rgb)
+            }
+        }
+        _shellRevision.update { it + 1 }
+    }
+
+    internal fun cartridgeLabelFor(rom: Rom): String? = shellKeys(rom).firstNotNullOfOrNull {
+        prefs.getString(CARTRIDGE_LABEL_PREFIX + it, null)?.takeIf(::usableArtworkChoice)
+    }
+
+    internal fun chooseCartridgeLabel(rom: Rom, url: String?): List<String> {
+        val keys = shellKeys(rom).map { CARTRIDGE_LABEL_PREFIX + it }
+        val previous = keys.mapNotNull { prefs.getString(it, null) }.distinct()
+        prefs.edit {
+            keys.forEach { key ->
+                if (url == null) remove(key) else putString(key, url)
+            }
+        }
+        bumpRevision()
+        return previous
+    }
+
+    private fun shellColor(rom: Rom, prefix: String): Int? = shellKeys(rom).firstNotNullOfOrNull {
+        prefs.getInt(prefix + it, -1).takeIf { rgb -> rgb in 0..0xFFFFFF }
+    }
+
+    private fun shellKeys(rom: Rom): List<String> {
+        fun key(game: Rom) = "${game.console.wireName}:${game.preferenceKey}"
+        return groupArtworkKeys(key(rom), rom.versions.map(::key))
+    }
+
     /** The player's own spine for the game's case, null while its box keeps the one it comes with. */
     fun spineFor(rom: Rom): String? = chosenSpine(spineKeys(rom)) { prefs.getString(it, null) }
 
@@ -209,8 +253,11 @@ class ArtworkStore(context: Context) {
         private val _revision = MutableStateFlow(0)
         val revision: StateFlow<Int> = _revision.asStateFlow()
 
+        private val _shellRevision = MutableStateFlow(0)
+        internal val shellRevision: StateFlow<Int> = _shellRevision.asStateFlow()
+
         private fun bumpRevision() {
-            _revision.value = _revision.value + 1
+            _revision.update { it + 1 }
         }
 
         /** Every miss asked again: the sources now hold games they did not when the search was made. */
@@ -229,10 +276,17 @@ class ArtworkStore(context: Context) {
         const val MISS_PREFIX = "miss:"
         const val PICK_PREFIX = "pick:"
         const val SPINE_PREFIX = "spine:"
+        private const val BOX_COLOR_PREFIX = "box-color:"
+        private const val CARTRIDGE_COLOR_PREFIX = "cartridge-color:"
+        private const val CARTRIDGE_LABEL_PREFIX = "cartridge-label:"
         const val MISS_TTL_MS = 7L * 24 * 60 * 60 * 1000 // one week
         @Volatile
         private var iconsRedone = false
     }
+}
+
+internal data class ShellColors(val box: Int?, val cartridge: Int?) {
+    fun json() = JSONObject().put("box", box ?: JSONObject.NULL).put("cartridge", cartridge ?: JSONObject.NULL)
 }
 
 internal const val CATALOGUE_REVISION = "catalogue_revision"

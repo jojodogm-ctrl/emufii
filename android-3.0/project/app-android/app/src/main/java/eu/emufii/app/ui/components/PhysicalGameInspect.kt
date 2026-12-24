@@ -194,6 +194,7 @@ internal fun rememberInspectSession(
     labels: InspectLabels,
     host: String? = null,
     artwork: (suspend (android.content.Context) -> JSONObject)? = null,
+    appearancePreview: Boolean = false,
     onEvent: (String, JSONObject) -> Unit,
 ): InspectSession {
     val context = LocalContext.current
@@ -313,7 +314,7 @@ internal fun rememberInspectSession(
         } catch (_: Exception) {
             null
         }
-        val found = manualStore.available(rom)
+        val found = if (appearancePreview) emptyList() else manualStore.available(rom)
         manuals = found
         // Megabytes of scans as text: written on the main thread, it held a frame of the case's flight.
         payload = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
@@ -322,7 +323,9 @@ internal fun rememberInspectSession(
                 put("title", rom.displayName)
                 put("productCode", rom.productCode)
                 put("artwork", art ?: JSONObject())
+                put("shellColors", eu.emufii.app.artwork.ArtworkStore(context).shellColors(rom).json())
                 put("reducedMotion", !moving)
+                if (appearancePreview) put("appearancePreview", true)
                 host?.let { put("host", it) }
                 put("paced", true)
                 put("labels", JSONObject().apply {

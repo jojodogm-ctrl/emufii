@@ -2,9 +2,6 @@ package eu.emufii.app.ui.screens.library
 
 import eu.emufii.app.ui.theme.themeColor
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -23,12 +20,17 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.input.pointer.pointerInput
 import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,6 +39,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +68,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -86,12 +92,15 @@ import eu.emufii.app.library.Rom
 import eu.emufii.app.ui.Sfx
 import eu.emufii.app.ui.components.SkeletonSheen
 import eu.emufii.app.ui.components.drawImageGlyph
+import eu.emufii.app.ui.components.horizontalScrollFade
 import eu.emufii.app.ui.components.rememberSkeletonSheen
 import eu.emufii.app.ui.components.skeleton
 import eu.emufii.app.ui.components.skeletonStage
 import eu.emufii.app.ui.nav.LocalNavHold
 import eu.emufii.app.ui.nav.Nav
+import eu.emufii.app.ui.nav.NavAxis
 import eu.emufii.app.ui.nav.NavDir
+import eu.emufii.app.ui.nav.NavGroup
 import eu.emufii.app.ui.nav.NavOwner
 import eu.emufii.app.ui.nav.navItem
 import eu.emufii.app.ui.nav.navTarget
@@ -107,11 +116,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 internal enum class StudioTab(val label: Int) {
+    Game(R.string.studio_tab_game),
     Cover(R.string.studio_tab_cover),
     Spine(R.string.studio_tab_spine),
     Banner(R.string.studio_tab_banner),
     Logo(R.string.studio_tab_logo),
     Place(R.string.studio_tab_place),
+    Box(R.string.studio_tab_box),
 }
 
 /** LB and RB turn the studio's tabs: on two screens the library holds the keys and hands them over here. */
@@ -120,8 +131,15 @@ internal class StudioTabs {
 
     /** Kept while the search face is up: the game, its tab and the name its images are searched under. */
     var game: String? = null
-    var tab = StudioTab.Banner
+    var tab by mutableStateOf(StudioTab.Game)
     var term: String? = null
+
+    fun open(rom: Rom) {
+        val key = rom.libraryKey
+        if (game != key) term = null
+        game = key
+        tab = StudioTab.Game
+    }
 
     fun searched(text: String) {
         term = text.trim().ifEmpty { null }
@@ -130,32 +148,25 @@ internal class StudioTabs {
 
 private enum class Source(val label: String) { SGDB("SteamGridDB"), LAUNCHBOX("LaunchBox") }
 
-/**
- * The image studio, a face of the game card. Resting on an image tries it on the real stage (the top screen on two
- * screens) through [ArtPreview]; A keeps it. The first cell is what the sources pick on their own.
- */
 @Composable
-internal fun ImagesFace(rom: Rom, enabled: Boolean, tabs: StudioTabs, onSearch: () -> Unit) {
+internal fun ColumnScope.EditStudio(
+    rom: Rom, enabled: Boolean, tabs: StudioTabs, onSearch: () -> Unit, game: @Composable (Boolean) -> Unit,
+) {
     val key = GameArt.keyOf(rom)
-    if (tabs.game != key) {
-        tabs.game = key
-        tabs.tab = StudioTab.Banner
-        tabs.term = null
-    }
+    if (tabs.game != rom.libraryKey) tabs.open(rom)
     val term = tabs.term
-    var tab by remember(rom) { mutableStateOf(tabs.tab) }
+    val tab = tabs.tab
     val body = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
     val turnTo: (StudioTab) -> Unit = { next ->
-        if (next != tab) {
+        if (next != tabs.tab) {
             // Only a cursor inside the leaving tab follows to the new one: on the tabs row it stays where it is.
             val at = Nav.current?.bounds()?.center
             val inside = body[0]?.windowRect()
             if (at != null && inside != null && inside.contains(at)) Nav.land()
-            tab = next
             tabs.tab = next
         }
     }
-    tabs.turn = { step -> turnTo(StudioTab.entries[(tab.ordinal + step + StudioTab.entries.size) % StudioTab.entries.size]) }
+    tabs.turn = { step -> turnTo(StudioTab.entries[(tabs.tab.ordinal + step + StudioTab.entries.size) % StudioTab.entries.size]) }
     val place = remember(rom) { PlaceOwner() }
     val context = LocalContext.current
     val settings = remember(context) { eu.emufii.app.settings.SettingsStore.get(context) }
@@ -164,8 +175,9 @@ internal fun ImagesFace(rom: Rom, enabled: Boolean, tabs: StudioTabs, onSearch: 
         listOfNotNull(Source.SGDB.takeIf { apiKey.isNotBlank() }, Source.LAUNCHBOX.takeIf { LaunchBoxDb.ready })
     }
     val search = remember(rom, sources, apiKey, term) { StudioSearch(sources) }
-    LaunchedEffect(search, apiKey, search.source) {
-        if (search.source == Source.SGDB && search.games == null) {
+    val picking = tab == StudioTab.Cover || tab == StudioTab.Banner || tab == StudioTab.Logo
+    LaunchedEffect(search, apiKey, search.source, picking) {
+        if (picking && search.source == Source.SGDB && search.games == null) {
             search.error = null
             try {
                 search.games = SteamGridDb.searchGames(term?.let(::listOf) ?: rom.artworkTitles, apiKey)
@@ -185,63 +197,47 @@ internal fun ImagesFace(rom: Rom, enabled: Boolean, tabs: StudioTabs, onSearch: 
         ArtPreview.placement = null
     }
 
-    Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-        Text(stringResource(R.string.card_tile_images), fontSize = 17.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurface)
-        Box(Modifier.size(3.dp).clip(CircleShape).background(themeColor("library.image-studio.background", 0xFF6F6884)))
-        Text(rom.displayName, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(PopupTokens.itemCorner)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)).padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp)
-    ) {
-        StudioTab.entries.forEach { t ->
-            val on = t == tab
-            val chip by animateColorAsState(if (on) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f) else Color.Transparent, tween(TAB_SWAP_MS), label = "studio-tab-chip")
-            val ink by animateColorAsState(if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, tween(TAB_SWAP_MS), label = "studio-tab-ink")
-            Box(
-                Modifier
-                    .weight(1f)
-                    .height(TAB_HEIGHT)
-                    .skyTap(RoundedCornerShape(8.dp), enabled = enabled) { turnTo(t) }
-                    .background(chip),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    stringResource(t.label),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = ink
-                )
-            }
+    NavGroup(contain = NavAxis.Both) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+            Text(stringResource(R.string.card_tile_edit), fontSize = 17.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurface)
+            Box(Modifier.size(3.dp).clip(CircleShape).background(themeColor("library.image-studio.background", 0xFF6F6884)))
+            Text(rom.displayName, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-    }
-    val parent = LocalNavHold.current
-    val shift = with(LocalDensity.current) { TAB_SHIFT.roundToPx() }
-    AnimatedContent(
-        targetState = tab,
-        transitionSpec = {
-            val dir = if (targetState.ordinal > initialState.ordinal) 1 else -1
-            ((slideInHorizontally(tween(TAB_SWAP_MS, easing = SizeEase)) { dir * shift } + fadeIn(tween(TAB_IN_MS, delayMillis = TAB_OUT_MS / 2))) togetherWith
-                (slideOutHorizontally(tween(TAB_SWAP_MS, easing = SizeEase)) { -dir * shift } + fadeOut(tween(TAB_OUT_MS))))
-                .using(SizeTransform(clip = false) { _, _ -> tween(SIZE_MS, easing = SizeEase) })
-        },
-        contentAlignment = Alignment.TopStart,
-        label = "studio-tab",
-        modifier = Modifier
-            .fillMaxWidth()
-            // The ring of a first-row image has its room: in the column's gap alone it ran over the tabs.
-            .padding(top = eu.emufii.app.ui.nav.RING_ROOM)
-            .onGloballyPositioned { body[0] = it }
-    ) { t ->
-        val swap = transition
-        val leaving = rememberUpdatedState(t != tab)
-        val hold = remember { derivedStateOf { parent?.value == true || swap.isRunning || leaving.value } }
-        CompositionLocalProvider(LocalNavHold provides hold) {
-            val live = t == tab
-            when (t) {
-                StudioTab.Place -> PlaceTab(rom, enabled && live, place)
-                StudioTab.Spine -> SpineTab(rom, enabled && live)
-                else -> PickTab(rom, t, enabled && live, live, search, apiKey, sources, term, onSearch)
+        StudioTabBar(tab, enabled, turnTo)
+        CardBody(enabled, contain = null) {
+            val parent = LocalNavHold.current
+            val shift = with(LocalDensity.current) { TAB_SHIFT.roundToPx() }
+            AnimatedContent(
+                targetState = tab,
+                transitionSpec = {
+                    val dir = if (targetState.ordinal > initialState.ordinal) 1 else -1
+                    ((slideInHorizontally(tween(TAB_SWAP_MS, easing = SizeEase)) { dir * shift } + fadeIn(tween(TAB_IN_MS, delayMillis = TAB_OUT_MS / 2))) togetherWith
+                        (slideOutHorizontally(tween(TAB_SWAP_MS, easing = SizeEase)) { -dir * shift } + fadeOut(tween(TAB_OUT_MS))))
+                        .using(SizeTransform(clip = false) { _, _ -> tween(SIZE_MS, easing = SizeEase) })
+                },
+                contentAlignment = Alignment.TopStart,
+                label = "studio-tab",
+                modifier = Modifier.fillMaxWidth().padding(top = eu.emufii.app.ui.nav.RING_ROOM)
+                    .onGloballyPositioned { body[0] = it },
+            ) { t ->
+                val swap = transition
+                val leaving = rememberUpdatedState(t != tab)
+                val hold = remember { derivedStateOf { parent?.value == true || swap.isRunning || leaving.value } }
+                CompositionLocalProvider(LocalNavHold provides hold) {
+                    val live = t == tab
+                    when (t) {
+                        StudioTab.Game -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(BODY_GAP)) { game(enabled && live) }
+                        StudioTab.Place -> PlaceTab(rom, enabled && live, place)
+                        StudioTab.Spine -> SpineTab(rom, enabled && live)
+                        StudioTab.Box -> BoxTab(rom, enabled && live, onCover = { turnTo(StudioTab.Cover) })
+                        StudioTab.Cover, StudioTab.Banner, StudioTab.Logo ->
+                            PickTab(rom, t, enabled && live, live, search, apiKey, sources, term, onSearch)
+                    }
+                }
             }
         }
     }
@@ -258,10 +254,47 @@ internal fun ImagesFace(rom: Rom, enabled: Boolean, tabs: StudioTabs, onSearch: 
             "B" to stringResource(R.string.panel_hint_back),
         )
         else -> PopupFooter(
-            "A" to stringResource(R.string.studio_keep),
+            "A" to stringResource(if (tab == StudioTab.Game || tab == StudioTab.Box) R.string.panel_hint_choose else R.string.studio_keep),
             "LB RB" to stringResource(R.string.studio_tabs),
             "B" to stringResource(R.string.panel_hint_back),
         )
+    }
+}
+
+@Composable
+private fun StudioTabBar(tab: StudioTab, enabled: Boolean, onTab: (StudioTab) -> Unit) {
+    val shape = RoundedCornerShape(PopupTokens.itemCorner)
+    val scroll = rememberScrollState()
+    val owner = remember { StudioGrid() }
+    owner.count = StudioTab.entries.size
+    owner.columns = owner.count
+    owner.perPage = owner.count
+    owner.onActivate = { onTab(StudioTab.entries[owner.selected]) }
+    LaunchedEffect(tab) { owner.selected = tab.ordinal }
+    Row(
+        Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
+            .navTarget(owner = owner, enabled = enabled, shape = shape, ringWidth = 3.dp, ringMax = 6.dp)
+            .horizontalScrollFade(scroll) { 1f }
+            .horizontalScroll(scroll).padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        StudioTab.entries.forEach { t ->
+            val on = t == tab
+            val focused = owner.focused && owner.selected == t.ordinal
+            val reveal = remember { BringIntoViewRequester() }
+            LaunchedEffect(on, focused) { if (focused || on && !owner.focused) reveal.bringIntoView() }
+            val chip by animateColorAsState(if (on) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f) else Color.Transparent, tween(TAB_SWAP_MS), label = "studio-tab-chip")
+            val ink by animateColorAsState(if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, tween(TAB_SWAP_MS), label = "studio-tab-ink")
+            Box(
+                Modifier.height(TAB_HEIGHT).widthIn(min = 45.dp).navItem(owner, t.ordinal).bringIntoViewRequester(reveal)
+                    .clip(RoundedCornerShape(8.dp)).background(chip)
+                    .tap(enabled, role = Role.Tab) { onTab(t) }
+                    .semantics { selected = on }.padding(horizontal = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(stringResource(t.label), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = ink, maxLines = 1)
+            }
+        }
     }
 }
 
@@ -308,7 +341,7 @@ private fun PickTab(rom: Rom, tab: StudioTab, enabled: Boolean, live: Boolean, s
             Source.LAUNCHBOX -> withContext(Dispatchers.IO) {
                 (if (term != null) LaunchBoxDb.find(rom.console, term) else LaunchBoxDb.find(rom))?.let { g ->
                     val kinds = when (tab) {
-                        StudioTab.Cover -> listOf("Square", "Icon", LaunchBoxDb.COVER)
+                        StudioTab.Cover -> listOf(LaunchBoxDb.COVER, "Square", "Icon")
                         StudioTab.Banner -> listOf(LaunchBoxDb.HERO)
                         else -> listOf(LaunchBoxDb.LOGO)
                     }
@@ -324,14 +357,14 @@ private fun PickTab(rom: Rom, tab: StudioTab, enabled: Boolean, live: Boolean, s
     val storeRevision by ArtworkStore.revision.collectAsStateWithLifecycle()
     val artRevision by GameArt.revision.collectAsStateWithLifecycle()
     val store = remember(context) { ArtworkStore(context.applicationContext) }
-    val chosen = remember(tab, storeRevision, artRevision) {
+    val chosen = remember(rom, tab, storeRevision, artRevision) {
         when (tab) {
             StudioTab.Cover -> store.chosenFor(rom)
             StudioTab.Banner -> GameArt.chosenHero(context, rom)
             else -> GameArt.chosenLogo(context, rom)
         }
     }
-    val auto = remember(tab, storeRevision, artRevision) {
+    val auto = remember(rom, tab, storeRevision, artRevision) {
         when (tab) {
             StudioTab.Cover -> store.cachedFor(rom)
             StudioTab.Banner -> GameArt.found(context, rom, hero = true)
@@ -344,46 +377,34 @@ private fun PickTab(rom: Rom, tab: StudioTab, enabled: Boolean, live: Boolean, s
             StudioTab.Banner -> GameArt.chooseHero(context, rom, url)
             else -> GameArt.chooseLogo(context, rom, url)
         }
+        if (url != chosen) discardStudioImage(context, chosen)
     }
-    val scope = rememberCoroutineScope()
-    val upload = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val file = withContext(Dispatchers.IO) {
-                val dir = java.io.File(context.filesDir, "art").apply { mkdirs() }
-                val name = "${GameArt.keyOf(rom).replace(Regex("[^A-Za-z0-9._-]"), "_")}-${tab.name.lowercase()}"
-                // One import per game and kind: the previous one is replaced, never left behind.
-                dir.listFiles { f -> f.name.startsWith(name) }?.forEach { it.delete() }
-                val target = java.io.File(dir, "$name-${System.currentTimeMillis()}")
-                runCatching { context.contentResolver.openInputStream(uri)!!.use { input -> target.outputStream().use { input.copyTo(it) } } }
-                    .map { target }.getOrNull()
-            }
-            file?.let { keep(android.net.Uri.fromFile(it).toString()) }
-        }
-    }
-
     val shape = if (tab == StudioTab.Cover) COVER_GRID else WIDE_GRID
     val owner = remember { StudioGrid() }
-    val items = list.orEmpty()
-    // Cell 0 is what the sources pick alone; the last one brings an image from the device.
-    owner.count = items.size + 2
+    val importImage = rememberStudioImport {
+        keep(it)
+        owner.selected = 1
+    }
+    val items = remember(list, chosen) {
+        val results = list.orEmpty()
+        if (chosen == null || results.any { it.url == chosen }) results else listOf(Candidate(chosen, chosen)) + results
+    }
+    owner.count = items.size + 1
     owner.columns = shape.columns
     owner.perPage = shape.columns * shape.rows
     // A new list (another source, another name) may be shorter than where the cursor stood.
     LaunchedEffect(owner.count) { if (owner.selected >= owner.count) owner.selected = owner.count - 1 }
     owner.onActivate = {
-        when (val i = owner.selected) {
-            0 -> keep(null)
-            owner.count - 1 -> upload.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            else -> items.getOrNull(i - 1)?.let { keep(it.url) }
+        if (!importImage.busy) {
+            if (owner.selected == 0) keep(null)
+            else items.getOrNull(owner.selected - 1)?.let { keep(it.url) }
         }
     }
-    LaunchedEffect(tab, owner.selected, items, live) {
+    LaunchedEffect(tab, owner.selected, owner.focused, items, auto, chosen, live) {
         // The leaving tab's list may still land during its fade: the stage keeps the new tab's preview.
         if (!live) return@LaunchedEffect
         val url = when (val i = owner.selected) {
-            0 -> auto
-            owner.count - 1 -> null
+            0 -> if (owner.focused) auto else chosen
             else -> items.getOrNull(i - 1)?.url
         }
         when (tab) {
@@ -420,6 +441,10 @@ private fun PickTab(rom: Rom, tab: StudioTab, enabled: Boolean, live: Boolean, s
         search.lined = said != NO_STATUS
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(BODY_GAP)) {
+        CardLine(
+            stringResource(if (tab == StudioTab.Cover) R.string.studio_import_cover else R.string.studio_import),
+            { drawImageGlyph(it) }, importImage.open, enabled, blocked = importImage.busy,
+        )
         Box(Modifier.fillMaxWidth().animateContentSize(tween(SIZE_MS, easing = SizeEase))) {
             Column(
                 Modifier
@@ -435,11 +460,10 @@ private fun PickTab(rom: Rom, tab: StudioTab, enabled: Boolean, live: Boolean, s
                             Box(Modifier.weight(1f).aspectRatio(shape.ratio)) {
                                 if (i < owner.count) {
                                     val url = when (i) {
-                                        0 -> auto ?: if (tab == StudioTab.Cover) tile.model?.toString() else null
-                                        owner.count - 1 -> null
+                                        0 -> auto ?: if (tab == StudioTab.Cover) tile.model?.takeUnless { it == chosen } else null
                                         else -> items.getOrNull(i - 1)?.thumb
                                     }
-                                    val inService = if (i == 0) chosen == null else i != owner.count - 1 && items.getOrNull(i - 1)?.url == chosen
+                                    val inService = if (i == 0) chosen == null else items.getOrNull(i - 1)?.url == chosen
                                     Cell(
                                         index = i,
                                         owner = owner,
@@ -448,7 +472,7 @@ private fun PickTab(rom: Rom, tab: StudioTab, enabled: Boolean, live: Boolean, s
                                         logoOver = if (tab == StudioTab.Logo) hero else null,
                                         fit = tab == StudioTab.Logo,
                                         auto = i == 0,
-                                        upload = i == owner.count - 1,
+                                        upload = false,
                                         inService = inService,
                                         onTap = {
                                             owner.selected = i
@@ -815,7 +839,7 @@ private val TAB_HEIGHT = 30.dp
 // The Thor's card leaves its rows 416 dp.
 private val PLACE_NARROW = 412.dp
 internal val CELL_GAP = 6.dp
-private val BODY_GAP = 5.dp
+internal val BODY_GAP = 5.dp
 // Two lines of the status text, the longest of them (no source) wrapping once on the card's width.
 private val STATUS_HEIGHT = 28.dp
 private val TAB_SHIFT = 20.dp

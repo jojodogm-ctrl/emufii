@@ -2,6 +2,7 @@ import { isRoundDisc, cartridgeSeat, cartridgeFeel, smoother } from './profiles.
 import { GC_BOOKLET, matchedBooklet } from './gc-booklets.js';
 import * as THREE from 'three';
 import { cartridgeSlotScale, seatedCartridgeScale } from './cartridge-slot.js';
+import { caseShellMaterials, cartridgeShellPainter, shellPainter } from './shell-colors.js';
 import {
   texturesFor, assetsFor, loadModel, detailedCase, jewelCase, makeDisc, gameCard, disposeObject, plane, paper, plastic, canvasTexture,
   PLASTIC_TONE, FILM_KEPT,
@@ -79,8 +80,8 @@ function makeBooklet(spec) {
   };
 }
 
-function retailCard(profile, textures) {
-  if (textures.mediaPhoto) {
+function retailCard(profile, textures, colorable) {
+  if (textures.mediaPhoto && !colorable) {
     const image = textures.mediaPhoto.image;
     const scale = Math.min(profile.width * .72 / image.width, profile.height * .68 / image.height);
     const group = new THREE.Group();
@@ -91,8 +92,13 @@ function retailCard(profile, textures) {
   }
   const w = profile.width * .55, h = profile.height * .48;
   const shell = plastic(0x42464a, .78);
+  shell.name = 'shell';
   const card = new THREE.Mesh(new THREE.BoxGeometry(w, h, .08), shell);
-  plane(card, w * .92, h * .9, paper(textures.media), 0, 0, .041);
+  const picture = textures.mediaPhoto;
+  const label = paper(picture || textures.media);
+  label.transparent = !!picture;
+  const fit = picture ? Math.min(w * .86 / picture.image.width, h * .84 / picture.image.height) : 0;
+  plane(card, picture ? picture.image.width * fit : w * .92, picture ? picture.image.height * fit : h * .9, label, 0, 0, .041);
   return card;
 }
 
@@ -101,6 +107,7 @@ export async function createInspectScene(host, profile, payload, emit = () => {}
   // In the host's shelf zoom the page takes the shelf's own case over in place, as the two-screen launch does over
   // the library, and draws it the launch's way: at the screen's density, mapped linearly like the shelf's view.
   const dark = payload.host === 'shelf';
+  const preview = payload.appearancePreview === true;
   renderer.setPixelRatio(dark ? (window.devicePixelRatio || 1) : Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = dark ? THREE.LinearToneMapping : THREE.ACESFilmicToneMapping;
@@ -140,7 +147,8 @@ export async function createInspectScene(host, profile, payload, emit = () => {}
     const packaging = profile.shape === 'cd' ? jewelCase(profile, textures, box) : detailedCase(profile, textures, box);
     const modelScale = packaging.modelScale ?? profile.width / .142;
     const media = isRoundDisc(profile) ? makeDisc(profile, textures, card || box)
-      : profile.shape === 'retail' ? retailCard(profile, textures) : gameCard(card, textures, modelScale);
+      : profile.shape === 'retail' ? retailCard(profile, textures, preview || payload.shellColors?.cartridge != null)
+        : gameCard(card, textures, modelScale);
     const caseGroup = packaging.group;
     const lid = box.getObjectByName('case_lid');
     const bookletSpec = BOOKLETS[profile.model] || box.children[0].userData.booklet;
@@ -174,6 +182,11 @@ export async function createInspectScene(host, profile, payload, emit = () => {}
         }
       });
     }
+    const colors = payload.shellColors;
+    const paintCase = preview || colors?.box != null ? shellPainter(caseGroup, caseShellMaterials(profile.model)) : null;
+    const paintCard = preview || colors?.cartridge != null ? cartridgeShellPainter(media, profile.media) : null;
+    paintCase?.(colors?.box);
+    paintCard?.(colors?.cartridge);
     for (const model of [caseGroup, media, booklet.group]) model.traverse(child => {
       if (!child.isMesh) return;
       const transparentFilm = child.material?.transparent && child.material.opacity < .3;
@@ -185,7 +198,19 @@ export async function createInspectScene(host, profile, payload, emit = () => {}
     gradient.addColorStop(0, '#34557330'); gradient.addColorStop(1, '#34557300');
     ctx.fillStyle = gradient; ctx.fillRect(0, 0, 128, 128);
     const shadow = plane(scene, 4.7, .7, new THREE.MeshBasicMaterial({ map: canvasTexture(shadowCanvas), transparent: true, depthWrite: false }), 0, -1.7, -1);
-    const mediaSize = new THREE.Box3().setFromObject(media).getSize(new THREE.Vector3());
+    const mediaBounds = new THREE.Box3().setFromObject(media);
+    const mediaSize = mediaBounds.getSize(new THREE.Vector3());
+    let previewBounds;
+    if (preview) {
+      packaging.setOpen(0);
+      const closed = new THREE.Box3().setFromObject(caseGroup);
+      packaging.setOpen(1);
+      const opened = new THREE.Box3().setFromObject(caseGroup);
+      packaging.setOpen(0);
+      const dimensions = bounds => ({ center: bounds.getCenter(new THREE.Vector3()), size: bounds.getSize(new THREE.Vector3()) });
+      previewBounds = { closed: dimensions(closed), open: dimensions(opened), media: dimensions(mediaBounds) };
+    }
+    let previewPose = 'closed';
     let insertion = null, inserted = false, disposed = false, frame = 0, last = 0, usualStep = 1000 / 60, instant = !!payload.reducedMotion;
     const paced = payload.paced === true;
     const instantRender = instant, insertionSpeed = payload.reducedMotion ? 20 : 1;
@@ -217,7 +242,7 @@ export async function createInspectScene(host, profile, payload, emit = () => {}
     const state = { open: false, extracted: false, manual: false, autoRotate: false, front: false };
     const open = spring(0, 60, .95), lift = spring(0, 70, .92), read = spring(0, 70, .95), face = spring(0, 70, .95);
     const spins = { case: spinState(), media: spinState(), book: spinState() };
-    const subject = () => state.manual ? 'book' : state.extracted ? 'media' : 'case';
+    const subject = () => preview ? (previewPose === 'cartridge' ? 'media' : 'case') : state.manual ? 'book' : state.extracted ? 'media' : 'case';
 
     const extractionOrientation = new THREE.Quaternion().setFromEuler(new THREE.Euler(-.04, .24, .025));
     const insertionOrientation = new THREE.Quaternion().setFromEuler(new THREE.Euler(optical ? 0 : -.12, 0, 0));
@@ -301,6 +326,7 @@ export async function createInspectScene(host, profile, payload, emit = () => {}
       booklet.group.scale.setScalar(THREE.MathUtils.lerp(scratch.scale.x, modelScale * readScale, f.read));
       shadow.material.opacity = dark ? 0 : (1 - away) * rest;
       shadow.scale.x = 1 + f.open * .35;
+      if (previewBounds) posePreview(f.open, lift.value);
       if (insertion) poseInsertion(now);
       renderer.render(scene, camera);
       const moving = insertion || reframing || state.autoRotate || dragging ||
@@ -311,6 +337,31 @@ export async function createInspectScene(host, profile, payload, emit = () => {}
       if (!moving) last = 0;
     }
     function invalidate() { if (!frame && !disposed) frame = requestAnimationFrame(render); }
+
+    function posePreview(opened, lifted) {
+      const bounds = previewBounds;
+      const span = ({ size }) => Math.max(size.x / aspect, size.y);
+      const caseScale = halfHeight * 1.42 / THREE.MathUtils.lerp(span(bounds.closed), span(bounds.open), opened) * (1 - .38 * lifted);
+      const spread = halfHeight * aspect * .24 * lifted;
+      caseGroup.scale.setScalar(caseScale);
+      caseGroup.quaternion.setFromEuler(scratch.euler.set(-.12 - .18 * opened, -.42 + .32 * opened, -.035))
+        .premultiply(spinQuaternion(spins.case));
+      caseGroup.position.copy(bounds.closed.center).lerp(bounds.open.center, opened)
+        .applyQuaternion(caseGroup.quaternion).multiplyScalar(-caseScale);
+      caseGroup.position.x -= spread;
+      caseGroup.updateMatrixWorld(true);
+
+      const hovering = new THREE.Quaternion().setFromEuler(scratch.euler.set(-.12, .27, -.035))
+        .premultiply(spinQuaternion(spins.media));
+      const cardScale = halfHeight * 1.26 / span(bounds.media);
+      const cardCenter = scratch.position.copy(bounds.media.center).applyQuaternion(hovering).multiplyScalar(-cardScale);
+      cardCenter.x += spread * .73;
+      media.position.copy(packaging.mediaHome).applyMatrix4(caseGroup.matrixWorld).lerp(cardCenter, lifted);
+      media.quaternion.copy(caseGroup.quaternion).slerp(hovering, lifted);
+      media.scale.setScalar(THREE.MathUtils.lerp(caseScale, cardScale, lifted));
+      media.visible = opened > .02 || lifted > .02;
+      booklet.group.visible = shadow.visible = false;
+    }
 
     function poseInsertion(now) {
       const t = (now - insertion.start) * insertionSpeed;
@@ -437,6 +488,16 @@ export async function createInspectScene(host, profile, payload, emit = () => {}
     return {
       get state() { return { ...state }; },
       set: apply,
+      appearance(colors, pose) {
+        paintCase?.(colors?.box);
+        paintCard?.(colors?.cartridge);
+        if (preview) {
+          previewPose = pose;
+          open.target = pose === 'open' || pose === 'cartridge' ? 1 : 0;
+          lift.target = pose === 'cartridge' ? 1 : 0;
+        }
+        invalidate();
+      },
       setManualCover(canvas, metadata) {
         // The PDF may start with a printer's proof containing the back, front and crop marks.
         const cover = initialBooklet && metadata?.id === initialBooklet.id ? textures.booklet.image : canvas;

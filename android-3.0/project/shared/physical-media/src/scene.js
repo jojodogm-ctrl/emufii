@@ -5,6 +5,7 @@ import { fitSpine, spineAspect } from './spine.js';
 import { shelfInk } from './shelf-ink.js';
 import { cartridgeSlotScale, seatedCartridgeScale } from './cartridge-slot.js';
 import { cardboardCase } from './cardboard.js';
+import { caseShellMaterials, cartridgeShellPainter, shellPainter } from './shell-colors.js';
 import nesCaseAsset from '../assets/models/nes-carton.glb';
 import snesCaseAsset from '../assets/models/snes-carton.glb';
 import n64CaseAsset from '../assets/models/n64-carton.glb';
@@ -391,18 +392,18 @@ function sharedModel(asset, shelf = false) {
               if (material.opacity >= SHELF_SOLID_FROM) { material.transparent = false; material.opacity = 1; material.depthWrite = true; }
               else material.opacity = 1 - (1 - material.opacity) * SHELF_CLEARNESS_KEPT;
             }
-            sharedResources.add(material);
-            for (const value of Object.values(material)) if (value?.isTexture) sharedResources.add(value);
-            continue;
+          } else {
+            // Over a darkened library the white plastic glared. Thin the sleeve alone so it doesn't haze the print.
+            if (material.name?.includes('sleeve')) material.opacity *= FILM_KEPT;
+            else if (material.color && !material.userData.authoredTranslucency && !material.userData.keepWhite && !material.name?.startsWith('artwork_')) material.color.multiplyScalar(PLASTIC_TONE);
           }
-          // Over a darkened library the white plastic glared: toned down once, here, where only the two-screen
-          // launch reads its models. Printed faces are replaced by each scene and keep their colours.
-          // The clear sleeve over the cover is thinned instead: toned too, it laid a grey haze over the art. The
-          // sleeve alone, by name: the DS shell is see-through too, and thinned with it, its hinge and tray vanished.
-          if (material.name?.includes('sleeve')) material.opacity *= FILM_KEPT;
-          else if (material.color && !material.userData.authoredTranslucency && !material.userData.keepWhite && !material.name?.startsWith('artwork_')) material.color.multiplyScalar(PLASTIC_TONE);
           sharedResources.add(material);
-          for (const value of Object.values(material)) if (value?.isTexture) sharedResources.add(value);
+          for (const texture of Object.values(material)) {
+            if (!texture?.isTexture) continue;
+            sharedResources.add(texture);
+            const image = texture.source?.data || texture.image;
+            if (typeof image?.close === 'function') sharedResources.add(image);
+          }
         }
       });
       return model;
@@ -528,6 +529,9 @@ export async function createScene(host, profile, payload, signal) {
       const material = child.isMesh && !sharedResources.has(child.material) ? child.material : null;
       if (material && !material.map && material.color) material.color.multiplyScalar(PLASTIC_TONE);
     });
+    const colors = payload.shellColors;
+    if (colors?.box != null && !mediaOnly) shellPainter(caseGroup, caseShellMaterials(profile.model), { clone: stacked })(colors.box);
+    if (colors?.cartridge != null && !optical) cartridgeShellPainter(media, profile.media, { clone: stacked })(colors.cartridge);
     scene.add(caseGroup, media);
     for (const model of [caseGroup, media]) model.traverse(child => {
       if (!child.isMesh) return;
@@ -1119,12 +1123,12 @@ export function disposeObject(object) {
     for (const material of Array.isArray(child.material) ? child.material : child.material ? [child.material] : []) {
       if (sharedResources.has(material)) continue;
       materials.add(material);
-      for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);
+      for (const value of Object.values(material)) if (value?.isTexture && !sharedResources.has(value)) textures.add(value);
     }
   });
   for (const texture of textures) {
     const image = texture.source?.data || texture.image;
-    if (typeof image?.close === 'function') bitmaps.add(image);
+    if (typeof image?.close === 'function' && !sharedResources.has(image)) bitmaps.add(image);
   }
   for (const value of [...textures, ...materials, ...geometries]) value.dispose();
   for (const bitmap of bitmaps) bitmap.close();

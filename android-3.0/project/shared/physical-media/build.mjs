@@ -21,7 +21,7 @@ const reviewed = approved?.approvedCatalogue();
 await fs.mkdir(output, { recursive: true });
 if (release) await fs.writeFile(path.resolve(args[1], 'compat.json'), reviewed.get('compat.json'));
 const retail = path.join(root, 'build/retail');
-await (await import('./shelf.mjs')).buildRetailCases(retail);
+await (await import('./shelf.mjs')).buildRetailCases(retail, { android });
 
 await build({
   stdin: { contents: "import './src/launch.js'; import './src/inspect.js';", resolveDir: root, sourcefile: 'entry.js' },

@@ -149,17 +149,19 @@ internal object PhysicalMediaArtwork {
     }
 
     // The last few games' scans, decoded and encoded once: the launch reads them the instant A is pressed.
-    private val recent = object : LinkedHashMap<String, JSONObject>(4, .75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, JSONObject>) = size > RECENT
+    private data class ArtKey(val game: String, val language: String, val choice: String?, val printed: List<String> = emptyList())
+
+    private val recent = object : LinkedHashMap<ArtKey, JSONObject>(4, .75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<ArtKey, JSONObject>) = size > RECENT
     }
-    private val recentBesideShelf = object : LinkedHashMap<String, JSONObject>(4, .75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, JSONObject>) = size > RECENT
+    private val recentBesideShelf = object : LinkedHashMap<ArtKey, JSONObject>(4, .75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<ArtKey, JSONObject>) = size > RECENT
     }
 
     suspend fun load(context: Context, rom: Rom): JSONObject {
-        val key = rom.uri.toString() + "|" + physicalLanguage(context)
+        val key = ArtKey(rom.libraryKey, physicalLanguage(context), ArtworkStore(context).chosenFor(rom))
         synchronized(recent) { recent[key] }?.let { return it }
-        val fresh = loadFresh(context, rom)
+        val fresh = loadFresh(context, rom, key.choice)
         // Kept only with a face: one fetched without it (a slow start, no network) printed the blank sleeve on every
         // launch after it.
         if ((fresh.has("front") || fresh.has("full")) && canKeep(rom, fresh)) synchronized(recent) { recent[key] = fresh }
@@ -172,10 +174,12 @@ internal object PhysicalMediaArtwork {
      * fetched and decoded every face and the 2048 px wrap just to drop them, seconds on a Switch game's first zoom.
      */
     private suspend fun loadBesideShelf(context: Context, rom: Rom, printed: Map<String, Any>?): JSONObject {
-        val key = rom.uri.toString() + "|" + physicalLanguage(context)
-        synchronized(recent) { recent[key] }?.let { return it }
+        val base = ArtKey(rom.libraryKey, physicalLanguage(context), ArtworkStore(context).chosenFor(rom))
+        val urls = listOfNotNull(printed?.get("front") as? String, printed?.get("full") as? String)
+        val key = base.copy(printed = urls)
+        synchronized(recent) { recent[base] }?.let { return it }
         synchronized(recentBesideShelf) { recentBesideShelf[key] }?.let { return it }
-        val lot = printedLot(context, rom, printed)
+        val lot = printedLot(context, rom, urls, key.choice)
         val fresh = if (lot != null) withContext(Dispatchers.IO) {
             val app = context.applicationContext
             val uncovered = lot.filterKeys { it !in SHELF_SLOTS }.withUmdScans(umdScans(app, rom))
@@ -185,7 +189,7 @@ internal object PhysicalMediaArtwork {
                 results.forEach { (slot, data, source) -> put(slot, data); sources.put(slot, source) }
                 put("sources", sources)
             }
-        } else loadFresh(context, rom) { slot -> slot !in SHELF_SLOTS }
+        } else loadFresh(context, rom, key.choice) { slot -> slot !in SHELF_SLOTS }
         if ((lot != null || fresh.length() > 1) && canKeep(rom, fresh)) synchronized(recentBesideShelf) { recentBesideShelf[key] = fresh }
         return fresh
     }
@@ -209,24 +213,23 @@ internal object PhysicalMediaArtwork {
     }
 
     /** The lot whose front or wrap the shelf printed, among those [lots] offers. */
-    private suspend fun printedLot(context: Context, rom: Rom, printed: Map<String, Any>?): Map<String, List<PhysicalAsset>>? {
-        val urls = printed?.filterKeys { it == "front" || it == "full" }?.values?.filterIsInstance<String>().orEmpty()
+    private suspend fun printedLot(context: Context, rom: Rom, urls: List<String>, choice: String?): Map<String, List<PhysicalAsset>>? {
         if (urls.isEmpty()) return null
         return withContext(Dispatchers.IO) {
-            runCatching { lots(context.applicationContext, rom) }.getOrNull()
+            runCatching { lots(context.applicationContext, rom, choice) }.getOrNull()
                 ?.firstOrNull { lot -> (lot["front"].orEmpty() + lot["full"].orEmpty()).any { it.url in urls } }
         }
     }
 
-    private suspend fun loadFresh(context: Context, rom: Rom, encoded: (String) -> Boolean = { true }): JSONObject = withContext(Dispatchers.IO) {
+    private suspend fun loadFresh(context: Context, rom: Rom, choice: String?, encoded: (String) -> Boolean = { true }): JSONObject = withContext(Dispatchers.IO) {
         val app = context.applicationContext
         val switch = rom.console == eu.emufii.app.library.Console.SWITCH
         fun faced(faces: List<Triple<String, String, JSONObject>>) = faces.any { it.first == "front" || it.first == "full" }
         val results = withTimeoutOrNull(LOAD_MS) {
-            val lots = lots(app, rom)
+            val lots = lots(app, rom, choice)
             val umds = umdScans(app, rom)
             for (lot in lots) {
-                val faces = loadLot(app, lot.withUmdScans(umds), rom.console, refuseTemplates = switch, encoded = encoded)
+                val faces = loadLot(app, lot.withUmdScans(umds), rom.console, refuseTemplates = switch, choice = choice, encoded = encoded)
                 if (faced(faces)) return@withTimeoutOrNull faces
             }
             val fallback = fallbackFronts(app, rom).map { PhysicalAsset(it, "box-front") }
@@ -244,17 +247,18 @@ internal object PhysicalMediaArtwork {
     }
 
     /** One lot's faces, each slot falling back to the lot's next image when an address is dead or not a picture. */
-    private suspend fun loadLot(app: Context, lot: Map<String, List<PhysicalAsset>>, console: eu.emufii.app.library.Console, refuseTemplates: Boolean = false, encoded: (String) -> Boolean = { true }): List<Triple<String, String, JSONObject>> =
+    private suspend fun loadLot(app: Context, lot: Map<String, List<PhysicalAsset>>, console: eu.emufii.app.library.Console, refuseTemplates: Boolean = false, choice: String? = null, encoded: (String) -> Boolean = { true }): List<Triple<String, String, JSONObject>> =
         coroutineScope {
             lot.map { (slot, assets) -> async {
                 var picked: Pair<PhysicalAsset, Bitmap>? = null
                 val faceSlot = refuseTemplates && (slot == "front" || slot == "full")
                 for (asset in assets) {
-                    if (faceSlot && EshopTemplates.known(app, asset.url)) continue
+                    val chosen = slot == "front" && asset.url == choice
+                    if (!chosen && faceSlot && EshopTemplates.known(app, asset.url)) continue
                     val bitmap = decode(app, asset.url, if (slot == "full") WRAP_PX else FACE_PX) ?: continue
-                    if (console == eu.emufii.app.library.Console.SWITCH && slot in SHELF_SLOTS &&
+                    if (!chosen && console == eu.emufii.app.library.Console.SWITCH && slot in SHELF_SLOTS &&
                         slot != "spine" && !switchSleeveFits(bitmap.width, bitmap.height, wrap = slot == "full")) continue
-                    if (faceSlot && EshopTemplates.looksLikeTemplate(bitmap, wrap = slot == "full")) {
+                    if (!chosen && faceSlot && EshopTemplates.looksLikeTemplate(bitmap, wrap = slot == "full")) {
                         EshopTemplates.mark(app, asset.url)
                         continue
                     }
@@ -325,6 +329,12 @@ internal object PhysicalMediaArtwork {
                 shelf.forEach { (slot, data) -> put(slot, data) }
             }
         }
+    }
+
+    suspend fun withCartridgeLabel(context: Context, rom: Rom, art: JSONObject): JSONObject {
+        val choice = ArtworkStore(context).cartridgeLabelFor(rom) ?: return art
+        val label = withContext(eu.emufii.app.ImageWork) { decode(context, choice, FACE_PX)?.let(::encode) } ?: return art
+        return JSONObject(art, art.keys().asSequence().toList().toTypedArray()).put("media", label)
     }
 
     private suspend fun decode(context: Context, model: Any, px: Int): Bitmap? = withTimeoutOrNull(DECODE_MS) {

@@ -3,6 +3,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { retailSizes } from './src/retail-formats.js';
+import { caseShellMaterials } from './src/shell-colors.js';
 import { Document, MathUtils, NodeIO } from '@gltf-transform/core';
 import { dedup, flatten, join, prune } from '@gltf-transform/functions';
 import { KHRMaterialsUnlit } from '@gltf-transform/extensions';
@@ -130,7 +131,14 @@ async function shelfCase(io, name, android) {
       material.setBaseColorFactor([r, g, b, alpha >= .35 ? 1 : 1 - (1 - alpha) * .45]);
     }
   }
-  return io.writeBinary(document);
+  const shell = caseShellMaterials(name);
+  const colors = Object.fromEntries(document.getRoot().listMaterials()
+    .filter(material => shell.includes(material.getName()) || material.getName() === 'satin_smoked_shell')
+    .map(material => [material.getName(), {
+      factor: material.getBaseColorFactor(),
+      tint: Boolean(material.getExtras().authoredTranslucency),
+    }]));
+  return { binary: await io.writeBinary(document), colors };
 }
 
 // What one carousel case may cost: a row draws a dozen of them every frame, on both screens' shared GPU budget. The
@@ -152,7 +160,7 @@ function budget(name, document) {
   }
 }
 
-export async function buildRetailCases(output) {
+export async function buildRetailCases(output, { android = false } = {}) {
   const io = new NodeIO().registerExtensions([KHRMaterialsUnlit]);
   await fs.mkdir(output, { recursive: true });
   for (const [format, dimensions] of Object.entries(retailSizes)) {
@@ -187,7 +195,12 @@ export async function buildRetailCases(output) {
       articulation: { openRadians: -2.65, spineWeight: .15, lidWeight: .85 }, mediaHome: [0, 0, 0],
       booklet: { center: [w/2, 0, -.001], size: [w*.84, h*.84], thickness: .001, cover: -1 } });
     budget(format, doc);
-    await fs.writeFile(path.join(output, 'retail-' + format + '.glb'), await io.writeBinary(doc));
+    const name = 'retail-' + format;
+    await fs.writeFile(path.join(output, name + '.glb'), await io.writeBinary(doc));
+    if (android) {
+      const colors = { shell: { factor: edge.getBaseColorFactor(), tint: false } };
+      await fs.writeFile(path.join(output, name + '.colors.json'), JSON.stringify(colors));
+    }
   }
 }
 
@@ -195,7 +208,9 @@ export async function buildShelf(output, { android = false } = {}) {
   const io = new NodeIO().registerExtensions([KHRMaterialsUnlit]);
   await fs.mkdir(output, { recursive: true });
   for (const [console, name] of Object.entries(cases)) {
-    await fs.writeFile(path.join(output, `${console}.glb`), await shelfCase(io, name, android));
+    const { binary, colors } = await shelfCase(io, name, android);
+    await fs.writeFile(path.join(output, `${console}.glb`), binary);
+    if (android) await fs.writeFile(path.join(output, `${console}.colors.json`), JSON.stringify(colors));
   }
 }
 

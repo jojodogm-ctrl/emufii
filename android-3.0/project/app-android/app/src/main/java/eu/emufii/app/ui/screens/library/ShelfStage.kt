@@ -17,6 +17,8 @@ import android.view.Surface
 import android.view.TextureView
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import com.google.android.filament.Camera
 import com.google.android.filament.ColorGrading
 import com.google.android.filament.LinearToneMapper
@@ -60,6 +62,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import java.nio.ByteOrder
 import eu.emufii.app.ui.nav.RightStick
 import kotlin.math.abs
@@ -145,19 +148,23 @@ internal class ShelfItem(
     val lift: Float = 0f,
 )
 
-private class CaseModel(val asset: FilamentAsset, val center: FloatArray, val half: FloatArray) {
+private class CaseModel(val asset: FilamentAsset, val center: FloatArray, val half: FloatArray, val shellColors: Map<String, ShellMaterial>) {
     val spare = ArrayDeque<CaseInstance>()
     var instances = 0
     val extent = 2f * max(half[0], half[1])
 }
 
-private class CaseInstance(instance: FilamentInstance) {
+private class ShellMaterial(val factor: FloatArray, val tint: Boolean)
+
+private class CaseInstance(instance: FilamentInstance, shellColors: Map<String, ShellMaterial>) {
     val entities = instance.entities
     val root = instance.root
     private val materials = instance.materialInstances
     private val fronts = materials.filter { it.name == "artwork_front" }
     private val backs = materials.filter { it.name == "artwork_back" }
     private val spines = materials.filter { it.name == "artwork_spine" }
+    private val shell = materials.mapNotNull { material -> shellColors[material.name]?.let { material to it } }
+    private var lastColor: Int? = null
     private var lastFront: Texture? = null
     private var lastBack: Texture? = null
     private var lastSpine: Texture? = null
@@ -174,6 +181,23 @@ private class CaseInstance(instance: FilamentInstance) {
         lastFront = front
         lastBack = back
         lastSpine = spine
+    }
+
+    fun boxColor(rgb: Int?): Boolean {
+        if (shell.isEmpty() || rgb == lastColor) return false
+        lastColor = rgb
+        val color = rgb?.let { Color(it or 0xFF000000.toInt()).convert(ColorSpaces.LinearSrgb) }
+        for ((material, shell) in shell) {
+            val (red, green, blue, alpha) = shell.factor
+            material.setParameter(
+                "baseColorFactor",
+                if (color == null) red else color.red * (if (shell.tint) red else 1f),
+                if (color == null) green else color.green * (if (shell.tint) green else 1f),
+                if (color == null) blue else color.blue * (if (shell.tint) blue else 1f),
+                alpha,
+            )
+        }
+        return true
     }
 }
 
@@ -298,18 +322,26 @@ private object ShelfEngine {
 
     fun model(context: Context, name: String): Deferred<CaseModel?> = models.getOrPut(name) {
         loads.async {
-            val buffer = withContext(Dispatchers.IO) {
+            val (buffer, colors) = withContext(Dispatchers.IO) {
                 val bytes = runCatching { context.assets.open("physical-media/shelf/$name.glb").use { it.readBytes() } }
                     .getOrNull() ?: return@withContext null
-                ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.nativeOrder()).put(bytes).apply { flip() }
+                val shell = runCatching {
+                    val json = JSONObject(context.assets.open("physical-media/shelf/$name.colors.json").bufferedReader().use { it.readText() })
+                    json.keys().asSequence().associateWith { key ->
+                        val material = json.getJSONObject(key)
+                        val factor = material.getJSONArray("factor")
+                        ShellMaterial(FloatArray(4) { factor.getDouble(it).toFloat() }, material.optBoolean("tint"))
+                    }
+                }.getOrDefault(emptyMap())
+                ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.nativeOrder()).put(bytes).apply { flip() } to shell
             } ?: return@async null
             val engine = get()
             val first = arrayOfNulls<FilamentInstance>(1)
             val asset = loader.createInstancedAsset(buffer, first) ?: return@async null
             resources.loadResources(asset)
             val box = asset.boundingBox
-            CaseModel(asset, box.center.copyOf(), box.halfExtent.copyOf()).also { model ->
-                first.filterNotNull().forEach { model.spare += CaseInstance(it) }
+            CaseModel(asset, box.center.copyOf(), box.halfExtent.copyOf(), colors).also { model ->
+                first.filterNotNull().forEach { model.spare += CaseInstance(it, colors) }
                 model.instances = model.spare.size
             }
         }
@@ -327,7 +359,7 @@ private object ShelfEngine {
 
     private fun loadInstance(model: CaseModel): CaseInstance? = loader.createInstance(model.asset)?.let {
         model.instances++
-        CaseInstance(it)
+        CaseInstance(it, model.shellColors)
     }
 
     /** What a case in reserve shows: the textures of the carousel that lent it may be gone by the time it is lent again. */
@@ -681,6 +713,8 @@ internal class ShelfStage(private val context: Context, val animated: Boolean) {
             preview = jacket?.preview ?: cover?.let {
                 Bitmap.createScaledBitmap(it, (aspect * PREVIEW_PX).roundToInt(), PREVIEW_PX, true)
             },
+            choice = print?.choice ?: jacket?.choice,
+            spineChoice = print?.spine ?: jacket?.spineChoice,
         ).withSpine(context, rom, jacket, artworkStore.spineFor(rom))
     }
 
@@ -871,6 +905,11 @@ internal class ShelfStage(private val context: Context, val animated: Boolean) {
     }
 
     fun hasCover(key: String) = covers[key]?.complete == true
+
+    fun refreshBoxColor(rom: Rom) {
+        val slot = slots[rom.libraryKey] ?: return
+        if (slot.instance.boxColor(artworkStore.shellColors(rom).box)) wake()
+    }
 
     fun adopt(rom: Rom) {
         val key = rom.libraryKey
@@ -1351,6 +1390,7 @@ internal class ShelfStage(private val context: Context, val animated: Boolean) {
         }
         val model = models[name] ?: return null
         val instance = ShelfEngine.borrow(model) ?: return null
+        instance.boxColor(artworkStore.shellColors(item.rom).box)
         val slot = Slot(item.key, item.rom, model, instance)
         slot.firstPrint = animated && !lifting && SplashGate.firstPrints.pending(item.key)
         slot.showing = !item.hidden

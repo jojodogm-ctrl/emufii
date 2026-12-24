@@ -10,6 +10,7 @@ import android.widget.FrameLayout
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import eu.emufii.app.ImageWork
+import eu.emufii.app.artwork.ArtworkStore
 import eu.emufii.app.artwork.PhysicalMediaArtwork
 import eu.emufii.app.library.Console
 import eu.emufii.app.library.Rom
@@ -28,10 +29,13 @@ import org.json.JSONObject
  */
 internal suspend fun shelfArtwork(context: Context, rom: Rom): JSONObject {
     val key = rom.libraryKey
-    val sleeve = ShelfFaces.sleeveFor(key)
-    val printed = sleeve?.sources ?: ShelfFaces.chosen[key]
+    val store = ArtworkStore(context)
+    val choice = store.chosenFor(rom)
+    val spineChoice = store.spineFor(rom)
+    val sleeve = ShelfFaces.sleeveFor(key)?.takeIf { it.choice == choice && it.spineChoice == spineChoice }
+    val printed = sleeve?.sources ?: ShelfFaces.printedFor(key, choice, spineChoice)
     val faces = sleeve?.faces ?: printed.orEmpty()
-    val art = PhysicalMediaArtwork.loadAsShelf(context, rom, faces, printed).let {
+    val art = PhysicalMediaArtwork.withCartridgeLabel(context, rom, PhysicalMediaArtwork.loadAsShelf(context, rom, faces, printed)).let {
         // The shelf's own spine went through the same choice when its sleeve was cut.
         if ("spine" in faces && it.has("spine")) it else it.withSpine(context, rom, printed?.get("front"))
     }
@@ -50,7 +54,7 @@ internal suspend fun shelfArtwork(context: Context, rom: Rom): JSONObject {
 
 /** The scans of a case no shelf stands behind, its spine picked as the shelf picks one. */
 internal suspend fun boxArtwork(context: Context, rom: Rom): JSONObject =
-    PhysicalMediaArtwork.load(context, rom).withSpine(context, rom)
+    PhysicalMediaArtwork.withCartridgeLabel(context, rom, PhysicalMediaArtwork.load(context, rom)).withSpine(context, rom)
 
 internal fun WebView.revealLaunchFrame(isCurrent: () -> Boolean, onReady: () -> Unit) {
     doOnAttach {

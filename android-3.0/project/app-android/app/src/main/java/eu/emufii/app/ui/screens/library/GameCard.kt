@@ -73,6 +73,10 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -105,7 +109,6 @@ import eu.emufii.app.ui.Sfx
 import eu.emufii.app.ui.screens.awaitShelfIdle
 import eu.emufii.app.ui.components.SummaryCreditLine
 import eu.emufii.app.ui.components.compatLabel
-import eu.emufii.app.ui.components.drawImageGlyph
 import eu.emufii.app.ui.components.drawFolderGlyph
 import eu.emufii.app.ui.components.drawJoinGlyph
 import eu.emufii.app.ui.components.drawPencilGlyph
@@ -145,7 +148,7 @@ import eu.emufii.app.library.LibrarySort
 import kotlin.math.roundToInt
 
 /** The two faces of the game card; Edit takes the same plate. */
-internal enum class CardPage { Main, Edit, Info, Name, Images, ImageSearch, Achievements }
+internal enum class CardPage { Main, Edit, Info, Name, ImageSearch, Achievements }
 
 internal class GameCardActions(
     val play: () -> Unit,
@@ -186,22 +189,25 @@ internal fun ColumnScope.GameCardFaces(
     val naming = enabled && (page == CardPage.Name || page == CardPage.ImageSearch)
     val searched = {
         actions.studio.searched(actions.name.text)
-        actions.page(CardPage.Images)
+        actions.page(CardPage.Edit)
     }
     NavShortcut(NavKey.Y, enabled = naming, priority = 2) { actions.name.shift = !actions.name.shift }
-    NavShortcut(NavKey.X, enabled = naming, priority = 2) { actions.page(if (page == CardPage.ImageSearch) CardPage.Images else CardPage.Edit) }
+    NavShortcut(NavKey.X, enabled = naming, priority = 2) { actions.page(CardPage.Edit) }
     NavShortcut(NavKey.Start, enabled = naming, priority = 2) { if (page == CardPage.ImageSearch) searched() else actions.saveName() }
-    eu.emufii.app.ui.nav.NavBumpers(enabled = enabled && page == CardPage.Images) { actions.studio.turn(it) }
+    eu.emufii.app.ui.nav.NavBumpers(enabled = enabled && page == CardPage.Edit) { actions.studio.turn(it) }
     LibraryCardFaces(page, enabled) { face, live ->
         when (face) {
             CardPage.Main -> MainFace(rom, live, actions, cameFrom, multiplayer, rating)
-            CardPage.Edit -> EditFace(rom, live, actions)
-            CardPage.Info -> InfoFace(rom, rating)
+            CardPage.Edit -> EditStudio(
+                rom, live, actions.studio,
+                onSearch = {
+                    actions.name.start(actions.studio.term.orEmpty())
+                    actions.page(CardPage.ImageSearch)
+                },
+                game = { EditGame(rom, it, actions) },
+            )
+            CardPage.Info -> InfoFace(rom, rating, live, actions.reveal)
             CardPage.Name -> NameFace(actions.name, live, actions.saveName)
-            CardPage.Images -> ImagesFace(rom, live, actions.studio) {
-                actions.name.start(actions.studio.term.orEmpty())
-                actions.page(CardPage.ImageSearch)
-            }
             CardPage.ImageSearch -> NameFace(
                 actions.name, live, searched,
                 title = stringResource(R.string.studio_search_title),
@@ -418,7 +424,7 @@ private fun ColumnScope.MainFace(
         } ?: hostRom.filename.substringBeforeLast('.'))
     }
     CardBody(enabled) {
-    CardHeader(rom, rom.displayName) {
+    CardHeader(rom, rom.displayName, trailing = { FavoriteButton(rom, enabled) }) {
         Text(rom.console.label, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         if (rating != null) {
             Dot()
@@ -492,7 +498,6 @@ private fun ColumnScope.MainFace(
     }
 
     Rule()
-    actions.reveal?.let { CardLine(stringResource(R.string.card_reveal_file), { drawFolderGlyph(it) }, it, enabled) }
     Tiles(rom, enabled, actions, cameFrom)
     }
     Spacer(Modifier.height(2.dp))
@@ -597,7 +602,7 @@ private fun OnlineLine(rom: Rom, together: Together, enabled: Boolean, onPlay: (
 }
 
 @Composable
-private fun Tiles(rom: Rom, enabled: Boolean, actions: GameCardActions, cameFrom: CardPage) {
+private fun FavoriteButton(rom: Rom, enabled: Boolean) {
     val revision by GameOverrides.revision.collectAsStateWithLifecycle()
     val favorite = remember(revision, rom) { GameOverrides.isFavorite(rom) }
     val pop = remember { Animatable(1f) }
@@ -610,23 +615,47 @@ private fun Tiles(rom: Rom, enabled: Boolean, actions: GameCardActions, cameFrom
             pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 500f))
         }
     }
+    val label = stringResource(if (favorite) R.string.menu_favorite_remove else R.string.menu_favorite_add)
+    val ink = if (favorite) accentUi() else MaterialTheme.colorScheme.onSurfaceVariant
+    Box(
+        Modifier
+            .size(44.dp)
+            .skyTap(CircleShape, enabled = enabled, role = Role.Checkbox) {
+                Sfx.toggle()
+                GameOverrides.setFavorite(rom, !favorite)
+            }
+            .semantics {
+                contentDescription = label
+                toggleableState = if (favorite) ToggleableState.On else ToggleableState.Off
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(24.dp).graphicsLayer {
+            scaleX = pop.value
+            scaleY = pop.value
+        }) {
+            drawStarGlyph(ink, favorite)
+        }
+    }
+}
+
+@Composable
+private fun Tiles(rom: Rom, enabled: Boolean, actions: GameCardActions, cameFrom: CardPage) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         val slot = Modifier.weight(1f)
-        CardTile(stringResource(R.string.card_tile_favorite), { drawStarGlyph(it, favorite) }, slot, enabled, lit = favorite, scale = { pop.value }) {
-            Sfx.toggle()
-            GameOverrides.setFavorite(rom, !favorite)
-        }
         CardTile(stringResource(R.string.card_tile_info), { drawInfoGlyph(it) }, slot, enabled, preferred = cameFrom == CardPage.Info) { actions.page(CardPage.Info) }
         achievementsTile(rom)?.let { lit -> CardTile(stringResource(R.string.ra_title), { drawTrophyGlyph(it) }, slot, enabled, preferred = cameFrom == CardPage.Achievements, lit = lit) { actions.page(CardPage.Achievements) } }
-        CardTile(stringResource(R.string.card_tile_edit), { drawPencilGlyph(it) }, slot, enabled, preferred = cameFrom == CardPage.Edit) { actions.page(CardPage.Edit) }
-        CardTile(stringResource(R.string.card_tile_images), { drawImageGlyph(it) }, slot, enabled, preferred = cameFrom == CardPage.Images) { actions.page(CardPage.Images) }
+        CardTile(stringResource(R.string.card_tile_edit), { drawPencilGlyph(it) }, slot, enabled, preferred = cameFrom == CardPage.Edit) {
+            actions.studio.open(rom)
+            actions.page(CardPage.Edit)
+        }
         actions.box?.let { CardTile(stringResource(R.string.card_tile_box), { drawBoxGlyph(it) }, slot, enabled, onClick = it) }
         actions.move?.let { CardTile(stringResource(R.string.tile_menu_move), { drawSortGlyph(LibrarySort.MANUAL, it) }, slot, enabled, onClick = it) }
     }
 }
 
 @Composable
-private fun ColumnScope.EditFace(rom: Rom, enabled: Boolean, actions: GameCardActions) {
+private fun EditGame(rom: Rom, enabled: Boolean, actions: GameCardActions) {
     val context = LocalContext.current
     val revision by GameOverrides.revision.collectAsStateWithLifecycle()
     // This console's emulators only: every console's, icons drawn included, held the face's first frame.
@@ -643,10 +672,6 @@ private fun ColumnScope.EditFace(rom: Rom, enabled: Boolean, actions: GameCardAc
             runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             GameOverrides.setMusic(rom, uri)
         }
-    }
-    CardBody(enabled) {
-    CardHeader(rom, stringResource(R.string.edit_game_title)) {
-        Text(rom.displayName, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     CardLine(stringResource(R.string.edit_name), { drawPencilGlyph(it) }, {
         actions.name.start(rom.displayName)
@@ -690,9 +715,6 @@ private fun ColumnScope.EditFace(rom: Rom, enabled: Boolean, actions: GameCardAc
         enabled,
         danger = true,
     )
-    }
-    Spacer(Modifier.height(2.dp))
-    PopupFooter("A" to stringResource(R.string.panel_hint_choose), "B" to stringResource(R.string.panel_hint_back))
 }
 
 @Composable
@@ -783,13 +805,14 @@ private fun GameJingleRows(rom: Rom, enabled: Boolean, manual: android.net.Uri?,
 }
 
 @Composable
-private fun ColumnScope.InfoFace(rom: Rom, rating: CompatRating?) {
+private fun ColumnScope.InfoFace(rom: Rom, rating: CompatRating?, enabled: Boolean, reveal: (() -> Unit)?) {
     val facts = rememberGameFacts(rom)
     val (time, last) = rememberPlayLines(rom)
-    CardBody(false) {
+    CardBody(enabled) {
     CardHeader(rom, rom.displayName) {
         Text(listOfNotNull(rom.console.label, facts.year).joinToString(" · "), fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
     }
+    reveal?.let { CardLine(stringResource(R.string.card_reveal_file), { drawFolderGlyph(it) }, it, enabled, preferred = true) }
     if (rating != null) {
         val tone = verdictTone(rating)
         Row(
@@ -899,7 +922,7 @@ internal fun ColumnScope.CardBody(
 }
 
 @Composable
-private fun CardHeader(rom: Rom, title: String, sub: @Composable RowScope.() -> Unit) {
+private fun CardHeader(rom: Rom, title: String, trailing: (@Composable () -> Unit)? = null, sub: @Composable RowScope.() -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 3.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -910,6 +933,7 @@ private fun CardHeader(rom: Rom, title: String, sub: @Composable RowScope.() -> 
             Text(title, fontSize = 17.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { sub() }
         }
+        trailing?.invoke()
     }
 }
 
