@@ -114,7 +114,7 @@ internal fun BoxScope.BoxSprite(sprite: Bitmap?, pose: BoxPreviewPose, colors: S
     }
     if (sprite != null) {
         val action = stringResource(R.string.studio_next_sprite)
-        val tap = if (onNext == null) Modifier else Modifier.skyTap(CircleShape, onClick = onNext)
+        val tap = if (onNext == null) Modifier else Modifier.skyTap(CircleShape, name = action, onClick = onNext)
             .semantics { contentDescription = action }
         val (x, y) = when (pose) {
             BoxPreviewPose.Closed -> 0.dp to 0.dp

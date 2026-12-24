@@ -620,7 +620,7 @@ private fun FavoriteButton(rom: Rom, enabled: Boolean) {
     Box(
         Modifier
             .size(44.dp)
-            .skyTap(CircleShape, enabled = enabled, role = Role.Checkbox) {
+            .skyTap(CircleShape, enabled = enabled, role = Role.Checkbox, name = label) {
                 Sfx.toggle()
                 GameOverrides.setFavorite(rom, !favorite)
             }

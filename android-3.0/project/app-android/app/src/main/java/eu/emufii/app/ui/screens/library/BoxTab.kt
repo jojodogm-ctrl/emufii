@@ -115,6 +115,7 @@ internal fun BoxTab(rom: Rom, enabled: Boolean, onCover: () -> Unit) {
             Modifier.fillMaxWidth().navTarget(
                 owner = owner, preferred = true, enabled = enabled,
                 shape = RoundedCornerShape(PopupTokens.itemCorner), ringWidth = 3.dp, ringMax = 6.dp,
+                name = stringResource(shellPalette[owner.selected % owner.columns].first),
             ),
             verticalArrangement = Arrangement.spacedBy(BODY_GAP),
         ) {
