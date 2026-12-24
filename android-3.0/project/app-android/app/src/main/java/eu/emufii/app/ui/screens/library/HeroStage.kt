@@ -61,12 +61,15 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import coil3.compose.AsyncImage
 import coil3.BitmapImage
 import coil3.request.ImageRequest
@@ -618,27 +621,40 @@ internal fun HeroLogo(
             // Letters only for a game known to have no logo, or whose logo failed: never while one is on its way.
             val title = name[0] ?: game?.takeIf { model == null && (failed || GameArt.hasNoLogo(context, it)) }?.artworkTitle
             if (uri != ADD_KEY && title != null) {
+                val style = androidx.compose.material3.LocalTextStyle.current.merge(
+                    fontSize = fontSize,
+                    lineHeight = 1.02.em,
+                    letterSpacing = (-0.03).em,
+                    fontWeight = FontWeight.Black,
+                    color = Color.White,
+                    shadow = Shadow(Color.Black.copy(alpha = 0.6f), Offset(0f, 4f), 24f),
+                    textAlign = when (placement.column) {
+                        0 -> TextAlign.Start
+                        2 -> TextAlign.End
+                        else -> TextAlign.Center
+                    },
+                )
                 Text(
                     title,
-                    style = androidx.compose.material3.LocalTextStyle.current.merge(
-                        fontSize = fontSize,
-                        lineHeight = fontSize * 1.02f,
-                        letterSpacing = fontSize * -0.03f,
-                        fontWeight = FontWeight.Black,
-                        color = Color.White,
-                        shadow = Shadow(Color.Black.copy(alpha = 0.6f), Offset(0f, 4f), 24f),
-                        textAlign = when (placement.column) {
-                            0 -> TextAlign.Start
-                            2 -> TextAlign.End
-                            else -> TextAlign.Center
-                        },
-                    ),
+                    style = style.copy(fontSize = fontSize * wordFit(title, style, this.maxWidth - 16.dp)),
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = 8.dp)
                 )
             }
         }
+    }
+}
+
+/** How much smaller [title] is set for its longest word to hold on a line: broken, it left its last letter alone on the next. */
+@Composable
+private fun wordFit(title: String, style: TextStyle, room: Dp): Float {
+    val measurer = rememberTextMeasurer()
+    val px = with(LocalDensity.current) { room.toPx() }
+    return remember(title, style, px) {
+        val longest = title.split(' ').maxOf { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width }
+        // A size does not scale to the pixel: right at the edge the word still broke.
+        if (longest <= px) 1f else 0.98f * px / longest
     }
 }
 
