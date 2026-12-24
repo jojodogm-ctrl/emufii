@@ -129,7 +129,7 @@
     <string name="paint_move">Move</string>
     <string name="paint_erase">Erase</string>
     <string name="paint_grid">Grid</string>
-    <string name="paint_pin">Tap + to pin • Tap the speaker to listen</string>
+    <string name="paint_pin">Tap to take • + to pin • Drag from the palette</string>
     <string name="paint_empty">Save images in Resources first.</string>
     <string name="paint_game">This game</string>
     <string name="paint_discard">Discard changes</string>
@@ -149,4 +149,8 @@
     <string name="paint_front">Foreground</string>
     <string name="paint_pin_action">Pin %1$s</string>
     <string name="paint_unpin">Unpin %1$s</string>
+    <string name="badge_place">Badge</string>
+    <string name="badge_draw">Surprise</string>
+    <string name="badge_again">Draw again</string>
+    <string name="badge_take">Pin and place</string>
 </resources>

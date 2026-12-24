@@ -129,7 +129,7 @@
     <string name="paint_move">Déplacer</string>
     <string name="paint_erase">Gomme</string>
     <string name="paint_grid">Grille</string>
-    <string name="paint_pin">Épingle avec + • Touche le haut-parleur pour écouter</string>
+    <string name="paint_pin">Touche pour prendre • + pour épingler • Glisse depuis la palette</string>
     <string name="paint_empty">Garde des images dans Ressources pour commencer.</string>
     <string name="paint_game">Ce jeu</string>
     <string name="paint_discard">Quitter sans enregistrer</string>
@@ -149,4 +149,8 @@
     <string name="paint_front">Premier plan</string>
     <string name="paint_pin_action">Épingler %1$s</string>
     <string name="paint_unpin">Détacher %1$s</string>
+    <string name="badge_place">Badge</string>
+    <string name="badge_draw">Surprise</string>
+    <string name="badge_again">Encore</string>
+    <string name="badge_take">Épingler et poser</string>
 </resources>

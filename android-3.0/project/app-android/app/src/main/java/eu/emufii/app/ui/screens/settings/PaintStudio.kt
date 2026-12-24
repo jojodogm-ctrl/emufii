@@ -50,6 +50,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
@@ -90,7 +96,7 @@ private fun Tool(icon: SettingGlyph, name: String, active: Boolean = false, mirr
     }
 }
 
-private enum class Brush(val label: Int) { Paint(R.string.paint_draw), Move(R.string.paint_move), Erase(R.string.paint_erase) }
+private enum class Brush(val label: Int) { Badge(R.string.badge_place), Paint(R.string.paint_draw), Move(R.string.paint_move), Erase(R.string.paint_erase) }
 
 @Composable
 private fun Chip(text: String, on: Boolean = false, click: () -> Unit) {
@@ -108,12 +114,42 @@ private fun Strip(content: @Composable RowScope.() -> Unit) {
 }
 
 @Composable
-private fun Swatch(store: ThemeArtStore, item: ThemeArtAsset, active: Boolean, playing: Boolean = false, click: () -> Unit) {
+private fun Swatch(
+    store: ThemeArtStore, item: ThemeArtAsset, active: Boolean, playing: Boolean,
+    drag: (Offset?) -> Unit, drop: (Offset) -> Unit, click: () -> Unit,
+) {
+    var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val onDrag by rememberUpdatedState(drag)
+    val onDrop by rememberUpdatedState(drop)
     val file = store.picture(item)
     val zoom by animateFloatAsState(if (active) 1f else 0.9f)
     val shape = RoundedCornerShape(14.dp)
     Box(Modifier.size(46.dp).scale(zoom).clip(shape).background(if (active) mint.copy(alpha = 0.18f) else tile)
         .border(2.dp, if (active) mint else Color.Transparent, shape).semantics { contentDescription = item.label }
+        .onGloballyPositioned { coords = it }
+        .pointerInput(item.id) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                var held = false
+                try {
+                    while (true) {
+                        val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                        if (change.isConsumed) break
+                        val delta = change.position - down.position
+                        if (!held && abs(delta.x) > viewConfiguration.touchSlop && abs(delta.x) > abs(delta.y)) break
+                        if (delta.y > viewConfiguration.touchSlop) held = true
+                        if (held) {
+                            change.consume()
+                            val point = coords?.localToRoot(change.position) ?: break
+                            if (change.pressed) onDrag(point) else onDrop(point)
+                        }
+                        if (!change.pressed) break
+                    }
+                } finally {
+                    if (held) onDrag(null)
+                }
+            }
+        }
         .clickable(onClickLabel = item.label, onClick = click).padding(5.dp)) {
         when {
             item.ext == "wav" -> {
@@ -140,6 +176,13 @@ internal fun PaintStudio(host: SettingsHost, close: () -> Unit) {
         player.play(store.picture(item))
     }
     var sounds by remember { mutableStateOf(false) }
+    var surprise by remember { mutableStateOf<ThemeArtAsset?>(null) }
+    var album by remember { mutableStateOf<String?>(null) }
+    var pinnedOnly by remember { mutableStateOf(false) }
+    var board by remember { mutableStateOf(Rect.Zero) }
+    var carried by remember { mutableStateOf<ThemeArtAsset?>(null) }
+    var finger by remember { mutableStateOf(Offset.Zero) }
+    var landed by remember { mutableStateOf<String?>(null) }
     val prefs = remember { host.context.getSharedPreferences("paint_palette", 0) }
     var pins by remember { mutableStateOf(prefs.getString("pins", null)?.split(',')?.filter { project.asset(it) != null }
         ?: art.take(6).map { it.id }) }
@@ -152,7 +195,7 @@ internal fun PaintStudio(host: SettingsHost, close: () -> Unit) {
     var failed by remember { mutableStateOf(false) }
     var screen by remember { mutableStateOf(ArtScreen.Main) }
     var surface by remember { mutableStateOf(ArtSurface.Foreground) }
-    var tool by remember { mutableStateOf(Brush.Paint) }
+    var tool by remember { mutableStateOf(Brush.Badge) }
     var layers by remember { mutableStateOf(original) }
     var selected by remember { mutableStateOf<String?>(null) }
     var size by remember { mutableFloatStateOf(0.12f) }
@@ -197,10 +240,40 @@ internal fun PaintStudio(host: SettingsHost, close: () -> Unit) {
         replay = 0
         selected = null
     }
+    fun put(item: ThemeArtAsset, x: Float, y: Float) {
+        val sound = item.ext == "wav"
+        val layer = (if (sound) cue else brush).copy(
+            id = java.util.UUID.randomUUID().toString(), asset = item.id, label = item.label,
+            x = x, y = y, screen = screen, surface = surface, scale = size,
+            sound = if (sound) item.id else brush.sound, game = if (scoped) game?.preferenceKey else null,
+        ).compatibleWith(item)
+        if (sound) listen(item)
+        layers = layers + layer
+        selected = layer.id
+    }
+    fun drop(item: ThemeArtAsset, position: Offset) {
+        val at = board.badgePoint(position, size, grid) ?: return
+        val before = layers
+        tool = Brush.Badge
+        assetId = item.id
+        replay = 0
+        bank = false
+        put(item, at.x, at.y)
+        landed = selected
+        rememberChange(before)
+    }
+    fun take(item: ThemeArtAsset) {
+        assetId = item.id
+        surprise = null
+        bank = false
+        tool = Brush.Badge
+        reset()
+    }
     fun leave() {
         when {
             saving -> Unit
             confirm -> confirm = false
+            surprise != null -> surprise = null
             bank -> bank = false
             rules -> rules = false
             layers != original -> confirm = true
@@ -221,16 +294,25 @@ internal fun PaintStudio(host: SettingsHost, close: () -> Unit) {
                 Row(frost.fillMaxWidth().padding(5.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Chip("×") { leave() }
-                    Tool(SettingGlyph.Grid, stringResource(R.string.asset_bank), bank) { bank = !bank }
+                    Tool(SettingGlyph.Grid, stringResource(R.string.asset_bank), bank) { surprise = null; bank = !bank }
                     Text(stringResource(R.string.paint_palette), color = ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     Box(Modifier.weight(1f)) {
                         Strip {
                             pins.mapNotNull(project::asset).forEach { item ->
-                                Swatch(store, item, assetId == item.id, player.playing == store.picture(item)) {
+                                Swatch(store, item, assetId == item.id, player.playing == store.picture(item),
+                                    drag = { point ->
+                                        carried = if (point == null) null else item
+                                        if (point != null) {
+                                            finger = point
+                                            surprise = null
+                                            bank = false
+                                        }
+                                    }, drop = { drop(item, it) }) {
                                     if (item.ext == "wav") listen(item)
                                     assetId = item.id
-                                    tool = Brush.Paint
+                                    if (tool != Brush.Paint) tool = Brush.Badge
                                     bank = false
+                                    surprise = null
                                     reset()
                                 }
                             }
@@ -271,6 +353,7 @@ internal fun PaintStudio(host: SettingsHost, close: () -> Unit) {
                     Column(frost.align(Alignment.CenterVertically).padding(4.dp).verticalScroll(rememberScrollState()), Arrangement.spacedBy(4.dp)) {
                         Brush.entries.forEach { mode ->
                             Tool(when (mode) {
+                                Brush.Badge -> SettingGlyph.Heart
                                 Brush.Paint -> SettingGlyph.Brush
                                 Brush.Move -> SettingGlyph.Layout
                                 Brush.Erase -> SettingGlyph.Trash
@@ -289,10 +372,35 @@ internal fun PaintStudio(host: SettingsHost, close: () -> Unit) {
                         val current by rememberUpdatedState(editable)
                         val selectedSize = size
                         BoxWithConstraints(Modifier.aspectRatio(ratio).border(1.dp, Color.White.copy(alpha = 0.55f), corner).clip(corner).background(tile)
+                            .onGloballyPositioned { board = it.boundsInRoot() }
                             .pointerInput(screen, surface, game, tool, assetId, grid, scoped, size, brush, cue, replay) {
                                 if (replay > 0) return@pointerInput
                                 awaitEachGesture {
                                     val first = awaitFirstDown()
+                                    if (tool == Brush.Badge) {
+                                        if (asset == null) {
+                                            bank = true
+                                            return@awaitEachGesture
+                                        }
+                                        first.consume()
+                                        carried = asset
+                                        finger = board.topLeft + first.position
+                                        try {
+                                            while (true) {
+                                                val change = awaitPointerEvent().changes.firstOrNull { it.id == first.id } ?: break
+                                                if (change.isConsumed) break
+                                                change.consume()
+                                                finger = board.topLeft + change.position
+                                                if (!change.pressed) {
+                                                    drop(asset, finger)
+                                                    break
+                                                }
+                                            }
+                                        } finally {
+                                            carried = null
+                                        }
+                                        return@awaitEachGesture
+                                    }
                                     val before = layers
                                     val width = this.size.width.toFloat()
                                     val height = this.size.height.toFloat()
@@ -310,16 +418,11 @@ internal fun PaintStudio(host: SettingsHost, close: () -> Unit) {
                                                 abs(it.y - y) * height <= side * it.scale / 2
                                         }
                                         when (tool) {
+                                            Brush.Badge -> Unit
                                             Brush.Paint -> if (asset != null && (last == null ||
                                                 (Offset(px, py) - last!!).getDistance() >= spacing * 0.85f)) {
                                                 if (audio && last != null) return
-                                                val item = (if (audio) cue else brush).copy(id = java.util.UUID.randomUUID().toString(), asset = asset.id,
-                                                    label = asset.label, x = x, y = y, screen = screen, surface = surface, scale = selectedSize,
-                                                    sound = if (audio) asset.id else brush.sound,
-                                                    game = if (scoped) game?.preferenceKey else null)
-                                                if (audio) listen(asset)
-                                                layers = layers + item.compatibleWith(asset)
-                                                selected = item.id
+                                                put(asset, x, y)
                                                 last = Offset(px, py)
                                             }
                                             Brush.Move -> {
@@ -399,6 +502,7 @@ internal fun PaintStudio(host: SettingsHost, close: () -> Unit) {
                     }
                 }
                 Row(frost.align(Alignment.CenterHorizontally).padding(5.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
+                    if (tool == Brush.Badge && !rules) Chip(stringResource(R.string.badge_place), true) { tool = Brush.Paint }
                     Chip(stringResource(if (soundOnly) R.string.rack_trigger else R.string.paint_fx), rules) { rules = !rules; replay = 0 }
                     if (soundOnly) {
                         Tool(SettingGlyph.Sound, stringResource(R.string.rack_hear)) { listen(chosen) }
@@ -452,6 +556,15 @@ internal fun PaintStudio(host: SettingsHost, close: () -> Unit) {
                 ) {
                     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.18f))
                         .clickable(interactionSource = null, indication = null) { bank = false })
+                    val imported = stringResource(R.string.asset_imported)
+                    val collections = remember(art, imported) { art.groupBy { it.source?.takeIf(String::isNotBlank) ?: imported } }
+                    val pool = collections[album] ?: art
+                    val candidates = pool.filter { it.ext != "wav" && (!pinnedOnly || it.id in pins) }
+                    fun drawBadge() {
+                        val others = candidates.filter { it != surprise }.ifEmpty { candidates }
+                        val placed = layers.map { it.asset }.toSet()
+                        surprise = others.filterNot { it.id in placed }.ifEmpty { others }.randomOrNull()
+                    }
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                         Column(Modifier.widthIn(max = 636.dp).then(frost).padding(12.dp), Arrangement.spacedBy(10.dp)) {
                             Strip {
@@ -460,24 +573,83 @@ internal fun PaintStudio(host: SettingsHost, close: () -> Unit) {
                                 Chip(stringResource(R.string.paint_sounds) + "  " + count, sounds) { sounds = true }
                                 Text(stringResource(R.string.paint_pin), color = ink, fontSize = 12.sp)
                             }
+                            Strip {
+                                if (!sounds && candidates.isNotEmpty()) Chip("✦  " + stringResource(R.string.badge_draw), true) { drawBadge() }
+                                Chip(stringResource(R.string.asset_all), album == null && !pinnedOnly) {
+                                    album = null
+                                    pinnedOnly = false
+                                }
+                                Chip("★  " + pins.size, pinnedOnly) { album = null; pinnedOnly = !pinnedOnly }
+                                collections.forEach { (source, pieces) ->
+                                    Chip(source + "  ·  " + pieces.size, album == source) {
+                                        album = if (album == source) null else source
+                                        pinnedOnly = false
+                                        if (pieces.none { (it.ext == "wav") == sounds }) sounds = !sounds
+                                    }
+                                }
+                            }
                             Crossfade(sounds, animationSpec = tween(if (moving) 165 else 0)) { audioPage ->
-                                val entries = remember(art, audioPage) { art.filter { (it.ext == "wav") == audioPage } }
+                                val entries = pool.filter { (it.ext == "wav") == audioPage && (!pinnedOnly || it.id in pins) }
                                 if (entries.isEmpty()) Text(stringResource(R.string.paint_empty), color = ink)
                                 else LazyVerticalGrid(GridCells.Adaptive(if (audioPage) 320.dp else 136.dp),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     items(entries, key = { it.id }) { item ->
                                         val pinned = item.id in pins
-                                        ResourceCard(store, item, pinned, player, moving) {
+                                        ResourceCard(store, item, pinned, player, moving, take = { take(item) }) {
                                             pins = if (pinned) pins - item.id else pins + item.id
                                             prefs.edit().putString("pins", pins.joinToString(",")).apply()
                                             assetId = if (!pinned) item.id else if (assetId == item.id) pins.firstOrNull() else assetId
-                                            tool = Brush.Paint
+                                            tool = Brush.Badge
                                             reset()
                                         }
                                     }
                                 }
                             }
                         }
+                    }
+                    val prize = surprise
+                    if (prize != null) {
+                        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.42f))
+                            .clickable(interactionSource = null, indication = null) { surprise = null },
+                            contentAlignment = Alignment.Center) {
+                            key(prize.id) {
+                                BadgeReveal(store, prize, frost, moving, candidates.size > 1, ::drawBadge) {
+                                    if (prize.id !in pins) {
+                                        pins = pins + prize.id
+                                        prefs.edit().putString("pins", pins.joinToString(",")).apply()
+                                    }
+                                    take(prize)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            val placement = focus?.takeIf { it.id == landed && moving && replay == 0 }
+            val piece = carried ?: placement?.let { project.asset(it.asset) }
+            if (piece != null && !board.isEmpty) {
+                val point = if (carried != null) board.badgePoint(finger, size, grid) else placement?.let { Offset(it.x, it.y) }
+                val center = point?.let { board.topLeft + Offset(it.x * board.width, it.y * board.height) } ?: finger
+                val side = minOf(board.width, board.height) * (placement?.scale ?: size)
+                val bounce = remember(landed, carried) { Animatable(if (moving) 1.24f else 1f) }
+                val settle = Motion.pop<Float>()
+                LaunchedEffect(landed, carried) {
+                    if (carried == null) {
+                        bounce.animateTo(1f, settle)
+                        landed = null
+                    }
+                }
+                Box(Modifier.offset { IntOffset((center.x - side / 2).roundToInt(), (center.y - side / 2).roundToInt()) }
+                    .size(with(androidx.compose.ui.platform.LocalDensity.current) { side.toDp() })
+                    .graphicsLayer { scaleX = bounce.value; scaleY = bounce.value; alpha = if (point == null) 0.6f else 1f }
+                    .border(2.dp, if (point == null) Color.White else accent, androidx.compose.foundation.shape.CircleShape),
+                    contentAlignment = Alignment.Center) {
+                    val file = store.picture(piece)
+                    when {
+                        piece.ext == "wav" -> SettingGlyphIcon(SettingGlyph.Sound, onAccentUi(), Modifier.background(accent, corner))
+                        piece.ext == "obj" -> ModelArt(file, Modifier.fillMaxSize())
+                        piece.ticks.isNotEmpty() -> SavedStrip(file, piece.ticks, Modifier.fillMaxSize(), moving)
+                        else -> AsyncImage(file, piece.label, Modifier.fillMaxSize())
                     }
                 }
             }
@@ -486,8 +658,65 @@ internal fun PaintStudio(host: SettingsHost, close: () -> Unit) {
 }
 
 @Composable
+private fun BadgeReveal(
+    store: ThemeArtStore, item: ThemeArtAsset, frost: Modifier, moving: Boolean,
+    more: Boolean, again: () -> Unit, take: () -> Unit,
+) {
+    val reveal = remember { Animatable(if (moving) 0f else 1f) }
+    val spring = Motion.pop<Float>()
+    LaunchedEffect(item.id) { reveal.animateTo(1f, spring) }
+    val gold = Color(0xffffb534)
+    val file = store.picture(item)
+    Column(Modifier.widthIn(max = 350.dp).then(frost).verticalScroll(rememberScrollState()).padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(item.source ?: stringResource(R.string.asset_imported), color = mint, fontWeight = FontWeight.Bold,
+            fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Box(Modifier.size(144.dp).graphicsLayer {
+            scaleX = reveal.value
+            scaleY = reveal.value
+            rotationZ = (reveal.value - 1f) * 22f
+        }, contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val radius = size.minDimension / 2
+                for (i in 0 until 16) {
+                    val angle = i * Math.PI / 8
+                    val direction = Offset(kotlin.math.cos(angle).toFloat(), kotlin.math.sin(angle).toFloat())
+                    drawLine(gold, center + direction * radius * 0.86f,
+                        center + direction * radius * (if (i % 2 == 0) 1f else 0.93f), 3.dp.toPx(),
+                        androidx.compose.ui.graphics.StrokeCap.Round)
+                }
+                drawCircle(gold.copy(alpha = 0.22f), radius * 0.77f)
+                drawCircle(gold, radius * 0.77f, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+            }
+            val frame = Modifier.size(78.dp)
+            when {
+                item.ext == "obj" -> ModelArt(file, frame)
+                item.ticks.isNotEmpty() -> SavedStrip(file, item.ticks, frame, moving)
+                else -> AsyncImage(file, item.label, frame, filterQuality = androidx.compose.ui.graphics.FilterQuality.None)
+            }
+        }
+        Text(item.label, color = ink, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Strip {
+            if (more) Chip(stringResource(R.string.badge_again), click = again)
+            Chip(stringResource(R.string.badge_take), true, take)
+        }
+    }
+}
+
+internal fun Rect.badgePoint(position: Offset, scale: Float, snap: Boolean): Offset? {
+    if (isEmpty || !contains(position)) return null
+    val step = minOf(width, height) * scale
+    fun axis(value: Float, span: Float): Float {
+        val px = if (snap && step > 0) (value / step).roundToInt() * step else value
+        return (px / span).coerceIn(0f, 1f)
+    }
+    return Offset(axis(position.x - left, width), axis(position.y - top, height))
+}
+
+@Composable
 private fun ResourceCard(
-    store: ThemeArtStore, item: ThemeArtAsset, pinned: Boolean, player: ClipPlayer, moving: Boolean, toggle: () -> Unit,
+    store: ThemeArtStore, item: ThemeArtAsset, pinned: Boolean, player: ClipPlayer, moving: Boolean,
+    take: () -> Unit, toggle: () -> Unit,
 ) {
     val file = store.picture(item)
     val color = mint
@@ -518,7 +747,7 @@ private fun ResourceCard(
         }
         Row(card.padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Tool(SettingGlyph.Sound, stringResource(R.string.rack_hear) + " " + item.label, playing) { player.play(file) }
-            Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
+            Column(Modifier.weight(1f).clickable(onClickLabel = stringResource(R.string.badge_place), onClick = take), Arrangement.spacedBy(3.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(item.label, Modifier.weight(1f), fontSize = 14.sp, color = ink, fontWeight = FontWeight.Bold)
                     preview?.let { Text("${it.durationMs} ms", color = color, fontSize = 12.sp) }
@@ -545,7 +774,7 @@ private fun ResourceCard(
             item.ticks.isNotEmpty() -> Color(0xffe6a336)
             else -> color
         }
-        Column(card.clickable(onClickLabel = name, onClick = toggle)) {
+        Column(card.clickable(onClickLabel = stringResource(R.string.badge_place), onClick = take)) {
             Box(Modifier.fillMaxWidth().height(78.dp).background(Gradient.linearGradient(
                 listOf(hue.copy(alpha = 0.28f), hue.copy(alpha = 0.06f)))), contentAlignment = Alignment.Center) {
                 val frame = Modifier.size(60.dp)
