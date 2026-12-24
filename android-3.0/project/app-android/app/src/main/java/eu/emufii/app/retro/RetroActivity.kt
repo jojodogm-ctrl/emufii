@@ -26,6 +26,7 @@ import androidx.activity.addCallback
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.view.WindowCompat
@@ -34,6 +35,8 @@ import androidx.core.view.WindowInsetsControllerCompat
 import eu.emufii.app.BuildConfig
 import eu.emufii.app.R
 import eu.emufii.app.compat.CompatCheck
+import eu.emufii.app.ds.TouchControl
+import eu.emufii.app.ds.touchPad
 import eu.emufii.app.library.Console
 import eu.emufii.app.psp.HOST_SENTINEL
 import eu.emufii.app.session.RomRef
@@ -58,7 +61,7 @@ class RetroActivity : ComponentActivity() {
 
     private var engine: RetroEngine? = null
     private var linkPlay by mutableStateOf<LinkPlay?>(null)
-    private var linkMenuOpen by mutableStateOf(false)
+    private var menuOpen by mutableStateOf(false)
     private var linkMode: LinkMode? = null
     private var firmwareDialog: AlertDialog? = null
     private var freshDialog: AlertDialog? = null
@@ -79,6 +82,7 @@ class RetroActivity : ComponentActivity() {
     private var galaxyIrPosition: DolphinPad.IrPosition? = null
     private var touchId = MotionEvent.INVALID_POINTER_ID
     private var touchButtons = 0
+    private var touchStick: Offset? = null
     private var touchSecondary = 0
     private var touchDownAt = 0L
     private val releaseTouch = Runnable { touchButtons = 0; pushPad() }
@@ -101,6 +105,7 @@ class RetroActivity : ComponentActivity() {
 
         val console = runCatching { Console.valueOf(intent.getStringExtra(EXTRA_CONSOLE)!!) }.getOrNull()
         val found = console?.let(RetroSystem::of)
+        val hasControls = found?.console?.touchPad != null
         surface = SurfaceView(this)
         status = TextView(this).apply {
             setTextColor(Color.WHITE)
@@ -111,16 +116,16 @@ class RetroActivity : ComponentActivity() {
         val root = object : FrameLayout(this) {
             override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
                 super.onLayout(changed, l, t, r, b)
-                if (found?.console?.usesGameLink != true) fitSurface(r - l, b - t)
+                if (!hasControls) fitSurface(r - l, b - t)
             }
         }
         root.setBackgroundColor(Color.BLACK)
         val statusLayout = FrameLayout.LayoutParams(-1, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
             topMargin = (24 * resources.displayMetrics.density).toInt()
         }
-        if (found != null && found.console.usesGameLink) {
+        if (found != null && hasControls) {
             window.attributes = window.attributes.apply {
-                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
             }
             onBackPressedDispatcher.addCallback(this) { leaveGame() }
             val display = FrameLayout(this).apply {
@@ -130,7 +135,8 @@ class RetroActivity : ComponentActivity() {
             root.addView(ComposeView(this).apply {
                 setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
                 setContent {
-                    LinkPlayer(found, display, linkPlay != null, linkMenuOpen, ::showLinkMenu, ::leaveGame, ::linkButton)
+                    RetroPlayer(found, display, linkPlay != null, menuOpen,
+                        ::showMenu, ::leaveGame, ::moveStick, ::touchButton)
                 }
             })
         } else {
@@ -452,12 +458,17 @@ class RetroActivity : ComponentActivity() {
     private fun seatsOf(mask: Int): String =
         (1..4).filter { mask and (1 shl (it - 1)) != 0 }.joinToString(", ") { "P$it" }
 
-    private fun showLinkMenu(open: Boolean) {
-        linkMenuOpen = open
+    private fun showMenu(open: Boolean) {
+        menuOpen = open
         releaseControls()
     }
 
-    private fun linkButton(key: Int, down: Boolean) {
+    private fun moveStick(position: Offset?) {
+        touchStick = position
+        pushPad()
+    }
+
+    private fun touchButton(key: TouchControl, down: Boolean) {
         val mask = system.touchMask(key)
         touchButtons = if (down) touchButtons or mask else touchButtons and mask.inv()
         pushPad()
@@ -465,7 +476,8 @@ class RetroActivity : ComponentActivity() {
 
     private fun pushPad() {
         ticker.removeCallbacks(updateShake)
-        if (::system.isInitialized && system.dolphin) {
+        if (!::system.isInitialized) return
+        if (system.dolphin) {
             val acceleration = if (system == RetroSystem.WII) {
                 shake.sample(keys and (1 shl 7) != 0 || axes[5] > 0.5f, SystemClock.uptimeMillis())
             } else 0
@@ -476,7 +488,7 @@ class RetroActivity : ComponentActivity() {
                 touchPointer.takeIf { galaxyIrPosition == null })
             if (shake.active) ticker.postDelayed(updateShake, 16)
         } else {
-            val buttons = if (linkMenuOpen) 0 else keys or hat or stick or touchButtons
+            val buttons = if (menuOpen) 0 else system.mergePad(keys or hat or stick, touchButtons, touchStick)
             engine?.setPad(buttons)
             linkPlay?.buttons = buttons
         }
@@ -568,7 +580,7 @@ class RetroActivity : ComponentActivity() {
         val code = event.keyCode
         if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_BUTTON_MODE) {
             if (event.action == KeyEvent.ACTION_UP) {
-                if (::system.isInitialized && system.console.usesGameLink) onBackPressedDispatcher.onBackPressed()
+                if (::system.isInitialized && system.console.touchPad != null) onBackPressedDispatcher.onBackPressed()
                 else finish()
             }
             return true
@@ -655,6 +667,7 @@ class RetroActivity : ComponentActivity() {
         keys = 0
         hat = 0
         stick = 0
+        touchStick = null
         axes.fill(0f)
         touchId = MotionEvent.INVALID_POINTER_ID
         touchButtons = 0

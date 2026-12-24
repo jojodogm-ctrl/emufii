@@ -83,7 +83,8 @@ internal fun DsDockTab(modifier: Modifier, tryingLayout: Boolean, microphoneActi
                 microphoneActive -> R.string.ds_player_menu_mic
                 else -> R.string.ds_player_menu
             }),
-                color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -305,8 +306,10 @@ private fun DockControlSettings(store: DsTouchLayoutStore, wide: Boolean, move: 
         PlacementButton(false, layout.raised) { store.update(layout.copy(raised = false)) }
         PlacementButton(true, layout.raised) { store.update(layout.copy(raised = true)) }
     }
-    val buttons = if (store.console.usesGameLink) "AB" else "ABXY"
-    DockSwitch("D-pad  ⇄  $buttons", layout.mirrored, "ds-dock-mirror") { store.update(layout.copy(mirrored = !layout.mirrored)) }
+    val directions = if (store.pad == TouchPad.N64) "Stick + D-pad" else "D-pad"
+    DockSwitch("$directions  ⇄  ${store.pad.faces}", layout.mirrored, "ds-dock-mirror") {
+        store.update(layout.copy(mirrored = !layout.mirrored))
+    }
     TextButton(onClick = { store.update(store.defaults) }, modifier = Modifier.focusProperties { canFocus = false }.testTag("ds-dock-reset")) {
         SettingGlyphIcon(SettingGlyph.Refresh, accentUi(), size = 16.dp)
         Spacer(Modifier.width(6.dp))

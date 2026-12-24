@@ -197,7 +197,8 @@ internal fun DsPlayerScene(state: DsRuntimeUiState, controls: DsRuntimeControls)
                 if (editing) Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = .33f)))
                 if (ownsTouch && !state.awaitingFrame && (!state.menuOpen || editing)) {
                     DsTouchOverlay(Modifier.matchParentSize(), layout, DpSize(padWidth, padHeight), margin,
-                        editor, tryingLayout, state.microphone == DsMicState.Active, controls.button) {
+                        editor, tryingLayout, state.microphone == DsMicState.Active,
+                        button = { key, down -> controls.button(key.dsKey, down) }) {
                         if (!editing) {
                             page = if (tryingLayout) DockPage.Controls else DockPage.Home
                             tryingLayout = false

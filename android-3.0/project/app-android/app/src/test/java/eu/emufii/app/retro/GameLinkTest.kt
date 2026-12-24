@@ -1,9 +1,9 @@
 package eu.emufii.app.retro
 
 import android.view.KeyEvent
-import com.mpds.online.NativeBridge.Keys
 import eu.emufii.app.compat.CompatDb
 import eu.emufii.app.compat.CompatRating
+import eu.emufii.app.ds.TouchControl.*
 import eu.emufii.app.library.Console
 import eu.emufii.app.library.DumpGroups
 import eu.emufii.app.library.EmulatorChoices
@@ -154,14 +154,14 @@ class GameLinkTest {
     }
 
     @Test fun touchControlsUseTheSamePadBitsAsTheGameBoyControllers() {
-        val keys = listOf(Keys.A, Keys.B, Keys.SELECT, Keys.START, Keys.UP, Keys.DOWN, Keys.LEFT, Keys.RIGHT)
+        val keys = listOf(A, B, Select, Start, Up, Down, Left, Right)
         val masks = listOf(256, 1, 4, 8, 16, 32, 64, 128)
         for (console in systems) {
             val system = requireNotNull(RetroSystem.of(console))
             assertEquals(masks, keys.map(system::touchMask))
-            assertEquals(if (console == Console.GBA) 1024 else 0, system.touchMask(Keys.L))
-            assertEquals(if (console == Console.GBA) 2048 else 0, system.touchMask(Keys.R))
-            assertEquals(0, system.touchMask(Keys.X) or system.touchMask(Keys.Y))
+            assertEquals(if (console == Console.GBA) 1024 else 0, system.touchMask(L))
+            assertEquals(if (console == Console.GBA) 2048 else 0, system.touchMask(R))
+            assertEquals(0, system.touchMask(X) or system.touchMask(Y))
         }
     }
 
