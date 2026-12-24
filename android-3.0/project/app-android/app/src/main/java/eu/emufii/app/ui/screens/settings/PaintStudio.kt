@@ -28,8 +28,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import eu.emufii.app.ui.glass
-import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
+import eu.emufii.app.ui.FrostKind
+import eu.emufii.app.ui.frostFace
+import eu.emufii.app.ui.frostOver
 import eu.emufii.app.ui.theme.accentUi
 import eu.emufii.app.ui.theme.onAccentUi
 import eu.emufii.app.ui.wallpaper.rememberClipPlayer
@@ -208,8 +209,7 @@ internal fun PaintStudio(host: SettingsHost, close: () -> Unit) {
     }
     Dialog(onDismissRequest = ::leave, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
         val pane = rememberLayerBackdrop()
-        val dark = LocalEmufiiDarkTheme.current
-        val frost = Modifier.glass(pane, corner, dark).clip(corner)
+        val frost = Modifier.frostFace(frostOver(pane, FrostKind.Menu), corner)
         val accent = mint
         Box(Modifier.fillMaxSize()) {
             BoxWithConstraints(Modifier.fillMaxSize().layerBackdrop(pane).background(MaterialTheme.colorScheme.surface)) {
