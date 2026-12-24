@@ -499,7 +499,7 @@ private fun PageBlockFace(
     BlockPlate(block, spot, title) {
         when (block) {
             is PageBlock.Piles -> if (!block.alone) PilesRow(block, ui, landOn, apps, actions)
-            else Fitted(block, { height -> pileFace(pile, height) * (1f + PILE_LEAN * 2f) + TILE_SIDE * 2 }) {
+            else Fitted(block, { height -> pileFace(pile, height) * (1f + PILE_LEAN * 2f) }, TILE_SIDE * 2) {
                 // Its name is the block's.
                 PilesRow(it.looking(it.look.copy(names = false)) as PageBlock.Piles, ui, landOn, apps, actions, titled = block.look.names)
             }
@@ -524,11 +524,11 @@ private fun PageBlockFace(
     }
 }
 
-/** A thing alone in its block shrinks to it when its size asks for more: [wide] is its width for a case that tall. */
+/** A thing alone in its block shrinks to it when its size asks for more: [wide] is its width for a case that tall, [sides] what it keeps around it at any size. */
 @Composable
-private fun Fitted(block: PageBlock, wide: (Dp) -> Dp, content: @Composable (PageBlock) -> Unit) {
+private fun Fitted(block: PageBlock, wide: (Dp) -> Dp, sides: Dp = 0.dp, content: @Composable (PageBlock) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val room = maxWidth - PLATE_SIDE * 2 - 1.dp
+        val room = maxWidth - PLATE_SIDE * 2 - sides - 1.dp
         val own = wide(CASE * block.look.size)
         content(if (own <= room) block else block.looking(block.look.copy(size = block.look.size * (room / own))))
     }
@@ -679,25 +679,24 @@ private fun Modifier.blockGlass(stops: PageStops, spot: PageSpot): Modifier {
  */
 @Composable
 private fun BlockTitle(title: String, count: Int?, under: String?, one: Boolean, aside: @Composable () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = PLATE_SIDE).height(TITLE_ROOM),
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (under == null || !one) Text(
-            title.uppercase(), if (one) Modifier.weight(1f, fill = false) else Modifier,
-            autoSize = TextAutoSize.StepBased(minFontSize = 7.5.sp, maxFontSize = 9.5.sp, stepSize = 0.25.sp),
-            lineHeight = 12.sp, letterSpacing = 0.126.em, fontWeight = FontWeight.ExtraBold,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
-        if (count != null) Text(
-            count.toString(), fontSize = 9.5.sp, lineHeight = 12.sp, fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f), maxLines = 1,
-        )
-        if (under != null) Text(
-            under, Modifier.weight(1f), fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold,
-            color = accentUi(), maxLines = 1, overflow = TextOverflow.Ellipsis,
-        ) else aside()
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = PLATE_SIDE).height(TITLE_ROOM)) {
+        val tight = one && maxWidth < COUNTED
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (under == null || !one) Text(
+                title.uppercase(), if (one) Modifier.weight(1f, fill = false) else Modifier,
+                autoSize = TextAutoSize.StepBased(minFontSize = 7.5.sp, maxFontSize = 9.5.sp, stepSize = 0.25.sp),
+                lineHeight = 12.sp, letterSpacing = if (tight) 0.02.em else 0.126.em, fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            if (count != null && !tight) Text(
+                count.toString(), fontSize = 9.5.sp, lineHeight = 12.sp, fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f), maxLines = 1,
+            )
+            if (under != null) Text(
+                under, Modifier.weight(1f), fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold,
+                color = accentUi(), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            ) else aside()
+        }
     }
 }
 
@@ -1117,6 +1116,8 @@ private val NAME_REACH = 7.dp
 private const val LIT_RISE = 0.05f
 private const val LIT_MS = 130
 private val ONLINE_PILL = 18.dp
+/** A title with less room than this keeps it all for the name. */
+private val COUNTED = 72.dp
 /** Under this many columns a block's title has no room for how many are playing. */
 private const val ONLINE_SPAN = 3f
 private val CASE = 104.dp

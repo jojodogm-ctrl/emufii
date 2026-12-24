@@ -32,7 +32,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -61,13 +60,15 @@ import eu.emufii.app.library.GameFolder
 import eu.emufii.app.library.GameFolders
 import eu.emufii.app.library.PileFronts
 import eu.emufii.app.library.Rom
-import eu.emufii.app.ui.LocalOnGlass
+import eu.emufii.app.ui.OnGlass
 import eu.emufii.app.ui.components.GhostButton
 import eu.emufii.app.ui.components.PadDialog
 import eu.emufii.app.ui.components.PadTextField
 import eu.emufii.app.ui.components.PrimaryButton
 import eu.emufii.app.ui.components.scrollFade
 import eu.emufii.app.ui.glass
+import eu.emufii.app.ui.nav.NavAxis
+import eu.emufii.app.ui.nav.NavGroup
 import eu.emufii.app.ui.nav.navItem
 import eu.emufii.app.ui.nav.navTarget
 import eu.emufii.app.ui.nav.rememberListNavOwner
@@ -98,7 +99,7 @@ private class PanelLine(
 
 /**
  * The panel open over the page, at its end or, with [start], at its start: one glass, on which one panel takes the
- * place of the one it was opened from.
+ * place of the one it was opened from. The cursor stays on it until it closes, on two screens too.
  */
 @Composable
 internal fun BoxScope.PageSide(edit: PageEdit, ui: LibraryUiState, apps: List<LauncherApp>, onOpen: (PileId) -> Unit, start: Boolean, narrow: Boolean, live: Boolean, gutter: Dp) {
@@ -124,21 +125,23 @@ internal fun BoxScope.PageSide(edit: PageEdit, ui: LibraryUiState, apps: List<La
                 .glass(RoundedCornerShape(16.dp), lift = Lift.floating)
                 .pointerInput(Unit) { detectTapGestures { } }
         ) {
-            CompositionLocalProvider(LocalOnGlass provides true) {
+            OnGlass {
                 AnimatedContent(
                     shown, transitionSpec = { fadeIn(tween(IN_MS)) togetherWith fadeOut(tween(OUT_MS)) }, label = "page-panel",
                 ) { panel ->
                     val here = live && edit.panel == panel
-                    when (panel) {
-                        PagePanel.Look -> edit.block?.let { block ->
-                            val name = blockName(block, ui, apps)
-                            LookLines(block, name, shows = if (block is PageBlock.Shortcuts) keyNames(block) else name, kindName(block.kind), edit, here)
+                    NavGroup(contain = NavAxis.Both) {
+                        when (panel) {
+                            PagePanel.Look -> edit.block?.let { block ->
+                                val name = blockName(block, ui, apps)
+                                LookLines(block, name, shows = if (block is PageBlock.Shortcuts) keyNames(block) else name, kindName(block.kind), edit, here)
+                            }
+                            PagePanel.Kinds -> KindLines(edit, here)
+                            is PagePanel.Shows -> ShowsLines(panel, edit, ui, apps, narrow, here)
+                            is PagePanel.Pile -> PileLines(panel.pile, edit, ui, onOpen, here)
+                            is PagePanel.Front -> FrontLines(panel.pile, edit, ui, here)
+                            is PagePanel.Games -> GameLines(panel.folder, ui, here)
                         }
-                        PagePanel.Kinds -> KindLines(edit, here)
-                        is PagePanel.Shows -> ShowsLines(panel, edit, ui, apps, narrow, here)
-                        is PagePanel.Pile -> PileLines(panel.pile, edit, ui, onOpen, here)
-                        is PagePanel.Front -> FrontLines(panel.pile, edit, ui, here)
-                        is PagePanel.Games -> GameLines(panel.folder, ui, here)
                     }
                 }
             }

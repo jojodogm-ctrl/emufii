@@ -996,12 +996,12 @@
     <string name="page_recent">Derniers joués</string>
     <string name="page_edit">Personnaliser</string>
     <string name="page_edit_done">Terminé</string>
-    <string name="page_edit_reset">Réinitialiser la page</string>
-    <string name="page_edit_reset_again">Rappuie pour réinitialiser</string>
+    <string name="page_edit_reset">Réinitialiser</string>
+    <string name="page_edit_reset_again">Appuie encore</string>
     <string name="page_edit_adjust">Régler</string>
     <string name="page_editing">Tu composes ta page</string>
     <string name="page_block_folders">Dossiers</string>
-    <string name="page_block_game">Jeu épinglé</string>
+    <string name="page_block_game">Épinglé</string>
     <plurals name="page_online_now">
         <item quantity="one">*%1$d personne* joue à %2$s en ligne</item>
         <item quantity="many">*%1$d personnes* jouent à %2$s en ligne</item>
