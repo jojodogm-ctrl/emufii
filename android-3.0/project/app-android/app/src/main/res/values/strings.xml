@@ -993,6 +993,9 @@
     <string name="library_shoulder_right">R</string>
     <string name="library_tab_all">All games</string>
     <string name="library_tab_favorites">Favorites</string>
+    <string name="pile_online">Online</string>
+    <string name="page_open">My page</string>
+    <string name="page_block_recent">Last played · %1$s</string>
     <string name="library_friend_playing_now">%1$s is playing it now</string>
     <string name="library_friend_plays">%1$s plays it</string>
     <string name="library_friends_play_two">%1$s and %2$s play it</string>

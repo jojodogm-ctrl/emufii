@@ -69,7 +69,6 @@ object LayoutBlocks {
         Block("shell.rail", hideable = false),
         Block("shell.status", hideable = true),
         Block("home.logo", hideable = true),
-        Block("home.info", hideable = true),
         Block("home.strip", hideable = false),
         Block("home.options", hideable = false),
         Block("home.apps", hideable = false),

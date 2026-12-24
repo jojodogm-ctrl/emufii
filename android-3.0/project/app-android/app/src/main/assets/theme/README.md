@@ -207,8 +207,7 @@ the app's sources lists them all with where Emufii puts them on an 833 × 468 dp
 | `shell.rail` | every page | The rail of tabs on the left, or the bar at the foot with `"flow": "row"`. | no |
 | `shell.status` | every page | The notch with Wi-Fi, battery and time. | yes |
 | `home.logo` | library | The selected game's logo, with the whole band it sits in. | yes |
-| `home.info` | library | The pill of facts over the console tabs. | yes |
-| `home.strip` | library | The console tabs; the search field takes their place while it is open. | no |
+| `home.strip` | library | The line over the row: the open pile's name, or the way down to the page; the search field takes its place while it is open. | no |
 | `home.options` | library | The Options button. | no |
 | `home.apps` | library | The apps button. | no |
 | `home.shelf` | library | The row of games, and the row of apps that takes its place. | no |

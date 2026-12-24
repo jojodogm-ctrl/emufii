@@ -3,16 +3,13 @@ package eu.emufii.app.ui.screens
 import eu.emufii.app.ui.theme.themeColor
 
 import eu.emufii.app.ui.components.fadingScroll
-import androidx.compose.animation.core.spring
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.animateContentSize
-import androidx.compose.ui.geometry.Offset
 import eu.emufii.app.ui.screens.library.alignment
 import eu.emufii.app.ui.screens.library.playSelectionJingles
 import eu.emufii.app.ui.screens.library.LibraryTab
+import eu.emufii.app.ui.screens.library.pile
 import eu.emufii.app.ui.screens.library.NeighborJingle
 import eu.emufii.app.ui.screens.library.jingleBrowseDelay
 import eu.emufii.app.ui.screens.library.canPrecomputeJingle
@@ -79,7 +76,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.offset
-import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -174,7 +170,6 @@ import eu.emufii.app.ui.screens.library.rememberShelfSwap
 import eu.emufii.app.ui.screens.library.CollectionActions
 import eu.emufii.app.ui.screens.library.ShelfHints
 import eu.emufii.app.ui.screens.library.ShelfLabel
-import eu.emufii.app.ui.screens.library.drawLineSkeleton
 import eu.emufii.app.ui.screens.library.ShelfRayons
 import eu.emufii.app.ui.screens.library.ShelfRoom
 import eu.emufii.app.ui.screens.library.usesShelfIcon
@@ -186,8 +181,6 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import eu.emufii.app.ui.screens.library.CoverGrid
 import eu.emufii.app.ui.screens.library.CoverList
-import eu.emufii.app.ui.screens.library.FACTS_HEIGHT
-import eu.emufii.app.ui.screens.library.GameCaption
 import eu.emufii.app.ui.screens.library.HeroBackdrop
 import eu.emufii.app.ui.screens.library.HeroLogo
 import eu.emufii.app.ui.screens.library.WindowBleed
@@ -571,7 +564,20 @@ internal fun LibraryScreen(
         join = { rom -> onJoinWith(rom) },
     )
 
-    NavBack(enabled = ui.tab != LibraryTab.All && !ui.searchOpen) { browseTab(LibraryTab.All) }
+    // One screen and its carousel: the player's page rises over the home row, and a pile it opens shows in the row.
+    val paged = !dual && ui.layout == LibraryLayout.CAROUSEL
+    var pageOpen by rememberSaveable { mutableStateOf(false) }
+    var leftPile by remember { mutableStateOf<eu.emufii.app.ui.screens.library.PileId?>(null) }
+    if (pageOpen && (!paged || !ui.hasEntries || ui.searchOpen)) pageOpen = false
+    val homePage by eu.emufii.app.ui.screens.library.HomePages.page.collectAsStateWithLifecycle()
+    NavBack(enabled = ui.tab != LibraryTab.All && !ui.searchOpen) {
+        // Out of a pile, back on the page it was opened from, on that pile.
+        if (paged) {
+            leftPile = ui.tab.pile
+            pageOpen = true
+        }
+        browseTab(LibraryTab.All)
+    }
     NavBack(enabled = ui.searchOpen) { state.closeSearch() }
     NavBack(enabled = dual && openMenu != null) { if (openMenu is OpenMenu.Game) cardBack() else openMenu = null }
     // The apps are a row of the shelf, as a console is: open, the row shows them in the games' place.
@@ -607,7 +613,7 @@ internal fun LibraryScreen(
             onPick = { appsShelf.favoritesOnly = it },
         )
     }
-    val panelFree = openMenu == null && !appsOpen && !adding
+    val panelFree = openMenu == null && !appsOpen && !adding && !pageOpen
     val requestedGame = (openMenu as? OpenMenu.Game)?.rom
     val gameOpen = requestedGame != null
     val multiplayer = rememberGameCardMultiplayer(requestedGame ?: settled?.takeIf { foreground }, gameOpen)
@@ -658,7 +664,7 @@ internal fun LibraryScreen(
             if (!appMenuOpen) appsShelf.favoritesOnly = !appsShelf.favoritesOnly
             return@NavBumpers
         }
-        val tabs = tabOrder(ui.consoles, ui.favorites, ui.tabOrder)
+        val tabs = if (paged) listOf(LibraryTab.All) + ui.piles.map { LibraryTab.of(it.id) } else tabOrder(ui.consoles, ui.favorites, ui.tabOrder)
         val at = tabs.indexOf(ui.tab).coerceAtLeast(0)
         val next = (at + step + tabs.size) % tabs.size
         if (next != at) browseTab(tabs[next])
@@ -976,6 +982,26 @@ internal fun LibraryScreen(
                 onAppOptions = appOptions,
                 bottom = eu.emufii.app.ui.sky.railMargin() - CAPTION_INSET,
                 statusReserve = if (layout.hasRail) 0.dp else STATUS_BOX_WIDTH + 14.dp,
+                page = homePage,
+                pageOpen = pageOpen,
+                landOn = leftPile,
+                onPage = {
+                    leftPile = ui.tab.pile
+                    pageOpen = true
+                },
+                pageActions = eu.emufii.app.ui.screens.library.PageActions(
+                    pile = { pile ->
+                        pageOpen = false
+                        appsOpen = false
+                        browseTab(LibraryTab.of(pile))
+                    },
+                    play = { rom ->
+                        pageOpen = false
+                        playSolo(rom)
+                    },
+                    card = { rom -> openCard(rom, CardPage.Main) },
+                    close = { pageOpen = false },
+                ),
             )
 
             else -> Column(
@@ -1134,9 +1160,14 @@ private fun SingleStage(
     onAppOptions: () -> Unit,
     bottom: Dp,
     statusReserve: Dp,
+    page: eu.emufii.app.ui.screens.library.HomePage,
+    pageOpen: Boolean,
+    landOn: eu.emufii.app.ui.screens.library.PileId?,
+    onPage: () -> Unit,
+    pageActions: eu.emufii.app.ui.screens.library.PageActions,
 ) {
     val layout = LocalSkyLayout.current
-    val page = LocalShellPadding.current
+    val shell = LocalShellPadding.current
     val dir = LocalLayoutDirection.current
     val sky = LocalSky.current
     val density = LocalDensity.current
@@ -1165,7 +1196,6 @@ private fun SingleStage(
         // The panel's room under the whole screen, the art melting into it: the carousel stands on the same floor
         // as on two screens. The light stays in the middle and casts no case's shadow: the selection walks the row.
         var floorY by remember { mutableFloatStateOf(0f) }
-        var stripAt by remember { mutableStateOf(Offset(Float.NaN, Float.NaN)) }
         // Another console, or the apps: the cases sink into the floor and the next row rises from it, as on the panel.
         val swap = rememberShelfSwap(ui.tab, ui.games, index, appsRayon(appsOpen, appsShelf))
         val pad = LocalInputModeManager.current.inputMode == InputMode.Keyboard
@@ -1182,7 +1212,10 @@ private fun SingleStage(
             eu.emufii.app.ui.beat(CONSOLE_IN_MS, androidx.compose.animation.core.LinearOutSlowInEasing),
             label = "floor-raise"
         )
-        val rowWidth = maxWidth - page.calculateStartPadding(dir) - page.calculateEndPadding(dir)
+        val rowWidth = maxWidth - shell.calculateStartPadding(dir) - shell.calculateEndPadding(dir)
+        // Under the page the row is in the floor and its line gone: the page stands in their place.
+        val paging = animateFloatAsState(if (pageOpen) 1f else 0f, eu.emufii.app.ui.beat(CONSOLE_IN_MS, androidx.compose.animation.core.LinearOutSlowInEasing), label = "page-rise")
+        val rowPresence = remember(swap) { { swap.gamesPresence() * (1f - paging.value) } }
         // The floor runs to the window's foot: its front edge and the line along it stay off screen.
         val lipY = with(density) { window.toPx() } + 1f
         val stripBackdrop = rememberLayerBackdrop()
@@ -1194,9 +1227,9 @@ private fun SingleStage(
                 HeroBackdrop(art, Modifier.fillMaxSize(), floorFrom = (window - artFoot) / window, melt = true, meltHeight = room - artFoot, adding = adding, onHero = StageShown::hero)
             }
         }
-        Column(Modifier.fillMaxSize().padding(start = page.calculateStartPadding(dir), end = page.calculateEndPadding(dir))) {
+        Column(Modifier.fillMaxSize().padding(start = shell.calculateStartPadding(dir), end = shell.calculateEndPadding(dir))) {
             Box(
-                Modifier.weight(1f).fillMaxWidth().padding(top = page.calculateTopPadding()).padding(horizontal = 24.dp, vertical = 12.dp),
+                Modifier.weight(1f).fillMaxWidth().padding(top = shell.calculateTopPadding()).padding(horizontal = 24.dp, vertical = 12.dp),
                 contentAlignment = Alignment.Center
             ) {
                 val placement = eu.emufii.app.artwork.rememberLogoPlacement(art)
@@ -1218,10 +1251,10 @@ private fun SingleStage(
                     )
                 }
             }
-            ConsoleStrip(
+            HomeLine(
                 ui = ui,
                 backdrop = stripBackdrop,
-                onTab = onTab,
+                onPage = onPage,
                 onQuery = onQuery,
                 onCloseSearch = onCloseSearch,
                 onOptions = { if (appsOpen) onAppOptions() else onMenu(index) },
@@ -1234,7 +1267,7 @@ private fun SingleStage(
                     .offset(y = stripDrop)
                     // Over the row it drops into: the row, laid out after it, took every tap on the strip's lower half.
                     .zIndex(1f)
-                    .onGloballyPositioned { stripAt = it.positionInRoot() }
+                    .graphicsLayer { alpha = 1f - paging.value }
                     .riseIn(1)
             )
             LandOnChange(swap.apps)
@@ -1258,8 +1291,10 @@ private fun SingleStage(
                         onAnchor = onAnchor,
                         onFloor = { floorY = it },
                         navEpoch = swap.epoch,
-                        presence = swap.gamesPresence,
+                        presence = rowPresence,
                         listKey = swap.showing,
+                        // Down off the row is the way to the page under it.
+                        hold = { dir -> dir == eu.emufii.app.ui.nav.NavDir.Down && gamesLive && swap.steady && run { onPage(); true } },
                         stand = swap.gamesStand,
                         onOwner = { swap.gamesOwner = it },
                     )
@@ -1286,77 +1321,20 @@ private fun SingleStage(
             }
             Spacer(Modifier.height(foot))
         }
-        // The search field lifted over a keyboard passes where the facts stand: they leave it the room.
-        val ime = androidx.compose.foundation.layout.WindowInsets.ime
-        val typing by remember(ime, density) { androidx.compose.runtime.derivedStateOf { ime.getBottom(density) > 0 } }
-        FactsPlate(swap.games.getOrNull(swap.index)?.takeIf { !appsOpen && !swap.apps && !typing }, friends, { stripAt }, swap.gamesPresence)
-    }
-}
-
-/**
- * The selected game's console, region, genre and year with its online verdict, on a plate standing on the console
- * strip's start. It never moves: only its line crossfades, and only its plate eases to the new line's width, drawn
- * and not laid out, so the line is never cut while the plate catches up.
- */
-@Composable
-private fun FactsPlate(rom: Rom?, friends: List<LibraryFriend>, strip: () -> Offset, presence: () -> Float) {
-    val animate = eu.emufii.app.ui.rememberAnimationsEnabled()
-    val density = LocalDensity.current
-    val shown = remember { Animatable(if (rom != null) 1f else 0f) }
-    LaunchedEffect(rom == null) {
-        val to = if (rom == null) 0f else 1f
-        if (animate) shown.animateTo(to, tween(FACTS_FADE_MS)) else shown.snapTo(to)
-    }
-    val width = remember { Animatable(0f) }
-    var target by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(target) {
-        if (target <= 0f) return@LaunchedEffect
-        if (width.value == 0f || !animate) width.snapTo(target) else width.animateTo(target, spring(1f, 1400f))
-    }
-    val kept = remember { arrayOfNulls<Rom>(1) }
-    if (rom != null) kept[0] = rom
-    val game = kept[0] ?: return
-    val fill = eu.emufii.app.ui.screens.library.factsFill()
-    val rim = eu.emufii.app.ui.screens.library.factsRim()
-    val lift = with(density) { (FACTS_GAP + (STRIP - FACTS_HEIGHT) / 2).toPx() }
-    val inset = with(density) { FACTS_INSET.toPx() }
-    val hair = with(density) { 2.dp.toPx() }
-    val pad = with(density) { 20.dp.toPx() }
-    val fade = eu.emufii.app.ui.screens.library.rememberLineFade()
-    var origin by remember { mutableStateOf(Offset.Zero) }
-    Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }) {
-        Box(
-            Modifier
-                .layout { measurable, constraints ->
-                    val at = strip()
-                    val room = (constraints.maxWidth - (at.x - origin.x) - inset * 2).toInt().coerceAtLeast(0)
-                    val line = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0, maxWidth = room))
-                    layout(constraints.maxWidth, constraints.maxHeight) {
-                        if (at.y.isNaN()) return@layout
-                        line.place((at.x - origin.x + inset).roundToInt(), (at.y - origin.y - lift - line.height).roundToInt())
-                    }
-                }
-                .themeBlock("home.info")
-                .graphicsLayer { alpha = shown.value * presence() }
-                .drawBehind {
-                    val w = width.value.coerceAtLeast(size.height)
-                    val corner = CornerRadius(size.height / 2f)
-                    drawRoundRect(fill, size = androidx.compose.ui.geometry.Size(w, size.height), cornerRadius = corner)
-                    if (rim.alpha > 0f) drawRoundRect(rim, size = androidx.compose.ui.geometry.Size(w, size.height), cornerRadius = corner, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
-                    drawLineSkeleton(0f, w, fade)
-                }
-                .height(FACTS_HEIGHT)
-                .padding(start = 12.dp, end = 8.dp),
-            contentAlignment = Alignment.CenterStart
-        ) {
-            GameCaption(
-                game, friends, onArt = true,
-                // The plate holds the line and its 12 + 8 dp of padding.
-                onWidth = { w -> (w + pad).let { if (it != target) target = it } },
-                ready = { eu.emufii.app.ui.screens.library.plateSettled({ width.value }, { target }, hair) },
-                fade = fade,
-            )
-        }
+        eu.emufii.app.ui.screens.library.PageSheet(
+            open = pageOpen,
+            page = page,
+            ui = ui,
+            backdrop = stripBackdrop,
+            landOn = landOn,
+            actions = pageActions,
+            padding = PaddingValues(
+                start = shell.calculateStartPadding(dir) + layout.gutter,
+                top = shell.calculateTopPadding() + if (layout.hasRail) PAGE_UNDER_STATUS else 8.dp,
+                end = shell.calculateEndPadding(dir) + layout.gutter,
+                bottom = foot,
+            ),
+        )
     }
 }
 
@@ -1398,9 +1376,8 @@ private val APPS_ICON_MIN = 56.dp
 /** How far the caption's plate sits inside its slot: the plate, not the slot, ends on the rail's foot. */
 private val CAPTION_INSET = 10.dp
 private val FACTS_CLEAR = 6.dp
-private val FACTS_GAP = 4.dp
-private val FACTS_INSET = 6.dp
-private const val FACTS_FADE_MS = 110
+/** The page's head stands under the status box, which keeps its corner of the screen. */
+private val PAGE_UNDER_STATUS = 58.dp
 private const val ART_REACH = 0.1f
 
 /**
@@ -1437,14 +1414,15 @@ private val KEYBOARD_GAP = 10.dp
 private val NOTCH_CLEAR = 4.dp
 
 /**
- * The consoles, Y's Options and the app folder as three plates on one line, the search field in the consoles' place.
- * It keeps the [STRIP] slot the art and the logo are measured on, its 48 dp to the finger spilling evenly over it.
+ * The line over the row, where the console strip stood: the open pile's name, or the way down to the page, at its
+ * start, Y's Options and the app folder at its end, the search field in between. It keeps the [STRIP] slot the art
+ * and the logo are measured on, its 48 dp to the finger spilling evenly over it.
  */
 @Composable
-private fun ConsoleStrip(
+private fun HomeLine(
     ui: LibraryUiState,
     backdrop: Backdrop,
-    onTab: (eu.emufii.app.ui.screens.library.LibraryTab) -> Unit,
+    onPage: () -> Unit,
     onQuery: (String) -> Unit,
     onCloseSearch: () -> Unit,
     onOptions: () -> Unit,
@@ -1460,13 +1438,21 @@ private fun ConsoleStrip(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.weight(1f).themeBlock("home.strip"), contentAlignment = Alignment.CenterStart) {
-            if (ui.searchOpen) {
-                SearchField(value = ui.query, onValueChange = onQuery, onClose = onCloseSearch, modifier = Modifier.fillMaxWidth().aboveKeyboard())
-            } else {
-                ConsoleStripTabs(
-                    consoles = ui.consoles, total = ui.total, favorites = ui.favorites, order = ui.tabOrder, selected = ui.tab, onSelect = onTab, away = appsShown, apps = appTabs,
-                    backdrop = backdrop,
+            when {
+                ui.searchOpen -> SearchField(value = ui.query, onValueChange = onQuery, onClose = onCloseSearch, modifier = Modifier.fillMaxWidth().aboveKeyboard())
+                appsShown -> eu.emufii.app.ui.screens.library.StripPage(
+                    stringResource(if (appTabs.favoritesOnly) R.string.library_tab_favorites else R.string.apps_tab_all),
+                    if (appTabs.favoritesOnly) appTabs.favorites else appTabs.all, backdrop,
+                    onClick = { appTabs.onPick(!appTabs.favoritesOnly) },
+                    down = false,
                 )
+                else -> {
+                    val pile = ui.tab.pile
+                    eu.emufii.app.ui.screens.library.StripPage(
+                        if (pile == null) stringResource(R.string.page_open) else eu.emufii.app.ui.screens.library.pileName(pile, ui.folders),
+                        ui.games.size.takeIf { pile != null }, backdrop, onPage,
+                    )
+                }
             }
         }
         // One plate for the games' Options and the apps': it opens the card of whichever row shows, and never moves.

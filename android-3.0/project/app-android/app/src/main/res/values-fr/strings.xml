@@ -989,6 +989,9 @@
     <string name="library_shoulder_right">R</string>
     <string name="library_tab_all">Tous les jeux</string>
     <string name="library_tab_favorites">Favoris</string>
+    <string name="pile_online">En ligne</string>
+    <string name="page_open">Ma page</string>
+    <string name="page_block_recent">Derniers joués · %1$s</string>
     <string name="library_friend_playing_now">%1$s y joue en ce moment</string>
     <string name="library_friend_plays">%1$s y joue</string>
     <string name="library_friends_play_two">%1$s et %2$s y jouent</string>

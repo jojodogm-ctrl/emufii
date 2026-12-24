@@ -575,6 +575,41 @@ internal fun StripOptions(pad: Boolean, onClick: () -> Unit, modifier: Modifier 
     }
 }
 
+/**
+ * What the row under it shows, on the plate the consoles had: the open pile's name and how many games it holds, or the
+ * way [down] to the page when the row is every game; the apps' shelf while they show.
+ */
+@Composable
+internal fun StripPage(label: String, count: Int?, backdrop: Backdrop, onClick: () -> Unit, modifier: Modifier = Modifier, down: Boolean = true) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val sink by animateFloatAsState(if (pressed) 1f else 0f, Motion.press(), label = "page-press")
+    Row(
+        modifier
+            .height(TouchTarget)
+            .graphicsLayer {
+                val s = 1f - PRESS_DROP * sink
+                scaleX = s
+                scaleY = s
+            }
+            .stripPlate(StripFloor, backdrop)
+            .focusProperties { canFocus = false }
+            .tap(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 15.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (down) Canvas(Modifier.size(11.dp, 6.dp)) {
+            val w = 1.8.dp.toPx()
+            drawLine(ink, Offset(0f, 0f), Offset(size.width / 2f, size.height), w, androidx.compose.ui.graphics.StrokeCap.Round)
+            drawLine(ink, Offset(size.width / 2f, size.height), Offset(size.width, 0f), w, androidx.compose.ui.graphics.StrokeCap.Round)
+        }
+        Text(label, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = ink, maxLines = 1)
+        if (count != null) Text(count.toString(), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ink.copy(alpha = 0.62f), maxLines = 1)
+    }
+}
+
 @Composable
 private fun MoreDots(disc: Color, dot: Color) {
     Canvas(Modifier.size(KEY_DISC)) {
