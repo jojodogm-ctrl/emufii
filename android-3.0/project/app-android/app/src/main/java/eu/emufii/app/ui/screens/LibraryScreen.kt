@@ -581,6 +581,8 @@ internal fun LibraryScreen(
     // The panel's page is no layer of its own: B and Y for it are answered here.
     NavBack(enabled = dual && pageOpen) { pageOpen = false }
     NavShortcut(NavKey.Y, enabled = dual && pageOpen && openMenu == null) { pageCursor.rom?.let { openCard(it, CardPage.Main) } }
+    // A key nothing takes comes back from Android as a centre press, which opened what the page's cursor was on.
+    NavShortcut(NavKey.R3, NavKey.L3, enabled = dual && pageOpen && openMenu == null) { }
     NavBack(enabled = dual && openMenu != null) { if (openMenu is OpenMenu.Game) cardBack() else openMenu = null }
     // The apps are a row of the shelf, as a console is: open, the row shows them in the games' place.
     var appsOpen by remember { mutableStateOf(false) }
@@ -698,11 +700,13 @@ internal fun LibraryScreen(
     NavShortcut(NavKey.Y, enabled = ui.hasEntries && (panelFree || dual && gameOpen && !naming)) {
         if (gameOpen) openMenu = null else menuAt(index)
     }
-    NavShortcut(NavKey.Select, enabled = ui.hasEntries && !appMenuOpen && (panelFree || appsOpen)) {
+    // From the page too, which the search closes.
+    val pageFree = pageOpen && openMenu == null
+    NavShortcut(NavKey.Select, enabled = ui.hasEntries && !appMenuOpen && (panelFree || appsOpen || pageFree)) {
         if (appsOpen) showApps(false)
         if (ui.searchOpen) state.closeSearch() else state.openSearch()
     }
-    NavShortcut(NavKey.X, enabled = ui.hasEntries && panelFree) { if (ui.searchOpen) state.closeSearch() else state.openSearch() }
+    NavShortcut(NavKey.X, enabled = ui.hasEntries && (panelFree || pageFree)) { if (ui.searchOpen) state.closeSearch() else state.openSearch() }
     // R3 holds the selected case up close; on two screens it stays on the panel, over the carousel it came from.
     var zoomed by remember { mutableStateOf<Rom?>(null) }
     var zoomOpen by remember { mutableStateOf(false) }
@@ -877,6 +881,7 @@ internal fun LibraryScreen(
             playSolo(rom)
         },
         card = { rom -> openCard(rom, CardPage.Main) },
+        search = state::openSearch,
         apps = {
             pageOpen = false
             showApps(true)

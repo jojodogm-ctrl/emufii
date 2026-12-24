@@ -91,6 +91,7 @@ internal class PageActions(
     val pile: (PileId) -> Unit,
     val play: (Rom) -> Unit,
     val card: (Rom) -> Unit,
+    val search: () -> Unit,
     val apps: () -> Unit,
     val close: () -> Unit,
 )
@@ -143,6 +144,9 @@ internal fun PageSheet(
         if (panel) PageFace(open, page, ui, backdrop, landOn, apps, cursor, actions, padding, keys = true, epoch)
         else NavLayer(onBack = actions.close) {
             NavShortcut(NavKey.Y) { cursor.rom?.let(actions.card) }
+            NavShortcut(NavKey.X, NavKey.Select) { actions.search() }
+            // A key nothing takes comes back from Android as a centre press, on the tile under the cursor.
+            NavShortcut(NavKey.R3, NavKey.L3) { }
             val pad = LocalInputModeManager.current.inputMode == InputMode.Keyboard
             PageFace(open, page, ui, backdrop, landOn, apps, cursor, actions, padding, keys = pad, epoch)
         }
