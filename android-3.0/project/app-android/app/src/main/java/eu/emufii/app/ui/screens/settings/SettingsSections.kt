@@ -502,6 +502,7 @@ private fun AppearanceFace(host: SettingsHost, back: () -> Unit) {
     val soundPack by atmosphere.soundPack.collectAsStateWithLifecycle()
     val soundFolder by atmosphere.soundFolder.collectAsStateWithLifecycle()
     val music by atmosphere.music.collectAsStateWithLifecycle()
+    val jukebox by atmosphere.jukebox.collectAsStateWithLifecycle()
     val soundtrack by atmosphere.soundtrack.collectAsStateWithLifecycle()
     val trackTitles by atmosphere.trackTitles.collectAsStateWithLifecycle()
     val volume by atmosphere.musicVolume.collectAsStateWithLifecycle()
@@ -629,6 +630,14 @@ private fun AppearanceFace(host: SettingsHost, back: () -> Unit) {
         toggle = music,
         onClick = { atmosphere.setMusic(!music) },
         body = stringResource(R.string.atmo_music_body),
+    )
+    SettingLine(
+        id = "jukebox",
+        label = stringResource(R.string.atmo_jukebox),
+        glyph = SettingGlyph.Music,
+        toggle = jukebox,
+        onClick = { atmosphere.setJukebox(!jukebox) },
+        body = stringResource(R.string.atmo_jukebox_body),
     )
     SettingLine(
         id = "track-titles",

@@ -66,12 +66,13 @@ internal class JukeboxController(private val random: Random = Random.Default) {
             val old = pools[group].orEmpty()
             if (old == list) continue
             val state = draws.getValue(group)
-            if (old.size == list.size && old.indices.all { old[it].key == list[it].key }) {
+            val keys = list.mapTo(hashSetOf()) { it.key }
+            if (old.size == keys.size && old.all { it.key in keys }) {
                 state.remaining?.replaceAll { available.getValue(it.key) }
             } else {
                 state.remaining = null
                 state.newCycle = false
-                if (group == mode) pending = null
+                if (group == mode && pending?.explicit == false) pending = null
             }
         }
         pools = updated
@@ -88,8 +89,9 @@ internal class JukeboxController(private val random: Random = Random.Default) {
         tail.retainAll(valid)
         pending?.let {
             val removed = it.entryId != null && entries.none { e -> e.id == it.entryId }
-            val unfavorited = orderedFavorites && it.entryId == null && it.track.key !in valid
-            if (available[it.track.key] != it.track || removed || unfavorited) pending = null
+            val excluded = if (mode != Mode.Manual) !accepts(it.track)
+                else orderedFavorites && it.entryId == null && it.track.key !in valid
+            if (available[it.track.key] != it.track || removed || excluded) pending = null
         }
     }
 

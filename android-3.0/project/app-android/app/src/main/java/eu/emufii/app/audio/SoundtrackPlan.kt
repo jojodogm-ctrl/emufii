@@ -23,8 +23,14 @@ internal fun trackKey(uri: String, file: String?, subsong: Int): String =
 /** Ambient music rotates through the eligible tracks, including subsongs from the same game. */
 internal class SoundtrackQueue(private val random: Random = Random.Default) {
     private val history = ArrayDeque<BedTrack>()
+    private val played = mutableSetOf<String>()
+    private var cycleStart: String? = null
+    private var lastHeard: String? = null
 
     fun heard(track: BedTrack) {
+        if (cycleStart == track.key) played.clear()
+        cycleStart = null
+        lastHeard = track.key
         played += track.key
         if (history.lastOrNull()?.key == track.key) return
         if (history.size >= 64) history.removeFirst()
@@ -32,21 +38,16 @@ internal class SoundtrackQueue(private val random: Random = Random.Default) {
     }
 
     fun previous(current: BedTrack?): BedTrack? {
+        cycleStart = null
         if (history.size > 1 && history.last().key == current?.key) history.removeLast()
         return history.lastOrNull() ?: current
     }
 
-    private val played = mutableSetOf<String>()
-
-    fun next(pool: List<BedTrack>, previous: BedTrack?): BedTrack? {
+    fun next(pool: List<BedTrack>): BedTrack? {
         val tracks = pool.distinctBy { it.key }
-        if (tracks.isEmpty()) return null
-        var fresh = tracks.filterNot { it.key in played }
-        if (fresh.isEmpty()) {
-            played.clear()
-            fresh = tracks.filter { it.key != previous?.key }.ifEmpty { tracks }
-        }
-        return fresh.random(random)
+        val fresh = tracks.filterNot { it.key in played }
+        val choices = fresh.ifEmpty { tracks.filterNot { it.key == lastHeard }.ifEmpty { tracks } }
+        return choices.randomOrNull(random).also { cycleStart = it?.key?.takeIf { fresh.isEmpty() } }
     }
 }
 

@@ -38,9 +38,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.atomic.AtomicLong
@@ -84,6 +87,8 @@ internal object Soundtrack {
     }
 
     private val jukebox = JukeboxController()
+    private val shuffle = SoundtrackQueue()
+    private val playback = Mutex()
     private val _queue = MutableStateFlow(jukebox.state())
     val queue: StateFlow<QueueState> = _queue.asStateFlow()
     private var tracks = emptyList<BedTrack>()
@@ -164,9 +169,21 @@ internal object Soundtrack {
         if (start == null) shuffle(Mode.Favorites) else edit { if (playFavorite(start)) requestPlayback() }
     }
 
-    suspend fun play(context: Context, pool: suspend () -> List<BedTrack>) = withContext(dispatcher) {
+    suspend fun play(context: Context, playerOpen: () -> Boolean, pool: suspend () -> List<BedTrack>) {
+        val enabled = Atmosphere.get(context).jukebox
+        enabled.collectLatest { on ->
+            if (on) withContext(dispatcher) {
+                playback.withLock { playEnabled(context, playerOpen, pool, enabled) }
+            }
+        }
+    }
+
+    private suspend fun playEnabled(
+        context: Context, playerOpen: () -> Boolean, pool: suspend () -> List<BedTrack>, enabled: StateFlow<Boolean>,
+    ) {
+        if (!enabled.value) return
         val app = context.applicationContext
-        val audio = app.getSystemService(AudioManager::class.java) ?: return@withContext
+        val audio = app.getSystemService(AudioManager::class.java) ?: return
         var focusLost = false
         val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
             .setAudioAttributes(attributes)
@@ -176,10 +193,10 @@ internal object Soundtrack {
                 if (change != AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) focusLost = change < 0
             }, handler)
             .build()
-        if (audio.requestAudioFocus(request) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return@withContext
+        if (audio.requestAudioFocus(request) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return
         val voices = mutableListOf<Voice>()
         try {
-            coroutineScope { conduct(app, pool, voices) { focusLost } }
+            coroutineScope { conduct(app, pool, voices, playerOpen, enabled) { focusLost } }
         } finally {
             engaged = false
             _nowPlaying.value = null
@@ -187,45 +204,51 @@ internal object Soundtrack {
             paused = false
             withContext(NonCancellable) {
                 var level = 1f
-                while (level > 0f && voices.any { it.playing }) {
+                while (enabled.value && level > 0f && voices.any { it.playing }) {
                     level = (level - TICK_MS.toFloat() / STOP_FADE_MS).coerceAtLeast(0f)
                     voices.forEach { it.scale(level) }
                     delay(TICK_MS)
                 }
                 voices.forEach(Voice::release)
+                silent.value = true
                 runCatching { audio.abandonAudioFocusRequest(request) }
             }
         }
     }
 
     private suspend fun CoroutineScope.conduct(
-        context: Context, pool: suspend () -> List<BedTrack>, voices: MutableList<Voice>, focusLost: () -> Boolean,
+        context: Context, pool: suspend () -> List<BedTrack>, voices: MutableList<Voice>,
+        playerOpen: () -> Boolean, enabled: StateFlow<Boolean>, focusLost: () -> Boolean,
     ) {
         val mixer = Mixer.get(context)
         val volume = Atmosphere.get(context).musicVolume
-        val shuffle = SoundtrackQueue()
         val settings = JukeboxCatalog.get(context).state
         val bed = BedLevel()
         var gapUntil = 0L
         var current: Voice? = null
         var next: Voice? = null
-        var previous: BedTrack? = null
+        var inPlayer = playerOpen()
         var retryAt = 0L
         var last = SystemClock.elapsedRealtime()
 
         suspend fun prepareNext(fadeInMs: Long, replay: BedTrack? = null): Voice? {
             val reservation = jukebox.next()
-            val track = reservation?.track ?: replay?.takeUnless { settings.value.excludes(it) } ?: run {
-                if (!jukebox.ambient || SystemClock.elapsedRealtime() < retryAt) return null
-                retryAt = SystemClock.elapsedRealtime() + RETRY_MS
-                val candidates = pool().filterNot { it.key in rejected || settings.value.excludes(it) }
-                if (!jukebox.ambient || requested) return null
-                shuffle.next(candidates, previous) ?: return null
+            val track = reservation?.track ?: replay?.takeIf {
+                !settings.value.excludes(it) && (!inPlayer || jukebox.available(it))
+            } ?: run {
+                val now = SystemClock.elapsedRealtime()
+                if (!jukebox.ambient || now < retryAt) return null
+                val candidates = if (inPlayer) tracks.filterNot { it.key in unavailable } else {
+                    retryAt = now + RETRY_MS
+                    pool().filterNot { it.key in rejected }
+                }
+                if (!jukebox.ambient || requested || inPlayer != playerOpen() || !enabled.value) return null
+                shuffle.next(candidates.filterNot(settings.value::excludes)) ?: return null
             }
-            if (reservation == null) previous = track
-            val voice = prepare(context, track, fadeInMs, reservation != null)
+            val fullLength = reservation != null || inPlayer
+            val voice = prepare(context, track, fadeInMs, fullLength)
             if (voice == null) {
-                if (reservation != null) {
+                if (fullLength) {
                     unavailable += track.key
                     refresh()
                 } else rejected += track.key
@@ -248,7 +271,7 @@ internal object Soundtrack {
         }
 
         fun reject(voice: Voice) {
-            if (voice.reservation != null) {
+            if (voice.fullLength) {
                 unavailable += voice.track.key
                 refresh()
             } else {
@@ -257,12 +280,20 @@ internal object Soundtrack {
             discard(voice)
         }
 
+        fun ambientExcluded(voice: Voice) =
+            settings.value.excludes(voice.track) || voice.fullLength && !jukebox.available(voice.track)
+
         fun stale(voice: Voice): Boolean {
-            val reservation = voice.reservation ?: return !jukebox.ambient || settings.value.excludes(voice.track)
+            val reservation = voice.reservation ?: return !jukebox.ambient || voice.fullLength != inPlayer || ambientExcluded(voice)
             return !jukebox.valid(reservation)
         }
 
-        while (true) {
+        while (enabled.value) {
+            val open = playerOpen()
+            if (inPlayer != open) {
+                inPlayer = open
+                retryAt = 0L
+            }
             next?.let { voice ->
                 if (stale(voice)) discard(voice)
                 else if (voice.failed) reject(voice)
@@ -271,7 +302,7 @@ internal object Soundtrack {
                 val excluded = when {
                     jukebox.mode != Mode.Manual || voice.fromFavorites -> !jukebox.accepts(voice.track)
                     voice.reservation != null -> !jukebox.available(voice.track)
-                    else -> settings.value.excludes(voice.track)
+                    else -> ambientExcluded(voice)
                 }
                 when {
                     !voice.confirmed && stale(voice) -> discard(voice)
@@ -329,7 +360,7 @@ internal object Soundtrack {
             silent.value = !running
 
             val base = MAX_GAIN * VolumeCurve.gain(volume.value) * mixer.gain(MixerChannel.MUSIC)
-            val audible = running && playing.ready
+            val audible = enabled.value && running && playing.ready
             playing.run(audible)
             if (audible && playing.playing && !playing.failed) {
                 if (!playing.confirmed && playing.producing) {
@@ -368,10 +399,10 @@ internal object Soundtrack {
         voices.remove(voice)
     }
 
-    private suspend fun CoroutineScope.prepare(context: Context, track: BedTrack, fadeInMs: Long, jukebox: Boolean): Voice? {
+    private fun CoroutineScope.prepare(context: Context, track: BedTrack, fadeInMs: Long, fullLength: Boolean): Voice? {
         val fade = TrackFade(fadeInMs)
-        val voice = if (track.file != null) NativeVoice.open(context, track, fade, jukebox)
-            else MediaVoice.open(context, track, fade, jukebox) ?: return null
+        val voice = if (track.file != null) NativeVoice.open(context, track, fade, fullLength)
+            else MediaVoice.open(context, track, fade, fullLength) ?: return null
         if (track.file == null) voice.loudness = launch {
             voice.correction = try {
                 JingleLoudness.gain(context, Uri.parse(track.uri), LOUDNESS_WINDOW_MS)
@@ -649,11 +680,16 @@ internal object Soundtrack {
                         voice.failed = true
                         return@Thread
                     }
+                    if (voice.released) {
+                        MusicNative.close(rom)
+                        return@Thread
+                    }
                     voice.album = rom
                     voice.stream = MusicNative.play(rom, track.file.orEmpty(), track.subsong, false)
                     val rate = if (voice.stream != 0L) MusicNative.rate(voice.stream) else 0
-                    if (rate <= 0) {
-                        voice.failed = true
+                    if (rate <= 0 || voice.released) {
+                        if (rate <= 0) voice.failed = true
+                        if (voice.stream != 0L) MusicNative.stop(voice.stream)
                         MusicNative.close(rom)
                         voice.album = 0L
                         return@Thread

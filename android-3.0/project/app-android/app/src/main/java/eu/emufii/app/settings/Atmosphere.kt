@@ -89,6 +89,14 @@ class Atmosphere private constructor(context: Context) {
         _music.value = value
     }
 
+    private val _jukebox = MutableStateFlow(prefs.getBoolean(KEY_JUKEBOX, true))
+    val jukebox: StateFlow<Boolean> = _jukebox.asStateFlow()
+
+    fun setJukebox(value: Boolean) {
+        prefs.edit { putBoolean(KEY_JUKEBOX, value) }
+        _jukebox.value = value
+    }
+
     private val _soundtrack = MutableStateFlow(prefs.getBoolean(KEY_SOUNDTRACK, true))
     val soundtrack: StateFlow<Boolean> = _soundtrack.asStateFlow()
 
@@ -153,6 +161,7 @@ class Atmosphere private constructor(context: Context) {
         private const val KEY_SOUND_FOLDER = "sound_folder"
         private const val KEY_MUSIC = "music"
         private const val KEY_MUSIC_VOLUME = "music_volume"
+        private const val KEY_JUKEBOX = "jukebox"
         private const val KEY_SOUNDTRACK = "soundtrack"
         private const val KEY_TRACK_TITLES = "track_titles"
         private const val KEY_JINGLE_REPO = "jingle_repo"

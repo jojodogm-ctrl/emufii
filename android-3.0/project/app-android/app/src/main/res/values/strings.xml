@@ -1173,6 +1173,8 @@
     <string name="atmo_sounds_folder_none">Choose a folder</string>
     <string name="atmo_music">Game music</string>
     <string name="atmo_music_body">Plays the selected game’s music or jingle once you pause on it.</string>
+    <string name="atmo_jukebox">Jukebox</string>
+    <string name="atmo_jukebox_body">Shows the Music tab and enables library soundtrack playback.</string>
     <string name="atmo_soundtrack">Library soundtrack</string>
     <string name="atmo_soundtrack_body">Plays your games’ themes one after another while you browse. The selected game’s jingle plays over it.</string>
     <string name="edit_music">Choose audio file</string>

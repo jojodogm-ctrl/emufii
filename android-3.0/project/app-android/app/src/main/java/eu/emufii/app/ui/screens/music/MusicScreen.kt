@@ -123,7 +123,9 @@ import eu.emufii.app.ui.tap
 import eu.emufii.app.ui.theme.InsetShape
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
@@ -185,15 +187,19 @@ internal fun SoundtrackHost(games: List<Rom>, library: State<AlbumIndex>, inLibr
     val plays = (inPlayer || inLibrary && audible) && musicOn && soundtrackOn && volume > 0 && !level.muted && level.percent > 0 &&
         launcherVisible && !SplashGate.pending
     val latest by rememberUpdatedState(games)
+    val playerOpen by rememberUpdatedState(inPlayer)
     LaunchedEffect(plays) {
-        if (plays) Soundtrack.play(context) { withContext(Dispatchers.IO) { soundtrackTracks(context, latest) } }
+        if (plays) Soundtrack.play(context, { playerOpen }) { withContext(Dispatchers.IO) { soundtrackTracks(context, latest) } }
     }
     val titlesOn by atmosphere.trackTitles.collectAsStateWithLifecycle()
     LaunchedEffect(library, titlesOn) {
         if (!titlesOn) return@LaunchedEffect
         snapshotFlow { library.value.albums }.collectLatest { albums ->
             while (true) {
-                for (album in albums) runCatching { TrackTitles.fetch(context, album) }
+                for (album in albums) {
+                    currentCoroutineContext().ensureActive()
+                    runCatching { TrackTitles.fetch(context, album) }
+                }
                 delay(TITLES_RETRY_MS)
             }
         }

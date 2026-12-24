@@ -129,6 +129,7 @@ import eu.emufii.app.session.usesClassicNetplay
 import eu.emufii.app.session.isAzaharEndpoint
 import eu.emufii.app.session.isAzaharRelayUnavailable
 import eu.emufii.app.session.isRoomCodeCollision
+import eu.emufii.app.settings.Atmosphere
 import eu.emufii.app.settings.SettingsStore
 import eu.emufii.app.tunnel.TunnelHolder
 import eu.emufii.app.tunnel.slotIsFree
@@ -369,12 +370,16 @@ private fun EmufiiAppContent(settings: SettingsStore) {
     val settingsStore = settings
     val romsRepo = remember { RomsRepository.get(context) }
     val profile by profileStore.profile.collectAsStateWithLifecycle()
+    val jukeboxEnabled by remember(context) { Atmosphere.get(context).jukebox }.collectAsStateWithLifecycle()
 
     var onProfilePage by rememberSaveable { mutableStateOf(false) }
     val screenNavigation = remember {
         PhysicalLaunchNavigationState<Screen>(if (onProfilePage) Screen.ProfileAndSettings else Screen.Library)
     }
     var screen by screenNavigation
+    LaunchedEffect(jukeboxEnabled, screen) {
+        if (!jukeboxEnabled && screen == Screen.Music) screen = Screen.Library
+    }
     // In composition, before the new screen's cursor lands: see `Sfx.settle`.
     var settledFor by remember { mutableStateOf<Screen?>(null) }
     if (settledFor != screen) {
@@ -1743,6 +1748,7 @@ private fun EmufiiAppContent(settings: SettingsStore) {
     }
 
     fun openTab(tab: ShellTab) {
+        if (tab == ShellTab.Music && !jukeboxEnabled) return
         // Friends is a panel over the current page, not a page.
         if (tab == ShellTab.Friends) {
             FriendsPopup.show()
@@ -1899,13 +1905,16 @@ private fun EmufiiAppContent(settings: SettingsStore) {
         ) {
         // `transitionSpec` is not a composable scope, so the flag is read here.
         val moving = rememberAnimationsEnabled()
-        val musicGames = libraryState?.scannedRoms?.collectAsStateWithLifecycle()?.value.orEmpty()
-        val musicEntries = libraryState?.roms?.collectAsStateWithLifecycle()?.value
+        val musicGames = if (jukeboxEnabled) libraryState?.scannedRoms?.collectAsStateWithLifecycle()?.value.orEmpty() else emptyList()
+        val musicEntries = if (jukeboxEnabled) libraryState?.roms?.collectAsStateWithLifecycle()?.value else null
         val musicFaces = remember(musicGames, musicEntries) { eu.emufii.app.ui.screens.music.musicGameFaces(musicGames, musicEntries.orEmpty()) }
-        val albumIndex = eu.emufii.app.ui.screens.music.rememberAlbumIndex(musicGames.takeIf { musicEntries != null })
-        val jukebox = eu.emufii.app.ui.screens.music.rememberJukebox(albumIndex)
-        eu.emufii.app.ui.screens.music.SoundtrackHost(musicGames, albumIndex, inLibrary = screen == Screen.Library, inPlayer = screen == Screen.Music)
-        eu.emufii.app.ui.screens.music.NowPlayingNotice(musicFaces, visible = screen == Screen.Library && libraryState?.adding?.value != true)
+        val jukebox = if (jukeboxEnabled) {
+            val albumIndex = eu.emufii.app.ui.screens.music.rememberAlbumIndex(musicGames.takeIf { musicEntries != null })
+            val library = eu.emufii.app.ui.screens.music.rememberJukebox(albumIndex)
+            eu.emufii.app.ui.screens.music.SoundtrackHost(musicGames, albumIndex, inLibrary = screen == Screen.Library, inPlayer = screen == Screen.Music)
+            eu.emufii.app.ui.screens.music.NowPlayingNotice(musicFaces, visible = screen == Screen.Library && libraryState?.adding?.value != true)
+            library
+        } else null
         val keptPlaces = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
         CompositionLocalProvider(LocalKeptPlaces provides keptPlaces) {
         pages.AnimatedContent(
@@ -2139,8 +2148,9 @@ private fun EmufiiAppContent(settings: SettingsStore) {
             friendRequests = if (emufiiOnline) friendRequests.size else 0,
             requestFrom = friendRequests.firstOrNull()?.takeIf { emufiiOnline }?.let { it.name?.takeIf(String::isNotBlank) ?: it.code },
             gameCount = libraryCount,
+            jukeboxEnabled = jukeboxEnabled,
             music = { active, close, opacity ->
-                eu.emufii.app.ui.screens.music.MusicIndex(jukebox.value, musicFaces, active, close, opacity)
+                if (jukebox != null) eu.emufii.app.ui.screens.music.MusicIndex(jukebox.value, musicFaces, active, close, opacity)
             },
         )
         // The page's cursor: over the page and the rail, under the status box, the popups and the notices.

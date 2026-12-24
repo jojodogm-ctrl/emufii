@@ -1171,6 +1171,8 @@
     <string name="atmo_sounds_folder_none">Choisir un dossier</string>
     <string name="atmo_music">Musique des jeux</string>
     <string name="atmo_music_body">Joue la musique ou le jingle du jeu quand tu t’arrêtes dessus.</string>
+    <string name="atmo_jukebox">Jukebox</string>
+    <string name="atmo_jukebox_body">Affiche l’onglet Musique et autorise la lecture de la bande-son de la bibliothèque.</string>
     <string name="atmo_soundtrack">Bande-son de la bibliothèque</string>
     <string name="atmo_soundtrack_body">Enchaîne les thèmes de tes jeux pendant que tu parcours la bibliothèque. Le jingle du jeu sélectionné passe par-dessus.</string>
     <string name="edit_music">Choisir un fichier audio</string>

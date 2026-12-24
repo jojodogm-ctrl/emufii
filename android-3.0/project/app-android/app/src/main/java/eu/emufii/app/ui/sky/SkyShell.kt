@@ -91,6 +91,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -290,10 +291,11 @@ internal fun SkyNavigation(
     friendRequests: Int = 0,
     requestFrom: String? = null,
     gameCount: Int? = null,
+    jukeboxEnabled: Boolean,
     music: @Composable (Boolean, () -> Unit, () -> Float) -> Unit,
 ) {
     val friendsOpen = FriendsPopup.open
-    val musicOpen = selected == ShellTab.Music && !friendsOpen && !profileMenu.open
+    val musicOpen = jukeboxEnabled && selected == ShellTab.Music && !friendsOpen && !profileMenu.open
     val panelOpen = profileMenu.open || friendsOpen || musicOpen
     val layout = LocalSkyLayout.current
     val nav = LocalShellNavigation.current
@@ -313,6 +315,7 @@ internal fun SkyNavigation(
     // Pages change with the cursor on the rail; ZR opens the notch's quick settings, as its key cap says.
     NavShortcut(NavKey.R2, enabled = visible && !panelOpen, global = true) { QuickPanel.toggle() }
     if (layout.hasRail) {
+        val tabs = remember(jukeboxEnabled) { RAIL_TABS.filter { jukeboxEnabled || it != ShellTab.Music } }
         val dual = eu.emufii.app.ui.dual.dualScreen()
         val hover = remember { MutableInteractionSource() }
         val hovered by hover.collectIsHoveredAsState()
@@ -357,7 +360,7 @@ internal fun SkyNavigation(
         ) {
             NavGroup(contain = NavAxis.Vertical, chrome = true) {
                 Row {
-                    Rail(layout, face, rail, hover, { focusInside = it }, selected, choose, profile, profileMenu,
+                    Rail(layout, face, rail, hover, { focusInside = it }, tabs, selected, choose, profile, profileMenu,
                         friendsScene, dismissFriends, returnTab, { returnTab = null }, music, dismissMusic,
                         visible, onlineFriends, friendRequests, requestFrom, gameCount, nav)
                     if (!panelOpen) LauncherVoice(Modifier.padding(start = 8.dp, top = railMargin() + 4.dp, end = 8.dp))
@@ -372,10 +375,10 @@ internal fun SkyNavigation(
             enter = fadeIn(beat(Beat.PAGE_IN, Ease.Dissolve, Beat.PAGE_OVERLAP)) + slideInVertically(beat(Beat.PAGE_IN + Beat.PAGE_OVERLAP)) { it / 2 },
             exit = fadeOut(beat(Beat.PAGE_OUT, Ease.Dissolve)) + slideOutVertically(beat(Beat.PAGE_OUT, Ease.Dissolve)) { it / 2 },
         ) {
-            BottomBar(if (friendsOpen) ShellTab.Friends else selected, choose, friendRequests, onlineFriends, nav) { musicAnchor = it }
+            BottomBar(if (friendsOpen) ShellTab.Friends else selected, choose, friendRequests, onlineFriends, nav, jukeboxEnabled) { musicAnchor = it }
         }
         val clock = rememberPopupClock(musicOpen)
-        if (visible && (musicOpen || !clock.gone)) {
+        if (jukeboxEnabled && visible && (musicOpen || !clock.gone)) {
             val close = { onSelect(ShellTab.Library) }
             NavLayer(onBack = close, active = musicOpen, modifier = Modifier.fillMaxSize()) {
                 RailPopupScrim({ clock.value }, close)
@@ -463,6 +466,7 @@ private fun Rail(
     rail: RailMotion,
     hover: MutableInteractionSource,
     onFocusInside: (Boolean) -> Unit,
+    tabs: List<ShellTab>,
     selected: ShellTab?,
     onSelect: (ShellTab) -> Unit,
     profile: Profile,
@@ -617,7 +621,7 @@ private fun Rail(
                         .graphicsLayer { alpha = minOf(railListOpacity(rail.panel), musicIdentityOpacity(rail.music.floatValue)) }
                 ) {
                     CompositionLocalProvider(LocalNavHold provides tabHold) {
-                        RailTabs(selected, onSelect, online, tabLabels, { tabOpened }, friendRequests, nav, stay) { tab ->
+                        RailTabs(tabs, selected, onSelect, online, tabLabels, { tabOpened }, friendRequests, nav, stay) { tab ->
                             RailValue(tab, gameCount, sessions, onlineFriends, friendRequests, requestFrom)
                         }
                         RailFoot(online, tabLabels, { tabOpened }, foot)
@@ -645,7 +649,7 @@ private fun Rail(
                     .width(profileWidth).graphicsLayer { alpha = railFaceOpacity(rail.friends.floatValue) },
                 onDismiss = dismissFriends,
             )
-            if (railShown && (musicOpen || rail.music.floatValue > 0f)) {
+            if (ShellTab.Music in tabs && railShown && (musicOpen || rail.music.floatValue > 0f)) {
                 val hold = remember(rail) { derivedStateOf { rail.music.floatValue < 0.80f } }
                 NavLayer(
                     onBack = dismissMusic, active = musicOpen, exitCursorAlpha = { railExitCursorAlpha(rail.music.floatValue) },
@@ -664,6 +668,7 @@ private fun Rail(
 
 @Composable
 private fun ColumnScope.RailTabs(
+    availableTabs: List<ShellTab>,
     selected: ShellTab?,
     onSelect: (ShellTab) -> Unit,
     online: Boolean,
@@ -675,7 +680,7 @@ private fun ColumnScope.RailTabs(
     value: @Composable (ShellTab) -> Unit,
 ) {
     val divider = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.26f)
-    val tabs = RAIL_TABS.size
+    val tabs = availableTabs.size
     val extraGap = 3.dp * opened()
     val gapRoom = extraGap * (tabs - 1)
     BoxWithConstraints(
@@ -700,26 +705,28 @@ private fun ColumnScope.RailTabs(
         val gap = baseGap + extraGap
         Box(Modifier.heightIn(max = (line + gap) * tabs).fillMaxHeight(), contentAlignment = Alignment.Center) {
             Column(Modifier.fillMaxWidth()) {
-                RAIL_TABS.forEachIndexed { index, tab ->
-                    AnimatedVisibility(
-                        visible = online || !tab.online,
-                        enter = expandVertically(tween(TAB_FOLD_MS, easing = FaceEase)) + fadeIn(tween(TAB_FOLD_MS)),
-                        exit = shrinkVertically(tween(TAB_FOLD_MS, easing = FaceEase)) + fadeOut(tween(TAB_FOLD_MS / 2)),
-                    ) {
-                        Box((if (tab == ShellTab.Friends) Modifier.friendsAnchor() else Modifier)
-                            .padding(top = if (index == 0) 0.dp else gap)) {
-                            RailItem(
-                                tab = tab,
-                                selected = tab == selected,
-                                labels = labels,
-                                opened = opened,
-                                badge = if (tab == ShellTab.Friends) friendRequests else 0,
-                                requester = nav?.selectedItem?.takeIf { tab == selected },
-                                stay = stay,
-                                height = line,
-                                onClick = { onSelect(tab) }
-                            ) {
-                                value(tab)
+                availableTabs.forEachIndexed { index, tab ->
+                    key(tab) {
+                        AnimatedVisibility(
+                            visible = online || !tab.online,
+                            enter = expandVertically(tween(TAB_FOLD_MS, easing = FaceEase)) + fadeIn(tween(TAB_FOLD_MS)),
+                            exit = shrinkVertically(tween(TAB_FOLD_MS, easing = FaceEase)) + fadeOut(tween(TAB_FOLD_MS / 2)),
+                        ) {
+                            Box((if (tab == ShellTab.Friends) Modifier.friendsAnchor() else Modifier)
+                                .padding(top = if (index == 0) 0.dp else gap)) {
+                                RailItem(
+                                    tab = tab,
+                                    selected = tab == selected,
+                                    labels = labels,
+                                    opened = opened,
+                                    badge = if (tab == ShellTab.Friends) friendRequests else 0,
+                                    requester = nav?.selectedItem?.takeIf { tab == selected },
+                                    stay = stay,
+                                    height = line,
+                                    onClick = { onSelect(tab) }
+                                ) {
+                                    value(tab)
+                                }
                             }
                         }
                     }
@@ -1199,6 +1206,7 @@ private fun BottomBar(
     friendRequests: Int,
     onlineFriends: Int,
     nav: ShellNavigation?,
+    jukeboxEnabled: Boolean,
     onMusicAnchor: (Rect) -> Unit,
 ) {
     val safe = safePadding()
@@ -1226,20 +1234,22 @@ private fun BottomBar(
                     Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    ShellTab.entries.filter { online || !it.online }.forEach { tab ->
-                        BarItem(
-                            tab = tab,
-                            selected = tab == selected,
-                            badge = if (tab == ShellTab.Friends) friendRequests else 0,
-                            dot = tab == ShellTab.Friends && onlineFriends > 0,
-                            requester = nav?.selectedItem?.takeIf { tab == selected },
-                            onClick = { onSelect(tab) },
-                            modifier = Modifier.weight(1f).then(when (tab) {
-                                ShellTab.Friends -> Modifier.friendsAnchor()
-                                ShellTab.Music -> Modifier.onGloballyPositioned { onMusicAnchor(it.boundsInRoot()) }
-                                else -> Modifier
-                            })
-                        )
+                    ShellTab.entries.filter { (online || !it.online) && (jukeboxEnabled || it != ShellTab.Music) }.forEach { tab ->
+                        key(tab) {
+                            BarItem(
+                                tab = tab,
+                                selected = tab == selected,
+                                badge = if (tab == ShellTab.Friends) friendRequests else 0,
+                                dot = tab == ShellTab.Friends && onlineFriends > 0,
+                                requester = nav?.selectedItem?.takeIf { tab == selected },
+                                onClick = { onSelect(tab) },
+                                modifier = Modifier.weight(1f).then(when (tab) {
+                                    ShellTab.Friends -> Modifier.friendsAnchor()
+                                    ShellTab.Music -> Modifier.onGloballyPositioned { onMusicAnchor(it.boundsInRoot()) }
+                                    else -> Modifier
+                                })
+                            )
+                        }
                     }
                     if (online) Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                         VpsLamp(dotSize = 12.dp, label = LampLabel.LATENCY)

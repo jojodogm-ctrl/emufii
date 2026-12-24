@@ -37,7 +37,7 @@ class JukeboxControllerTest {
         repeat(10) {
             val cycle = mutableSetOf<BedTrack>()
             repeat(songs.size) {
-                val track = checkNotNull(background.next(songs + a, previous))
+                val track = checkNotNull(background.next(songs + a))
                 assertNotEquals(previous, track)
                 assertTrue(cycle.add(track))
                 background.heard(track)
@@ -45,6 +45,15 @@ class JukeboxControllerTest {
             }
             assertEquals(songs.toSet(), cycle)
         }
+    }
+
+    @Test fun anUnheardPreloadDoesNotResetTheShuffleWhenTheCatalogGrows() {
+        val background = SoundtrackQueue(Random(31))
+        repeat(songs.size) { background.heard(checkNotNull(background.next(songs))) }
+        assertTrue(background.next(songs) in songs)
+        assertEquals(local, background.next(songs + local))
+        background.heard(local)
+        assertTrue(background.next(songs + local) in songs)
     }
 
     @Test fun everySubsongAndFileParticipatesExactlyOncePerCycle() {
@@ -271,6 +280,29 @@ class JukeboxControllerTest {
         assertEquals(preview.map { it.key }, queue.state().upcoming.map { it.key })
         assertEquals(updated, queue.playNext())
         assertFalse(queue.state().upcoming.any { it.key == first.key || it.key == updated.key })
+    }
+
+    @Test fun reorderingTheCatalogKeepsTheShuffleAndItsPreload() {
+        val queue = controller()
+        queue.select(Mode.All)
+        queue.playNext()
+        val preview = queue.state().upcoming
+        val pending = checkNotNull(queue.next())
+        queue.update((songs + local).reversed(), favorites, setOf(local.key))
+        assertTrue(queue.valid(pending))
+        assertEquals(preview, queue.state().upcoming)
+        for (track in preview) assertEquals(track, queue.playNext())
+    }
+
+    @Test fun indexingNewTracksKeepsAnExplicitSelectionButDroppingItCancelsPlayback() {
+        val queue = controller()
+        queue.select(Mode.Favorites)
+        assertTrue(queue.jump(a[1]))
+        val pending = checkNotNull(queue.next())
+        queue.update(songs + local, favorites + b[1].key, setOf(local.key))
+        assertTrue(queue.valid(pending))
+        queue.update(songs + local, favorites - a[1].key, setOf(local.key))
+        assertFalse(queue.heard(pending))
     }
 
     @Test fun previewingTheNextCycleDoesNotConsumeItAcrossModes() {
