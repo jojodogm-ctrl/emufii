@@ -44,8 +44,8 @@ class NitroTexturesTest {
     private fun texture(format: Int, model: Boolean = false): ByteArray {
         val tex = 24
         val dict = 0x3C
-        val paletteDict = 0x64
-        val pixels = 0x88
+        val paletteDict = 0x68
+        val pixels = 0x94
         val index = pixels + 128
         val colors = index + 8
         val length = colors + 8
@@ -57,10 +57,10 @@ class NitroTexturesTest {
         fun short(at: Int, value: Int) { data.putShort(at, value.toShort()) }
         fun dictionary(at: Int, stride: Int, name: String) {
             data.put(at + 1, 1)
-            short(at + 2, 32 + stride)
-            short(at + 12, stride)
-            short(at + 14, 4 + stride)
-            tag(at + 16 + stride, name)
+            short(at + 2, 36 + stride)
+            short(at + 16, stride)
+            short(at + 18, 4 + stride)
+            tag(at + 20 + stride, name)
         }
         tag(0, if (model) "BMD0" else "BTX0")
         short(12, 16)
@@ -78,7 +78,7 @@ class NitroTexturesTest {
         short(tex + 0x34, paletteDict)
         data.putInt(tex + 0x38, colors)
         dictionary(tex + dict, 8, "texture")
-        data.putInt(tex + dict + 16, (format shl 26) or (1 shl 29))
+        data.putInt(tex + dict + 20, (format shl 26) or (1 shl 29))
         dictionary(tex + paletteDict, 4, "texture_pl")
         short(tex + colors, 31)
         short(tex + colors + 2, 31 shl 5)

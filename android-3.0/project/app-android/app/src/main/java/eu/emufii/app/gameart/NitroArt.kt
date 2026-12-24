@@ -70,9 +70,10 @@ internal class NitroArt(private val fs: NitroFs) {
         val data = file(candidate.tiles) ?: return emptyList()
         val images = ArrayList<ArtImage>()
         var budget = MAX_PIXELS
+        val maxSide = if (candidate.texture) NitroTextures.MAX_SIDE else Raster.MAX_SIDE
         fun keep(id: String, raster: Raster?) {
             if (raster == null || raster.width < MIN_SIDE || raster.height < MIN_SIDE) return
-            if (raster.width > Raster.MAX_SIDE || raster.height > Raster.MAX_SIDE || raster.pixels.all { it == 0 }) return
+            if (raster.width > maxSide || raster.height > maxSide || raster.pixels.all { it == 0 }) return
             val mark = fingerprint(raster)
             if (mark in seen) return
             if (seen.size < MAX_REMEMBERED) seen += mark

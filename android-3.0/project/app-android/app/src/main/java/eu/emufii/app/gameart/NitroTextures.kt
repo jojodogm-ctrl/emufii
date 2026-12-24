@@ -22,7 +22,7 @@ internal object NitroTextures {
             val format = flags ushr 26 and 7
             val width = 8 shl (flags ushr 20 and 7)
             val height = 8 shl (flags ushr 23 and 7)
-            if (format == 0 || width > Raster.MAX_SIDE || height > Raster.MAX_SIDE) continue
+            if (format == 0 || width > MAX_SIDE || height > MAX_SIDE) continue
             val texture = Texture(format, width, height, (flags and 0xFFFF) * 8, flags and (1 shl 29) != 0)
             val choices = if (format == 7) listOf(Palette("", 0)) else matchingPalettes(entry.name, palettes)
             for (palette in choices) {
@@ -57,7 +57,7 @@ internal object NitroTextures {
             if (at < HEADER || !holds(at.toLong(), 12)) return emptyList()
             val count = byte(at + 1)
             val size = short(at + 2)
-            val header = at + 8 + count * 4
+            val header = at + 12 + count * 4
             if (!holds(at.toLong(), size) || header + 4 > at + size || short(header) != stride) return emptyList()
             val values = header + 4
             val names = header + short(header + 2)
@@ -152,6 +152,7 @@ internal object NitroTextures {
         return (255 shl 24) or channel(16) or channel(8) or channel(0)
     }
 
+    const val MAX_SIDE = 1024
     private const val HEADER = 0x3C
     private val BITS = intArrayOf(0, 8, 2, 4, 8, 2, 8, 16)
 }
