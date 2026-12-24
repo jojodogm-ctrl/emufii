@@ -1,6 +1,5 @@
 package eu.emufii.app.retro
 
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -41,6 +40,9 @@ import eu.emufii.app.library.Console
 import eu.emufii.app.psp.HOST_SENTINEL
 import eu.emufii.app.session.RomRef
 import eu.emufii.app.settings.SettingsStore
+import eu.emufii.app.ui.components.Question
+import eu.emufii.app.ui.components.QuestionHost
+import eu.emufii.app.ui.sky.SkyButtonKind
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.CountDownLatch
@@ -63,8 +65,8 @@ class RetroActivity : ComponentActivity() {
     private var linkPlay by mutableStateOf<LinkPlay?>(null)
     private var menuOpen by mutableStateOf(false)
     private var linkMode: LinkMode? = null
-    private var firmwareDialog: AlertDialog? = null
-    private var freshDialog: AlertDialog? = null
+    private val questions by lazy { QuestionHost(this) }
+    private var askingFresh = false
     private lateinit var system: RetroSystem
     private lateinit var surface: SurfaceView
     private lateinit var status: TextView
@@ -154,6 +156,7 @@ class RetroActivity : ComponentActivity() {
             }
             root.addView(companionButton, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.RIGHT))
         }
+        root.addView(questions.view)
         setContentView(root)
         // After setContentView: before it the decor view has no insets controller to hide the bars with.
         WindowInsetsControllerCompat(window, window.decorView).apply {
@@ -191,7 +194,7 @@ class RetroActivity : ComponentActivity() {
         linkMode = room.mode
         if (room.mode == LinkMode.SINGLE) return chooseBios()
         if (room.mode == LinkMode.WIRELESS) return startStandard()
-        val play = LinkPlay(this, surface, status, system.console, room, code, host,
+        val play = LinkPlay(this, surface, status, questions, system.console, room, code, host,
             intent.getStringExtra(EXTRA_FILENAME), intent.getStringExtra(EXTRA_LINK_PARTNER)?.let(Uri::parse),
             intent.getStringExtra(EXTRA_LINK_PARTNER_NAME), intent.getStringExtra(EXTRA_LINK_SUBNET))
         linkPlay = play
@@ -200,17 +203,14 @@ class RetroActivity : ComponentActivity() {
 
     private fun chooseBios(invalid: Boolean = false) {
         val message = if (invalid) R.string.link_invalid_bios else R.string.link_single_info
-        firmwareDialog = AlertDialog.Builder(this)
-            .setTitle(R.string.link_single)
-            .setMessage(message)
-            .setOnCancelListener { finish() }
-            .setNegativeButton(android.R.string.cancel) { _, _ -> finish() }
-            .setPositiveButton(R.string.link_pick_bios) { _, _ ->
+        questions.ask(Question(getString(R.string.link_single), getString(message), listOf(
+            Question.Answer(getString(android.R.string.cancel), run = ::finish),
+            Question.Answer(getString(R.string.link_pick_bios), SkyButtonKind.Primary) {
                 val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE)
                 runCatching { startActivityForResult(pick, PICK_LINK_BIOS) }
                     .onFailure { refuse(getString(R.string.link_invalid_bios)) }
-            }
-            .show()
+            },
+        ), onBack = ::finish))
     }
 
     private fun readBios(uri: Uri) {
@@ -432,17 +432,16 @@ class RetroActivity : ComponentActivity() {
         val e = engine ?: return
         val s = e.status()
         if (s.phase == RetroEngine.Phase.CONFIRM_FRESH) {
-            if (freshDialog == null && !isFinishing && !destroyed.get()) {
-                freshDialog = AlertDialog.Builder(this)
-                    .setMessage(R.string.retro_progress_differs)
-                    .setPositiveButton(R.string.retro_play_unsaved) { _, _ -> engine?.voteForFreshStart(true) }
-                    .setNegativeButton(android.R.string.cancel) { _, _ -> engine?.voteForFreshStart(false) }
-                    .setCancelable(false)
-                    .show()
+            if (!askingFresh && !isFinishing && !destroyed.get()) {
+                askingFresh = true
+                questions.ask(Question(getString(R.string.retro_progress_title), getString(R.string.retro_progress_differs), listOf(
+                    Question.Answer(getString(android.R.string.cancel)) { engine?.voteForFreshStart(false) },
+                    Question.Answer(getString(R.string.retro_play_unsaved), SkyButtonKind.Primary) { engine?.voteForFreshStart(true) },
+                )))
             }
-        } else {
-            freshDialog?.dismiss()
-            freshDialog = null
+        } else if (askingFresh) {
+            askingFresh = false
+            questions.clear()
         }
         status.text = when (s.phase) {
             RetroEngine.Phase.CONFIRM_FRESH -> getString(R.string.retro_waiting_players)
@@ -683,10 +682,6 @@ class RetroActivity : ComponentActivity() {
         destroyed.set(true)
         linkPlay?.close()
         linkPlay = null
-        firmwareDialog?.dismiss()
-        firmwareDialog = null
-        freshDialog?.dismiss()
-        freshDialog = null
         surfaceReady.countDown()
         val closing = engine
         engine = null

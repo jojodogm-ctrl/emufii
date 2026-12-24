@@ -1,7 +1,6 @@
 package eu.emufii.app.retro
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
 import android.os.Handler
@@ -10,10 +9,13 @@ import android.os.SystemClock
 import android.view.SurfaceView
 import android.view.View
 import android.widget.TextView
-import android.widget.Toast
 import eu.emufii.app.BuildConfig
 import eu.emufii.app.R
 import eu.emufii.app.library.Console
+import eu.emufii.app.ui.components.Question
+import eu.emufii.app.ui.components.QuestionHost
+import eu.emufii.app.ui.notify.Notices
+import eu.emufii.app.ui.sky.SkyButtonKind
 import eu.emufii.app.wg.EmufiiWgManager
 import eu.emufii.app.wg.WgState
 import java.io.Closeable
@@ -24,6 +26,7 @@ internal class LinkPlay(
     private val activity: Activity,
     private val surface: SurfaceView,
     private val status: TextView,
+    private val questions: QuestionHost,
     console: Console,
     private val room: LinkRoom,
     private val code: String,
@@ -38,7 +41,6 @@ internal class LinkPlay(
     private val game = if (host) room.host else room.guest
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
-    private var dialog: AlertDialog? = null
     private var source: Uri? = null
     private var save: LinkBattery? = null
     @Volatile private var updated: ByteArray? = null
@@ -46,6 +48,7 @@ internal class LinkPlay(
     private var writing = false
     private var peerReady = false
     private var lastReady: Boolean? = null
+    private var noting = false
     private var playback: LinkPlayback? = null
     @Volatile private var closed = false
     @Volatile private var channel: LinkConnection? = null
@@ -56,10 +59,11 @@ internal class LinkPlay(
     private fun title() =
         activity.getString(R.string.link_snapshot_title, game.name, if (game.french) "FR" else "EN")
 
-    private fun show(builder: AlertDialog.Builder) {
-        dialog?.dismiss()
-        dialog = builder.setTitle(title()).show()
-    }
+    private fun ask(message: String, vararg answers: Question.Answer, onBack: (() -> Unit)? = activity::finish) =
+        questions.ask(Question(title(), message, answers.asList(), onBack))
+
+    private fun answer(label: Int, kind: SkyButtonKind = SkyButtonKind.Ghost, run: () -> Unit) =
+        Question.Answer(activity.getString(label), kind, run)
 
     private fun text(vararg ids: Int) = ids.joinToString("\n\n") { activity.getString(it) }
 
@@ -72,11 +76,9 @@ internal class LinkPlay(
         val message = text(R.string.link_import,
             if (host) R.string.link_trade_host else R.string.link_trade_guest,
             R.string.link_trade_preserve)
-        show(AlertDialog.Builder(activity)
-            .setMessage(if (error == null) message else text(error) + "\n\n" + message)
-            .setOnCancelListener { activity.finish() }
-            .setNegativeButton(android.R.string.cancel) { _, _ -> activity.finish() }
-            .setPositiveButton(R.string.link_pick_save) { _, _ ->
+        ask(if (error == null) message else text(error) + "\n\n" + message,
+            answer(android.R.string.cancel, run = activity::finish),
+            answer(R.string.link_pick_save, SkyButtonKind.Primary) {
                 pick(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"), IMPORT)
             })
     }
@@ -107,11 +109,9 @@ internal class LinkPlay(
                 save = requireNotNull(files.read(uri) { LinkBattery.read(kind, it) })
                 post {
                     val share = if (host) R.string.link_trade_host else R.string.link_trade_guest
-                    show(AlertDialog.Builder(activity)
-                        .setMessage(text(share, R.string.link_trade_hint, R.string.link_trade_preserve))
-                        .setOnCancelListener { activity.finish() }
-                        .setNegativeButton(android.R.string.cancel) { _, _ -> activity.finish() }
-                        .setPositiveButton(if (host) R.string.link_host_ready else R.string.link_guest_ready) { _, _ -> begin() })
+                    ask(text(share, R.string.link_trade_hint, R.string.link_trade_preserve),
+                        answer(android.R.string.cancel, run = activity::finish),
+                        answer(if (host) R.string.link_host_ready else R.string.link_guest_ready, SkyButtonKind.Primary, ::begin))
                 }
             } catch (_: Exception) {
                 post { start(R.string.link_invalid_save) }
@@ -164,6 +164,7 @@ internal class LinkPlay(
                 }
                 post {
                     playing = false
+                    endNote()
                     status.visibility = View.GONE
                     exportDialog()
                 }
@@ -203,6 +204,7 @@ internal class LinkPlay(
     }
 
     private fun showReadiness() {
+        if (noting) return
         val message = when {
             ready -> R.string.link_ready
             peerReady -> R.string.link_peer_ready
@@ -212,13 +214,26 @@ internal class LinkPlay(
         if (message != null) status.setText(message)
     }
 
+    private val noted = Runnable {
+        noting = false
+        showReadiness()
+    }
+
+    private fun endNote() {
+        noting = false
+        main.removeCallbacks(noted)
+    }
+
     override fun retry() {
         ready = false
         lastReady = null
         post {
             peerReady = false
-            showReadiness()
-            Toast.makeText(activity, R.string.link_no_trade, Toast.LENGTH_LONG).show()
+            endNote()
+            noting = true
+            status.setText(R.string.link_no_trade)
+            status.visibility = View.VISIBLE
+            main.postDelayed(noted, NOTE_MS)
         }
     }
 
@@ -226,30 +241,26 @@ internal class LinkPlay(
         if (writing) return
         if (updated != null) return exportDialog()
         if (!playing) return activity.finish()
-        val builder = AlertDialog.Builder(activity)
-            .setMessage(if (ready) R.string.link_ready else R.string.link_finish_check)
-            .setNegativeButton(R.string.link_discard) { _, _ -> activity.finish() }
-            .setNeutralButton(R.string.link_keep_playing) { _, _ ->
-                ready = false
-                showReadiness()
-            }
-        if (!ready) builder.setPositiveButton(R.string.link_finish) { _, _ ->
-            ready = true
+        val discard = answer(R.string.link_discard, SkyButtonKind.Danger, activity::finish)
+        val keep = answer(R.string.link_keep_playing) {
+            ready = false
             showReadiness()
         }
-        show(builder)
+        if (ready) ask(text(R.string.link_ready), discard, keep, onBack = {})
+        else ask(text(R.string.link_finish_check), discard, keep, answer(R.string.link_finish, SkyButtonKind.Primary) {
+            ready = true
+            showReadiness()
+        }, onBack = {})
     }
 
     private fun exportDialog(failed: Boolean = false) {
-        show(AlertDialog.Builder(activity)
-            .setMessage(if (failed) R.string.link_export_failed else R.string.link_export_info)
-            .setCancelable(false)
-            .setNegativeButton(R.string.link_discard) { _, _ -> activity.finish() }
-            .setPositiveButton(R.string.link_export) { _, _ ->
+        ask(text(if (failed) R.string.link_export_failed else R.string.link_export_info),
+            answer(R.string.link_discard, SkyButtonKind.Danger, activity::finish),
+            answer(R.string.link_export, SkyButtonKind.Primary) {
                 val name = "${game.id}-trade-${System.currentTimeMillis()}.sav"
                 pick(Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/octet-stream")
                     .putExtra(Intent.EXTRA_TITLE, name), EXPORT)
-            })
+            }, onBack = null)
     }
 
     private fun export(uri: Uri) {
@@ -260,7 +271,7 @@ internal class LinkPlay(
             post {
                 writing = false
                 if (result.isSuccess) {
-                    Toast.makeText(activity, R.string.link_export_ok, Toast.LENGTH_SHORT).show()
+                    Notices.success(activity.getString(R.string.link_export_ok))
                     activity.finish()
                 } else exportDialog(true)
             }
@@ -269,7 +280,8 @@ internal class LinkPlay(
 
     private fun fail(message: Int) {
         playing = false
-        dialog?.dismiss()
+        endNote()
+        questions.clear()
         status.setText(message)
         status.visibility = View.VISIBLE
     }
@@ -282,7 +294,7 @@ internal class LinkPlay(
     override fun close() {
         closed = true
         channel?.close()
-        dialog?.dismiss()
+        questions.clear()
         main.removeCallbacksAndMessages(null)
         worker.execute {
             clearInput()
@@ -295,5 +307,6 @@ internal class LinkPlay(
     companion object {
         private const val IMPORT = 1081
         private const val EXPORT = 1082
+        private const val NOTE_MS = 3_500L
     }
 }

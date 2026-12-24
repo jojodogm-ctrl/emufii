@@ -1636,6 +1636,7 @@
     <string name="retro_rom_unreadable">Can\'t read the game: %1$s</string>
     <string name="retro_core_refused">The emulator refused the game: %1$s</string>
     <string name="retro_session_refused">Session refused: %1$s</string>
+    <string name="retro_progress_title">Different progress</string>
     <string name="retro_progress_differs">Progress in this room differs between devices. If everyone agrees, you can start a new round without saving. Existing saves will stay on each device.</string>
     <string name="retro_play_unsaved">Play without saving</string>
     <string name="retro_waiting_players">Waiting for the other players…</string>

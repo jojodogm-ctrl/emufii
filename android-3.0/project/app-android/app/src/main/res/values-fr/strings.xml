@@ -1635,6 +1635,7 @@
     <string name="retro_rom_unreadable">Impossible de lire le jeu : %1$s</string>
     <string name="retro_core_refused">L\'émulateur a refusé le jeu : %1$s</string>
     <string name="retro_session_refused">Session refusée : %1$s</string>
+    <string name="retro_progress_title">Progression différente</string>
     <string name="retro_progress_differs">La progression dans ce salon diffère selon les appareils. Si tout le monde est d’accord, vous pouvez démarrer une manche sans sauvegarder. Vos sauvegardes restent sur vos appareils.</string>
     <string name="retro_play_unsaved">Jouer sans sauvegarder</string>
     <string name="retro_waiting_players">En attente des autres joueurs…</string>
