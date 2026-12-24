@@ -147,4 +147,6 @@
     <string name="paint_event">Le haut-parleur repère ce bruitage uniquement dans l’éditeur.</string>
     <string name="paint_back">Fond</string>
     <string name="paint_front">Premier plan</string>
+    <string name="paint_pin_action">Épingler %1$s</string>
+    <string name="paint_unpin">Détacher %1$s</string>
 </resources>

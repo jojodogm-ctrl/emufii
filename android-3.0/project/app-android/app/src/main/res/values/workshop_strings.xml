@@ -147,4 +147,6 @@
     <string name="paint_event">The speaker marks this sound in the editor only.</string>
     <string name="paint_back">Background</string>
     <string name="paint_front">Foreground</string>
+    <string name="paint_pin_action">Pin %1$s</string>
+    <string name="paint_unpin">Unpin %1$s</string>
 </resources>

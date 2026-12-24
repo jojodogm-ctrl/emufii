@@ -1,5 +1,18 @@
 package eu.emufii.app.ui.screens.settings
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
@@ -54,7 +67,12 @@ import eu.emufii.app.ui.wallpaper.ModelArt
 import eu.emufii.app.ui.wallpaper.SavedStrip
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlinx.coroutines.delay
+import eu.emufii.app.gameart.wavePreview
+import eu.emufii.app.ui.Motion
+import eu.emufii.app.ui.rememberAnimationsEnabled
+import eu.emufii.app.ui.wallpaper.ClipPlayer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
 private val corner = RoundedCornerShape(18.dp)
@@ -102,7 +120,7 @@ private fun Swatch(store: ThemeArtStore, item: ThemeArtAsset, active: Boolean, p
                 SettingGlyphIcon(SettingGlyph.Sound, mint, Modifier.align(Alignment.Center).scale(pulse))
             }
             item.ext == "obj" -> ModelArt(file, Modifier.fillMaxSize())
-            item.ticks.isNotEmpty() -> SavedStrip(file, item.ticks, Modifier.fillMaxSize(), active)
+            item.ticks.isNotEmpty() -> SavedStrip(file, item.ticks, Modifier.fillMaxSize(), active && rememberAnimationsEnabled())
             else -> AsyncImage(file, item.label, Modifier.fillMaxSize())
         }
     }
@@ -116,17 +134,8 @@ internal fun PaintStudio(host: SettingsHost, close: () -> Unit) {
     val original = remember { project.layers.filter { it.theme == theme } }
     val art = project.assets
     val player = rememberClipPlayer()
-    var hearing by remember { mutableStateOf<String?>(null) }
-    var audition by remember { mutableIntStateOf(0) }
-    LaunchedEffect(audition) {
-        if (audition > 0) {
-            delay(550)
-            hearing = null
-        }
-    }
+    val moving = rememberAnimationsEnabled()
     fun listen(item: ThemeArtAsset) {
-        audition++
-        hearing = item.id
         player.play(store.picture(item))
     }
     var sounds by remember { mutableStateOf(false) }
@@ -217,7 +226,7 @@ internal fun PaintStudio(host: SettingsHost, close: () -> Unit) {
                     Box(Modifier.weight(1f)) {
                         Strip {
                             pins.mapNotNull(project::asset).forEach { item ->
-                                Swatch(store, item, assetId == item.id, hearing == item.id) {
+                                Swatch(store, item, assetId == item.id, player.playing == store.picture(item)) {
                                     if (item.ext == "wav") listen(item)
                                     assetId = item.id
                                     tool = Brush.Paint
@@ -367,21 +376,26 @@ internal fun PaintStudio(host: SettingsHost, close: () -> Unit) {
                             }
                         }
                     }
-                    if (rules) Column(Modifier.width(208.dp).then(frost).padding(8.dp).verticalScroll(rememberScrollState()), Arrangement.spacedBy(5.dp)) {
-                        Text(chosen?.label.orEmpty(), color = ink, fontWeight = FontWeight.Bold, maxLines = 1)
-                        if (!soundOnly) {
-                            val clips = pins.mapNotNull(project::asset).filter { it.ext == "wav" }
-                            if (clips.isNotEmpty()) Strip {
-                                clips.forEach { clip ->
-                                    val linked = subject.sound == clip.id
-                                    Chip((if (linked) "✓ " else "♫ ") + clip.label, linked) {
-                                        if (!linked) listen(clip)
-                                        update(subject.copy(sound = if (linked) null else clip.id))
+                    AnimatedVisibility(rules,
+                        enter = if (moving) expandHorizontally(Motion.enter()) + fadeIn() else EnterTransition.None,
+                        exit = if (moving) shrinkHorizontally(Motion.exit()) + fadeOut() else ExitTransition.None,
+                    ) {
+                        Column(Modifier.width(208.dp).then(frost).padding(8.dp).verticalScroll(rememberScrollState()), Arrangement.spacedBy(5.dp)) {
+                            Text(chosen?.label.orEmpty(), color = ink, fontWeight = FontWeight.Bold, maxLines = 1)
+                            if (!soundOnly) {
+                                val clips = pins.mapNotNull(project::asset).filter { it.ext == "wav" }
+                                if (clips.isNotEmpty()) Strip {
+                                    clips.forEach { clip ->
+                                        val linked = subject.sound == clip.id
+                                        Chip((if (linked) "✓ " else "♫ ") + clip.label, linked) {
+                                            if (!linked) listen(clip)
+                                            update(subject.copy(sound = if (linked) null else clip.id))
+                                        }
                                     }
                                 }
                             }
+                            PaintRules(subject, project, chosen, ::update)
                         }
-                        PaintRules(subject, project, chosen, ::update)
                     }
                 }
                 Row(frost.align(Alignment.CenterHorizontally).padding(5.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
@@ -432,46 +446,123 @@ internal fun PaintStudio(host: SettingsHost, close: () -> Unit) {
                 }
             }
             Box(Modifier.fillMaxSize().padding(top = 74.dp, start = 10.dp, end = 10.dp, bottom = 10.dp)) {
-                if (bank) {
+                AnimatedVisibility(bank, Modifier.align(Alignment.TopCenter),
+                    enter = if (moving) fadeIn(tween(160)) + slideInVertically(Motion.morph()) { -it / 6 } else EnterTransition.None,
+                    exit = if (moving) fadeOut(tween(140)) + slideOutVertically(Motion.exit()) { -it / 8 } else ExitTransition.None,
+                ) {
                     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.18f))
                         .clickable(interactionSource = null, indication = null) { bank = false })
-                    Column(Modifier.align(Alignment.TopCenter).widthIn(max = 636.dp).then(frost).padding(14.dp), Arrangement.spacedBy(10.dp)) {
-                        Strip {
-                            Chip(stringResource(R.string.paint_images), !sounds) { sounds = false }
-                            Chip(stringResource(R.string.paint_sounds), sounds) { sounds = true }
-                            Text(stringResource(R.string.paint_pin), color = ink, fontSize = 12.sp)
-                        }
-                        val entries = art.filter { (it.ext == "wav") == sounds }
-                        if (entries.isEmpty()) Text(stringResource(R.string.paint_empty), color = ink)
-                        LazyVerticalGrid(GridCells.Adaptive(190.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(entries, key = { it.id }) { item ->
-                                val pinned = item.id in pins
-                                val toggle = {
-                                    pins = if (pinned) pins - item.id else pins + item.id
-                                    prefs.edit().putString("pins", pins.joinToString(",")).apply()
-                                    assetId = if (!pinned) item.id else if (assetId == item.id) pins.firstOrNull() else assetId
-                                    tool = Brush.Paint
-                                    reset()
-                                }
-                                Row(Modifier.clip(corner).background(if (pinned) accent.copy(alpha = 0.13f) else tile)
-                                    .padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Swatch(store, item, pinned, hearing == item.id) {
-                                        if (sounds) listen(item) else toggle()
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                        Column(Modifier.widthIn(max = 636.dp).then(frost).padding(12.dp), Arrangement.spacedBy(10.dp)) {
+                            Strip {
+                                val count = art.count { it.ext == "wav" }
+                                Chip(stringResource(R.string.paint_images) + "  " + (art.size - count), !sounds) { sounds = false }
+                                Chip(stringResource(R.string.paint_sounds) + "  " + count, sounds) { sounds = true }
+                                Text(stringResource(R.string.paint_pin), color = ink, fontSize = 12.sp)
+                            }
+                            Crossfade(sounds, animationSpec = tween(if (moving) 165 else 0)) { audioPage ->
+                                val entries = remember(art, audioPage) { art.filter { (it.ext == "wav") == audioPage } }
+                                if (entries.isEmpty()) Text(stringResource(R.string.paint_empty), color = ink)
+                                else LazyVerticalGrid(GridCells.Adaptive(if (audioPage) 320.dp else 136.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    items(entries, key = { it.id }) { item ->
+                                        val pinned = item.id in pins
+                                        ResourceCard(store, item, pinned, player, moving) {
+                                            pins = if (pinned) pins - item.id else pins + item.id
+                                            prefs.edit().putString("pins", pins.joinToString(",")).apply()
+                                            assetId = if (!pinned) item.id else if (assetId == item.id) pins.firstOrNull() else assetId
+                                            tool = Brush.Paint
+                                            reset()
+                                        }
                                     }
-                                    Column(Modifier.weight(1f).clickable(onClick = toggle).padding(4.dp)) {
-                                        Text(item.label, color = ink, fontSize = 12.sp, maxLines = 2,
-                                            fontWeight = FontWeight.Bold, overflow = TextOverflow.Ellipsis)
-                                        Text(item.source.orEmpty(), color = ink.copy(alpha = 0.7f), fontSize = 10.sp,
-                                            maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    }
-                                    Chip(if (pinned) "✓" else "+", pinned, toggle)
                                 }
                             }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ResourceCard(
+    store: ThemeArtStore, item: ThemeArtAsset, pinned: Boolean, player: ClipPlayer, moving: Boolean, toggle: () -> Unit,
+) {
+    val file = store.picture(item)
+    val color = mint
+    val name = stringResource(if (pinned) R.string.paint_unpin else R.string.paint_pin_action, item.label)
+    val tint by animateColorAsState(if (pinned) color else ink.copy(alpha = 0.12f), Motion.tint())
+    val pop by animateFloatAsState(if (pinned) 1f else 0.84f, Motion.pop())
+    val shape = RoundedCornerShape(15.dp)
+    @Composable fun pin(modifier: Modifier) {
+        Box(modifier.size(35.dp).scale(pop).clip(corner).background(if (pinned) tint else MaterialTheme.colorScheme.surface)
+            .semantics { contentDescription = name }.clickable(onClick = toggle), contentAlignment = Alignment.Center) {
+            if (pinned) SettingGlyphIcon(SettingGlyph.Check, onAccentUi(), size = 17.dp)
+            else Text("+", color = ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        }
+    }
+    val card = Modifier.clip(shape).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.62f))
+        .border(1.dp, tint.copy(alpha = if (pinned) 0.6f else 0.15f), shape)
+    if (item.ext == "wav") {
+        val preview by produceState<eu.emufii.app.gameart.WavePreview?>(null, file) {
+            value = withContext(Dispatchers.IO) {
+                if (file.length() in 44..2_000_000) runCatching { wavePreview(file.readBytes()) }.getOrNull() else null
+            }
+        }
+        val playing = player.playing == file
+        val progress = remember { Animatable(0f) }
+        LaunchedEffect(playing, moving) {
+            progress.snapTo(0f)
+            if (playing && moving) progress.animateTo(1f, tween(player.duration, easing = LinearEasing))
+        }
+        Row(card.padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Tool(SettingGlyph.Sound, stringResource(R.string.rack_hear) + " " + item.label, playing) { player.play(file) }
+            Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(item.label, Modifier.weight(1f), fontSize = 14.sp, color = ink, fontWeight = FontWeight.Bold)
+                    preview?.let { Text("${it.durationMs} ms", color = color, fontSize = 12.sp) }
+                }
+                preview?.let { wave ->
+                    Canvas(Modifier.fillMaxWidth().height(32.dp)) {
+                        val step = size.width / wave.peaks.size
+                        wave.peaks.forEachIndexed { index, peak ->
+                            val x = step * (index + 0.5f)
+                            val h = maxOf(1f, kotlin.math.sqrt(peak) * size.height * 0.43f)
+                            val lit = playing && (!moving || x <= size.width * progress.value)
+                            drawLine(color.copy(alpha = if (lit) 1f else 0.42f), Offset(x, center.y - h),
+                                Offset(x, center.y + h), step * 0.6f, androidx.compose.ui.graphics.StrokeCap.Round)
+                        }
+                    }
+                }
+                Text(item.source.orEmpty(), color = ink.copy(alpha = 0.68f), fontSize = 11.sp)
+            }
+            pin(Modifier)
+        }
+    } else {
+        val hue = when {
+            item.ext == "obj" -> Color(0xff8293ff)
+            item.ticks.isNotEmpty() -> Color(0xffe6a336)
+            else -> color
+        }
+        Column(card.clickable(onClickLabel = name, onClick = toggle)) {
+            Box(Modifier.fillMaxWidth().height(78.dp).background(Gradient.linearGradient(
+                listOf(hue.copy(alpha = 0.28f), hue.copy(alpha = 0.06f)))), contentAlignment = Alignment.Center) {
+                val frame = Modifier.size(60.dp)
+                when {
+                    item.ext == "obj" -> ModelArt(file, frame)
+                    item.ticks.isNotEmpty() -> SavedStrip(file, item.ticks, frame, moving)
+                    else -> AsyncImage(file, item.label, frame, filterQuality = androidx.compose.ui.graphics.FilterQuality.None)
+                }
+                pin(Modifier.align(Alignment.TopEnd).padding(4.dp))
+                if (item.ticks.isNotEmpty() || item.ext == "obj") {
+                    Text(if (item.ext == "obj") "3D" else "▶ ${item.ticks.size}", Modifier.align(Alignment.BottomStart)
+                        .padding(5.dp).background(MaterialTheme.colorScheme.surface, corner).padding(horizontal = 6.dp),
+                        fontSize = 10.sp, color = ink, fontWeight = FontWeight.Bold)
+                }
+            }
+            Text(item.label, Modifier.padding(horizontal = 10.dp, vertical = 6.dp), maxLines = 1,
+                overflow = TextOverflow.Ellipsis, color = ink, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
         }
     }
 }
