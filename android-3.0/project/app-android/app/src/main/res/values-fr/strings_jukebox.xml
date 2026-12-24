@@ -1,0 +1,28 @@
+<resources>
+    <string name="music_personal">Perso</string>
+    <string name="music_manage">Gérer</string>
+    <string name="music_hidden">Masqués</string>
+    <string name="music_remove">Retirer de la musique</string>
+    <string name="music_hide_track">Masquer la piste</string>
+    <string name="music_hide_album">Masquer l’album</string>
+    <string name="music_restore">Rétablir</string>
+    <string name="music_hidden_empty">Aucune musique masquée</string>
+    <string name="music_personal_title">Ta musique</string>
+    <string name="music_choose">Choisir des fichiers audio</string>
+    <string name="music_personal_hint">Choisis des fichiers audio sur cet appareil. Retirer une piste ne supprime pas le fichier d’origine.</string>
+    <string name="music_unavailable">Certains fichiers sont indisponibles. Sélectionne-les à nouveau pour rétablir l’accès.</string>
+    <string name="music_import_failed">Aucun nouveau fichier audio n’a pu être ajouté.</string>
+    <string name="music_import_partial">Certains fichiers étaient déjà là ou n’ont pas pu être lus.</string>
+    <string name="music_shuffle_personal">Mélanger les pistes perso</string>
+    <string name="music_shuffle_off">Désactiver l’aléatoire</string>
+    <string name="music_queue_add">Ajouter %1$s à la file</string>
+    <string name="music_queue_added">Ajouté à la file</string>
+    <string name="music_queue_resumed">Ajouté à la file. L’aléatoire est désactivé.</string>
+    <string name="music_queue_empty">Touche + sur une piste ou appuie sur R3 pour l’ajouter ici.</string>
+    <string name="music_queue_paused">Tes ajouts attendent la fin de l’aléatoire.</string>
+    <string name="music_queue_manual">Ma file</string>
+    <string name="music_queue_remove">Retirer de la file</string>
+    <string name="music_queue_up">Monter</string>
+    <string name="music_queue_down">Descendre</string>
+    <string name="music_mix_active">Aléatoire · %1$s</string>
+</resources>
