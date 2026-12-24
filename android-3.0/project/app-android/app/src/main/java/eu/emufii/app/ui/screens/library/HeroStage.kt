@@ -61,7 +61,6 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -612,7 +611,7 @@ internal fun HeroLogo(
             if (uri != ADD_KEY && game != null && model == null && (failed || GameArt.hasNoLogo(context, game))) {
                 Text(
                     game.artworkTitle,
-                    style = TextStyle(
+                    style = androidx.compose.material3.LocalTextStyle.current.merge(
                         fontSize = fontSize,
                         lineHeight = fontSize * 1.02f,
                         letterSpacing = fontSize * -0.03f,
