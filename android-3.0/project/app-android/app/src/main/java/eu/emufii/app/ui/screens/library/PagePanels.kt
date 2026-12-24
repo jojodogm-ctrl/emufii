@@ -202,7 +202,7 @@ private fun PanelLineFace(line: PanelLine, lit: Boolean, live: Boolean, modifier
     ) {
         line.face?.let { face -> Box(Modifier.size(FACE), Alignment.Center) { face() } }
         Column(Modifier.weight(1f)) {
-            Text(line.title, fontSize = 12.5.sp, lineHeight = 15.sp, fontWeight = FontWeight.ExtraBold, color = ink, maxLines = if (line.detail != null) 1 else 2, overflow = TextOverflow.Ellipsis)
+            Text(line.title, fontSize = 12.5.sp, lineHeight = 15.sp, fontWeight = FontWeight.ExtraBold, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (line.detail != null) Text(line.detail, fontSize = 10.sp, lineHeight = 12.5.sp, fontWeight = FontWeight.Medium, color = soft, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         if (line.value != null) Text(line.value, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -364,39 +364,50 @@ private fun ShowsLines(panel: PagePanel.Shows, edit: PageEdit, ui: LibraryUiStat
         }
     }
     val several = (panel.kind == BlockKind.Folder || panel.kind == BlockKind.Shortcuts) && !panel.fresh
-    val lines = choices.map { choice ->
-        PanelLine(
-            choice.line, choice.name,
-            open = {
-                when {
-                    panel.fresh -> edit.add { id -> choice.block(null, id) }
-                    several -> edit.change { page -> page.changed(edit.at.orEmpty()) { choice.block(it, it.id) } }
-                    else -> edit.show { choice.block(it, it.id) }
-                }
-            },
-            value = choice.count?.toString(),
-            end = when {
-                several && choice.line != "*every" -> if (choice.taken) LineEnd.Ticked else LineEnd.Unticked
-                choice.taken -> LineEnd.Chosen
-                else -> LineEnd.None
-            },
-            face = choice.face,
-        )
-    } + listOfNotNull(
-        PanelLine("*new", stringResource(R.string.page_folder_new), face = { GlyphMark(SettingGlyph.Folder) }, open = {
-            edit.name(null) { folder ->
-                val pile = PileId.Folder(folder.id)
-                if (panel.fresh) edit.add { id ->
-                    if (panel.kind == BlockKind.Folder) PageBlock.Piles(id, listOf(pile), if (narrow) 2 else 1, CasesLook)
-                    else PageBlock.Shelf(id, pile, span = 3, look = CasesLook)
-                } else edit.change { page ->
-                    page.changed(edit.at.orEmpty()) { if (it is PageBlock.Piles) it.copy(piles = it.piles + pile) else PageBlock.Shelf(it.id, pile, false, it.span, it.look) }
-                }
-                edit.open(PagePanel.Games(folder.id))
+    fun line(choice: Choice) = PanelLine(
+        choice.line, choice.name,
+        open = {
+            when {
+                panel.fresh -> edit.add { id -> choice.block(null, id) }
+                several -> edit.change { page -> page.changed(edit.at.orEmpty()) { choice.block(it, it.id) } }
+                else -> edit.show { choice.block(it, it.id) }
             }
-        }).takeIf { panel.kind == BlockKind.Shelf || panel.kind == BlockKind.Folder }
+        },
+        value = choice.count?.toString(),
+        end = when {
+            several && choice.line != "*every" -> if (choice.taken) LineEnd.Ticked else LineEnd.Unticked
+            choice.taken -> LineEnd.Chosen
+            else -> LineEnd.None
+        },
+        face = choice.face,
     )
-    PanelLines(kindName(panel.kind), stringResource(R.string.page_shows_ask), lines, live, at = choices.indexOfFirst { it.taken })
+    val new = PanelLine("*new", stringResource(R.string.page_folder_new), face = { GlyphMark(SettingGlyph.Folder) }, open = {
+        edit.name(null) { folder ->
+            val pile = PileId.Folder(folder.id)
+            if (panel.fresh) edit.add { id ->
+                if (panel.kind == BlockKind.Folder) PageBlock.Piles(id, listOf(pile), if (narrow) 2 else 1, CasesLook)
+                else PageBlock.Shelf(id, pile, span = 3, look = CasesLook)
+            } else edit.change { page ->
+                page.changed(edit.at.orEmpty()) {
+                    when {
+                        it !is PageBlock.Piles -> PageBlock.Shelf(it.id, pile, false, it.span, it.look)
+                        // It stands every folder: the new one is among them.
+                        it.piles.isEmpty() -> it
+                        else -> it.copy(piles = it.piles + pile)
+                    }
+                }
+            }
+            edit.open(PagePanel.Games(folder.id))
+        }
+    })
+    val head = when (panel.kind) {
+        BlockKind.Shelf -> 2
+        BlockKind.Folder -> 1
+        else -> 0
+    }
+    val lines = choices.map(::line).let { if (head == 0) it else it.take(head) + new + it.drop(head) }
+    val taken = choices.firstOrNull { it.taken }?.line
+    PanelLines(kindName(panel.kind), stringResource(R.string.page_shows_ask), lines, live, at = lines.indexOfFirst { it.key == taken })
 }
 
 private val KEYS = RAIL_TABS - ShellTab.Library
