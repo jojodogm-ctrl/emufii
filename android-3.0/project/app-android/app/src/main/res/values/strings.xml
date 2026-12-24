@@ -1032,7 +1032,7 @@
     <string name="page_every_folder">Every folder</string>
     <string name="page_every_app">Every app</string>
     <string name="page_kind_shelf">Shelf</string>
-    <string name="page_kind_shelf_about">A row that scrolls: last played, a console, a folder</string>
+    <string name="page_kind_shelf_about">A row: last played, a console or a folder</string>
     <string name="page_kind_folder">Folder</string>
     <string name="page_kind_folder_about">One pile: a console, online games, or your own</string>
     <string name="page_kind_game">Game</string>
@@ -1056,7 +1056,7 @@
     <string name="page_folder_name">Folder name</string>
     <string name="page_folder_front">Game in front</string>
     <string name="page_folder_front_first">The first one</string>
-    <string name="page_folder_games">Games in the folder</string>
+    <string name="page_folder_games">Games</string>
     <string name="page_folder_games_count">%1$d in the folder</string>
     <string name="page_folder_rename">Rename</string>
     <string name="page_folder_delete">Delete the folder</string>

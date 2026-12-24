@@ -1029,7 +1029,7 @@
     <string name="page_every_folder">Tous les dossiers</string>
     <string name="page_every_app">Toutes les apps</string>
     <string name="page_kind_shelf">Étagère</string>
-    <string name="page_kind_shelf_about">Une rangée qui défile : derniers joués, une console, un dossier</string>
+    <string name="page_kind_shelf_about">Une rangée : derniers joués, console ou dossier</string>
     <string name="page_kind_folder">Dossier</string>
     <string name="page_kind_folder_about">Une pile : une console, les jeux en ligne ou les tiens</string>
     <string name="page_kind_game">Jeu</string>
@@ -1053,7 +1053,7 @@
     <string name="page_folder_name">Nom du dossier</string>
     <string name="page_folder_front">Jeu devant</string>
     <string name="page_folder_front_first">Le premier</string>
-    <string name="page_folder_games">Jeux du dossier</string>
+    <string name="page_folder_games">Jeux</string>
     <string name="page_folder_games_count">%1$d dans le dossier</string>
     <string name="page_folder_rename">Renommer</string>
     <string name="page_folder_delete">Supprimer le dossier</string>
