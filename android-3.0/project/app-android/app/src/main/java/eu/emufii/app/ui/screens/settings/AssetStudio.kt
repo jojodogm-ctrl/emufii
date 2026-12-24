@@ -7,11 +7,13 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,6 +23,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.FilterQuality
@@ -45,7 +48,6 @@ import eu.emufii.app.library.Rom
 import eu.emufii.app.theme.ArtScreen
 import eu.emufii.app.theme.ThemeArtLayer
 import eu.emufii.app.theme.ThemeArtStore
-import eu.emufii.app.theme.ThemePart
 import eu.emufii.app.theme.ThemeStore
 import eu.emufii.app.ui.notify.Notices
 import eu.emufii.app.ui.screens.library.CardCycle
@@ -146,7 +148,9 @@ internal fun AssetGroups(host: SettingsHost, back: () -> Unit) {
     AssetPage(state.groupPage, list.size) { state.groupPage = it }
     for (group in list.drop(state.groupPage * PAGE_SIZE).take(PAGE_SIZE)) {
         SettingLine(group.id, group.tiles.substringAfterLast('/'), if (group.texture) SettingGlyph.Layout else SettingGlyph.Image,
-            chevron = true, sub = stringResource(if (group.texture) R.string.asset_textures else R.string.asset_sprites),
+            chevron = true, sub = group.archive ?: group.tiles.substringBeforeLast('/', "").ifEmpty {
+                stringResource(if (group.texture) R.string.asset_textures else R.string.asset_sprites)
+            },
             onClick = {
                 if (state.group != group) {
                     state.group = group
@@ -251,25 +255,28 @@ internal fun AssetPlace(host: SettingsHost, back: () -> Unit) {
     val bitmap = remember(source, existing) { if (existing) null else source?.bitmap() }
     val model = bitmap ?: store.picture(initial)
     FaceHeader(stringResource(R.string.asset_place), layer.label, back)
-    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(if (screen == ArtScreen.Main) 16f / 9f else 1240f / 1080f)
-        .clipToBounds().background(MaterialTheme.colorScheme.surfaceVariant)
-        .pointerInput(initial.id) {
-            detectTapGestures { point ->
-                layer = layer.copy(x = (point.x / size.width).coerceIn(0f, 1f), y = (point.y / size.height).coerceIn(0f, 1f))
+    val ratio = if (screen == ArtScreen.Main) 16f / 9f else 1240f / 1080f
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(Modifier.widthIn(max = 132.dp * ratio).fillMaxWidth().aspectRatio(ratio)
+            .clipToBounds().background(MaterialTheme.colorScheme.surfaceVariant)
+            .pointerInput(initial.id) {
+                detectTapGestures { point ->
+                    layer = layer.copy(x = (point.x / size.width).coerceIn(0f, 1f), y = (point.y / size.height).coerceIn(0f, 1f))
+                }
+            }.pointerInput(initial.id) {
+                detectDragGestures { change, delta ->
+                    change.consume()
+                    layer = layer.copy(x = (layer.x + delta.x / size.width).coerceIn(0f, 1f),
+                        y = (layer.y + delta.y / size.height).coerceIn(0f, 1f))
+                }
+            }) {
+            val unit = minOf(maxWidth, maxHeight)
+            val others = layers.filter { it.id != layer.id && it.theme == layer.theme && it.screen == screen }
+            for (item in others + layer) {
+                val side = unit * item.scale
+                PlacedArt(item, if (item.id == layer.id) model else store.picture(item),
+                    Modifier.offset(maxWidth * item.x - side / 2, maxHeight * item.y - side / 2).size(side))
             }
-        }.pointerInput(initial.id) {
-            detectDragGestures { change, delta ->
-                change.consume()
-                layer = layer.copy(x = (layer.x + delta.x / size.width).coerceIn(0f, 1f),
-                    y = (layer.y + delta.y / size.height).coerceIn(0f, 1f))
-            }
-        }) {
-        val unit = minOf(maxWidth, maxHeight)
-        val others = layers.filter { it.id != layer.id && it.theme == layer.theme && it.screen == screen }
-        for (item in others + layer) {
-            val side = unit * item.scale
-            PlacedArt(item, if (item.id == layer.id) model else store.picture(item),
-                Modifier.offset(maxWidth * item.x - side / 2, maxHeight * item.y - side / 2).size(side))
         }
     }
     val screens = ArtScreen.entries.map { stringResource(it.label) }
@@ -325,7 +332,7 @@ private fun ArtAmount(id: String, label: Int, value: Float, minimum: Float, set:
 @Composable
 private fun assetTheme(): String {
     val mix by ThemeStore.mix.collectAsStateWithLifecycle()
-    return mix[ThemePart.BACKDROP] ?: ThemeStore.DEFAULT_ID
+    return ThemeArtStore.backdrop(mix)
 }
 
 private enum class ArtDestination(val label: Int) {

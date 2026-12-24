@@ -89,6 +89,9 @@ internal class ThemeArtStore private constructor(context: Context) {
         private val ID = Regex("[0-9a-f-]{36}")
         @Volatile private var instance: ThemeArtStore? = null
 
+        fun backdrop(mix: Map<ThemePart, String>): String =
+            mix[ThemePart.BACKDROP] ?: mix[ThemePart.SURFACES] ?: ThemeStore.DEFAULT_ID
+
         fun get(context: Context): ThemeArtStore = instance ?: synchronized(this) {
             instance ?: ThemeArtStore(context.applicationContext).also { instance = it }
         }

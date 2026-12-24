@@ -207,6 +207,8 @@ internal fun SettingsFaceFooter(face: SettingsFace) {
             "LB RB" to stringResource(R.string.settings_hint_section),
             back
         )
+        face == SettingsFace.AssetPlace || face == SettingsFace.AssetEditLayer || face == SettingsFace.AssetGroups || face == SettingsFace.AssetImages ->
+            FaceFooter(choose, "◀ ▶" to stringResource(R.string.settings_hint_toggle), back)
         face.section -> FaceFooter(choose, "LB RB" to stringResource(R.string.settings_hint_section), back)
         else -> FaceFooter(choose, back)
     }

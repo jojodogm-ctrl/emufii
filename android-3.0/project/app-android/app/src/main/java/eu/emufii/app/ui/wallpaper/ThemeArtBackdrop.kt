@@ -17,7 +17,6 @@ import coil3.compose.AsyncImage
 import eu.emufii.app.theme.ArtScreen
 import eu.emufii.app.theme.ThemeArtLayer
 import eu.emufii.app.theme.ThemeArtStore
-import eu.emufii.app.theme.ThemePart
 import eu.emufii.app.theme.ThemeStore
 
 @Composable
@@ -27,7 +26,7 @@ internal fun ThemeArtBackdrop(screen: ArtScreen) {
     val layers by store.layers.collectAsStateWithLifecycle()
     if (layers.isEmpty()) return
     val mix by ThemeStore.mix.collectAsStateWithLifecycle()
-    val theme = mix[ThemePart.BACKDROP] ?: ThemeStore.DEFAULT_ID
+    val theme = ThemeArtStore.backdrop(mix)
     val shown = layers.filter { it.theme == theme && it.screen == screen }
     if (shown.isEmpty()) return
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
