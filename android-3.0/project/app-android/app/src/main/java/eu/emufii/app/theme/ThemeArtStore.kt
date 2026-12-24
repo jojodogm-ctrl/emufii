@@ -208,7 +208,7 @@ internal class ThemeArtStore private constructor(private val context: Context) {
                 motion = ArtMotion.Snow, duration = 950, intensity = 24, order = -4),
             ThemeArtLayer(burst, theme, x = 0.48f, y = 0.72f, scale = 0.15f, id = id("burst"), asset = asset.id,
                 surface = ArtSurface.Foreground, motion = ArtMotion.Burst, duration = 900, intensity = 16, order = 4),
-            ThemeArtLayer(badge, theme, screen = cardScreen, x = 0.91f, y = 0.13f, scale = 0.13f,
+            ThemeArtLayer(badge, theme, screen = cardScreen, x = 0.94f, y = 0.93f, scale = 0.13f,
                 id = id("card-${cardScreen.name}"), asset = asset.id, surface = ArtSurface.Card, motion = ArtMotion.Appear),
         )
         return addLayers(extras)
@@ -243,7 +243,7 @@ internal class ThemeArtStore private constructor(private val context: Context) {
             layer(PolarArt.Pine, 0.90f, 0.60f, 0.30f, slot = "east"),
             layer(PolarArt.Fox, 0.825f, 0.69f, 0.13f, ArtMotion.Float),
             layer(PolarArt.Spark, 0.52f, 0.60f, 0.11f, ArtMotion.Burst, ArtSurface.Foreground, 5),
-            layer(PolarArt.Lantern, 0.08f, 0.16f, 0.14f, ArtMotion.Appear, ArtSurface.Card, 5),
+            layer(PolarArt.Lantern, 0.07f, 0.92f, 0.14f, ArtMotion.Appear, ArtSurface.Card, 5),
         ))
     }
 
