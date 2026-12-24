@@ -169,8 +169,17 @@ fun VpsLamp(
     val interaction = remember { MutableInteractionSource() }
     DisposableEffect(Unit) { onDispose { ServerPicker.close() } }
 
+    val latency = rtt?.let { stringResource(R.string.relay_rtt, it.roundToInt()) }
+    val status = stringResource(
+        when (state) {
+            VpsState.ONLINE -> R.string.panel_vps_online
+            VpsState.OFFLINE -> R.string.panel_vps_offline
+            VpsState.UNKNOWN -> R.string.panel_vps_unknown
+        }
+    )
+    val named = stringResource(R.string.panel_vps) + " · " + (latency.takeIf { state == VpsState.ONLINE } ?: status)
     val chrome = Modifier
-        .navTarget(shape = shape)
+        .navTarget(shape = shape, name = named.takeIf { label != LampLabel.FULL || labelProgress == 0f })
         .clip(shape)
         .tap(interactionSource = interaction, indication = null) {
             if (open) ServerPicker.close() else ServerPicker.openMenu()
@@ -205,14 +214,6 @@ fun VpsLamp(
         )
     }
     val mark: @Composable () -> Unit = if (bars) { { SignalMark(state, rtt, dotSize) } } else dot
-    val latency = rtt?.let { stringResource(R.string.relay_rtt, it.roundToInt()) }
-    val status = stringResource(
-        when (state) {
-            VpsState.ONLINE -> R.string.panel_vps_online
-            VpsState.OFFLINE -> R.string.panel_vps_offline
-            VpsState.UNKNOWN -> R.string.panel_vps_unknown
-        }
-    )
     val where = options.firstOrNull { it.region.id == current }?.let { regionName(it.region) }
     val spoken = stringResource(R.string.panel_vps) + ": " +
         listOfNotNull(status, where, latency.takeIf { state == VpsState.ONLINE }).joinToString(" · ")

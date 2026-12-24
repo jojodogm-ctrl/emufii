@@ -97,7 +97,7 @@ fun SortChip(
     var open by remember { mutableStateOf(false) }
 
     Box(modifier = modifier) {
-        BankCell(onClick = { open = true }, onFocused = onFocused) {
+        BankCell(onClick = { open = true }, onFocused = onFocused, label = stringResource(R.string.lib_sort)) {
             val tint = MaterialTheme.colorScheme.onSurface
             Canvas(Modifier.size(21.dp)) { drawSortGlyph(current, tint) }
         }
@@ -598,7 +598,7 @@ private fun BankCell(
         modifier = modifier
             .size(width = CELL_WIDTH, height = CELL_HEIGHT)
             .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier)
-            .skyTap(CellShape, onClick = onClick),
+            .skyTap(CellShape, name = label, onClick = onClick),
         contentAlignment = Alignment.Center
     ) { content() }
 }

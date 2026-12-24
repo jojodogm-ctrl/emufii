@@ -79,7 +79,8 @@ fun SkyTone.ink(): Color {
 
 /**
  * Clickable for finger, mouse, keyboard and pad at once: the cursor ring shows only when focus came from a
- * key (touch never focuses), a press sinks it, and it is never smaller than a 48 dp target.
+ * key (touch never focuses), a press sinks it, and it is never smaller than a 48 dp target. [name] is for an icon alone:
+ * the cursor shows it.
  */
 @Composable
 fun Modifier.skyTap(
@@ -93,6 +94,7 @@ fun Modifier.skyTap(
     ringMax: Dp = 24.dp,
     ringClip: (() -> Rect?)? = null,
     renew: Any? = null,
+    name: String? = null,
     onClick: () -> Unit,
 ): Modifier {
     val source = interaction ?: remember { MutableInteractionSource() }
@@ -115,6 +117,7 @@ fun Modifier.skyTap(
             ringClip = ringClip,
             onActivate = if (LocalNavLayer.current?.panelOf != null) onClick else null,
             renew = renew,
+            name = name,
         )
         .clip(shape)
         .tap(interactionSource = source, indication = null, enabled = enabled, role = role, onClick = onClick)

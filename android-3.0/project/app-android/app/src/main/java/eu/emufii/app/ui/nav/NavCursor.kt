@@ -115,12 +115,7 @@ internal fun CursorOverlay(
             }
             return@Canvas
         }
-        val minBand = stop.ringWidth.toPx()
-        val outline = CursorOutline(
-            bounds,
-            cornerOf(stop.shape, bounds.size, this),
-            (ring.band * bounds.size.minDimension).coerceIn(minBand, maxOf(minBand, stop.ringMax.toPx())),
-        )
+        val outline = CursorOutline(bounds, cornerOf(stop.shape, bounds.size, this), stop.band(bounds.size, ring.band, this))
         val clip = if (stop.bar) null else stop.cursorClip(bounds, 12.dp.toPx())
         val resolved = motion.sample(stop, stop.owner?.cursorKey, outline, clip, now, density, size.minDimension, animate)
         drawCursor(resolved, origin, view, start, end, paints)
@@ -139,9 +134,17 @@ internal fun visibleCursorTarget(): NavTarget? {
 }
 
 private fun cursorTarget(view: View, layer: NavLayerState?, wide: Boolean): NavTarget? =
-    visibleCursorTarget()?.takeIf {
-        !it.drawsOwnCursor && it.layer.composedIn === view && (it.layer === layer || wide && !it.layer.ringed)
-    }
+    visibleCursorTarget()?.takeIf { !it.drawsOwnCursor && it.drawnIn(view, layer, wide) }
+
+/** Whether the overlay of [layer] in [view] is the one that draws over this stop. */
+internal fun NavTarget.drawnIn(view: View, layer: NavLayerState?, wide: Boolean): Boolean =
+    this.layer.composedIn === view && (this.layer === layer || wide && !this.layer.ringed)
+
+/** How thick this stop's ring is, [share] of it as the theme says. */
+internal fun NavTarget.band(size: Size, share: Float, density: Density): Float = with(density) {
+    val least = ringWidth.toPx()
+    (share * size.minDimension).coerceIn(least, maxOf(least, ringMax.toPx()))
+}
 
 private fun cornerOf(shape: Shape, size: Size, density: Density): Float = when (shape) {
     is RoundedCornerShape -> shape.topStart.toPx(size, density)

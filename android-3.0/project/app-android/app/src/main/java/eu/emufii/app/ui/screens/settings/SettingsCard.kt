@@ -36,7 +36,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import eu.emufii.app.R
 import eu.emufii.app.ui.nav.navTarget
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -255,10 +259,12 @@ private fun BackChevron(onBack: () -> Unit) {
         snapshotFlow { owner.focused }.collectLatest { if (it) scroll.animateScrollTo(0) }
     }
     val live = lines?.live ?: true
+    val name = stringResource(R.string.panel_hint_back)
     Box(
         Modifier
             .size(32.dp)
-            .navTarget(owner = owner, enabled = live, shape = CircleShape, landing = false,
+            .semantics { contentDescription = name }
+            .navTarget(owner = owner, enabled = live, shape = CircleShape, landing = false, name = name,
                 focusIndicator = if (lines?.face?.consoleMenu == true) consoleCursor(CircleShape) else null)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))

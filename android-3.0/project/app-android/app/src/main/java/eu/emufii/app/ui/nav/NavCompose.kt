@@ -134,12 +134,18 @@ private fun LayerHost(
             } else Modifier),
         propagateMinConstraints = true
     ) {
-        CompositionLocalProvider(LocalNavLayer provides layer.takeIf { active }, LocalNavGroup provides null, LocalNavRingClip provides null, content = content)
-        if (parent == null) Box(Modifier.requiredSize(0.dp).focusRequester(layer.park).focusable())
-        if (layer.planes == 0) CursorOverlay(
-            view, layer, wide = ownsWindow, Modifier.matchParentSize().zIndex(Float.MAX_VALUE),
-            enabled = { layer.planes == 0 }, exitAlpha = if (active) null else exitCursorAlpha,
+        CompositionLocalProvider(
+            LocalNavLayer provides layer.takeIf { active }, LocalNavGroup provides null, LocalNavRingClip provides null, LocalNavNameBar provides null,
+            content = content,
         )
+        if (parent == null) Box(Modifier.requiredSize(0.dp).focusRequester(layer.park).focusable())
+        if (layer.planes == 0) {
+            CursorOverlay(
+                view, layer, wide = ownsWindow, Modifier.matchParentSize().zIndex(Float.MAX_VALUE),
+                enabled = { layer.planes == 0 }, exitAlpha = if (active) null else exitCursorAlpha,
+            )
+            CursorName(view, layer, wide = ownsWindow, Modifier.matchParentSize().zIndex(Float.MAX_VALUE))
+        }
     }
 }
 
@@ -155,6 +161,7 @@ fun NavCursorPlane(modifier: Modifier = Modifier) {
         onDispose { layer.planes-- }
     }
     CursorOverlay(LocalView.current, layer, wide = true, modifier)
+    CursorName(LocalView.current, layer, wide = true, modifier)
 }
 
 /**
@@ -176,7 +183,8 @@ val LocalNavSoftIn = androidx.compose.runtime.staticCompositionLocalOf { false }
  * to the focus node after it). [owner] turns it into a container that moves its own cursor; it is then made
  * focusable itself. [bounds] reshapes the measured rectangle the geometry sees (a rail that widens on focus
  * keeps its folded width). [onActivate] runs on A instead of the element's click. [landing] false: reached by
- * moving only, never where a page lands on its own (a face's back chevron above its first line).
+ * moving only, never where a page lands on its own (a face's back chevron above its first line). [name] is shown by the
+ * cursor on an icon that has no word of its own.
  */
 @Composable
 fun Modifier.navTarget(
@@ -196,6 +204,7 @@ fun Modifier.navTarget(
     renew: Any? = null,
     landing: Boolean = true,
     onTextKey: ((android.view.KeyEvent) -> Boolean)? = null,
+    name: String? = null,
     focusIndicator: (@Composable (Boolean) -> Modifier)? = null,
 ): Modifier {
     val layer = LocalNavLayer.current ?: return this
@@ -221,6 +230,8 @@ fun Modifier.navTarget(
     target.held = LocalNavHold.current
     target.cursorOpacity = LocalNavCursorOpacity.current
     target.lands = landing
+    target.name = name
+    target.nameBar = LocalNavNameBar.current
     DisposableEffect(target) {
         Nav.register(target)
         onDispose { Nav.unregister(target) }
@@ -355,8 +366,11 @@ fun NavPanel(modifier: Modifier = Modifier, home: NavLayerState? = null, content
         },
         propagateMinConstraints = true
     ) {
-        CompositionLocalProvider(LocalNavLayer provides layer, LocalNavGroup provides null, LocalNavRingClip provides null, content = content)
+        CompositionLocalProvider(
+            LocalNavLayer provides layer, LocalNavGroup provides null, LocalNavRingClip provides null, LocalNavNameBar provides null, content = content,
+        )
         CursorOverlay(view, layer, wide = true, Modifier.matchParentSize().zIndex(Float.MAX_VALUE))
+        CursorName(view, layer, wide = true, Modifier.matchParentSize().zIndex(Float.MAX_VALUE))
     }
 }
 
@@ -376,7 +390,10 @@ fun NavPanelOf(home: NavLayerState?, content: @Composable () -> Unit) {
         Nav.attachPanelTo(layer, home)
         onDispose { Nav.detachPanel(layer) }
     }
-    CompositionLocalProvider(LocalNavLayer provides layer.takeIf { home != null }, LocalNavGroup provides null, LocalNavRingClip provides null, content = content)
+    CompositionLocalProvider(
+        LocalNavLayer provides layer.takeIf { home != null }, LocalNavGroup provides null, LocalNavRingClip provides null, LocalNavNameBar provides null,
+        content = content,
+    )
 }
 
 /**

@@ -121,7 +121,7 @@ private fun RowScope.Key(
         modifier = Modifier
             .weight(weight)
             .height(height)
-            .skyTap(KeyShape, enabled = enabled, preferred = preferred, interaction = interaction, onClick = onClick)
+            .skyTap(KeyShape, enabled = enabled, preferred = preferred, interaction = interaction, name = spoken, onClick = onClick)
             .background(face)
             .fadedOff(enabled, 0.4f)
             .then(if (spoken != null) Modifier.semantics { contentDescription = spoken } else Modifier)

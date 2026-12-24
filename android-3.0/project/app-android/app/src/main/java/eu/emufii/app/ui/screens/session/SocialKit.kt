@@ -39,6 +39,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
+import eu.emufii.app.R
 import eu.emufii.app.artwork.COVER_REQUEST_PX
 import eu.emufii.app.artwork.rememberTileArt
 import eu.emufii.app.library.Rom
@@ -101,7 +105,7 @@ internal fun SocialFrame(
                 )
                 .heightIn(min = 48.dp)
         ) {
-            RoundKey(onClick = onBack) { tint ->
+            RoundKey(onClick = onBack, name = stringResource(R.string.panel_hint_back)) { tint ->
                 if (back == BackMark.Cross) CrossIcon(size = 16.dp, color = tint) else ChevronLeft(size = 20.dp, color = tint)
             }
             if (title != null) {
@@ -130,12 +134,14 @@ internal fun RoundKey(
     preferred: Boolean = false,
     size: Dp = 44.dp,
     fill: Color = Soft.button(),
+    name: String? = null,
     icon: @Composable (Color) -> Unit,
 ) {
     Box(
         modifier = modifier
             .size(size)
-            .skyTap(CircleShape, enabled = enabled, preferred = preferred, onClick = onClick)
+            .then(if (name != null) Modifier.semantics { contentDescription = name } else Modifier)
+            .skyTap(CircleShape, enabled = enabled, preferred = preferred, name = name, onClick = onClick)
             .background(fill)
             .fadedOff(enabled, 0.45f),
         contentAlignment = Alignment.Center

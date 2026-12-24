@@ -204,7 +204,7 @@ internal fun NameFace(
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(KEY_GAP)) {
                     Key(stringResource(R.string.card_key_shift), enabled, 1f, lit = entry.shift) { entry.shift = !entry.shift }
-                    Key("⌫", enabled, 1f) { entry.erase() }
+                    Key("⌫", enabled, 1f, name = stringResource(R.string.card_key_erase)) { entry.erase() }
                 }
             } else {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(KEY_GAP)) {
@@ -216,7 +216,7 @@ internal fun NameFace(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(KEY_GAP)) {
                     Key(stringResource(R.string.card_key_shift), enabled, lit = entry.shift, weight = 1f) { entry.shift = !entry.shift }
                     rows[2].forEach { c -> CharKey(c, entry, enabled) }
-                    Key("⌫", enabled, weight = 1f) { entry.erase() }
+                    Key("⌫", enabled, weight = 1f, name = stringResource(R.string.card_key_erase)) { entry.erase() }
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(KEY_GAP)) {
@@ -255,6 +255,7 @@ private fun androidx.compose.foundation.layout.RowScope.Key(
     preferred: Boolean = false,
     lit: Boolean = false,
     action: Boolean = false,
+    name: String? = null,
     onClick: () -> Unit,
 ) {
     val fill = when {
@@ -267,7 +268,8 @@ private fun androidx.compose.foundation.layout.RowScope.Key(
         Modifier
             .weight(weight)
             .heightIn(min = KEY_HEIGHT)
-            .skyTap(RoundedCornerShape(8.dp), enabled = enabled, preferred = preferred, onClick = onClick)
+            .then(if (name != null) Modifier.semantics { contentDescription = name } else Modifier)
+            .skyTap(RoundedCornerShape(8.dp), enabled = enabled, preferred = preferred, name = name, onClick = onClick)
             .background(fill),
         contentAlignment = Alignment.Center
     ) {

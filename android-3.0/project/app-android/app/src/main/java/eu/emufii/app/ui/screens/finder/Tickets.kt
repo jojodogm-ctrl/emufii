@@ -861,7 +861,7 @@ private fun RefreshKey(state: FinderState) {
             .themeBlock("sessions.refresh")
             .height(PILL_H)
             .labelPlate(PillShape)
-            .skyTap(PillShape, enabled = !state.counterOpen, onClick = state.onRefresh)
+            .skyTap(PillShape, enabled = !state.counterOpen, name = label, onClick = state.onRefresh)
             .semantics { contentDescription = label }
             .padding(start = 12.dp, end = 7.dp),
         verticalAlignment = Alignment.CenterVertically,

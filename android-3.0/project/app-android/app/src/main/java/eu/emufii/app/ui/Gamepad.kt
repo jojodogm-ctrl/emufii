@@ -144,8 +144,9 @@ fun Modifier.controlRing(
     ringMax: Dp = 24.dp,
     ringClip: (() -> Rect?)? = null,
     renew: Any? = null,
+    name: String? = null,
 ): Modifier {
-    val stop = if (nav) Modifier.navTarget(preferred = preferred, enabled = enabled, bounds = navBounds, shape = shape, onActivate = onActivate, ringWidth = width, ringMax = ringMax, ringAbove = ringAbove, ringClip = ringClip, renew = renew) else Modifier
+    val stop = if (nav) Modifier.navTarget(preferred = preferred, enabled = enabled, bounds = navBounds, shape = shape, onActivate = onActivate, ringWidth = width, ringMax = ringMax, ringAbove = ringAbove, ringClip = ringClip, renew = renew, name = name) else Modifier
     var focused by remember { mutableStateOf(false) }
     var height by remember { mutableIntStateOf(0) }
     var widthPx by remember { mutableIntStateOf(0) }

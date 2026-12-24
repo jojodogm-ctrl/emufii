@@ -55,6 +55,8 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -395,6 +397,8 @@ private fun TitleRow(friends: Int, ui: FriendsUi, query: String, live: Boolean, 
     var at by remember { mutableStateOf<Rect?>(null) }
     var addAt by remember { mutableStateOf<Rect?>(null) }
     val searching = query.isNotBlank()
+    val search = stringResource(R.string.social_search_friends)
+    val add = stringResource(R.string.friends_add)
     Row(
         Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -436,7 +440,8 @@ private fun TitleRow(friends: Int, ui: FriendsUi, query: String, live: Boolean, 
                 .height(SEARCH_KEY)
                 .then(if (searching) Modifier.weight(1f) else Modifier.width(SEARCH_KEY))
                 .onGloballyPositioned { at = it.boundsInRoot() }
-                .skyTap(CircleShape, enabled = live, preferred = spot == Spot.Search) { onSearch(at) }
+                .semantics { contentDescription = search }
+                .skyTap(CircleShape, enabled = live, preferred = spot == Spot.Search, name = search.takeUnless { searching }) { onSearch(at) }
                 .background(wellInk())
                 .padding(horizontal = if (searching) 10.dp else 0.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -452,7 +457,8 @@ private fun TitleRow(friends: Int, ui: FriendsUi, query: String, live: Boolean, 
             Modifier
                 .size(SEARCH_KEY)
                 .onGloballyPositioned { addAt = it.boundsInRoot() }
-                .skyTap(CircleShape, enabled = live, preferred = spot == Spot.Add) { onAdd(addAt) }
+                .semantics { contentDescription = add }
+                .skyTap(CircleShape, enabled = live, preferred = spot == Spot.Add, name = add) { onAdd(addAt) }
                 .background(wellInk()),
             contentAlignment = Alignment.Center
         ) {

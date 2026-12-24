@@ -113,6 +113,9 @@ class NavTarget internal constructor(internal val layer: NavLayerState, internal
     internal var held: androidx.compose.runtime.State<Boolean>? = null
     internal var cursorOpacity: androidx.compose.runtime.State<Float>? = null
     internal var lands = true
+    /** What an icon without a word is called, for [CursorName]. Observable: it changes under the cursor. */
+    internal var name by mutableStateOf<String?>(null)
+    internal var nameBar: NavRingHost? = null
 
     internal fun bounds(): Rect? {
         val rect = coordinates?.windowRect() ?: return null

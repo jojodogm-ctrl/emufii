@@ -390,7 +390,7 @@ private fun PlaybackButton(paused: Boolean, enabled: Boolean, active: Boolean, l
     val glyph = remember { Path() }
     Box(Modifier.size(if (large) 58.dp else 48.dp)
         .semantics { contentDescription = label }
-        .skyTap(CircleShape, enabled && active, ringWidth = 3.dp, ringMax = 4.dp, onClick = toggle),
+        .skyTap(CircleShape, enabled && active, ringWidth = 3.dp, ringMax = 4.dp, name = label, onClick = toggle),
         contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(if (large) 54.dp else 42.dp).graphicsLayer { alpha = if (enabled) 1f else 0.5f }) {
             val r = size.minDimension / 2f
@@ -431,7 +431,7 @@ internal fun MusicButton(glyph: MusicGlyph, label: String, enabled: Boolean, onC
                 contentDescription = if (count > 0) "$label · $count" else label
                 if (glyph == MusicGlyph.Shuffle || glyph == MusicGlyph.Queue) toggleableState = ToggleableState(selected)
             }
-            .skyTap(CircleShape, enabled && active, ringWidth = 3.dp, ringMax = 4.dp, onClick = onClick))
+            .skyTap(CircleShape, enabled && active, ringWidth = 3.dp, ringMax = 4.dp, name = label, onClick = onClick))
         Canvas(Modifier.size(19.dp)) {
             val s = size.minDimension
             fun bar(x: Float) = drawLine(color, Offset(s*x, s*.20f), Offset(s*x, s*.80f), s*.14f, StrokeCap.Round)

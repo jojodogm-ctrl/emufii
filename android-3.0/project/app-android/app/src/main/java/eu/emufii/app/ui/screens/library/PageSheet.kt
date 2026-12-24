@@ -501,7 +501,7 @@ private fun PageBlockFace(
             is PageBlock.Piles -> if (!block.alone) PilesRow(block, ui, landOn, apps, actions)
             else Fitted(block, { height -> pileFace(pile, height) * (1f + PILE_LEAN * 2f) + TILE_SIDE * 2 }) {
                 // Its name is the block's.
-                PilesRow(it.looking(it.look.copy(names = false)) as PageBlock.Piles, ui, landOn, apps, actions)
+                PilesRow(it.looking(it.look.copy(names = false)) as PageBlock.Piles, ui, landOn, apps, actions, titled = block.look.names)
             }
             is PageBlock.Shelf -> {
                 val held = ui.rows[block.source].orEmpty()
@@ -544,6 +544,7 @@ private fun MedalRow(apps: List<LauncherApp>, block: PageBlock, actions: PageAct
     block = block,
     onOpen = actions.app,
     onUnder = onUnder,
+    called = if (block.look.names) null else { app -> app.label },
 ) { app, _, drawn, _ -> MedalTile(app, CASE * block.look.size * MEDAL_SHARE, drawn) { actions.app(app) } }
 
 /** Emufii's own pages, each on a round key with its name under it: they shrink rather than leave one out of the block. */
@@ -552,6 +553,7 @@ private fun KeyRow(block: PageBlock.Shortcuts, actions: PageActions) {
     val online by EmufiiOnline.enabled.collectAsStateWithLifecycle()
     val tabs = remember(online, block.pages) { block.tabs(online) }
     val names = block.look.names
+    val called = if (names) null else tabs.associateWith { stringResource(it.label) }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val own = CASE * block.look.size * KEY_SHARE
         val spacing = CASE * block.look.size * block.look.spacing.coerceAtLeast(0f)
@@ -567,6 +569,7 @@ private fun KeyRow(block: PageBlock.Shortcuts, actions: PageActions) {
             block = block,
             onOpen = actions.tab,
             named = names,
+            called = called?.let { all -> all::getValue },
             centred = true,
         ) { tab, _, drawn, lit ->
             val label = stringResource(tab.label)
@@ -591,7 +594,7 @@ private fun KeyRow(block: PageBlock.Shortcuts, actions: PageActions) {
 }
 
 @Composable
-private fun PilesRow(block: PageBlock.Piles, ui: LibraryUiState, landOn: PileId?, apps: List<LauncherApp>, actions: PageActions) {
+private fun PilesRow(block: PageBlock.Piles, ui: LibraryUiState, landOn: PileId?, apps: List<LauncherApp>, actions: PageActions, titled: Boolean = false) {
     val named = block.piles
     val piles = if (named.isEmpty()) ui.piles else named.mapNotNull { id -> ui.piles.firstOrNull { it.id == id } }
     // The row of every pile ends on the apps' shelf, which opens in the home row as a pile does.
@@ -599,6 +602,9 @@ private fun PilesRow(block: PageBlock.Piles, ui: LibraryUiState, landOn: PileId?
         piles.map<Pile, PileSlot> { PileSlot.Of(it) } + listOfNotNull(PileSlot.Apps.takeIf { named.isEmpty() && apps.isNotEmpty() })
     }
     val open: (PileSlot) -> Unit = { slot -> if (slot is PileSlot.Of) actions.pile(slot.pile.id) else actions.apps() }
+    val called = if (block.look.names || titled) null else slots.associate { slot ->
+        slot.key to if (slot is PileSlot.Of) pileName(slot.pile.id, ui.folders) else stringResource(R.string.panel_apps)
+    }
     TileRow(
         tiles = slots,
         key = { it.key },
@@ -610,6 +616,7 @@ private fun PilesRow(block: PageBlock.Piles, ui: LibraryUiState, landOn: PileId?
         pile = { (it as? PileSlot.Of)?.pile?.id },
         startAt = slots.indexOfFirst { it is PileSlot.Of && it.pile.id == landOn }.coerceAtLeast(0),
         named = block.look.names,
+        called = called?.let { names -> { slot -> names.getValue(slot.key) } },
     ) { slot, _, drawn, lit ->
         when (slot) {
             is PileSlot.Of -> PileTile(slot.pile, ui.folders, block.look, drawn, lit) { open(slot) }
@@ -783,7 +790,8 @@ internal fun pileName(id: PileId?, folders: List<GameFolder>): String = when (id
 /**
  * A block's row as one stop of the pad, which walks its tiles and scrolls to the one under the cursor: on the rear
  * panel no tile ever holds the focus, and a row longer than the block has tiles that are not there yet. It runs to the
- * plate's edges and fades there. The tiles of a [named] row show the cursor themselves, on their name.
+ * plate's edges and fades there. The tiles of a [named] row show the cursor themselves, on their name; where the block
+ * shows none, the cursor says what the tile under it is [called].
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -800,6 +808,7 @@ private fun <T : Any> TileRow(
     pile: (T) -> PileId? = { null },
     onUnder: (T?) -> Unit = {},
     named: Boolean = false,
+    called: ((T) -> String)? = null,
     // One thing on its own stands in the middle of its block.
     centred: Boolean = block.alone,
     tile: @Composable (T, Int, Modifier, Boolean) -> Unit,
@@ -833,7 +842,7 @@ private fun <T : Any> TileRow(
             .navTarget(
                 // Preferred while switched off, a row would be waited for and the cursor land nowhere.
                 owner = owner, preferred = stops.landing == block.id && !stops.edit.open, enabled = stops.live && !stops.edit.open && tiles.isNotEmpty(),
-                shape = shape, ringMax = ring, renew = stops.epoch to stops.edit.open,
+                shape = shape, ringMax = ring, renew = stops.epoch to stops.edit.open, name = called?.let { under?.let(it) },
                 focusIndicator = if (named) { _ -> Modifier } else null,
             ),
         state = state,
@@ -975,6 +984,7 @@ private fun MedalTile(app: LauncherApp, size: Dp, drawn: Modifier, onOpen: () ->
 private fun GameRow(games: List<Rom>, block: PageBlock, actions: PageActions, onUnder: (Rom?) -> Unit) {
     val look = block.look
     val height = CASE * look.size
+    val called: ((Rom) -> String)? = if (look.names) null else { rom -> rom.displayName }
     if (look.spines) {
         TileRow(
             tiles = games,
@@ -986,6 +996,7 @@ private fun GameRow(games: List<Rom>, block: PageBlock, actions: PageActions, on
             rom = { it },
             onOpen = actions.play,
             onUnder = onUnder,
+            called = called,
         ) { rom, _, drawn, _ -> SpineTile(rom, height, drawn, actions) }
     } else {
         TileRow(
@@ -998,6 +1009,7 @@ private fun GameRow(games: List<Rom>, block: PageBlock, actions: PageActions, on
             rom = { it },
             onOpen = actions.play,
             onUnder = onUnder,
+            called = called,
         ) { rom, i, drawn, under ->
             val width = caseWidth(rom, height * shelfScale(rom))
             val lead = if (i == 0) 0.dp else width * look.spacing.coerceIn(BlockLook.SPACING_MIN, BlockLook.SPACING_MAX)

@@ -103,6 +103,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
+import eu.emufii.app.ui.nav.navRingHost
 import eu.emufii.app.ui.nav.navTarget
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -160,8 +161,10 @@ import eu.emufii.app.ui.components.VpsLamp
 import eu.emufii.app.ui.nav.NavAxis
 import eu.emufii.app.ui.nav.NavGroup
 import eu.emufii.app.ui.nav.LocalNavHold
+import eu.emufii.app.ui.nav.LocalNavNameBar
 import eu.emufii.app.ui.nav.Nav
 import eu.emufii.app.ui.nav.NavKey
+import eu.emufii.app.ui.nav.NavRingHost
 import eu.emufii.app.ui.nav.NavRoot
 import eu.emufii.app.ui.nav.NavLayer
 import eu.emufii.app.ui.nav.NavShortcut
@@ -399,7 +402,8 @@ internal fun SkyNavigation(
                     if (musicOpen && musicIdentityOpacity(clock.value) == 0f) return@LauncherVoice
                     Box(Modifier.onGloballyPositioned { profileMenu.anchor = it.boundsInRoot() }
                         .graphicsLayer { alpha = musicIdentityOpacity(clock.value) }
-                        .skyTap(CircleShape, enabled = !musicOpen && clock.gone, onClick = { Nav.leaveRail(changes = true); profileMenu.show() }),
+                        .skyTap(CircleShape, enabled = !musicOpen && clock.gone, name = stringResource(R.string.settings_page_profile),
+                            onClick = { Nav.leaveRail(changes = true); profileMenu.show() }),
                         contentAlignment = Alignment.Center) {
                         Avatar(name = profile.name, imageFile = profile.avatarFile, size = 38.dp)
                     }
@@ -587,6 +591,7 @@ private fun Rail(
     LaunchedEffect(face, online) { if (face == RailFace.Tabs && online) OpenSessions.refreshIfStale(client) }
 
     val shape = if (dock) DockShape(RAIL_CORNER, start = true, top = true, bottom = !detailVisible) else RAIL_SHAPE
+    val bar = remember { NavRingHost() }
     Box(
         Modifier
             .padding(outer)
@@ -596,7 +601,7 @@ private fun Rail(
             .hoverable(hover)
             .onFocusChanged { onFocusInside(it.hasFocus) }
     ) {
-        Box(Modifier.matchParentSize().railPlate(shape))
+        Box(Modifier.matchParentSize().navRingHost(bar).railPlate(shape))
         val foot = if (short) FOOT_COMPACT else FOOT
         val identityHeight = if (profile.bannerFile != null) with(density) { 34.sp.toDp() } + 4.dp else 0.dp
         val friendsHeader = if (short) 48.dp else 58.dp
@@ -622,7 +627,7 @@ private fun Rail(
                         .placedWhen { (!profileOpen && !friendsOpen && !musicOpen) || rail.panel < 1f }
                         .graphicsLayer { alpha = minOf(railListOpacity(rail.panel), musicIdentityOpacity(rail.music.floatValue)) }
                 ) {
-                    CompositionLocalProvider(LocalNavHold provides tabHold) {
+                    CompositionLocalProvider(LocalNavHold provides tabHold, LocalNavNameBar provides bar) {
                         RailTabs(selected, onSelect, online, tabLabels, { tabOpened }, friendRequests, nav, stay) { tab ->
                             RailValue(tab, gameCount, sessions, onlineFriends, friendRequests, requestFrom)
                         }
@@ -638,7 +643,7 @@ private fun Rail(
                         exitCursorAlpha = { railExitCursorAlpha(profilePhase.value) },
                     )
                 }
-                if (frames.headerAlpha > 0f) {
+                if (frames.headerAlpha > 0f) CompositionLocalProvider(LocalNavNameBar provides bar) {
                     RailHead(profile, onlineFriends, online, maxOf(tabLabels, friendsExtent), identityOpened, frames,
                         lerp(head + headInset + identityHeight * identityOpened, friendsHeader, friendsExtent),
                         server, maxOf(profileWidth, width),
@@ -855,7 +860,10 @@ private fun RailHead(
                 .offset(x = centreX - faceSize / 2, y = centreY - faceSize / 2)
                 .size(faceSize)
                 .focusRequester(avatarFocus)
-                .navTarget(enabled = !musicOpen && frames.progress == 0f, focusable = true, bounds = stay, onActivate = onClick) { focused ->
+                .navTarget(
+                    enabled = !musicOpen && frames.progress == 0f, focusable = true, bounds = stay, onActivate = onClick,
+                    name = stringResource(R.string.settings_page_profile).takeIf { tabLabels == 0f && opened == 0f },
+                ) { focused ->
                     profileGlow(focused, frameSize)
                 },
             contentAlignment = Alignment.Center
@@ -970,7 +978,10 @@ private fun RailItem(
             .height(height)
             .then(if (requester != null) Modifier.focusRequester(requester) else Modifier)
             .semantics { this.selected = selected }
-            .skyTap(ITEM_SHAPE, role = Role.Tab, preferred = selected, navBounds = stay, renew = tab, onClick = onClick)
+            .skyTap(
+                ITEM_SHAPE, role = Role.Tab, preferred = selected, navBounds = stay, renew = tab,
+                name = stringResource(tab.label).takeIf { labels == 0f }, onClick = onClick,
+            )
     ) {
         EmbossedSkyIcon(
             tab.glyph,
