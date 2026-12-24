@@ -747,9 +747,7 @@ private fun ArtworkFace(host: SettingsHost, back: () -> Unit) {
         host.type(SettingsFace.IiDbKey, "iidb-key", "", 256, Typing(iiDbTitle, iiDbHint, paste = true, check = { value ->
             iiDbInvalid.takeIf { value.trim().any { it !in '!'..'~' } }
         }, masked = true) {
-            if (!IiDb.setKey(context, it)) {
-                android.widget.Toast.makeText(context, saveIiDbError, android.widget.Toast.LENGTH_SHORT).show()
-            }
+            if (!IiDb.setKey(context, it)) eu.emufii.app.ui.notify.Notices.error(saveIiDbError)
         })
     }
     val active = scrape?.takeUnless { it.finished }
@@ -934,9 +932,7 @@ private fun ArtworkFace(host: SettingsHost, back: () -> Unit) {
             glyph = SettingGlyph.Database,
             chevron = true,
             onClick = {
-                if (!host.openUrl(SteamGridDb.API_KEY_URL)) {
-                    android.widget.Toast.makeText(context, R.string.open_steamgriddb_failed, android.widget.Toast.LENGTH_SHORT).show()
-                }
+                if (!host.openUrl(SteamGridDb.API_KEY_URL)) eu.emufii.app.ui.notify.Notices.error(context.getString(R.string.open_steamgriddb_failed))
             },
         )
         SettingLine(

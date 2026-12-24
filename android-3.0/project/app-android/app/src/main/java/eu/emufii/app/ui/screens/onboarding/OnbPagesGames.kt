@@ -1,7 +1,6 @@
 package eu.emufii.app.ui.screens.onboarding
 
 import android.provider.DocumentsContract
-import android.widget.Toast
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -61,6 +60,7 @@ import eu.emufii.app.ui.components.rememberSkeletonSheen
 import eu.emufii.app.ui.components.skeleton
 import eu.emufii.app.ui.components.skeletonStage
 import eu.emufii.app.ui.controlRing
+import eu.emufii.app.ui.notify.Notices
 import eu.emufii.app.ui.screens.library.wellInk
 import eu.emufii.app.ui.screens.settings.SettingGlyph
 import eu.emufii.app.ui.sky.LocalSkyLayout
@@ -409,7 +409,7 @@ private fun ArtworkAccountLink(s: OnbState, field: String, url: String, title: I
         onClick = {
             s.returnTo = field
             runCatching { browser.openUri(url) }.onFailure {
-                Toast.makeText(context, failure, Toast.LENGTH_SHORT).show()
+                Notices.error(context.getString(failure))
             }
         },
     )
@@ -437,9 +437,7 @@ private fun OnboardingIiDb(s: OnbState) {
                 invalid.takeIf { value.trim().any { it !in '!'..'~' } }
             }, masked = true) {
                 val saved = IiDb.setKey(context, it)
-                if (!saved) {
-                    Toast.makeText(context, saveFailed, Toast.LENGTH_SHORT).show()
-                }
+                if (!saved) Notices.error(saveFailed)
                 saved
             }, "", 256)
         },

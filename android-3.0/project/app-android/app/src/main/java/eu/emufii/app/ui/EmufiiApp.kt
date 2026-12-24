@@ -1650,6 +1650,7 @@ private fun EmufiiAppContent(settings: SettingsStore) {
                     }
                 },
             )
+            NoticeHost()
         }
         return
     }
@@ -1676,6 +1677,7 @@ private fun EmufiiAppContent(settings: SettingsStore) {
             }
         }
         eu.emufii.app.ui.screens.AccountScreen(profileStore = profileStore, friendStore = friendStore)
+        NoticeHost()
         return
     }
 

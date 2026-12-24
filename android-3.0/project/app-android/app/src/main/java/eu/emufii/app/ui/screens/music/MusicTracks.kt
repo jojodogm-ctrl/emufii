@@ -1,6 +1,5 @@
 package eu.emufii.app.ui.screens.music
 
-import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +51,7 @@ import eu.emufii.app.library.Rom
 import eu.emufii.app.music.JukeboxCatalog
 import eu.emufii.app.ui.Soundtrack
 import eu.emufii.app.ui.nav.NavGroup
+import eu.emufii.app.ui.notify.Notices
 import eu.emufii.app.ui.screens.library.KeyFace
 import eu.emufii.app.ui.screens.library.drawStarGlyph
 import eu.emufii.app.ui.screens.settings.SettingGlyph
@@ -183,7 +183,7 @@ internal fun MusicTracks(
     fun add(track: BedTrack) {
         val pausedMix = Soundtrack.queue.value.mode != Mode.Manual
         Soundtrack.add(track)
-        Toast.makeText(context, if (pausedMix) R.string.music_queue_resumed else R.string.music_queue_added, Toast.LENGTH_SHORT).show()
+        Notices.success(context.getString(if (pausedMix) R.string.music_queue_resumed else R.string.music_queue_added), key = "music-queue")
     }
     val label = stringResource(if (queue[selected].key in favoriteKeys) R.string.menu_favorite_remove else R.string.menu_favorite_add)
     MusicList(

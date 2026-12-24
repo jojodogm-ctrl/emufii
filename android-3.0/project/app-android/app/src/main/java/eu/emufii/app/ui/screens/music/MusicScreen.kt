@@ -1,7 +1,6 @@
 package eu.emufii.app.ui.screens.music
 
 import android.os.SystemClock
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -326,8 +325,7 @@ internal fun MusicIndex(library: JukeboxLibrary, faces: Map<String, Rom>, active
                 selectShelf(MusicTab(personal = true))
                 changeView(MusicView.Browse)
             }
-            if (added < uris.size) Toast.makeText(context,
-                if (added == 0) R.string.music_import_failed else R.string.music_import_partial, Toast.LENGTH_SHORT).show()
+            if (added < uris.size) Notices.error(context.getString(if (added == 0) R.string.music_import_failed else R.string.music_import_partial))
         }
     }
     val choose: () -> Unit = { picker.launch(arrayOf("audio/*")) }

@@ -1,6 +1,5 @@
 package eu.emufii.app.ui.components
 
-import android.widget.Toast
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,6 +15,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import eu.emufii.app.R
 import eu.emufii.app.meta.WikipediaCredit
+import eu.emufii.app.ui.notify.Notices
 import java.util.Locale
 
 @Composable
@@ -32,7 +32,7 @@ internal fun SummaryCreditLine(credit: WikipediaCredit, modifier: Modifier = Mod
     )
     fun link(url: String) = LinkAnnotation.Url(url, styles) {
         runCatching { browser.openUri(url) }.onFailure {
-            Toast.makeText(context, context.getString(R.string.credit_link_unavailable, url), Toast.LENGTH_LONG).show()
+            Notices.error(context.getString(R.string.credit_link_unavailable, url))
         }
     }
 

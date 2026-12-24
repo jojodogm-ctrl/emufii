@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.emufii.app.R
+import eu.emufii.app.ui.TrailerSpinner
 import eu.emufii.app.ui.components.Leaving
 import eu.emufii.app.ui.components.PadDialog
 import eu.emufii.app.profile.DiscordAccount
@@ -157,7 +157,7 @@ internal fun DiscordSignIn(
     if (waiting != null) {
         ConfirmCode(waiting.code, cell = 52.dp)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            CircularProgressIndicator(Modifier.size(16.dp), color = accent, strokeWidth = 2.dp)
+            TrailerSpinner(accent, size = 16.dp, stroke = 2.dp)
             Text(stringResource(R.string.account_waiting), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text(stringResource(R.string.account_code_copied), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
