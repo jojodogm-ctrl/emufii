@@ -37,6 +37,9 @@ import eu.emufii.app.compat.CompatCheck
 import eu.emufii.app.retro.LinkRoom
 import eu.emufii.app.library.Rom
 import eu.emufii.app.library.RomsRepository
+import eu.emufii.app.meet.Meet
+import eu.emufii.app.ui.screens.finder.roomOrder
+import eu.emufii.app.ui.screens.finder.scheduledTickets
 import eu.emufii.app.network.CoordinatorClient
 import eu.emufii.app.network.CoordinatorError
 import eu.emufii.app.network.OpenSession
@@ -134,7 +137,7 @@ fun SessionFinderScreen(
     LaunchedEffect(sessions, library, friendNames, reads) {
         // The list comes back every 4 s, mostly unchanged: the same rooms must not recompose both screens.
         val next = withContext(Dispatchers.Default) {
-            sessions.map { roomOf(it, library, friendNames) }.sortedByDescending { it.friend }
+            sessions.map { roomOf(it, library, friendNames) }.sortedWith(roomOrder)
         }
         if (next != state.all) state.all = next
         (state.match as? CodeMatch.Found)?.let { found ->
@@ -203,8 +206,28 @@ fun SessionFinderScreen(
         if (state.presented?.filter(Char::isLetterOrDigit) != typed) state.presented = null
     }
     state.onJoin = { (state.match as? CodeMatch.Found)?.let { Sfx.confirm(); onJoin(it.room.session) } }
-    state.onRefresh = { refreshes++ }
-    state.onHost = onBack
+    val offered by Meet.offered.collectAsStateWithLifecycle()
+    state.meets = offered
+    state.onRefresh = {
+        refreshes++
+        if (state.meets) Meet.refresh.value++
+    }
+    state.onHost = if (state.meets) Meet::create else onBack
+    if (state.meets) {
+        val events by Meet.schedule.collectAsStateWithLifecycle()
+        val unavailable by Meet.unavailable.collectAsStateWithLifecycle()
+        state.scheduleOffline = unavailable
+        state.scheduleLoading = events == null && !unavailable
+        LaunchedEffect(events, library) {
+            val snapshot = events.orEmpty()
+            val games = library
+            state.events = withContext(Dispatchers.Default) { scheduledTickets(snapshot, games) }
+        }
+        state.onPlan = {
+            state.onSection(true)
+            Meet.plan(state::showPublished)
+        }
+    }
     state.onSearch = {
         search.start(state.query, SEARCH_MAX)
         searching = true
@@ -220,8 +243,8 @@ fun SessionFinderScreen(
 
     // The list is turned into rooms a frame after the load ends: landing on the end alone found the row still disabled.
     // Landed again when the rooms come or go, as the row or the empty state's pill is then the only stop.
-    val hasRooms = state.rooms.isNotEmpty()
-    LaunchedEffect(state.loading, hasRooms) {
+    val hasRooms = state.tickets.isNotEmpty()
+    LaunchedEffect(state.loading, state.planned, hasRooms) {
         if (state.loading || searching || state.counterOpen || Nav.onPanel) return@LaunchedEffect
         Nav.landOnPage()
     }
@@ -296,8 +319,8 @@ private fun FinderKeys(state: FinderState, dual: Boolean, searching: Boolean) {
     NavShortcut(NavKey.X, enabled = tickets) {
         if (dual) Nav.toPanel() else state.counterOpen = true
     }
-    NavBumpers(enabled = tickets && state.rooms.isNotEmpty()) { step ->
-        val next = (state.chosen + step * BUMP).coerceIn(0, state.rooms.lastIndex)
+    NavBumpers(enabled = tickets && state.tickets.isNotEmpty()) { step ->
+        val next = (state.chosen + step * BUMP).coerceIn(0, state.tickets.lastIndex)
         if (next != state.chosen) {
             Sfx.tick()
             state.choose(next)

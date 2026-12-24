@@ -894,6 +894,7 @@ internal fun LibraryScreen(
         GameCardActions(
             play = { playSolo(rom) },
             host = { private -> openMenu = null; onCreate(rom, private) },
+            meet = { openMenu = null; eu.emufii.app.meet.Meet.open(rom) },
             hostNsmbBeta = { openMenu = null; onCreateNsmbBeta(rom) },
             join = { openMenu = null; onJoinWith(rom) },
             online = {

@@ -75,6 +75,25 @@
                 <data android:scheme="emufii" android:host="dsi-link" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".meet.MeetLinkActivity"
+            android:exported="true"
+            android:noHistory="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="emufii-test" android:host="meet" />
+                <data android:scheme="emufii" android:host="meet" />
+            </intent-filter>
+        </activity>
+        <service
+            android:name=".meet.MeetWatchJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <activity android:name=".nativeds.edition.NativeEditionActivity" android:exported="false"
             android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation" />

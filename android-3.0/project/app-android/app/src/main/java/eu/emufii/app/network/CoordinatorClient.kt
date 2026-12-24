@@ -235,6 +235,10 @@ class CoordinatorClient internal constructor(private val baseUrl: String, privat
     suspend fun party(path: String, method: String = "GET", body: JSONObject? = null, token: String? = null): Result<JSONObject> =
         request("/parties$path", method, body, 10_000, token).mapCatching(::JSONObject)
 
+    internal suspend fun meet(id: String, name: String, action: String, data: JSONObject = JSONObject()): Result<JSONObject> =
+        request("/meet", "POST", data.put("id", id).put("name", name).put("action", action).putIdentityKey(), 10_000)
+            .mapCatching(::JSONObject)
+
     companion object {
         private val updateRequired = MutableStateFlow<OnlineUpdate?>(null)
         val requiredOnlineVersion = updateRequired.asStateFlow()

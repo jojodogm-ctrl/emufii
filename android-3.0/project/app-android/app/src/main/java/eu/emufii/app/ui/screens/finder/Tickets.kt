@@ -8,6 +8,7 @@ import eu.emufii.app.ui.frostFace
 import eu.emufii.app.ui.theme.themeColor
 
 import android.os.SystemClock
+import androidx.annotation.StringRes
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -21,10 +22,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -49,6 +54,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -57,6 +63,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
@@ -78,11 +85,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -101,6 +111,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import eu.emufii.app.R
+import eu.emufii.app.meet.meetTime
 import eu.emufii.app.notify.Closure
 import eu.emufii.app.notify.TeamBulletin
 import eu.emufii.app.ui.notify.closureMessage
@@ -121,10 +132,16 @@ import eu.emufii.app.ui.nav.NavDir
 import eu.emufii.app.ui.nav.NavOwner
 import eu.emufii.app.ui.nav.navTarget
 import eu.emufii.app.ui.rememberAnimationsEnabled
+import eu.emufii.app.ui.screens.library.APP_CARD_WIDTH
+import eu.emufii.app.ui.screens.library.CardLine
+import eu.emufii.app.ui.screens.library.GameCardSheet
 import eu.emufii.app.ui.screens.library.KeyFace
+import eu.emufii.app.ui.screens.library.PopupFooter
 import eu.emufii.app.ui.screens.library.WindowBleed
 import eu.emufii.app.ui.screens.session.LetterArt
 import eu.emufii.app.ui.screens.session.Tnum
+import eu.emufii.app.ui.screens.settings.SettingGlyph
+import eu.emufii.app.ui.screens.settings.drawSettingGlyph
 import eu.emufii.app.ui.sky.HomePictureFace
 import eu.emufii.app.ui.sky.HomePictureVeil
 import eu.emufii.app.ui.sky.LocalShellPadding
@@ -150,10 +167,13 @@ import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
 import eu.emufii.app.ui.theme.PillShape
 import eu.emufii.app.ui.theme.WarnDark
 import eu.emufii.app.ui.theme.WarnType
+import eu.emufii.app.ui.theme.accentUi
 import eu.emufii.app.ui.theme.dashedSlot
+import eu.emufii.app.ui.theme.onAccentUi
 import eu.emufii.app.ui.theme.ThemeBlock
 import eu.emufii.app.ui.theme.themeBlock
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -172,9 +192,10 @@ internal fun TicketsPage(state: FinderState, dual: Boolean, modifier: Modifier =
         snapshotFlow { sky.covered }.collect { if (!it) sky.covered = true }
     }
     DisposableEffect(sky) { onDispose { sky?.covered = false } }
-    val room = state.room
-    val hero = room?.let { key(it.session.code) { heroOf(it) } }
-    val cover = room?.let { key(it.session.code) { coverOf(it).first } }
+    val room = state.ticket
+    val offline = if (state.planned) state.scheduleOffline else state.offline
+    val hero = room?.let { key(it.id) { heroOf(it) } }
+    val cover = room?.let { key(it.id) { coverOf(it).first } }
     Box(modifier.fillMaxSize()) {
         // The theme's picture for this page lies on the room while no game's art is shown over it.
         val picture = eu.emufii.app.ui.theme.themeSurfacePaint(eu.emufii.app.ui.theme.SurfaceNames.PAGE_SESSIONS)
@@ -183,9 +204,9 @@ internal fun TicketsPage(state: FinderState, dual: Boolean, modifier: Modifier =
         PageArt(art)
         WindowBleed {
             Box(Modifier.fillMaxSize().layerBackdrop(art)) {
-                if (soft != null) Crossfade(soft, animationSpec = tween(BACKDROP_MS), label = "tickets-picture") { HomePictureFace(it, tint = if (state.offline) GREY else null) }
+                if (soft != null) Crossfade(soft, animationSpec = tween(BACKDROP_MS), label = "tickets-picture") { HomePictureFace(it, tint = if (offline) GREY else null) }
                 else {
-                    Backdrop(hero, state.offline)
+                    Backdrop(hero, offline)
                     if (picture != null && hero == null) Spacer(Modifier.fillMaxSize().drawBehind { picture.draw(this) })
                 }
             }
@@ -199,19 +220,23 @@ internal fun TicketsPage(state: FinderState, dual: Boolean, modifier: Modifier =
             // The ticket takes the band between the title row and the bottom row, clear of both with the cursor's bar
             // under it; a screen too short for it gets the whole row drawn smaller, never moved off its centre.
             val titleTop = titleTop()
-            val head = titleTop + PILL_H
+            val head = titleTop + PILL_H + if (state.meets && raise > 0.dp) 24.dp else 0.dp
             val foot = if (dual) HINTS_H + HINTS_EDGE else TEASER_H + STATUS_EDGE + raise
-            val band = maxHeight - head - foot - RING_CLEAR - BAR_CLEAR
-            val scale = (band / TICKET_H).coerceIn(MIN_SCALE, 1f)
-            val top = head + RING_CLEAR + (band - TICKET_H * scale) / 2
+            val side = if (dual) 144.dp else STATUS_BOX_WIDTH + 20.dp
+            val bottom = if (maxWidth >= TICKET_W + side * 2) 0.dp else foot + 4.dp
+            val space = if (state.meets) maxOf(foot, bottom + UPCOMING_H + PEEK_MIN) else foot
+            val band = maxHeight - head - space - RING_CLEAR - BAR_CLEAR
+            val scale = (band / TICKET_H).coerceIn(if (state.meets) MEET_MIN_SCALE else MIN_SCALE, 1f)
+            val top = head + RING_CLEAR + (band - TICKET_H * scale).coerceAtLeast(0.dp) / 2
             val tone = when {
-                state.offline -> OFFLINE_GLOW
+                offline -> OFFLINE_GLOW
                 room == null -> NEUTRAL_GLOW
                 else -> CoverTone.of(cover) ?: NEUTRAL_GLOW
             }
             // By day the same light reads as a grey stain on the floor: the counter's slot light is dimmed the same way.
             val day = if (LocalEmufiiDarkTheme.current) 1f else 0.6f
             Glow(tone, centreY = top + TICKET_H * scale / 2, alpha = (if (room == null) 0.5f else 1f) * day)
+            if (state.meets) RoomPages(state, top, bottom, scale) else ScaledRow(state, false, scale, top)
             // Beside a rail the status box holds the top corner: the title's keys take the bottom one.
             val keysBelow = !dual && eu.emufii.app.ui.sky.LocalSkyLayout.current.hasRail
             TitleRow(
@@ -221,12 +246,6 @@ internal fun TicketsPage(state: FinderState, dual: Boolean, modifier: Modifier =
                     .padding(end = if (keysBelow) STATUS_BOX_WIDTH else TITLE_END, top = titleTop)
                     .fillMaxWidth()
             )
-            val density = LocalDensity.current
-            Box(Modifier.padding(top = top - BAND_PAD * scale).themeBlock("sessions.tickets")) {
-                CompositionLocalProvider(LocalDensity provides Density(density.density * scale, density.fontScale)) {
-                    TicketRow(state, BAND_PAD)
-                }
-            }
             // One screen: the folded counter starts under the title and stands level with the keys on the right.
             Hints(
                 state,
@@ -240,10 +259,95 @@ internal fun TicketsPage(state: FinderState, dual: Boolean, modifier: Modifier =
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                SearchKey(state)
-                RefreshKey(state)
+                RoomKeys(state, compact = false)
             }
         }
+    }
+}
+
+@Composable
+private fun ScaledRow(state: FinderState, planned: Boolean, scale: Float, top: Dp, scrolled: () -> Float = { 0f }) {
+    val density = LocalDensity.current
+    Box(Modifier.padding(top = top - BAND_PAD * scale).themeBlock("sessions.tickets")) {
+        CompositionLocalProvider(LocalDensity provides Density(density.density * scale, density.fontScale)) {
+            TicketRow(state, planned, scrolled)
+        }
+    }
+}
+
+@Composable
+private fun RoomPages(state: FinderState, top: Dp, bottom: Dp, scale: Float) {
+    val pager = rememberPagerState { 2 }
+    val scope = rememberCoroutineScope()
+    val moving = rememberAnimationsEnabled()
+    val scrolled = remember(pager) { { pager.currentPage + pager.currentPageOffsetFraction } }
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.currentPage }.collect { state.planned = it == 1 }
+    }
+    DisposableEffect(state) { onDispose { state.planned = false } }
+    state.onSection = { planned ->
+        val page = if (planned) 1 else 0
+        if (!state.counterOpen && pager.targetPage != page) scope.launch {
+            Sfx.tick()
+            if (moving) pager.animateScrollToPage(page, animationSpec = tween(SLIDE_MS))
+            else pager.scrollToPage(page)
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().padding(top = top - UPCOMING_H, bottom = bottom)) {
+        // The trailing inset lets the real second row show through and still snap to the first row's centre.
+        val inset = (maxHeight - UPCOMING_H - TICKET_H * scale - BAR_CLEAR).coerceAtLeast(0.dp)
+        VerticalPager(
+            state = pager,
+            modifier = Modifier.fillMaxSize().clipToBounds(),
+            contentPadding = PaddingValues(bottom = inset),
+            userScrollEnabled = !state.counterOpen,
+            flingBehavior = PagerDefaults.flingBehavior(pager, snapPositionalThreshold = 0.12f),
+        ) { page ->
+            val planned = page == 1
+            val preview = planned != state.planned
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                if (planned) {
+                    UpcomingLabel(scrolled, Modifier.graphicsLayer {
+                        alpha = (pager.getOffsetDistanceInPages(1) * 2f).coerceIn(0f, 1f)
+                    })
+                }
+                Box(if (preview) Modifier.clearAndSetSemantics {} else Modifier) {
+                    ScaledRow(state, planned, scale, UPCOMING_H, scrolled)
+                }
+                if (preview && !state.counterOpen) {
+                    val label = stringResource(if (planned) R.string.meet_upcoming_heading else R.string.shell_tab_sessions)
+                    Box(Modifier.matchParentSize().semantics { contentDescription = label }
+                        .then(touchOnly { state.onSection(planned) }))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpcomingLabel(scrolled: () -> Float, modifier: Modifier) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    Row(
+        modifier.padding(vertical = 2.dp).height(UPCOMING_H - 4.dp).labelPlate(PillShape, moved = scrolled).padding(horizontal = TITLE_PAD),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Chevron(ink)
+        Text("Emufii Meet · " + stringResource(R.string.meet_upcoming_heading), color = ink, fontSize = 13.sp,
+            fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Chevron(ink)
+    }
+}
+
+@Composable
+private fun Chevron(ink: Color, up: Boolean = false) {
+    Canvas(Modifier.size(11.dp, 7.dp).graphicsLayer { if (up) rotationZ = 180f }) {
+        val path = Path().apply {
+            moveTo(0f, 0f)
+            lineTo(size.width / 2f, size.height)
+            lineTo(size.width, 0f)
+        }
+        drawPath(path, ink, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 
@@ -261,6 +365,7 @@ private class TicketRowOwner : NavOwner() {
     var at = 0
     var onStep: (Int) -> Unit = {}
     var onPresent: () -> Unit = {}
+    var onVertical: (NavDir) -> Boolean = { false }
     var halfWidth = 0f
     var pad = 0f
     var height = 0f
@@ -273,7 +378,7 @@ private class TicketRowOwner : NavOwner() {
     }
 
     override fun move(dir: NavDir): Boolean {
-        if (!dir.isHorizontal) return false
+        if (!dir.isHorizontal) return onVertical(dir)
         val next = at + if (dir == NavDir.Left) -1 else 1
         if (next !in 0 until count) return false
         onStep(next)
@@ -288,7 +393,7 @@ private class TicketRowOwner : NavOwner() {
     }
 }
 
-private class Ghost(val room: FinderRoom, val at: Float, val id: Long)
+private class Ghost(val room: FinderTicket, val at: Float, val id: Long)
 
 /**
  * What the row remembers between compositions: the slide still to play, in places (the chosen ticket is drawn at
@@ -297,24 +402,24 @@ private class Ghost(val room: FinderRoom, val at: Float, val id: Long)
 private class RowMemory {
     val shift = mutableFloatStateOf(0f)
     var lastCode: String? = null
-    var shown: List<FinderRoom> = emptyList()
+    var shown: List<FinderTicket> = emptyList()
     var shownChosen = 0
     val ghosts = mutableStateListOf<Ghost>()
     var nextGhost = 0L
 }
 
 @Composable
-private fun TicketRow(state: FinderState, top: Dp) {
+private fun TicketRow(state: FinderState, planned: Boolean, scrolled: () -> Float) {
     val density = LocalDensity.current
     val moving = rememberAnimationsEnabled()
     val memory = remember { RowMemory() }
-    val rooms = state.rooms
-    val chosen = state.chosen
-    val code = rooms.getOrNull(chosen)?.session?.code
+    val rooms = if (planned) state.upcoming else state.rooms
+    val chosen = state.index(planned)
+    val code = rooms.getOrNull(chosen)?.id
 
     // Settled here, in the frame that draws the new choice: set from an effect, the row stood one place off for a frame.
     if (code != memory.lastCode) {
-        val was = memory.lastCode?.let { c -> rooms.indexOfFirst { it.session.code == c } } ?: -1
+        val was = memory.lastCode?.let { c -> rooms.indexOfFirst { it.id == c } } ?: -1
         if (was >= 0 && moving) {
             val now = Snapshot.withoutReadObservation { memory.shift.floatValue }
             memory.shift.floatValue = (now + (chosen - was).coerceIn(-1, 1)).coerceIn(-MAX_SHIFT, MAX_SHIFT)
@@ -325,10 +430,10 @@ private fun TicketRow(state: FinderState, top: Dp) {
     }
     if (rooms !== memory.shown) {
         val now = Snapshot.withoutReadObservation { memory.shift.floatValue }
-        val kept = rooms.mapTo(HashSet()) { it.session.code }
+        val kept = rooms.mapTo(HashSet()) { it.id }
         if (moving) memory.shown.forEachIndexed { i, r ->
             val at = i - memory.shownChosen + now
-            if (r.session.code !in kept && abs(at) <= COMPOSED) memory.ghosts += Ghost(r, at, memory.nextGhost++)
+            if (r.id !in kept && abs(at) <= COMPOSED) memory.ghosts += Ghost(r, at, memory.nextGhost++)
         }
         memory.shown = rooms
     }
@@ -343,7 +448,19 @@ private fun TicketRow(state: FinderState, top: Dp) {
     owner.count = rooms.size
     owner.at = chosen
     owner.onStep = { i -> Sfx.tick(); state.choose(i) }
-    owner.onPresent = { state.room?.let { Sfx.confirm(); state.onPresent(it) } }
+    owner.onVertical = { dir ->
+        val change = state.meets && dir == (if (planned) NavDir.Up else NavDir.Down)
+        if (change) state.onSection(!planned)
+        change
+    }
+    owner.onPresent = {
+        val ticket = state.ticket
+        when {
+            ticket != null -> { Sfx.confirm(); state.present(ticket) }
+            planned -> state.onPlan()
+            else -> state.onHost()
+        }
+    }
     with(density) {
         owner.halfWidth = (TICKET_W / 2).toPx()
         owner.pad = BAND_PAD.toPx()
@@ -351,16 +468,15 @@ private fun TicketRow(state: FinderState, top: Dp) {
     }
     val step = rememberUpdatedState { dir: Int ->
         val next = state.chosen + dir
-        if (!state.counterOpen && next in state.rooms.indices) {
+        if (!state.counterOpen && state.planned == planned && next in state.tickets.indices) {
             Sfx.tick()
             state.choose(next)
         }
     }
-    val live = rooms.isNotEmpty() && !state.counterOpen
+    val live = state.planned == planned && (state.meets || rooms.isNotEmpty()) && !state.counterOpen
 
     Box(
         Modifier
-            .padding(top = top - BAND_PAD)
             .fillMaxWidth()
             .height(TICKET_H + BAND_PAD * 2)
             .navTarget(
@@ -389,21 +505,40 @@ private fun TicketRow(state: FinderState, top: Dp) {
         val closed = rememberSessionsClosure()?.takeIf { it.first.started(it.second) }
         when {
             rooms.isNotEmpty() -> Unit
-            state.all.isNotEmpty() -> EmptySlot(slot, glyph = Glyphs.lens, title = stringResource(R.string.sessions_no_match_body, state.query.trim()))
-            state.offline -> EmptySlot(slot, glyph = { offlineGlyph(it) }, title = stringResource(R.string.finder_unreachable))
-            state.loading -> for (at in -1..1) Spacer(slot.placed(at.toFloat()).emptyPlate())
+            (if (planned) state.events.isNotEmpty() else state.all.isNotEmpty()) ->
+                EmptySlot(slot, scrolled, glyph = Glyphs.lens, title = stringResource(R.string.sessions_no_match_body, state.query.trim()))
+            planned && state.scheduleOffline -> EmptySlot(slot, scrolled, glyph = { offlineGlyph(it) }, title = stringResource(R.string.meet_unavailable))
+            planned && state.scheduleLoading -> Spacer(slot.emptyPlate(scrolled))
+            planned -> EmptySlot(
+                slot,
+                scrolled,
+                glyph = { ticketGlyph(it) },
+                title = stringResource(R.string.meet_no_events),
+                action = { RoomAction(R.string.meet_schedule_room, live, state.onPlan, accent = true) }
+            )
+            state.offline -> EmptySlot(slot, scrolled, glyph = { offlineGlyph(it) }, title = stringResource(R.string.finder_unreachable))
+            state.loading -> for (at in -1..1) Spacer(slot.placed(at.toFloat()).emptyPlate(scrolled))
             closed != null -> EmptySlot(
                 slot,
+                scrolled,
                 glyph = { coneGlyph(it) },
                 title = stringResource(R.string.tickets_closed_title),
                 body = closureMessage(LocalContext.current, closed.first, R.string.tickets_closed_body, closed.second),
             )
             else -> EmptySlot(
                 slot,
+                scrolled,
                 glyph = { ticketGlyph(it) },
                 title = stringResource(R.string.tickets_empty_title),
                 body = stringResource(R.string.tickets_empty_body),
-                action = { HostPill(enabled = !state.counterOpen, onClick = state.onHost) }
+                action = {
+                    if (state.meets) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            RoomAction(R.string.meet_create_room, live, state.onHost)
+                            RoomAction(R.string.meet_schedule_room, live, state.onPlan, accent = true)
+                        }
+                    } else HostPill(enabled = !state.counterOpen, onClick = state.onHost)
+                }
             )
         }
         memory.ghosts.forEach { g ->
@@ -413,26 +548,27 @@ private fun TicketRow(state: FinderState, top: Dp) {
                     fade.animateTo(0f, tween(LEAVE_MS))
                     memory.ghosts.remove(g)
                 }
-                Ticket(g.room, state, chosen = false, at = { g.at }, fade = { fade.value }, onTap = {}, modifier = slot)
+                Ticket(g.room, state, chosen = false, at = { g.at }, moved = scrolled, fade = { fade.value }, onTap = {}, modifier = slot)
             }
         }
         for (i in (chosen - COMPOSED)..(chosen + COMPOSED)) {
             val r = rooms.getOrNull(i) ?: continue
-            key(r.session.code) {
+            key(r.id) {
                 val rel = i - chosen
                 Ticket(
                     r,
                     state,
                     chosen = rel == 0,
                     at = { rel + memory.shift.floatValue },
+                    moved = { memory.shift.floatValue + scrolled() },
                     fade = { 1f },
                     onTap = {
-                        val now = state.rooms.indexOfFirst { it.session.code == r.session.code }
+                        val now = state.tickets.indexOfFirst { it.id == r.id }
                         when {
-                            state.counterOpen || now < 0 -> Unit
+                            state.counterOpen || state.planned != planned || now < 0 -> Unit
                             now == state.chosen -> {
                                 Sfx.confirm()
-                                state.onPresent(r)
+                                state.present(r)
                             }
                             else -> {
                                 Sfx.tick()
@@ -450,15 +586,16 @@ private fun TicketRow(state: FinderState, top: Dp) {
 /** A ticket at [at] places from the centre: the row's geometry, its scale and the veil of the far ones, all read at draw time. */
 @Composable
 private fun Ticket(
-    room: FinderRoom,
+    room: FinderTicket,
     state: FinderState,
     chosen: Boolean,
     at: () -> Float,
+    moved: () -> Float,
     fade: () -> Float,
     onTap: () -> Unit,
     modifier: Modifier,
 ) {
-    val offline = state.offline
+    val offline = if (room is FinderEvent) state.scheduleOffline else state.offline
     Box(
         modifier
             .graphicsLayer {
@@ -479,7 +616,10 @@ private fun Ticket(
             .focusProperties { canFocus = false }
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onTap)
     ) {
-        TicketFace(room, state, chosen, offline, at)
+        when (room) {
+            is FinderRoom -> TicketFace(room, state, chosen, offline, moved)
+            is FinderEvent -> EventFace(room, offline, peek = !state.planned, moved)
+        }
         Spacer(
             Modifier
                 .fillMaxSize()
@@ -493,7 +633,55 @@ private fun Ticket(
 }
 
 @Composable
-private fun TicketFace(room: FinderRoom, state: FinderState, chosen: Boolean, offline: Boolean, at: () -> Float) {
+private fun EventFace(ticket: FinderEvent, offline: Boolean, peek: Boolean, moved: () -> Float) {
+    val event = ticket.event
+    val ink = MaterialTheme.colorScheme.onSurface
+    val time = LocalContext.current.meetTime(event.start)
+    val mark = when {
+        ticket.rom == null -> stringResource(R.string.sessions_not_in_library)
+        event.mine -> stringResource(R.string.meet_host_me)
+        event.answer == "going" -> stringResource(R.string.meet_chip_going)
+        event.answer == "interested" -> stringResource(R.string.meet_chip_interested)
+        else -> null
+    }
+    val frost = frost()?.still()
+    Column(
+        Modifier
+            .fillMaxSize()
+            .graphicsLayer()
+            .then(if (frost != null) Modifier.frostFace(frost, TicketShape, moved) else Modifier.background(labelInk()))
+    ) {
+        Box(Modifier.fillMaxWidth().height(ART_H).background(Color.Black.copy(alpha = 0.28f))) {
+            TicketArt(ticket, offline)
+            Row(Modifier.fillMaxWidth().padding(9.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Chip { ChipText(ticket.platform) }
+                // Only the art strip shows while the row waits under the open rooms: the time has to stand on it.
+                if (peek) Chip { ChipText(time) }
+                Spacer(Modifier.weight(1f))
+                if (mark != null && !peek) Chip { ChipText(mark) }
+            }
+        }
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Text(time, color = accentUi(), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(event.title, color = ink, fontWeight = FontWeight.Black, fontSize = 17.sp, lineHeight = 20.sp,
+                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp))
+            Spacer(Modifier.weight(1f))
+            Text(if (event.host.isBlank()) stringResource(R.string.meet_volunteer)
+                else stringResource(R.string.meet_host, playerDisplayName(event.host)),
+                color = ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.padding(vertical = 9.dp).fillMaxWidth().height(1.dp).background(ink.copy(alpha = 0.14f)))
+            val seats = pluralStringResource(R.plurals.meet_attending, event.going, event.going, event.size)
+            Text(if (event.interested == 0) seats
+                else seats + " · " + pluralStringResource(R.plurals.meet_interested_count, event.interested, event.interested),
+                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun TicketFace(room: FinderRoom, state: FinderState, chosen: Boolean, offline: Boolean, moved: () -> Float) {
     val ink = MaterialTheme.colorScheme.onSurface
     val ink2 = MaterialTheme.colorScheme.onSurfaceVariant
     val coral = SkyTone.Coral.ink()
@@ -515,7 +703,7 @@ private fun TicketFace(room: FinderRoom, state: FinderState, chosen: Boolean, of
         Modifier
             .fillMaxSize()
             .graphicsLayer()
-            .then(if (frost != null) Modifier.frostFace(frost, TicketShape, moved = at) else Modifier.background(labelInk()))
+            .then(if (frost != null) Modifier.frostFace(frost, TicketShape, moved) else Modifier.background(labelInk()))
     ) {
         Box(Modifier.fillMaxWidth().height(ART_H).background(Color.Black.copy(alpha = 0.28f))) {
             TicketArt(room, offline)
@@ -632,10 +820,10 @@ private fun TicketFace(room: FinderRoom, state: FinderState, chosen: Boolean, of
 
 /** The cover in the ticket's strip: the library's own, else one found by the title, else the title's letters. */
 @Composable
-private fun TicketArt(room: FinderRoom, offline: Boolean) {
+private fun TicketArt(room: FinderTicket, offline: Boolean) {
     val (model, pixel) = coverOf(room)
     if (model == null) {
-        LetterArt(room.session.romTitle ?: room.session.code, Modifier.fillMaxSize(), 34.sp)
+        LetterArt(room.title ?: room.id, Modifier.fillMaxSize(), 34.sp)
         return
     }
     AsyncImage(
@@ -714,6 +902,7 @@ private fun TitleRow(state: FinderState, keys: Boolean, modifier: Modifier) {
     val ink2 = MaterialTheme.colorScheme.onSurfaceVariant
     val coral = SkyTone.Coral.ink()
     val friends = state.all.count { it.friend }
+    val offline = if (state.planned) state.scheduleOffline else state.offline
     val now by produceState(SystemClock.elapsedRealtime(), state.offline) {
         while (state.offline) {
             value = SystemClock.elapsedRealtime()
@@ -723,9 +912,11 @@ private fun TitleRow(state: FinderState, keys: Boolean, modifier: Modifier) {
     val friendsPart = stringResource(R.string.sessions_tally_friends, friends)
     val openPart = pluralStringResource(R.plurals.sessions_tally_open, state.all.size, state.all.size)
     val none = stringResource(R.string.tickets_tally_none)
-    val age = state.listedAt.takeIf { state.offline && it > 0L }?.let { stringResource(R.string.tickets_list_age, sinceLabel(((now - it) / 1000L).toInt())) }
+    val age = state.listedAt.takeIf { !state.planned && state.offline && it > 0L }?.let { stringResource(R.string.tickets_list_age, sinceLabel(((now - it) / 1000L).toInt())) }
+    val upcoming = stringResource(R.string.meet_upcoming_heading)
     val tally = buildAnnotatedString {
         when {
+            state.planned -> append("$upcoming · ${state.upcoming.size}")
             state.all.isEmpty() && state.loading -> Unit
             state.all.isEmpty() -> append(none)
             else -> {
@@ -748,7 +939,7 @@ private fun TitleRow(state: FinderState, keys: Boolean, modifier: Modifier) {
             if (!below) Box(Modifier.size(3.dp).clip(CircleShape).background(tertiaryInk()))
             Text(tally, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         }
-        if (state.offline) {
+        if (offline) {
             val bad = if (LocalEmufiiDarkTheme.current) ErrorDark else ErrorLight
             Row(
                 Modifier
@@ -790,18 +981,18 @@ private fun TitleRow(state: FinderState, keys: Boolean, modifier: Modifier) {
             // The title's group takes every spare dp, so the keys sit against the right edge.
             Box(Modifier.weight(1f)) {
                 Row(
-                    Modifier.themeBlock("sessions.title").height(PILL_H).labelPlate(PillShape).padding(horizontal = TITLE_PAD),
+                    Modifier.themeBlock("sessions.title").height(PILL_H).labelPlate(PillShape)
+                        .then(if (state.planned) touchOnly { state.onSection(false) } else Modifier)
+                        .padding(horizontal = TITLE_PAD),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
+                    if (state.planned) Chevron(MaterialTheme.colorScheme.onSurface, up = true)
                     Text(stringResource(R.string.shell_tab_sessions), fontSize = 17.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
                     if (!below) extras()
                 }
             }
-            if (keys) {
-                SearchKey(state)
-                RefreshKey(state)
-            }
+            if (keys) RoomKeys(state, compact = state.meets && below)
         }
         if (below && (tally.isNotEmpty() || state.offline)) Row(
             Modifier.padding(top = 6.dp).height(28.dp).labelPlate(PillShape).padding(horizontal = TITLE_PAD),
@@ -812,13 +1003,45 @@ private fun TitleRow(state: FinderState, keys: Boolean, modifier: Modifier) {
     }
 }
 
-/** Y's pill: the query once there is one, in a fixed width so the title row never moves while it is typed. */
 @Composable
-private fun SearchKey(state: FinderState) {
+private fun RoomKeys(state: FinderState, compact: Boolean) {
+    if (state.meets) NewRoomKey(state)
+    SearchKey(state, compact)
+    RefreshKey(state)
+}
+
+@Composable
+private fun NewRoomKey(state: FinderState) {
+    var open by remember { mutableStateOf(false) }
+    var bounds by remember { mutableStateOf<Rect?>(null) }
+    val label = stringResource(R.string.meet_new)
+    val ink = MaterialTheme.colorScheme.onSurfaceVariant
+    Box(
+        Modifier
+            .onGloballyPositioned { bounds = it.boundsInRoot() }
+            .size(PILL_H)
+            .labelPlate(CircleShape)
+            .skyTap(CircleShape, enabled = !state.counterOpen, name = label) { open = true }
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.size(15.dp)) { Glyphs.plus(this, ink) }
+    }
+    GameCardSheet(open, anchor = { bounds }, onBack = { open = false }, onClose = { open = false }, width = APP_CARD_WIDTH) {
+        CardLine(stringResource(R.string.meet_create_room), Glyphs.play, { open = false; state.onHost() }, enabled = open, preferred = true)
+        CardLine(stringResource(R.string.meet_schedule_room), { drawSettingGlyph(SettingGlyph.Clock, it) }, { open = false; state.onPlan() }, enabled = open)
+        PopupFooter("A" to stringResource(R.string.panel_hint_choose), "B" to stringResource(R.string.panel_hint_close))
+    }
+}
+
+@Composable
+private fun SearchKey(state: FinderState, compact: Boolean) {
+    val label = stringResource(R.string.sessions_find_room)
     val query = state.query.trim()
     Row(
         Modifier
             .themeBlock("sessions.search")
+            .semantics { contentDescription = query.ifEmpty { label } }
             .height(PILL_H)
             .labelPlate(PillShape)
             .skyTap(PillShape, enabled = !state.counterOpen, onClick = state.onSearch)
@@ -827,16 +1050,18 @@ private fun SearchKey(state: FinderState) {
         horizontalArrangement = Arrangement.spacedBy(7.dp)
     ) {
         LensMark(size = 15.dp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(
-            query.ifEmpty { stringResource(R.string.sessions_find_room) },
+        if (!compact || query.isNotEmpty()) Text(
+            query.ifEmpty { label },
             fontSize = 13.sp,
             fontWeight = if (query.isEmpty()) FontWeight.Bold else FontWeight.ExtraBold,
             color = if (query.isEmpty()) tertiaryInk() else MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.width(QUERY_W)
+            modifier = Modifier.width(if (compact) 52.dp else QUERY_W)
         )
-        KeyFace("Y", 20.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f), MaterialTheme.colorScheme.onSurfaceVariant, 10.5.sp)
+        if (!compact || query.isEmpty()) {
+            KeyFace("Y", 20.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f), MaterialTheme.colorScheme.onSurfaceVariant, 10.5.sp)
+        }
     }
 }
 
@@ -874,14 +1099,24 @@ private fun RefreshKey(state: FinderState) {
 
 @Composable
 private fun Hints(state: FinderState, dual: Boolean, refresh: Boolean, modifier: Modifier) {
-    val any = state.rooms.isNotEmpty()
+    val any = state.tickets.isNotEmpty()
+    // The planned games show from below between the two hints, which then take a plate each.
+    val split = dual && state.meets
+    val plate = Modifier.height(if (dual) HINTS_H else TEASER_H).labelPlate(PillShape).padding(horizontal = TITLE_PAD)
     Row(
-        modifier.then(if (dual) Modifier.height(HINTS_H).labelPlate(PillShape).padding(horizontal = TITLE_PAD) else Modifier),
-        horizontalArrangement = Arrangement.spacedBy(if (dual) 20.dp else 10.dp),
+        when {
+            split -> modifier.fillMaxWidth().padding(end = TITLE_END)
+            dual -> modifier.then(plate)
+            else -> modifier
+        },
+        horizontalArrangement = if (split) Arrangement.SpaceBetween else Arrangement.spacedBy(if (dual) 20.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (dual) {
-            if (any) {
+            if (split) {
+                Box(plate, contentAlignment = Alignment.Center) { Hint("◀▶", stringResource(R.string.tickets_hint_rooms)) }
+                Box(plate, contentAlignment = Alignment.Center) { Hint("X", stringResource(R.string.tickets_hint_type)) }
+            } else if (any) {
                 Hint("◀▶", stringResource(R.string.tickets_hint_rooms))
                 Hint("X", stringResource(R.string.tickets_hint_type))
             } else {
@@ -890,10 +1125,8 @@ private fun Hints(state: FinderState, dual: Boolean, refresh: Boolean, modifier:
             }
         } else {
             Teaser(state)
-            if (!any && refresh) ThemeBlock("sessions.hints") {
-                Box(Modifier.height(TEASER_H).labelPlate(PillShape).padding(horizontal = TITLE_PAD), contentAlignment = Alignment.Center) {
-                    Hint("Select", stringResource(R.string.tickets_refresh))
-                }
+            if (!any && refresh && !state.meets) ThemeBlock("sessions.hints") {
+                Box(plate, contentAlignment = Alignment.Center) { Hint("Select", stringResource(R.string.tickets_refresh)) }
             }
         }
     }
@@ -948,6 +1181,7 @@ private fun Teaser(state: FinderState) {
 @Composable
 private fun EmptySlot(
     modifier: Modifier,
+    scrolled: () -> Float,
     glyph: DrawScope.(Color) -> Unit,
     title: String,
     body: String? = null,
@@ -956,7 +1190,7 @@ private fun EmptySlot(
     val ink3 = tertiaryInk()
     Column(
         modifier
-            .emptyPlate()
+            .emptyPlate(scrolled)
             .padding(horizontal = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
@@ -971,19 +1205,37 @@ private fun EmptySlot(
 }
 
 @Composable
-private fun Modifier.emptyPlate(): Modifier =
-    then(frost()?.let { Modifier.frostFace(it.still(), TicketShape, rim = false) } ?: Modifier)
+private fun Modifier.emptyPlate(moved: (() -> Float)? = null): Modifier =
+    then(frost()?.let { Modifier.frostFace(it.still(), TicketShape, moved, rim = false) } ?: Modifier)
         .dashedSlot(TicketShape, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f), CORNER)
+
+@Composable
+private fun pillInk(): Color {
+    val dark = LocalEmufiiDarkTheme.current
+    return if (dark && frost() == null) themeColor("finder.tickets.host-pill-dark", 0xFF2A2638)
+    else MaterialTheme.colorScheme.onSurface.copy(alpha = if (dark) 0.16f else 0.08f)
+}
+
+@Composable
+private fun RoomAction(@StringRes label: Int, enabled: Boolean, onClick: () -> Unit, accent: Boolean = false) {
+    Box(
+        Modifier.size(156.dp, 38.dp).skyTap(PillShape, enabled = enabled, onClick = onClick)
+            .background(if (accent) accentUi() else pillInk()),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(stringResource(label), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
+            color = if (accent) onAccentUi() else MaterialTheme.colorScheme.onSurface, overflow = TextOverflow.Ellipsis)
+    }
+}
 
 @Composable
 private fun HostPill(enabled: Boolean, onClick: () -> Unit) {
     val ink = MaterialTheme.colorScheme.onSurface
-    val dark = LocalEmufiiDarkTheme.current
     Row(
         Modifier
             .height(PILL_H)
             .skyTap(PillShape, enabled = enabled, preferred = true, onClick = onClick)
-            .background(if (dark && frost() == null) themeColor("finder.tickets.host-pill-dark", 0xFF2A2638) else ink.copy(alpha = if (dark) 0.16f else 0.08f))
+            .background(pillInk())
             .padding(start = 11.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp)
@@ -1101,17 +1353,20 @@ private class GlowFade(start: Color) {
 }
 
 @Composable
-private fun heroOf(room: FinderRoom): Any? =
-    if (room.rom != null) rememberHeroArt(room.rom).value else rememberHeroArt(room.session.romTitle, null).value
+private fun heroOf(room: FinderTicket): Any? {
+    val rom = room.rom
+    return if (rom != null) rememberHeroArt(rom).value else rememberHeroArt(room.title, null).value
+}
 
 /** The ticket's cover and whether it is pixel art, drawn without smoothing. */
 @Composable
-private fun coverOf(room: FinderRoom): Pair<Any?, Boolean> {
-    if (room.rom != null) {
-        val art by rememberTileArt(room.rom)
+private fun coverOf(room: FinderTicket): Pair<Any?, Boolean> {
+    val rom = room.rom
+    if (rom != null) {
+        val art by rememberTileArt(rom)
         return art.model to art.isPixelArt
     }
-    return rememberHeroArt(room.session.romTitle, null).value to false
+    return rememberHeroArt(room.title, null).value to false
 }
 
 @Composable
@@ -1256,7 +1511,11 @@ private val TEASER_H = 36.dp
 /** The ring's band and glow past the ticket: kept free above and below it. */
 private val RING_CLEAR = 14.dp
 private val BAR_CLEAR = 26.dp
+private val UPCOMING_H = 30.dp
+private val PEEK_MIN = 26.dp
 private const val MIN_SCALE = 0.6f
+/** The row of planned games takes its share of the height below the rooms. */
+private const val MEET_MIN_SCALE = 0.45f
 /** The page's way in, [eu.emufii.app.ui.Beat.PAGE_IN] and its overlap, with a frame to spare. */
 private const val COVER_AFTER_MS = 600L
 private val RING_W = 6.dp

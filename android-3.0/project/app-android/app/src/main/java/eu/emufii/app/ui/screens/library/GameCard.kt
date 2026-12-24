@@ -140,6 +140,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import eu.emufii.app.ui.sky.friends.Glyphs
 import eu.emufii.app.ui.sky.skyTap
 import eu.emufii.app.ui.tap
 import eu.emufii.app.ui.theme.accentUi
@@ -153,6 +154,7 @@ internal enum class CardPage { Main, Edit, Info, Name, ImageSearch, Achievements
 internal class GameCardActions(
     val play: () -> Unit,
     val host: (private: Boolean) -> Unit,
+    val meet: () -> Unit,
     val hostNsmbBeta: () -> Unit,
     val join: () -> Unit,
     val online: () -> Unit,
@@ -491,6 +493,8 @@ private fun ColumnScope.MainFace(
         },
     )
     if (nsmbBeta || (together.usable && !edition)) {
+        val meets by eu.emufii.app.meet.Meet.offered.collectAsStateWithLifecycle()
+        if (meets) CardLine(stringResource(R.string.meet_find_players), Glyphs.people, actions.meet, enabled, sub = stringResource(R.string.meet_game_actions))
         CardLine(stringResource(R.string.lib_join_by_code), { drawJoinGlyph(it) }, actions.join, enabled,
             sub = builtIn, maxSubLines = 2)
     }
@@ -922,7 +926,7 @@ internal fun ColumnScope.CardBody(
 }
 
 @Composable
-private fun CardHeader(rom: Rom, title: String, trailing: (@Composable () -> Unit)? = null, sub: @Composable RowScope.() -> Unit) {
+internal fun CardHeader(rom: Rom, title: String, trailing: (@Composable () -> Unit)? = null, sub: @Composable RowScope.() -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 3.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1144,7 +1148,7 @@ internal fun CardTile(
 }
 
 @Composable
-private fun MiniToggle(on: Boolean) {
+internal fun MiniToggle(on: Boolean) {
     val track by animateColorAsState(if (on) accentUi() else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f), tween(160), label = "card-toggle")
     val knob by animateDpAsState(if (on) 16.dp else 2.dp, tween(160), label = "card-knob")
     Box(Modifier.size(width = 34.dp, height = 20.dp).clip(CircleShape).background(track), contentAlignment = Alignment.CenterStart) {

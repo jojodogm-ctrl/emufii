@@ -1679,6 +1679,15 @@ private fun EmufiiAppContent(settings: SettingsStore) {
         return
     }
 
+    eu.emufii.app.meet.MeetHost(
+        client, profile, romsRepo, emufiiOnline, deviceLease.active, launcherVisible && !splashing,
+        screen == Screen.Finder, inSession || screen is Screen.Preparing,
+        dsSession?.takeIf { it.host && !it.launching && !it.runtimeActive && it.members.size <= 1 }?.code
+            ?: activeCode?.takeIf { activeHost && discordPlayers <= 1 },
+        onJoin = { joinKnownSession(it) },
+        onHost = { startHostSession(it) }
+    )
+
     DisposableEffect(Unit) {
         SplashGate.firstPrints.enterLibrary(settingsStore.shelfPrintSeen) { settingsStore.shelfPrintSeen = true }
         onDispose { ArtworkPreload.clearOpeningShelf() }

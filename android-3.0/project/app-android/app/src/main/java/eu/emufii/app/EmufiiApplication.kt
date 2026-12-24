@@ -62,6 +62,7 @@ class EmufiiApplication : Application(), SingletonImageLoader.Factory {
         eu.emufii.app.network.CoordinatorClient.identityKey =
             eu.emufii.app.profile.AvatarSync.get(this).ownerKey()
         eu.emufii.app.settings.EmufiiOnline.init(this)
+        eu.emufii.app.meet.Meet.restore(this)
         eu.emufii.app.party.PartyController.install(this)
         eu.emufii.app.party.VoiceSession.attach(this)
         eu.emufii.app.social.DiscordFriendLinks.get(this).start()

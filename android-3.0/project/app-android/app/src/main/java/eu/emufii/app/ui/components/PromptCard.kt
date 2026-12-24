@@ -91,7 +91,7 @@ internal fun PromptCard(
         onDispose { SecondScreen.takeBack(token) }
     }
     SkyDialogFrame(onDismiss = onDismiss, maxWidth = GAME_CARD_WIDTH, contentPadding = PaddingValues(0.dp), spacing = 0.dp) {
-        Poster(rom)
+        GamePoster(rom)
         Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, fontSize = 19.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -118,7 +118,7 @@ internal fun PromptCard(
 
 /** The game's wide art melting into the plate, its cover standing on the seam. */
 @Composable
-private fun Poster(rom: Rom) {
+internal fun GamePoster(rom: Rom) {
     val plate = when {
         !LocalEmufiiDarkTheme.current -> Color.White
         LocalEmufiiOledTheme.current -> PlateOled
