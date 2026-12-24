@@ -88,6 +88,11 @@ internal fun Caption(text: String, modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
+@Composable
+internal fun Line(text: String, modifier: Modifier = Modifier, ink: Color = MaterialTheme.colorScheme.onSurface) {
+    Text(text, modifier, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, color = ink)
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MeetField(

@@ -42,9 +42,11 @@ import eu.emufii.app.network.CoordinatorError
 import eu.emufii.app.notify.Notifications
 import eu.emufii.app.profile.Profile
 import eu.emufii.app.ui.components.GamePoster
+import eu.emufii.app.ui.components.Leaving
 import eu.emufii.app.ui.components.PrimaryButton
 import eu.emufii.app.ui.TrailerSpinner
 import eu.emufii.app.ui.components.SkyDialogFrame
+import eu.emufii.app.ui.nav.Nav
 import eu.emufii.app.ui.nav.NavBack
 import eu.emufii.app.ui.nav.NavKey
 import eu.emufii.app.ui.nav.NavShortcut
@@ -141,11 +143,7 @@ internal fun MeetHost(
         }
     }
     fun close() {
-        board.entry = null
-        board.parent = null
         open = false
-        waitRoom = null
-        board.show(null)
     }
     suspend fun refresh(action: String = "sync", payload: JSONObject = JSONObject(), done: () -> Unit = {}) {
         board.lock.withLock {
@@ -259,112 +257,127 @@ internal fun MeetHost(
             delay(10_000)
         }
     }
-    if (!open || !visible) return
-    val selected = board.selected
-    val parent = board.parent
-    val step: (() -> Unit)? = when {
-        board.picker && board.entry?.type in setOf("plan", "create") -> null
-        board.picker -> ({ board.picker = false })
-        board.form.isNotEmpty() && board.entry?.type == "plan" -> ({
-            board.show(null)
-            board.picker = true
-        })
-        board.form.isNotEmpty() -> ({ board.form = "" })
-        parent != null -> ({
-            board.parent = null
-            board.entry = parent.first
-            board.show(parent.second)
-        })
-        selected != null && waitRoom == null && board.entry?.type != "game" -> ({ board.show(null) })
-        else -> null
-    }
-    fun back() = step?.invoke() ?: close()
-    val plan = selected != null && board.form.isNotBlank()
-    val link = board.entry?.takeIf { selected == null && it.type in setOf("ticket", "room") }
-    val live = link?.takeIf { it.type == "room" }?.let { l -> board.data.rows("rooms").firstOrNull { it.text("id") == l.ref } }
-    val eventId = if (link?.type == "ticket") link.ref else live?.text("event")
-    val event = eventId?.takeIf { it.isNotEmpty() }?.let { id -> board.data.rows("events").firstOrNull { it.text("id") == id } }
-    val cover = if (plan) selected else (event ?: live)?.optJSONObject("game")
-    val rom = remember(library, cover) { cover?.let { game -> library.firstOrNull { it.matches(game) } } }
-    val creating = board.picker && board.entry?.type == "create"
-    fun host(game: JSONObject) {
-        val copy = library.firstOrNull { it.matches(game) }
-        if (copy != null) { close(); onHost(copy) }
-        else board.error = R.string.meet_missing
-    }
-    fun join(code: String) { close(); onJoin(code) }
-    // A hidden game never comes back: the first press only asks.
-    var hiding by remember(eventId) { mutableStateOf(false) }
-    LaunchedEffect(hiding) {
-        if (hiding) {
-            delay(4_000)
-            hiding = false
-        }
-    }
-    val hide: (() -> Unit)? = event?.takeIf {
-        !it.optBoolean("mine") && it.text("answer").isBlank() && it.isNull("bracket") && !board.picker
-    }?.let { e ->
-        {
-            if (!hiding) hiding = true
-            else board.send("respond", JSONObject().put("event", e.text("id")).put("answer", "hide")) {
-                Notices.success(context.getString(R.string.meet_hidden))
-                close()
+    Leaving(Unit.takeIf { open && visible }) {
+        // Emptied once out of sight: the sheet leaves as it stood.
+        DisposableEffect(board) {
+            onDispose {
+                if (!open) {
+                    waitRoom = null
+                    board.entry = null
+                    board.parent = null
+                    board.show(null)
+                }
             }
         }
-    }
+        val selected = board.selected
+        val parent = board.parent
+        val step: (() -> Unit)? = when {
+            board.picker && board.entry?.type in setOf("plan", "create") -> null
+            board.picker -> ({ board.picker = false })
+            board.form.isNotEmpty() && board.entry?.type == "plan" -> ({
+                board.show(null)
+                board.picker = true
+            })
+            board.form.isNotEmpty() -> ({ board.form = "" })
+            parent != null -> ({
+                board.parent = null
+                board.entry = parent.first
+                board.show(parent.second)
+            })
+            selected != null && waitRoom == null && board.entry?.type != "game" -> ({ board.show(null) })
+            else -> null
+        }
+        fun back() = step?.invoke() ?: close()
+        val plan = selected != null && board.form.isNotBlank()
+        val link = board.entry?.takeIf { selected == null && it.type in setOf("ticket", "room") }
+        val live = link?.takeIf { it.type == "room" }?.let { l -> board.data.rows("rooms").firstOrNull { it.text("id") == l.ref } }
+        val eventId = if (link?.type == "ticket") link.ref else live?.text("event")
+        val event = eventId?.takeIf { it.isNotEmpty() }?.let { id -> board.data.rows("events").firstOrNull { it.text("id") == id } }
+        val cover = if (plan) selected else (event ?: live)?.optJSONObject("game")
+        val rom = remember(library, cover) { cover?.let { game -> library.firstOrNull { it.matches(game) } } }
+        val creating = board.picker && board.entry?.type == "create"
+        fun host(game: JSONObject) {
+            val copy = library.firstOrNull { it.matches(game) }
+            if (copy != null) { close(); onHost(copy) }
+            else board.error = R.string.meet_missing
+        }
+        fun join(code: String) { close(); onJoin(code) }
+        // A hidden game never comes back: the first press only asks.
+        var hiding by remember(eventId) { mutableStateOf(false) }
+        LaunchedEffect(hiding) {
+            if (hiding) {
+                delay(4_000)
+                hiding = false
+            }
+        }
+        val hide: (() -> Unit)? = event?.takeIf {
+            !it.optBoolean("mine") && it.text("answer").isBlank() && it.isNull("bracket") && !board.picker
+        }?.let { e ->
+            {
+                if (!hiding) hiding = true
+                else board.send("respond", JSONObject().put("event", e.text("id")).put("answer", "hide")) {
+                    Notices.success(context.getString(R.string.meet_hidden))
+                    close()
+                }
+            }
+        }
 
-    SkyDialogFrame(onDismiss = ::back, modifier = Modifier.imePadding(), maxWidth = GAME_CARD_WIDTH,
-        contentPadding = PaddingValues(0.dp), spacing = 0.dp) {
-        NavBack(onBack = ::back)
-        NavShortcut(NavKey.X, enabled = hide != null && !board.loading) { hide?.invoke() }
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val poster = rom?.takeIf { maxHeight >= 460.dp }
-            val thumbnail = if (poster == null) rom else null
-            Column {
-                if (poster != null) GamePoster(poster)
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (!creating && (!online || !active || board.error != 0)) {
-                        Text(stringResource(when {
-                            !online -> R.string.meet_offline
-                            !active -> R.string.meet_inactive
-                            else -> board.error
-                        }), color = MaterialTheme.colorScheme.error)
-                        if (online && active && board.error == R.string.meet_unavailable) Action(R.string.meet_retry) { board.send("sync", JSONObject()) {} }
-                    }
-                    val room = waitRoom
-                    when {
-                        creating -> GamePicker(library, R.string.meet_create_room) {
-                            if (!busy) { close(); onHost(it) }
+        val page = listOf(board.picker, board.picker && library.isEmpty(), board.form, selected?.text("title"), eventId, waitRoom != null)
+        LaunchedEffect(page) { Nav.landOnPage() }
+
+        SkyDialogFrame(onDismiss = ::back, modifier = Modifier.imePadding(), maxWidth = GAME_CARD_WIDTH,
+            contentPadding = PaddingValues(0.dp), spacing = 0.dp) {
+            NavBack(onBack = ::back)
+            NavShortcut(NavKey.X, enabled = hide != null && !board.loading) { hide?.invoke() }
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val poster = rom?.takeIf { maxHeight >= 460.dp }
+                val thumbnail = if (poster == null) rom else null
+                Column {
+                    if (poster != null) GamePoster(poster)
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (!creating && (!online || !active || board.error != 0)) {
+                            Line(stringResource(when {
+                                !online -> R.string.meet_offline
+                                !active -> R.string.meet_inactive
+                                else -> board.error
+                            }), ink = MaterialTheme.colorScheme.error)
+                            if (online && active && board.error == R.string.meet_unavailable) Action(R.string.meet_retry) { board.send("sync", JSONObject()) {} }
                         }
-                        !online || !active -> Unit
-                        board.data.length() == 0 -> if (board.error == 0) TrailerSpinner(accentUi(), Modifier.align(Alignment.CenterHorizontally), size = 28.dp, stroke = 3.dp)
-                        board.picker -> GamePicker(library,
-                            if (board.entry?.type == "plan") R.string.meet_plan else R.string.meet_choose) {
-                            if (board.entry?.type == "plan") board.show(it.meetGame(), "event")
-                            else board.select(it.meetGame())
+                        val room = waitRoom
+                        when {
+                            creating -> GamePicker(library, R.string.meet_create_room) {
+                                if (!busy) { close(); onHost(it) }
+                            }
+                            !online || !active -> Unit
+                            board.data.length() == 0 -> if (board.error == 0) TrailerSpinner(accentUi(), Modifier.align(Alignment.CenterHorizontally), size = 28.dp, stroke = 3.dp)
+                            board.picker -> GamePicker(library,
+                                if (board.entry?.type == "plan") R.string.meet_plan else R.string.meet_choose) {
+                                if (board.entry?.type == "plan") board.show(it.meetGame(), "event")
+                                else board.select(it.meetGame())
+                            }
+                            selected != null && plan -> Planner(board, selected, thumbnail, ::close)
+                            room != null -> WaitCard(board, room, ::close)
+                            event != null -> CardBody(enabled = true, contain = null, spacing = 6.dp) {
+                                EventDetails(board, event, thumbnail, busy, ::join, ::host, ::close)
+                            }
+                            live != null -> CardBody(enabled = true, contain = null, spacing = 6.dp) {
+                                RoomDetails(board, live, thumbnail, busy, ::join)
+                            }
+                            link != null -> Caption(stringResource(R.string.meet_expired))
+                            else -> BoardContent(board, library, busy, ::join, ::host)
                         }
-                        selected != null && plan -> Planner(board, selected, thumbnail, ::close)
-                        room != null -> WaitCard(board, room, ::close)
-                        event != null -> CardBody(enabled = true, contain = null, spacing = 6.dp) {
-                            EventDetails(board, event, thumbnail, busy, ::join, ::host, ::close)
+                        val leave = stringResource(if (step != null) R.string.meet_back else R.string.meet_close)
+                        if (hide == null) PopupFooter("B" to leave)
+                        else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.focusProperties { canFocus = false }
+                                .clickable(remember { MutableInteractionSource() }, indication = null, enabled = !board.loading,
+                                    onClick = hide)) {
+                                PopupHint("X", stringResource(if (hiding) R.string.meet_hide_confirm else R.string.meet_hide))
+                            }
+                            PopupHint("B", leave)
                         }
-                        live != null -> CardBody(enabled = true, contain = null, spacing = 6.dp) {
-                            RoomDetails(board, live, thumbnail, busy, ::join)
-                        }
-                        link != null -> Caption(stringResource(R.string.meet_expired))
-                        else -> BoardContent(board, library, busy, ::join, ::host)
-                    }
-                    val leave = stringResource(if (step != null) R.string.meet_back else R.string.meet_close)
-                    if (hide == null) PopupFooter("B" to leave)
-                    else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.focusProperties { canFocus = false }
-                            .clickable(remember { MutableInteractionSource() }, indication = null, enabled = !board.loading,
-                                onClick = hide)) {
-                            PopupHint("X", stringResource(if (hiding) R.string.meet_hide_confirm else R.string.meet_hide))
-                        }
-                        PopupHint("B", leave)
                     }
                 }
             }
@@ -470,7 +483,7 @@ private fun ColumnScope.BoardContent(
                 items(entries("rooms"), { "room:" + it.text("id") }) { r ->
                     Tile {
                         MeetHeading(r.getJSONObject("game"), stringResource(R.string.meet_playing, r.optInt("players")))
-                        Text(r.text("host"))
+                        Line(r.text("host"))
                         Action(if (r.optBoolean("ready")) R.string.meet_join else R.string.meet_opening,
                             true, !busy && r.optBoolean("ready") && !r.optBoolean("mine")) { join(r.text("code")) }
                     }
@@ -482,7 +495,7 @@ private fun ColumnScope.BoardContent(
                     it.text("kind") == "community" || it.text("kind") == "tournament"
                 } else events
                 if (game == null) item { Community(board) }
-                if (list.isEmpty() && game == null) item { Text(stringResource(R.string.meet_no_events), Modifier.padding(12.dp)) }
+                if (list.isEmpty() && game == null) item { Caption(stringResource(R.string.meet_no_events), Modifier.padding(12.dp)) }
                 items(list, { "event:" + it.text("id") }) { e ->
                     val g = e.getJSONObject("game")
                     val whenText = context.meetTime(e.getLong("start"), data.getLong("now"))
@@ -498,14 +511,14 @@ private fun ColumnScope.BoardContent(
             }
             if (game != null || tab == Tab.Slots) {
                 val slots = entries("slots")
-                if (slots.isEmpty() && game == null) item { Text(stringResource(R.string.meet_no_slots)) }
+                if (slots.isEmpty() && game == null) item { Caption(stringResource(R.string.meet_no_slots), Modifier.padding(12.dp)) }
                 items(slots, { "slot:" + it.text("id") }) { s ->
                     val mine = s.optBoolean("mine")
                     val g = s.getJSONObject("game")
                     Tile {
                         MeetHeading(g, s.text("language").ifBlank { stringResource(R.string.meet_any) }, copy(g))
-                        Text("${s.text("name")} · 2–${s.optInt("size")}")
-                        Text(context.meetTime(s.getLong("start"), data.getLong("now")) + " — " + context.meetClock(s.getLong("end")))
+                        Line("${s.text("name")} · 2–${s.optInt("size")}")
+                        Line(context.meetTime(s.getLong("start"), data.getLong("now")) + " — " + context.meetClock(s.getLong("end")))
                         Actions {
                             Action(if (mine) R.string.meet_remove else R.string.meet_pair, !mine) {
                                 board.send(if (mine) "withdraw" else "pair", JSONObject().put("slot", s.text("id"))) {
@@ -519,7 +532,7 @@ private fun ColumnScope.BoardContent(
             }
             if (game == null && tab == Tab.Games) {
                 val games = data.rows("games").filter { it.text("title").contains(board.query.trim(), true) }
-                if (games.isEmpty()) item { Text(stringResource(R.string.meet_no_follows)) }
+                if (games.isEmpty()) item { Caption(stringResource(R.string.meet_no_follows), Modifier.padding(12.dp)) }
                 items(games, { it.text("key") }) { g ->
                     CardLine(g.text("title"), { drawSettingGlyph(SettingGlyph.Bell, it) }, { board.select(g) },
                         enabled = true, sub = g.text("platform").uppercase(), value = "")
@@ -544,7 +557,7 @@ private fun Status(text: String, done: Boolean) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         val ink = accentUi()
         if (done) Canvas(Modifier.size(13.dp)) { Glyphs.check(this, ink) }
-        Text(text, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+        Line(text)
     }
 }
 
@@ -635,10 +648,10 @@ private fun EventDetails(
         if (bracket == null) {
             if (mine) Action(R.string.meet_start_bracket, enabled = going.size > 1 && time <= now + OPEN_EARLY_MS) { act("bracket") }
         } else if (bracket.text("champion").isNotEmpty()) {
-            Text(stringResource(R.string.meet_champion, bracket.text("champion")))
+            Line(stringResource(R.string.meet_champion, bracket.text("champion")))
         } else {
             val players = bracket.names("next")
-            Text(stringResource(R.string.meet_round, bracket.optInt("round")) + "   " + players.joinToString("  vs  "))
+            Line(stringResource(R.string.meet_round, bracket.optInt("round")) + "   " + players.joinToString("  vs  "))
             if (mine) Actions {
                 players.forEachIndexed { index, player ->
                     SkyButton(stringResource(R.string.meet_won, player), {
@@ -688,8 +701,7 @@ private fun RoomDetails(board: Board, room: JSONObject, thumbnail: Rom?, busy: B
 private fun People(label: String, players: List<String>) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Caption(label)
-        Text(players.joinToString("  ·  "), Modifier.weight(1f), fontSize = 13.sp, lineHeight = 17.sp,
-            color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+        Line(players.joinToString("  ·  "), Modifier.weight(1f))
     }
 }
 
@@ -700,13 +712,13 @@ private fun Community(board: Board) {
     val poll = data.getJSONObject("poll")
     Tile {
         Text(stringResource(R.string.meet_sunday), fontSize = 19.sp, fontWeight = FontWeight.Black)
-        Text(stringResource(R.string.meet_poll))
-        if (poll.has("ends")) Text(context.meetTime(poll.getLong("ends") + 172_800_000L, data.getLong("now")))
+        Caption(stringResource(R.string.meet_poll))
+        if (poll.has("ends")) Line(context.meetTime(poll.getLong("ends") + 172_800_000L, data.getLong("now")))
         poll.rows("choices").take(8).forEach { choice ->
             val g = choice.getJSONObject("game")
             val picked = g.text("key") == poll.text("mine")
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("${choice.getInt("count")}  ·  ${g.text("title")}", Modifier.weight(1f))
+                Line("${choice.getInt("count")}  ·  ${g.text("title")}", Modifier.weight(1f).padding(end = 8.dp))
                 Action(if (picked) R.string.meet_voted else R.string.meet_vote, enabled = !picked) {
                     board.send("vote", JSONObject().put("game", g)) {}
                 }
@@ -722,10 +734,10 @@ private fun Community(board: Board) {
     } else Tile { Caption(stringResource(R.string.meet_link)) }
     val totals = data.getJSONObject("totals")
     Tile {
-        Text(stringResource(R.string.meet_metric, totals.optInt("matched"), totals.optInt("hosted")))
+        Line(stringResource(R.string.meet_metric, totals.optInt("matched"), totals.optInt("hosted")))
         val stats = data.optJSONObject("stats")
-        if (stats != null) Text(stringResource(R.string.meet_stats, stats.optInt("hosted"), stats.optInt("matched"), stats.optInt("peak")))
-        else Text(stringResource(R.string.meet_plus))
+        if (stats != null) Line(stringResource(R.string.meet_stats, stats.optInt("hosted"), stats.optInt("matched"), stats.optInt("peak")))
+        else Caption(stringResource(R.string.meet_plus))
     }
 }
 
@@ -734,7 +746,7 @@ private fun WaitCard(board: Board, room: JSONObject, close: () -> Unit) {
     Column(Modifier.verticalScroll(rememberScrollState())) {
         Tile {
             MeetHeading(room.getJSONObject("game"), stringResource(R.string.meet_waiting))
-            Text(stringResource(R.string.meet_wait_info, followers(board.selected?.optInt("followers") ?: 0)))
+            Caption(stringResource(R.string.meet_wait_info, followers(board.selected?.optInt("followers") ?: 0)))
             Action(R.string.meet_plan, true) { board.form = "event" }
             Action(R.string.meet_ping, enabled = board.data.optLong("pingAfter") <= board.data.optLong("now")) {
                 board.send("ping", JSONObject().put("room", room.text("id")), close)

@@ -111,7 +111,7 @@ internal fun ColumnScope.Planner(board: Board, game: JSONObject, thumbnail: Rom?
                     role = Role.Switch, trailing = { MiniToggle(community) })
                 if (board.data.optBoolean("linked")) {
                     val mention = board.data.optBoolean("mention")
-                    CardLine(stringResource(R.string.meet_discord), Glyphs.people,
+                    CardLine(stringResource(R.string.meet_discord), Glyphs.discord,
                         { board.send("mention", JSONObject().put("enabled", !mention)) {} }, enabled = !board.loading,
                         sub = stringResource(R.string.meet_discord_sub), role = Role.Switch, trailing = { MiniToggle(mention) })
                 }
@@ -127,8 +127,7 @@ internal fun ColumnScope.Planner(board: Board, game: JSONObject, thumbnail: Rom?
         }
     }
     if (!valid || language.length == 1) {
-        Text(stringResource(if (!valid) R.string.meet_when_invalid else R.string.meet_invalid),
-            color = MaterialTheme.colorScheme.error)
+        Line(stringResource(if (!valid) R.string.meet_when_invalid else R.string.meet_invalid), ink = MaterialTheme.colorScheme.error)
     }
     PrimaryButton(stringResource(if (slots) R.string.meet_post_slot else R.string.meet_publish),
         modifier = Modifier.fillMaxWidth(), enabled = valid && language.length != 1 && !board.loading, onClick = {

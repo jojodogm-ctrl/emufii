@@ -259,7 +259,7 @@ internal fun TicketsPage(state: FinderState, dual: Boolean, modifier: Modifier =
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                RoomKeys(state, compact = false)
+                RoomKeys(state, compact = state.meets && state.query.isBlank())
             }
         }
     }
@@ -1044,7 +1044,7 @@ private fun SearchKey(state: FinderState, compact: Boolean) {
             .semantics { contentDescription = query.ifEmpty { label } }
             .height(PILL_H)
             .labelPlate(PillShape)
-            .skyTap(PillShape, enabled = !state.counterOpen, onClick = state.onSearch)
+            .skyTap(PillShape, enabled = !state.counterOpen, name = label.takeIf { compact }, onClick = state.onSearch)
             .padding(start = 12.dp, end = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp)
