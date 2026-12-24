@@ -41,6 +41,7 @@ internal sealed interface PileId {
 
 /** The pile a tab opens. All games is the home row: it has none. */
 internal val LibraryTab.pile: PileId? get() = when {
+    shelved != null -> shelved
     favorites -> PileId.Favorites
     console != null -> PileId.OfConsole(console)
     else -> null

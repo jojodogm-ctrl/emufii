@@ -102,10 +102,14 @@ import eu.emufii.app.ui.theme.accentUi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** A tab of the library: All games, the favourites, or one console. */
-internal data class LibraryTab(val console: Console? = null, val favorites: Boolean = false) {
+/**
+ * A tab of the library: All games, the favourites, or one console. [shelved] is a pile no strip shows, opened from
+ * the page: the games played online, a folder of the player's.
+ */
+internal data class LibraryTab(val console: Console? = null, val favorites: Boolean = false, val shelved: PileId? = null) {
     /** How the tab is stored in the player's order. */
     val token: String get() = when {
+        shelved != null -> shelved.token
         favorites -> eu.emufii.app.settings.SettingsStore.TAB_FAVORITES
         console != null -> console.name
         else -> eu.emufii.app.settings.SettingsStore.TAB_ALL
@@ -116,6 +120,7 @@ internal data class LibraryTab(val console: Console? = null, val favorites: Bool
         val at = order.indexOf(token)
         if (at >= 0) return at
         return when {
+            shelved != null -> order.size + Console.entries.size
             console == null && !favorites -> -2
             favorites -> -1
             else -> order.size + console!!.ordinal
@@ -125,6 +130,13 @@ internal data class LibraryTab(val console: Console? = null, val favorites: Bool
     companion object {
         val All = LibraryTab()
         val Favorites = LibraryTab(favorites = true)
+
+        /** The tab that opens [pile]. */
+        fun of(pile: PileId): LibraryTab = when (pile) {
+            PileId.Favorites -> Favorites
+            is PileId.OfConsole -> LibraryTab(pile.console)
+            else -> LibraryTab(shelved = pile)
+        }
     }
 }
 

@@ -48,6 +48,8 @@ private data class LibraryFilter(val hidden: Set<Console>, val hideBroken: Boole
 
 private class RowOrder(val sort: LibrarySort, val recentFirst: Int)
 
+private class Shelved(val piles: List<Pile>, val rows: Map<PileId?, List<Rom>>, val folders: List<GameFolder>)
+
 private class LibraryShelves(
     val source: List<Rom>,
     val shown: List<Rom>,
@@ -67,6 +69,9 @@ internal data class LibraryUiState(
     val consoles: List<ConsoleCount> = emptyList(),
     /** The shelf's piles, whatever the tab or the search: the favourites, the consoles, the games played online, the player's folders. */
     val piles: List<Pile> = emptyList(),
+    /** What each pile's row holds, for the page's shelves; the home row under no pile. */
+    val rows: Map<PileId?, List<Rom>> = emptyMap(),
+    val folders: List<GameFolder> = emptyList(),
     val total: Int = 0,
     val selected: Rom? = null,
     val tab: LibraryTab = LibraryTab.All,
@@ -101,6 +106,7 @@ internal class LibraryScreenState(
     initialConsole: Console? = null,
     initialFavorites: Boolean = false,
     initialAdding: Boolean = false,
+    initialPile: PileId? = null,
 ) {
     val adding = mutableStateOf(initialAdding)
 
@@ -111,7 +117,9 @@ internal class LibraryScreenState(
     val scannedRoms = _scannedRoms.asStateFlow()
     private val _loading = MutableStateFlow(repo.hasSources())
     private val _selected = MutableStateFlow<Rom?>(null)
-    private val _tab = MutableStateFlow(if (initialFavorites) LibraryTab.Favorites else LibraryTab(initialConsole))
+    private val _tab = MutableStateFlow(
+        initialPile?.let(LibraryTab::of) ?: if (initialFavorites) LibraryTab.Favorites else LibraryTab(initialConsole)
+    )
     private val _searchOpen = MutableStateFlow(initialSearchOpen)
     private val _query = MutableStateFlow(initialQuery)
     private val _menuFor = MutableStateFlow<Rom?>(null)
@@ -185,7 +193,11 @@ internal class LibraryScreenState(
     private val piles = combine(shelves, sortOrder, settings.tabOrder, eu.emufii.app.settings.EmufiiOnline.enabled) { shelf, rowOrder, order, online ->
         val tabs = tabEntries(shelf.consoles, shelf.shown.size, shelf.favorites.size, order).mapNotNull { it.tab.pile }
         val ids = tabs + listOfNotNull(PileId.Online.takeIf { online }) + shelf.folders.map { PileId.Folder(it.id) }
-        shelfPiles(ids.map { shelf.stand(it, rowOrder) })
+        val stood = ids.map { shelf.stand(it, rowOrder) }
+        val rows = HashMap<PileId?, List<Rom>>(stood.size + 1)
+        stood.forEach { rows[it.id] = it.games }
+        rows[null] = shelf.row(null, rowOrder)
+        Shelved(shelfPiles(stood), rows, shelf.folders)
     }.flowOn(Dispatchers.Default)
 
     private val rows = combine(shelves, _tab, _query, sortOrder) { shelf, tab, query, rowOrder ->
@@ -204,7 +216,9 @@ internal class LibraryScreenState(
             hiddenConsoles = shelf.filter.hidden,
         )
     }.flowOn(Dispatchers.Default)
-    private val library = combine(rows, piles) { (source, state), stood -> source to state.copy(piles = stood) }
+    private val library = combine(rows, piles) { (source, state), shelved ->
+        source to state.copy(piles = shelved.piles, rows = shelved.rows, folders = shelved.folders)
+    }
 
     val uiState: StateFlow<LibraryUiState> = combineAll(
         library, _folderUri, _loading, _selected, _searchOpen, _menuFor, _pickIconFor, _renameFor, _hideFor,
@@ -213,7 +227,8 @@ internal class LibraryScreenState(
         layout, artworkKey, tabOrder, revision ->
         if (!loading && source.isNotEmpty() && source === _roms.value) {
             val gone = rows.openConsole != null && rows.consoles.none { it.console == rows.openConsole } ||
-                rows.tab.favorites && rows.favorites == 0
+                rows.tab.favorites && rows.favorites == 0 ||
+                rows.tab.shelved != null && rows.piles.none { it.id == rows.tab.shelved }
             if (gone) _tab.compareAndSet(rows.tab, LibraryTab.All)
         }
         rows.copy(
@@ -348,6 +363,7 @@ internal class LibraryScreenState(
         private const val KEY_QUERY = "libQuery"
         private const val KEY_CONSOLE = "libConsole"
         private const val KEY_FAVORITES = "libFavorites"
+        private const val KEY_PILE = "libPile"
 
         fun saver(
             context: Context,
@@ -361,6 +377,7 @@ internal class LibraryScreenState(
                     putString(KEY_QUERY, state.uiState.value.query)
                     state.uiState.value.openConsole?.let { putString(KEY_CONSOLE, it.name) }
                     putBoolean(KEY_FAVORITES, state.uiState.value.tab.favorites)
+                    state.uiState.value.tab.shelved?.let { putString(KEY_PILE, it.token) }
                     putBoolean(KEY_ADDING, state.adding.value)
                 }
             },
@@ -376,6 +393,7 @@ internal class LibraryScreenState(
                         ?.let { name -> Console.entries.firstOrNull { it.name == name } },
                     initialFavorites = bundle.getBoolean(KEY_FAVORITES, false),
                     initialAdding = bundle.getBoolean(KEY_ADDING),
+                    initialPile = bundle.getString(KEY_PILE)?.let(PileId::of),
                 )
             },
         )
