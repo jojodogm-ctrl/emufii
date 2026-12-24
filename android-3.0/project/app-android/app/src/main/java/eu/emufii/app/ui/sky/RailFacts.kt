@@ -27,6 +27,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import eu.emufii.app.network.CoordinatorClient
+import eu.emufii.app.network.OpenSession
 import eu.emufii.app.ui.rememberAnimationsEnabled
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,23 +38,29 @@ import java.io.File
 import kotlin.math.ceil
 import kotlin.math.max
 
-/** The open rooms last listed, for the rail's Sessions line: the finder publishes each list, the rail asks again only when stale. */
+/**
+ * The open rooms last listed, for the rail's Sessions line and the library's page: the finder publishes each list, the
+ * others ask again only when it is stale.
+ */
 object OpenSessions {
-    private val _count = MutableStateFlow<Int?>(null)
-    val count: StateFlow<Int?> = _count.asStateFlow()
+    private val _rooms = MutableStateFlow<List<OpenSession>?>(null)
+    val rooms: StateFlow<List<OpenSession>?> = _rooms.asStateFlow()
     private var at = 0L
 
-    fun publish(count: Int) {
-        _count.value = count
+    fun publish(rooms: List<OpenSession>) {
+        _rooms.value = rooms
         at = SystemClock.elapsedRealtime()
     }
 
     suspend fun refreshIfStale(client: CoordinatorClient) {
-        if (_count.value != null && SystemClock.elapsedRealtime() - at < STALE_MS) return
-        client.listSessions().onSuccess { publish(it.size) }
+        if (_rooms.value != null && SystemClock.elapsedRealtime() - at < STALE_MS) return
+        client.listSessions().onSuccess(::publish).onFailure {
+            if (SystemClock.elapsedRealtime() - at > GONE_MS) _rooms.value = null
+        }
     }
 
-    private const val STALE_MS = 30_000L
+    const val STALE_MS = 30_000L
+    private const val GONE_MS = 180_000L
 }
 
 /**

@@ -48,7 +48,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
@@ -74,6 +73,9 @@ import eu.emufii.app.ui.nav.navTarget
 import eu.emufii.app.ui.nav.rememberListNavOwner
 import eu.emufii.app.ui.screens.settings.SettingGlyph
 import eu.emufii.app.ui.screens.settings.SettingGlyphIcon
+import eu.emufii.app.ui.sky.RAIL_TABS
+import eu.emufii.app.ui.sky.ShellTab
+import eu.emufii.app.ui.sky.SkyIcon
 import eu.emufii.app.ui.tap
 import eu.emufii.app.ui.theme.Lift
 import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
@@ -129,7 +131,8 @@ internal fun BoxScope.PageSide(edit: PageEdit, ui: LibraryUiState, apps: List<La
                     val here = live && edit.panel == panel
                     when (panel) {
                         PagePanel.Look -> edit.block?.let { block ->
-                            LookLines(block, blockName(block, ui, apps), kindName(block.kind), edit, here)
+                            val name = blockName(block, ui, apps)
+                            LookLines(block, name, shows = if (block is PageBlock.Shortcuts) keyNames(block) else name, kindName(block.kind), edit, here)
                         }
                         PagePanel.Kinds -> KindLines(edit, here)
                         is PagePanel.Shows -> ShowsLines(panel, edit, ui, apps, narrow, here)
@@ -351,10 +354,17 @@ private fun ShowsLines(panel: PagePanel.Shows, edit: PageEdit, ui: LibraryUiStat
                 PageBlock.App(id, app.key, old?.span ?: if (narrow) 2 else 1, old?.look ?: CasesLook)
             }
         }
-        BlockKind.Shortcuts -> emptyList()
+        BlockKind.Shortcuts -> {
+            val keys = held as? PageBlock.Shortcuts
+            KEYS.map { tab ->
+                Choice(tab.name, stringResource(tab.label), null, keys?.holds(tab.name) == true, { SkyIcon(tab.glyph, accentUi(), size = 19.dp) }) { old, id ->
+                    (old as? PageBlock.Shortcuts ?: PageBlock.Shortcuts(id)).toggled(tab.name, KEYS.map { it.name })
+                }
+            }
+        }
     }
-    // A block of folders shows as many as are ticked; any other shows one thing.
-    val several = panel.kind == BlockKind.Folder && !panel.fresh
+    // A block of folders or of shortcuts shows as many as are ticked; any other shows one thing.
+    val several = (panel.kind == BlockKind.Folder || panel.kind == BlockKind.Shortcuts) && !panel.fresh
     val lines = choices.map { choice ->
         PanelLine(
             choice.line, choice.name,
@@ -389,6 +399,12 @@ private fun ShowsLines(panel: PagePanel.Shows, edit: PageEdit, ui: LibraryUiStat
     )
     PanelLines(kindName(panel.kind), stringResource(R.string.page_shows_ask), lines, live, at = choices.indexOfFirst { it.taken })
 }
+
+/** The pages a block can hold a key to. */
+private val KEYS = RAIL_TABS - ShellTab.Library
+
+@Composable
+private fun keyNames(block: PageBlock.Shortcuts): String = KEYS.filter { block.holds(it.name) }.map { stringResource(it.label) }.joinToString()
 
 /** A pile's own panel: what to do with it, and for a folder of the player's, what is in it. */
 @Composable

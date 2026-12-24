@@ -125,14 +125,24 @@ internal sealed interface PageBlock {
         override fun spanning(span: Int) = copy(span = span)
     }
 
-    /** Emufii's own pages, each as a round key. */
+    /** Emufii's own pages, each as a round key: the [pages] named, or every one when none is. */
     data class Shortcuts(
         override val id: String,
-        override val span: Int = 2,
+        val pages: List<String> = emptyList(),
+        override val span: Int = 3,
         override val look: BlockLook = BlockLook(),
     ) : PageBlock {
         override fun looking(look: BlockLook) = copy(look = look)
         override fun spanning(span: Int) = copy(span = span)
+
+        fun holds(page: String): Boolean = pages.isEmpty() || page in pages
+
+        /** With the key to [page], one of [all], put in or taken out: the last one left stays. */
+        fun toggled(page: String, all: List<String>): Shortcuts {
+            val held = pages.ifEmpty { all }
+            val next = if (page in held) held - page else held + page
+            return if (next.isEmpty()) this else copy(pages = if (next.containsAll(all)) emptyList() else next)
+        }
     }
 }
 
@@ -296,7 +306,7 @@ internal object HomePages {
                     is PageBlock.Game -> stored.put("kind", GAME).put("game", block.game)
                     is PageBlock.Apps -> stored.put("kind", APPS)
                     is PageBlock.App -> stored.put("kind", APP).put("app", block.app)
-                    is PageBlock.Shortcuts -> stored.put("kind", SHORTCUTS)
+                    is PageBlock.Shortcuts -> stored.put("kind", SHORTCUTS).put("pages", JSONArray(block.pages))
                 }
                 put(stored)
             }
@@ -334,7 +344,10 @@ internal object HomePages {
                 GAME -> block.optString("game").takeIf { it.isNotEmpty() }?.let { PageBlock.Game(id, it, span, look) }
                 APPS -> PageBlock.Apps(id, span, look)
                 APP -> block.optString("app").takeIf { it.isNotEmpty() }?.let { PageBlock.App(id, it, span, look) }
-                SHORTCUTS -> PageBlock.Shortcuts(id, span, look)
+                SHORTCUTS -> {
+                    val pages = block.optJSONArray("pages")
+                    PageBlock.Shortcuts(id, (0 until (pages?.length() ?: 0)).map { pages?.optString(it).orEmpty() }.filter { it.isNotEmpty() }.distinct(), span, look)
+                }
                 else -> null
             }?.also { seen += id }
         }.take(HomePage.BLOCKS_MAX))

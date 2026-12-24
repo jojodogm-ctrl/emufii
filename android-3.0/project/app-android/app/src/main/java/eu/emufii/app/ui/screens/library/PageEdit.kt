@@ -3,7 +3,6 @@ package eu.emufii.app.ui.screens.library
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,7 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,17 +38,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.emufii.app.R
 import eu.emufii.app.library.GameFolder
-import eu.emufii.app.ui.LocalOnGlass
 import eu.emufii.app.ui.Sfx
 import eu.emufii.app.ui.components.fadingScroll
-import eu.emufii.app.ui.glass
 import eu.emufii.app.ui.nav.NavDir
 import eu.emufii.app.ui.nav.NavKey
 import eu.emufii.app.ui.nav.navTarget
 import eu.emufii.app.ui.screens.settings.LineToggle
 import eu.emufii.app.ui.tap
-import eu.emufii.app.ui.theme.Lift
-import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
 import eu.emufii.app.ui.theme.accentUi
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -297,7 +291,7 @@ internal class PageEdit(private val store: (HomePage) -> Unit) {
  * a thing alone is spaced from nothing.
  */
 @Composable
-internal fun LookLines(block: PageBlock, name: String, kind: String, edit: PageEdit, live: Boolean) {
+internal fun LookLines(block: PageBlock, name: String, shows: String, kind: String, edit: PageEdit, live: Boolean) {
     val look = block.look
     fun put(next: PageBlock) {
         if (next == block) return
@@ -316,22 +310,19 @@ internal fun LookLines(block: PageBlock, name: String, kind: String, edit: PageE
     }
     Column(Modifier.fadingScroll().padding(horizontal = 9.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         PanelTitle(name, stringResource(R.string.page_look_of, kind), Modifier.padding(start = 9.dp, end = 9.dp, bottom = 5.dp))
-        if (block !is PageBlock.Shortcuts) {
-            val shows = { edit.open(PagePanel.Shows(block.kind, fresh = false)) }
-            LookField(live, onTurn = null, onActivate = shows, preferred = true) {
-                LookLabel(stringResource(R.string.page_shows))
-                Row(
-                    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), RoundedCornerShape(8.dp)).padding(horizontal = 9.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(name, Modifier.weight(1f), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("›", fontSize = 13.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+        LookField(live, onTurn = null, onActivate = { edit.open(PagePanel.Shows(block.kind, fresh = false)) }, preferred = true) {
+            LookLabel(stringResource(R.string.page_shows))
+            Row(
+                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), RoundedCornerShape(8.dp)).padding(horizontal = 9.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(shows, Modifier.weight(1f), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("›", fontSize = 13.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         LookSlider(
             stringResource(R.string.page_tool_width), stringResource(R.string.page_look_width, block.span, HomePage.COLUMNS),
-            (block.span - 1) / (HomePage.COLUMNS - 1f), 0f, live, preferred = block is PageBlock.Shortcuts,
+            (block.span - 1) / (HomePage.COLUMNS - 1f), 0f, live,
             onTurn = { put(block.spanning((block.span + it).coerceIn(1, HomePage.COLUMNS))) },
             onSlide = { put(block.spanning((it * (HomePage.COLUMNS - 1)).roundToInt() + 1)) },
         )
@@ -403,12 +394,12 @@ private fun LookField(live: Boolean, onTurn: ((Int) -> Unit)?, onActivate: () ->
 /** [at] and [zero] along the track, 0 to 1: it fills from one to the other. */
 @Composable
 private fun LookSlider(
-    label: String, value: String, at: Float, zero: Float, live: Boolean, preferred: Boolean = false, onTurn: (Int) -> Unit, onSlide: (Float) -> Unit,
+    label: String, value: String, at: Float, zero: Float, live: Boolean, onTurn: (Int) -> Unit, onSlide: (Float) -> Unit,
 ) {
     val slide by rememberUpdatedState(onSlide)
     val accent = accentUi()
     val ink = MaterialTheme.colorScheme.onSurface
-    LookField(live, onTurn, { onTurn(1) }, preferred) {
+    LookField(live, onTurn, { onTurn(1) }) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             LookLabel(label, Modifier.weight(1f))
             Text(value, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = accent, maxLines = 1)

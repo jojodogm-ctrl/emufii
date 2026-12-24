@@ -18,7 +18,7 @@ class HomePageTest {
             PageBlock.Game("pinned", "NTR-ADAE", look = BlockLook(size = 1.5f)),
             PageBlock.Apps("medals", span = 3, look = BlockLook(names = false)),
             PageBlock.App("browser", "org.example/.Main"),
-            PageBlock.Shortcuts("ways", span = 1),
+            PageBlock.Shortcuts("ways", listOf("Friends", "Music"), span = 1),
         )
     )
 
@@ -62,6 +62,17 @@ class HomePageTest {
         assertNull(PileId.of("+"))
         assertNull(PileId.of("*all"))
         assertNull(PileId.of(""))
+    }
+
+    @Test fun aKeyIsPutInOrTakenOutOfTheShortcuts() {
+        val all = listOf("Sessions", "Friends", "Music")
+        val every = PageBlock.Shortcuts("ways")
+        val two = every.toggled("Sessions", all)
+        assertEquals(listOf("Friends", "Music"), two.pages)
+        assertEquals(every, two.toggled("Sessions", all))
+        val one = two.toggled("Friends", all)
+        assertEquals(listOf("Music"), one.pages)
+        assertEquals(one, one.toggled("Music", all))
     }
 
     @Test fun aPinnedGameIsFoundAgainInItsGroup() {

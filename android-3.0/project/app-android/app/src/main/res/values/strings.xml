@@ -1005,6 +1005,11 @@
     <string name="page_edit_adjust">Adjust</string>
     <string name="page_editing">Editing your page</string>
     <string name="page_block_folders">Folders</string>
+    <string name="page_block_game">Pinned game</string>
+    <plurals name="page_online_now">
+        <item quantity="one">*%1$d person* is playing %2$s online</item>
+        <item quantity="other">*%1$d people* are playing %2$s online</item>
+    </plurals>
     <string name="page_look">How it looks</string>
     <string name="page_look_glass">Glass</string>
     <string name="page_look_bare">None</string>

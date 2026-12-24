@@ -274,10 +274,10 @@ private fun Modifier.toolEdge(ink: Color): Modifier = drawBehind {
 }
 
 @Composable
-private fun toolFloor(): Color = if (oledInk()) Color.Black else themeColor("library.page.tools", 0xFF2F2C3A)
+internal fun toolFloor(): Color = if (oledInk()) Color.Black else themeColor("library.page.tools", 0xFF2F2C3A)
 
 @Composable
-private fun toolInk(): Color = themeColor("library.page.tools-ink", 0xFFF3F1F6)
+internal fun toolInk(): Color = themeColor("library.page.tools-ink", 0xFFF3F1F6)
 
 @Composable
 private fun toolLit(): Color = themeColor("library.page.tools-lit", 0xFF7FE6D6)

@@ -1001,6 +1001,12 @@
     <string name="page_edit_adjust">Régler</string>
     <string name="page_editing">Tu composes ta page</string>
     <string name="page_block_folders">Dossiers</string>
+    <string name="page_block_game">Jeu épinglé</string>
+    <plurals name="page_online_now">
+        <item quantity="one">*%1$d personne* joue à %2$s en ligne</item>
+        <item quantity="many">*%1$d personnes* jouent à %2$s en ligne</item>
+        <item quantity="other">*%1$d personnes* jouent à %2$s en ligne</item>
+    </plurals>
     <string name="page_look">Apparence</string>
     <string name="page_look_glass">Verre</string>
     <string name="page_look_bare">Aucun</string>

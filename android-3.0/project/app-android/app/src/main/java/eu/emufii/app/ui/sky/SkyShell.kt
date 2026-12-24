@@ -186,7 +186,7 @@ enum class ShellTab(val glyph: SkyGlyph, val label: Int, val tone: SkyTone, val 
     Settings(SkyGlyph.Settings, R.string.shell_tab_settings, SkyTone.Teal),
 }
 
-private val RAIL_TABS = listOf(ShellTab.Library, ShellTab.Sessions, ShellTab.Friends, ShellTab.Music, ShellTab.Settings)
+internal val RAIL_TABS = listOf(ShellTab.Library, ShellTab.Sessions, ShellTab.Friends, ShellTab.Music, ShellTab.Settings)
 
 /** What a page needs to know of the navigation; moves between page and rail belong to `Nav`. */
 @Stable
@@ -581,7 +581,8 @@ private fun Rail(
     // Opened over the page, the rail would hide the targets a move to the right has to find.
     val foldedPx = with(density) { (RAIL_FOLDED - RAIL_PAD * 2).toPx() }
     val stay: (Rect) -> Rect = { it.copy(right = minOf(it.right, it.left + foldedPx)) }
-    val sessions by OpenSessions.count.collectAsStateWithLifecycle()
+    val rooms by OpenSessions.rooms.collectAsStateWithLifecycle()
+    val sessions = rooms?.size
     val client = remember { eu.emufii.app.network.CoordinatorClient() }
     LaunchedEffect(face, online) { if (face == RailFace.Tabs && online) OpenSessions.refreshIfStale(client) }
 

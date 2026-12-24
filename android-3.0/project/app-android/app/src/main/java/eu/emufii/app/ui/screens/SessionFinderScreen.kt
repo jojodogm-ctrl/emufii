@@ -105,7 +105,7 @@ fun SessionFinderScreen(
             client.listSessions(userInitiated)
                 .onSuccess {
                     sessions = it
-                    eu.emufii.app.ui.sky.OpenSessions.publish(it.size)
+                    eu.emufii.app.ui.sky.OpenSessions.publish(it)
                     state.offline = false
                     state.listedAt = SystemClock.elapsedRealtime()
                 }
@@ -328,7 +328,7 @@ private fun roomOf(session: OpenSession, library: List<Rom>, friendNames: Set<St
 }
 
 /** A Download Play room asks no cartridge of its guests; the list carries no DS netplay CRC, a room's detail does. */
-private fun hostOf(session: OpenSession, crc32: String?) = eu.emufii.app.library.HostCopy(
+internal fun hostOf(session: OpenSession, crc32: String?) = eu.emufii.app.library.HostCopy(
     LinkRoom.guestId(session.romTitleId, session.console, CompatCheck.warmed()), session.romTitle,
     sha256 = session.ds?.takeIf { it.guestBoot != "download-play" }?.romSha256,
     crc32 = crc32?.takeIf { session.ds == null },
