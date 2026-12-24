@@ -941,6 +941,9 @@ internal class ShelfStage(private val context: Context, val animated: Boolean) {
     private var lastTick = 0L
     private var frameIntervalNanos = 16_666_667L
 
+    /** Frames in a row that left no time for an upload: a device late on every one would never print its cases. */
+    private var lateFrames = 0
+
     private fun resetFrameTiming() {
         lastTick = 0L
         textureMotion.reset()
@@ -1007,8 +1010,13 @@ internal class ShelfStage(private val context: Context, val animated: Boolean) {
         val uploadBudget = if (upload != null) minOf(frameIntervalNanos / 3, UPLOAD_SLACK_NS) else 0L
         // A motion-free switch keeps the outgoing surface buffer until the replacement row is ready.
         if (!holdFrame && (moving || dirty)) draw(nanos, deadline - uploadBudget)
-        if (upload != null && (holdFrame || !dirty) && (rowPresence == 0f || deadline - System.nanoTime() >= uploadBudget)) {
-            if (upload.step()) dropUpload(upload.key)
+        if (upload != null && (holdFrame || !dirty)) {
+            val late = rowPresence != 0f && deadline - System.nanoTime() < uploadBudget
+            lateFrames = if (late) lateFrames + 1 else 0
+            if (!late || !scrollingNow && lateFrames >= LATE_FRAMES) {
+                lateFrames = 0
+                if (upload.step()) dropUpload(upload.key)
+            }
         }
         // Still, it waits for a wake: ticking on, every vsync read the row and woke the main thread, in the background too.
         if (moving || ready && ((!holdFrame && dirty) || upload != null)) Choreographer.getInstance().postFrameCallback(tick)
@@ -1573,6 +1581,7 @@ private const val LIGHT_SUN = 28_000f
 private const val HANDOVER_WAIT_NS = 8_000_000L
 private const val UI_SLACK_NS = 2_000_000L
 private const val UPLOAD_SLACK_NS = 4_000_000L
+private const val LATE_FRAMES = 3
 private const val STILL_SPEED = 40f
 private const val MAX_COVERS = 24
 private const val MAX_COVER_BYTES = 96L * 1024 * 1024
