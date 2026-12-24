@@ -66,6 +66,7 @@ import eu.emufii.app.social.PersonAction
 import eu.emufii.app.ui.FriendsPopup
 import eu.emufii.app.ui.Ease
 import eu.emufii.app.ui.LocalFriendsData
+import eu.emufii.app.ui.OnGlass
 import eu.emufii.app.ui.PopupClock
 import eu.emufii.app.ui.copyToClipboard
 import eu.emufii.app.ui.components.fadingScroll
@@ -516,7 +517,7 @@ internal fun FriendsPopupHost(
                                 .padding(start = RAIL_PLATE_INSET, end = RAIL_PLATE_INSET, top = RAIL_PLATE_INSET, bottom = 10.dp)
                         ) {
                             // Folding away, its stops leave at once: the ring grows in on the row instead of flying back from here.
-                            details(shown, Modifier.fillMaxWidth())
+                            OnGlass { details(shown, Modifier.fillMaxWidth()) }
                         }
                     }
                 }

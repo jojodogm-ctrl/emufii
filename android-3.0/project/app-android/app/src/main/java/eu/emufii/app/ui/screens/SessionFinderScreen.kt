@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import eu.emufii.app.ui.sky.PANEL_STATUS_CLEAR
+import eu.emufii.app.ui.sky.MenuRoom
 import eu.emufii.app.ui.sky.PanelStatusBox
 import eu.emufii.app.ui.theme.Night
 import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
@@ -43,7 +44,6 @@ import eu.emufii.app.network.RelayRegions
 import eu.emufii.app.network.RemoteSession
 import eu.emufii.app.profile.FriendStore
 import eu.emufii.app.session.SessionCodes
-import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import eu.emufii.app.ui.OnGlass
 import eu.emufii.app.ui.PageArt
@@ -241,7 +241,7 @@ fun SessionFinderScreen(
             Box(Modifier.fillMaxSize()) {
                 val room = rememberLayerBackdrop()
                 PageArt(room)
-                ShelfRoom(null, 0f, 0f, caseWidth = 0.dp, modifier = Modifier.layerBackdrop(room))
+                MenuRoom(SurfaceNames.PANEL, room) { ShelfRoom(null, 0f, 0f, caseWidth = 0.dp, modifier = it) }
                 PanelStatusBox()
                 val shape = RoundedCornerShape(24.dp)
                 val ink = if (LocalEmufiiDarkTheme.current) Night.label else labelInk()

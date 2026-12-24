@@ -81,6 +81,7 @@ import eu.emufii.app.ui.theme.Night
 import eu.emufii.app.ui.theme.PillShape
 import eu.emufii.app.ui.theme.WarnDark
 import eu.emufii.app.ui.theme.WarnLight
+import eu.emufii.app.ui.theme.WarnType
 import java.util.Locale
 
 /** What the library knows about one game, read once per composition. */
@@ -353,7 +354,7 @@ internal fun coverTone(rom: Rom): Color? {
 }
 
 @Composable
-internal fun warnTone(): Color = if (LocalEmufiiDarkTheme.current) themeColor("library.notice.warn-dark", 0xFFF2B84B) else WarnLight
+internal fun warnTone(): Color = if (LocalEmufiiDarkTheme.current) themeColor("library.notice.warn-dark", 0xFFF2B84B) else WarnType
 
 @Composable
 internal fun errorTone(): Color = if (LocalEmufiiDarkTheme.current) ErrorDark else ErrorLight

@@ -417,7 +417,7 @@ internal fun MusicIndex(library: JukeboxLibrary, faces: Map<String, Rom>, active
         DualOverlay(opaque) {
             NavPanelOf(layer) {
                 CompositionLocalProvider(LocalNavHold provides hold) {
-                    BannerPlayer(playing, playback, playerGame, active, queue.isNotEmpty(), toggle, controls, opacity)
+                    BannerPlayer(playing, playback, playerGame, active, queue.isNotEmpty(), toggle, controls, alone = true, opacity)
                 }
             }
         }

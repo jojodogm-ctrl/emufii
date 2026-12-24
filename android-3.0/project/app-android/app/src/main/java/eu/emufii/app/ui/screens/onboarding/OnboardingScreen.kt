@@ -457,7 +457,6 @@ fun OnboardingScreen(
     }
     val stripTop = shell.calculateTopPadding() + spare + STRIP_TOP
     DisposableEffect(stripTop, upright) {
-        StatusSpot.library = true
         // Upright the strip spans the width and no bar holds the bottom corner: the notch stood on the plate.
         StatusSpot.hidden = upright
         StatusSpot.topPadding = stripTop
@@ -508,7 +507,8 @@ fun OnboardingScreen(
                     val live = shown == s.page
                     PageMotion(transition, s.forward, moving) {
                         // The card is the glass: the plates on it wear their face alone.
-                        CompositionLocalProvider(LocalOnbLive provides live, LocalOnbStep provides stepPosition, eu.emufii.app.ui.LocalGlassPane provides null) {
+                        CompositionLocalProvider(LocalOnbLive provides live, LocalOnbStep provides stepPosition,
+                            eu.emufii.app.ui.LocalGlassPane provides null, eu.emufii.app.ui.LocalOnGlass provides true) {
                             PageContent(shown, s, pages, nav, folderLabel, secondFolderLabel, scanning, gameCount)
                         }
                     }

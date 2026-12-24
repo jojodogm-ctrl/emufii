@@ -175,7 +175,8 @@ fun SkyDialogFrame(
         val blurred = remember(view) {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (view.parent as? DialogWindowProvider)?.window?.windowManager?.isCrossWindowBlurEnabled == true
         }
-        eu.emufii.app.ui.GlassPane(null, if (blurred) eu.emufii.app.ui.FROST_FACE_WINDOW else eu.emufii.app.ui.FROST_FACE_BARE) {
+        val face = if (!blurred) eu.emufii.app.ui.FROST_FACE_BARE else if (dark) eu.emufii.app.ui.FROST_FACE_WINDOW else eu.emufii.app.ui.FROST_FACE_DIMMED
+        eu.emufii.app.ui.GlassPane(null, face) {
         eu.emufii.app.ui.ShadowsFollow({ motion.rowsLight }) {
         SkyPlate(
             lift = Lift.floating,
@@ -275,7 +276,8 @@ fun PadDialog(
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically
         ) {
             actions()
         }

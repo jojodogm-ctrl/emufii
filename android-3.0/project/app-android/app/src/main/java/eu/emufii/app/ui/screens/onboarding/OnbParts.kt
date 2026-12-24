@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -82,6 +83,7 @@ import eu.emufii.app.ui.screens.library.CardCycle
 import eu.emufii.app.ui.screens.library.CycleValue
 import eu.emufii.app.ui.screens.library.MenuEntry
 import eu.emufii.app.ui.screens.library.PopupTokens
+import eu.emufii.app.ui.screens.library.raisedInk
 import eu.emufii.app.ui.screens.library.wellInk
 import eu.emufii.app.ui.screens.settings.LineOwner
 import eu.emufii.app.ui.screens.settings.LineToggle
@@ -100,11 +102,12 @@ import eu.emufii.app.ui.theme.Lift
 import eu.emufii.app.ui.theme.plate
 import eu.emufii.app.ui.theme.Night
 import eu.emufii.app.ui.theme.PillShape
+import eu.emufii.app.ui.theme.hairline
 import eu.emufii.app.ui.theme.ShadowTone
 import eu.emufii.app.ui.theme.Soft
 import eu.emufii.app.ui.theme.Teal
 import eu.emufii.app.ui.theme.WarnDark
-import eu.emufii.app.ui.theme.WarnLight
+import eu.emufii.app.ui.theme.WarnType
 import eu.emufii.app.ui.theme.accentUi
 import eu.emufii.app.ui.theme.onAccentUi
 import eu.emufii.app.ui.theme.onSocialUi
@@ -164,7 +167,7 @@ internal fun accentInk(): Color = accentUi()
 internal fun goodInk(): Color = if (LocalEmufiiDarkTheme.current) GoodDark else GoodLight
 
 @Composable
-internal fun warnInk(): Color = if (LocalEmufiiDarkTheme.current) WarnDark else WarnLight
+internal fun warnInk(): Color = if (LocalEmufiiDarkTheme.current) WarnDark else WarnType
 
 /** The step's mark in its tinted square: teal for the frontend, coral for what involves other players. */
 @Composable
@@ -451,6 +454,14 @@ internal inline fun stepDots(total: Int, position: Float, available: Float, draw
     }
 }
 
+/** One of several, once chosen. */
+@Composable
+internal fun Modifier.chosenPlate(shape: Shape, lift: Dp, pressed: Boolean = false): Modifier {
+    val dark = LocalEmufiiDarkTheme.current
+    if (frost() == null) return plate(shape, dark, LocalEmufiiOledTheme.current, lift = lift, pressed = pressed)
+    return clip(shape).background(raisedInk()).border(1.dp, hairline(), shape)
+}
+
 /** The chapters as one strip, the current one on a plate that slides along it. */
 @Composable
 internal fun ChapterStrip(chapters: List<Pair<OnbChapter, String>>, current: OnbChapter, count: String, modifier: Modifier = Modifier) {
@@ -467,8 +478,10 @@ internal fun ChapterStrip(chapters: List<Pair<OnbChapter, String>>, current: Onb
     val w by animateDpAsState(with(density) { (slot?.second ?: 0).toDp() }, glide, label = "onb-chap-w")
     if (slot != null && !placed) androidx.compose.runtime.SideEffect { placed = true }
     val dark = LocalEmufiiDarkTheme.current
+    val frost = frost()
     val plate = when {
         LocalEmufiiOledTheme.current -> eu.emufii.app.ui.theme.PlateOled
+        frost != null -> raisedInk()
         dark -> Night.panel
         else -> Color.White
     }
@@ -476,8 +489,10 @@ internal fun ChapterStrip(chapters: List<Pair<OnbChapter, String>>, current: Onb
         modifier
             .fitWidth()
             .height(36.dp)
-            .clip(PillShape)
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = if (dark) 0.10f else 0.08f))
+            .then(
+                if (frost != null) Modifier.frostFace(frost, PillShape)
+                else Modifier.clip(PillShape).background(MaterialTheme.colorScheme.onSurface.copy(alpha = if (dark) 0.10f else 0.08f))
+            )
             .padding(3.dp)
     ) {
         if (slot != null) {
@@ -490,7 +505,10 @@ internal fun ChapterStrip(chapters: List<Pair<OnbChapter, String>>, current: Onb
                         translationX = x.toPx()
                         scaleX = w.toPx() / size.width.coerceAtLeast(1f)
                     }
-                    .shadow(3.dp, PillShape, ambientColor = ShadowTone.ambient, spotColor = ShadowTone.spot)
+                    .then(
+                        if (plate.alpha < 1f) Modifier
+                        else Modifier.shadow(3.dp, PillShape, ambientColor = ShadowTone.ambient, spotColor = ShadowTone.spot)
+                    )
                     .clip(PillShape)
                     .background(plate)
             )

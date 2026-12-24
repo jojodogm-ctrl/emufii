@@ -74,7 +74,7 @@ fun ConsoleSetupDialog(console: Console, confirm: String, onDone: () -> Unit, on
                 PadDialogText(stringResource(R.string.console_setup_later))
             }
             val buttons = @Composable {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     GhostButton(label = stringResource(R.string.console_setup_cancel), onClick = onDismiss)
                     PrimaryButton(label = confirm, onClick = {
                         ConsoleSetup.save(context, console, v.copy(name = v.name.trim().ifEmpty { profileName.take(ConsoleSetup.NAME_MAX) }))

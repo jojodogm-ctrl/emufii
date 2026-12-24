@@ -312,7 +312,7 @@ private fun PanelSurface(model: SecondScreenModel) {
             val face = if (staged != null) PanelShows.Staged(staged) else PanelShows.Published(model)
             val over = PanelStage.overlay
             // What is laid over the faces frosts them, unless it covers them whole: they are recorded only meanwhile.
-            val faces = if (over == null || eu.emufii.app.ui.sky.oledInk()) null else rememberLayerBackdrop()
+            val faces = if (over == null || eu.emufii.app.ui.sky.oledInk()) null else eu.emufii.app.ui.rememberWalledPane(eu.emufii.app.ui.screens.library.roomWall())
             Box(
                 Modifier.fillMaxSize().graphicsLayer { alpha = if (PanelStage.covered) 0f else 1f }
                     .then(faces?.let { Modifier.layerBackdrop(it) } ?: Modifier)

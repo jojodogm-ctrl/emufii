@@ -44,10 +44,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -120,6 +122,8 @@ import eu.emufii.app.ui.screens.library.CardLine
 import eu.emufii.app.ui.screens.library.PopupHint
 import eu.emufii.app.ui.PopupMotion
 import eu.emufii.app.ui.rememberPopupClock
+import eu.emufii.app.ui.LocalOnGlass
+import eu.emufii.app.ui.frost
 import eu.emufii.app.ui.screens.library.wellInk
 import eu.emufii.app.ui.screens.settings.SettingGlyph
 import eu.emufii.app.ui.sky.friends.PLATE_WIDTH
@@ -803,6 +807,13 @@ private fun FramePicker(
     }
 }
 
+/** On glass the banner goes out into it, where an opaque plate washes it in its own ink. */
+private fun Modifier.melting(wide: Boolean, by: Float): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+    drawContent()
+    val left = listOf(0.12f, 0.48f, 1f).map { Color.Black.copy(alpha = 1f - it * by) }
+    drawRect(if (wide) Brush.verticalGradient(left) else Brush.horizontalGradient(left), blendMode = BlendMode.DstIn)
+}
+
 @Composable
 private fun FrameStage(
     profile: Profile,
@@ -819,7 +830,8 @@ private fun FrameStage(
     val header = frames.header
     val travel = frames.travel
     val tint = avatarTones(profile.name).first
-    val surface = wellInk(onGlass = false)
+    val glass = LocalOnGlass.current && frost() != null
+    val surface = wellInk()
     BoxWithConstraints(modifier.graphicsLayer {
         alpha = frames.stageAlpha
         compositingStrategy = CompositingStrategy.ModulateAlpha
@@ -827,15 +839,16 @@ private fun FrameStage(
         val art = if (wide) DpSize(maxWidth, maxHeight * FRAME_ART_HEIGHT) else DpSize(maxWidth * 0.6f, maxHeight)
         val crop = lerp(header.width, art.width, frames.crop)
         val wash = listOf(tint.copy(alpha = 0.12f), surface.copy(alpha = 0.48f), surface)
-        Spacer(Modifier.matchParentSize().background(surface.copy(alpha = travel)))
+        Spacer(Modifier.matchParentSize().background(surface.copy(alpha = surface.alpha * travel)))
         Box(
             Modifier.wrapContentSize(Alignment.TopStart, unbounded = true)
                 .offset(y = header.top * (1f - travel))
                 .requiredSize(crop, lerp(header.height, art.height, travel))
+                .then(if (glass) Modifier.melting(wide, frames.crop) else Modifier)
                 .background(tint.copy(alpha = 0.22f * travel)),
         ) {
             header.banner?.invoke(Modifier.matchParentSize(), crop)
-            Spacer(Modifier.matchParentSize().graphicsLayer { alpha = frames.crop }
+            if (!glass) Spacer(Modifier.matchParentSize().graphicsLayer { alpha = frames.crop }
                 .background(if (wide) Brush.verticalGradient(wash) else Brush.horizontalGradient(wash)))
         }
         val side = if (wide) minOf(maxWidth - 32.dp, maxHeight - 124.dp).coerceAtLeast(60.dp)

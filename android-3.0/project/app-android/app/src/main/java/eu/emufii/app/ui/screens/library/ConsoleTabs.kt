@@ -10,7 +10,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -250,11 +249,13 @@ internal fun Modifier.stripPlate(shape: Shape = StripFloor): Modifier {
     val frost = frost(eu.emufii.app.ui.theme.SurfaceNames.STRIP)
     val lifted = if (oled) this else this.shadow(STRIP_LIFT, shape, clip = false, ambientColor = ShadowTone.ambient, spotColor = ShadowTone.spot)
     if (frost != null) return lifted.frostFace(frost, shape)
-    return (if (oled) lifted.border(1.dp, Oled.hairline, shape) else lifted).drawWithCache {
+    return lifted.drawWithCache {
         val outline = shape.createOutline(size, layoutDirection, this)
         onDrawBehind {
             drawOutline(outline, fill)
             surface?.draw(this, outline)
+            // Not a border: it keeps a shape's corners and forgets its insets.
+            if (oled) drawOutline(outline, Oled.hairline, style = Stroke(1.dp.toPx()))
         }
     }
 }

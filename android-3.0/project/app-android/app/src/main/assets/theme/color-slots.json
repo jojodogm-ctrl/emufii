@@ -15,7 +15,6 @@
  "finder.counter.key-plain-dark": "0xFF2A2638",
  "finder.counter.neutral-light": "0xFFA5ACC8",
  "finder.counter.pad-key-dark": "0xFF15131C",
- "finder.counter.pad-key-light": "0xFFEDEAE4",
  "finder.counter.pad-key-lit-dark": "0xFF1C1925",
  "finder.tickets.chip-fill": "0xBD0C0A12",
  "finder.tickets.chip-text": "0xFFF0EAF5",
@@ -31,7 +30,6 @@
  "finder.tickets.scrim": "0xFF06050A",
  "finder.tickets.teaser-dark": "0xFF2C2839",
  "icon-picker.logo-well": "0xFF15121F",
- "library-screen.notch-ink": "0xFF040308",
  "library.achievements.gold-dark": "0xFFF2C14E",
  "library.achievements.gold-light": "0xFFB7860B",
  "library.caption.facts-ink": "0xFF14111C",
@@ -163,5 +161,6 @@
  "splash-screen.launch-ink-text": "0xFF221B26",
  "splash-screen.launch-text": "0xFFF0EAF5",
  "umd-face.background": "0xFFE7E8EB",
- "vps-lamp.latency-fair": "0xFFF2B233"
+ "vps-lamp.latency-fair": "0xFFF2B233",
+ "warn-type": "0xFF925E00"
 }

@@ -13,9 +13,13 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -142,13 +146,26 @@ internal fun HomePictureEffect(rom: Rom?) {
 
 /** The picture a page of menus wears here: none on OLED's black, nor where the theme hangs its own on [surface]. */
 @Composable
-internal fun homePicture(surface: String): SoftPicture? {
+internal fun homePicture(surface: String, picture: SoftPicture? = LocalSky.current?.picture): SoftPicture? {
     if (oledInk() || themeSurfacePaint(surface, LocalEmufiiDarkTheme.current) != null) return null
-    return LocalSky.current?.picture
+    return picture
+}
+
+/** [model] softened, for a page about one game: the one before it until it is read, the home's where there is none. */
+@Composable
+internal fun rememberSoftPicture(model: Any?): SoftPicture? {
+    val context = LocalContext.current
+    var own by remember { mutableStateOf(model?.let(HomePicture::cached)) }
+    LaunchedEffect(model) {
+        // A game's art is looked up a moment after the game is chosen: none yet is not none.
+        if (model == null) delay(SETTLE_MS)
+        own = if (model == null) null else HomePicture.load(context, model) ?: own
+    }
+    return own ?: LocalSky.current?.picture
 }
 
 @Composable
-internal fun HomePictureFace(picture: SoftPicture, modifier: Modifier = Modifier, shown: () -> Float = { 1f }) {
+internal fun HomePictureFace(picture: SoftPicture, modifier: Modifier = Modifier, tint: ColorFilter? = null, shown: () -> Float = { 1f }) {
     val night = LocalEmufiiDarkTheme.current
     val image = picture.image
     val even = (if (night) Color.Black else Color.White).copy(alpha = evening(picture.light, night))
@@ -160,6 +177,7 @@ internal fun HomePictureFace(picture: SoftPicture, modifier: Modifier = Modifier
             image,
             dstOffset = IntOffset(((size.width - w) / 2f).roundToInt(), ((size.height - h) / 2f).roundToInt()),
             dstSize = IntSize(w.roundToInt(), h.roundToInt()),
+            colorFilter = tint,
             filterQuality = FilterQuality.Low,
         )
         if (even.alpha > 0f) drawRect(even)
@@ -181,11 +199,16 @@ internal fun HomePictureVeil(modifier: Modifier = Modifier, shown: () -> Float =
     }
 }
 
-/** Where a page of menus stands in a window the sky does not reach: the home's picture recorded into [pane], or its own [room]. */
+/** Where a page of menus stands in a window the sky does not reach: the [picture] recorded into [pane], or its own [room]. */
 @Composable
-internal fun MenuRoom(surface: String, pane: LayerBackdrop, room: @Composable (Modifier) -> Unit) {
-    val picture = homePicture(surface) ?: return room(Modifier.layerBackdrop(pane))
-    HomePictureFace(picture, Modifier.layerBackdrop(pane))
+internal fun MenuRoom(
+    surface: String,
+    pane: LayerBackdrop,
+    picture: SoftPicture? = LocalSky.current?.picture,
+    room: @Composable (Modifier) -> Unit,
+) {
+    val worn = homePicture(surface, picture) ?: return room(Modifier.layerBackdrop(pane))
+    HomePictureFace(worn, Modifier.layerBackdrop(pane))
     HomePictureVeil()
 }
 

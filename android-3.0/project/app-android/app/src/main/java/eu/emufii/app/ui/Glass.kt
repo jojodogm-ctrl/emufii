@@ -19,6 +19,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
@@ -33,7 +34,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.BackdropEffectScope
+import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.colorControls
@@ -250,6 +253,13 @@ fun PopupGlass(shown: () -> Float, content: @Composable () -> Unit) {
     GlassPane(null, if (blurred) FROST_FACE_WINDOW else FROST_FACE_BARE, content)
 }
 
+/** A pane with [wall] behind it: a wallpaper on a surface of its own cuts a hole in what is recorded, down to the layer. */
+@Composable
+internal fun rememberWalledPane(wall: Color): LayerBackdrop = rememberLayerBackdrop {
+    drawContent()
+    drawRect(wall, blendMode = BlendMode.DstOver)
+}
+
 @Composable
 fun OnGlass(content: @Composable () -> Unit) = CompositionLocalProvider(LocalOnGlass provides true, content = content)
 
@@ -287,6 +297,9 @@ fun PageArt(backdrop: Backdrop) {
 
 /** Over a window's own blur, which holds none of the light behind it back. */
 const val FROST_FACE_WINDOW = 0.8f
+
+/** The same by day under a window's dim, which would grey the plate. */
+const val FROST_FACE_DIMMED = 0.94f
 
 /** With nothing blurred behind it, what lies under a plate shows sharp through it: it wears more ink. */
 const val FROST_FACE_BARE = 0.9f

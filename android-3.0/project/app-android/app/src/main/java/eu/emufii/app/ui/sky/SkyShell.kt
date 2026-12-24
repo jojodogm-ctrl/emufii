@@ -142,6 +142,7 @@ import eu.emufii.app.ui.Beat
 import eu.emufii.app.ui.FriendsPopup
 import eu.emufii.app.ui.Ease
 import eu.emufii.app.ui.LocalGlassPane
+import eu.emufii.app.ui.OnGlass
 import eu.emufii.app.ui.PopupMotion
 import eu.emufii.app.ui.rememberPopupClock
 import eu.emufii.app.ui.beat
@@ -359,9 +360,11 @@ internal fun SkyNavigation(
         ) {
             NavGroup(contain = NavAxis.Vertical, chrome = true) {
                 Row {
-                    Rail(layout, face, rail, hover, { focusInside = it }, selected, choose, profile, profileMenu,
-                        friendsScene, dismissFriends, returnTab, { returnTab = null }, music, dismissMusic,
-                        visible, onlineFriends, friendRequests, requestFrom, gameCount, nav)
+                    OnGlass {
+                        Rail(layout, face, rail, hover, { focusInside = it }, selected, choose, profile, profileMenu,
+                            friendsScene, dismissFriends, returnTab, { returnTab = null }, music, dismissMusic,
+                            visible, onlineFriends, friendRequests, requestFrom, gameCount, nav)
+                    }
                     if (!panelOpen) LauncherVoice(Modifier.padding(start = 8.dp, top = railMargin() + 4.dp, end = 8.dp))
                 }
             }
@@ -383,7 +386,7 @@ internal fun SkyNavigation(
                 RailPopupScrim({ clock.value }, close)
                 Box(Modifier.fillMaxSize().padding(railPopupInsets(true))) {
                     Box(Modifier.widthIn(max = MUSIC_WIDTH).fillMaxSize().grownRailPlate(clock, { musicAnchor }, { false }, satin = true)) {
-                        music(musicOpen, close) { clock.value }
+                        OnGlass { music(musicOpen, close) { clock.value } }
                     }
                 }
             }

@@ -75,6 +75,9 @@ val GoodDark: Color get() = spec.semantic.goodDark
 val WarnLight: Color get() = spec.semantic.warnLight
 val WarnDark: Color get() = spec.semantic.warnDark
 
+/** Amber type by day: the beads' own amber is too pale to be read on glass. */
+val WarnType: Color get() = themeColor("warn-type", 0xFF925E00)
+
 val ErrorLight: Color get() = spec.semantic.errorLight
 val ErrorDark: Color get() = spec.semantic.errorDark
 

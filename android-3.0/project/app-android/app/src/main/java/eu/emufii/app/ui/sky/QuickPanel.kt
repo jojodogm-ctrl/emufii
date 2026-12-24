@@ -130,9 +130,8 @@ object QuickPanel {
 
 /**
  * The notch's few system settings in a small plate grown out of it: Wi-Fi and Bluetooth at a glance, the volume and
- * the brightness on the pad's Left and Right, Android's settings a press away. One screen: over the app, just above
- * the notch in the bottom-right corner. Two screens: on the panel, just under its notch in the top-left corner,
- * its stops the top screen's layer's own.
+ * the brightness on the pad's Left and Right, Android's settings a press away. Just under the notch in the top-right
+ * corner: over the app on one screen, on the panel on two, its stops the top screen's layer's own.
  */
 @Composable
 internal fun QuickPanelHost() {

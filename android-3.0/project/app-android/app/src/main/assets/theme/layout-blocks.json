@@ -8,11 +8,11 @@
     { "id": "home.options", "page": "home", "name": "Options button", "hideable": false, "rect": [665, 440, 72, 20] },
     { "id": "home.apps", "page": "home", "name": "Way to the apps", "hideable": false, "rect": [285, 440, 95, 20] },
     { "id": "home.shelf", "page": "home", "name": "Games row", "hideable": false, "rect": [90, 242, 743, 194] },
-    { "id": "sessions.title", "page": "sessions", "name": "Title", "hideable": true, "rect": [117, 31, 237, 24] },
-    { "id": "sessions.search", "page": "sessions", "name": "Room search", "hideable": false, "rect": [538, 27, 191, 34] },
-    { "id": "sessions.refresh", "page": "sessions", "name": "Refresh", "hideable": false, "rect": [741, 27, 81, 34] },
+    { "id": "sessions.title", "page": "sessions", "name": "Title", "hideable": true, "rect": [91, 14, 271, 34] },
+    { "id": "sessions.search", "page": "sessions", "name": "Room search", "hideable": false, "rect": [538, 425, 191, 35] },
+    { "id": "sessions.refresh", "page": "sessions", "name": "Refresh", "hideable": false, "rect": [739, 425, 86, 35] },
     { "id": "sessions.tickets", "page": "sessions", "name": "Rooms", "hideable": false, "rect": [104, 73, 729, 314] },
-    { "id": "sessions.code", "page": "sessions", "name": "Friend's code", "hideable": false, "rect": [104, 401, 227, 37] },
-    { "id": "sessions.hints", "page": "sessions", "name": "Key hint", "hideable": true, "rect": [350, 410, 106, 20] }
+    { "id": "sessions.code", "page": "sessions", "name": "Friend's code", "hideable": false, "rect": [91, 425, 227, 35] },
+    { "id": "sessions.hints", "page": "sessions", "name": "Key hint", "hideable": true, "rect": [328, 425, 133, 35] }
   ]
 }

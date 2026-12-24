@@ -1,6 +1,5 @@
 package eu.emufii.app.ui.screens
 
-import eu.emufii.app.ui.theme.themeColor
 
 import eu.emufii.app.ui.components.fadingScroll
 import androidx.compose.runtime.snapshotFlow
@@ -186,6 +185,7 @@ import eu.emufii.app.ui.screens.library.roomWallIsOpaque
 import eu.emufii.app.ui.screens.library.coverTone
 import eu.emufii.app.ui.screens.library.ConsoleStripTabs
 import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import eu.emufii.app.ui.screens.library.CoverGrid
 import eu.emufii.app.ui.screens.library.CoverList
@@ -216,6 +216,7 @@ import eu.emufii.app.ui.sky.SkyGhostButton
 import eu.emufii.app.ui.sky.SkyPrimaryButton
 import eu.emufii.app.ui.sky.SkyTint
 import eu.emufii.app.ui.sky.SkyTintEffect
+import eu.emufii.app.ui.sky.labelPlate
 import eu.emufii.app.ui.tap
 import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
 import eu.emufii.app.ui.theme.LocalEmufiiOledTheme
@@ -226,6 +227,8 @@ import eu.emufii.app.ui.wallpaper.LibraryWallpaper
 import eu.emufii.app.ui.wallpaper.SingleScreenWallpaper
 import eu.emufii.app.ui.wallpaper.ThemeArtBackdrop
 import eu.emufii.app.theme.ArtScreen
+import eu.emufii.app.theme.ThemeArtStore
+import eu.emufii.app.theme.ThemeStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -1267,6 +1270,7 @@ private fun SingleStage(
         val stripBackdrop = rememberLayerBackdrop()
         PageArt(stripBackdrop)
         val soft = homePicture(eu.emufii.app.ui.theme.SurfacePage.current)
+        val crisp = themedArt(ArtScreen.Main)
         val area = androidx.compose.ui.unit.DpSize(maxWidth, maxHeight)
         WindowBleed {
             Box(Modifier.fillMaxSize().layerBackdrop(stripBackdrop)) {
@@ -1395,7 +1399,7 @@ private fun SingleStage(
                 bottom = under,
             ),
             gutter = FOOT_START,
-            soft = soft != null,
+            soft = soft != null && !crisp,
             modifier = Modifier.zIndex(4f).reachingBack(lead),
         )
     }
@@ -1634,9 +1638,10 @@ private fun PanelCarousel(
         val width = maxWidth
         val band = eu.emufii.app.ui.screens.library.shelfBand(cover)
         // The apps cast their own shadows, each under its icon: the room's, as wide as a case, goes with the games.
-        val stripBackdrop = rememberLayerBackdrop()
+        val stripBackdrop = eu.emufii.app.ui.rememberWalledPane(eu.emufii.app.ui.screens.library.roomWall())
         PageArt(stripBackdrop)
         val soft = homePicture(eu.emufii.app.ui.theme.SurfaceNames.PANEL)
+        val crisp = themedArt(ArtScreen.Panel)
         val area = androidx.compose.ui.unit.DpSize(maxWidth, maxHeight)
         Box(Modifier.matchParentSize().layerBackdrop(stripBackdrop)) {
             LibraryWallpaper(opacity = 0.55f, opaqueRoom = roomWallIsOpaque()) { opacity ->
@@ -1653,7 +1658,11 @@ private fun PanelCarousel(
         }
         if (soft != null && paging.value > 0f) HomePictureVeil { paging.value }
         eu.emufii.app.ui.sky.PanelStatusBox()
-        Column(Modifier.fillMaxSize().padding(bottom = 10.dp)) {
+        // What the cards come out over is part of the glass they are cut from, and recorded only while one is out.
+        val out = (overlay || veiled) && !eu.emufii.app.ui.sky.oledInk()
+        val row = rememberLayerBackdrop()
+        val sheet = rememberLayerBackdrop()
+        Column(Modifier.fillMaxSize().then(if (out) Modifier.layerBackdrop(row) else Modifier).padding(bottom = 10.dp)) {
             Spacer(Modifier.weight(1f))
             LandOnChange(swap.apps)
             val appsLive = swap.apps && appsOpen
@@ -1726,9 +1735,10 @@ private fun PanelCarousel(
             area = area,
             padding = PaddingValues(top = eu.emufii.app.ui.sky.PANEL_STATUS_CLEAR, bottom = 6.dp),
             gutter = 12.dp,
-            soft = soft != null,
+            soft = soft != null && !crisp,
             panel = true,
             epoch = rememberRounds(pageOpen && !overlay),
+            modifier = if (out) Modifier.layerBackdrop(sheet) else Modifier,
         )
 
         if (overlay || veiled || launchShade) Box(
@@ -1745,33 +1755,44 @@ private fun PanelCarousel(
         if (!pageOpen) HintAboveVeil(yHint, gameClock, "Y", stringResource(R.string.library_hint_multi))
         HintAboveVeil(appsYHint, appClock, "Y", stringResource(R.string.library_hint_multi))
 
-        CarouselOptionsCard(
-            open = gameOpen,
-            anchor = yHint,
-            width = eu.emufii.app.ui.screens.library.GAME_CARD_WIDTH,
-            edge = tone ?: Color.Transparent,
-            clock = gameClock,
-            prepared = gamePrepared,
-            modifier = Modifier.zIndex(if (gameOpen) 2f else 1f),
-            content = gameCard
-        )
-        eu.emufii.app.ui.screens.library.GrowCard(
-            open = appMenuOpen,
-            anchor = appsYHint,
-            edge = Color.Transparent,
-            clock = appClock,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .zIndex(if (appMenuOpen) 2f else 1f)
-                .padding(top = eu.emufii.app.ui.sky.PANEL_STATUS_CLEAR, bottom = 36.dp)
-                .width(eu.emufii.app.ui.screens.library.APP_CARD_WIDTH)
-                .tap(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {}),
-            content = appCard
-        )
+        eu.emufii.app.ui.GlassPane(rememberCombinedBackdrop(stripBackdrop, row, sheet)) {
+            CarouselOptionsCard(
+                open = gameOpen,
+                anchor = yHint,
+                width = eu.emufii.app.ui.screens.library.GAME_CARD_WIDTH,
+                edge = tone ?: Color.Transparent,
+                clock = gameClock,
+                prepared = gamePrepared,
+                modifier = Modifier.zIndex(if (gameOpen) 2f else 1f),
+                content = gameCard
+            )
+            eu.emufii.app.ui.screens.library.GrowCard(
+                open = appMenuOpen,
+                anchor = appsYHint,
+                edge = Color.Transparent,
+                clock = appClock,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .zIndex(if (appMenuOpen) 2f else 1f)
+                    .padding(top = eu.emufii.app.ui.sky.PANEL_STATUS_CLEAR, bottom = 36.dp)
+                    .width(eu.emufii.app.ui.screens.library.APP_CARD_WIDTH)
+                    .tap(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {}),
+                content = appCard
+            )
+        }
         // The order is changed down here: the banner that says how to set the game down is here too.
         MovePill(moving, Modifier.align(Alignment.TopCenter).padding(top = 12.dp).zIndex(4f))
         if (zoomActive) Box(Modifier.matchParentSize().zIndex(5f)) { zoom() }
     }
+}
+
+/** Whether the theme stands art of its own on [screen]: sharp, it wants the blur a soft picture does without. */
+@Composable
+private fun themedArt(screen: ArtScreen): Boolean {
+    val context = LocalContext.current
+    val layers by ThemeArtStore.get(context).layers.collectAsStateWithLifecycle()
+    val mix by ThemeStore.mix.collectAsStateWithLifecycle()
+    return layers.any { it.screen == screen && it.theme == ThemeArtStore.backdrop(mix) }
 }
 
 /** The cover the image studio is trying on, large over the stage: the top screen has no tile of its own to show it in. */
@@ -1839,7 +1860,9 @@ private fun HintAboveVeil(at: Rect?, clock: PopupClock, key: String, label: Stri
             .offset { androidx.compose.ui.unit.IntOffset((at.left - origin[0]).toInt(), (at.top - origin[1]).toInt()) }
             .graphicsLayer { alpha = (clock.value * 2f).coerceAtMost(1f) }
     ) {
-        eu.emufii.app.ui.screens.library.PanelHint(key, label)
+        // The veil is dark in both themes.
+        if (LocalEmufiiDarkTheme.current) eu.emufii.app.ui.screens.library.PanelHint(key, label)
+        else eu.emufii.app.ui.screens.library.PanelHint(key, label, ink = Color.White, floor = eu.emufii.app.ui.screens.library.PopupTokens.veilInk)
     }
 }
 
@@ -1858,17 +1881,15 @@ private fun MovePill(rom: Rom?, modifier: Modifier) {
             stringResource(R.string.library_moving, held[0]?.displayName.orEmpty()),
             fontSize = 13.sp,
             fontWeight = FontWeight.ExtraBold,
-            color = Color.White.copy(alpha = 0.92f),
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             modifier = Modifier
-                .clip(PillShape)
-                .background(NotchInk.copy(alpha = 0.88f))
+                .labelPlate(PillShape)
                 .padding(horizontal = 18.dp, vertical = 9.dp)
         )
     }
 }
 
-private val NotchInk: Color get() = themeColor("library-screen.notch-ink", 0xFF040308)
 private const val OVERLAY_IN_MS = 150
 private const val LIGHT_DIP = 0.6f
 private val LOGO_CLEAR = 40.dp

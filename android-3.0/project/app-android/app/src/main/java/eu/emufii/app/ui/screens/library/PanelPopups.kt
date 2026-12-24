@@ -113,6 +113,10 @@ internal fun wellInk(onGlass: Boolean = LocalOnGlass.current): Color {
     }
 }
 
+/** What lifts the choice taken off a glass: a light laid over it, where a plate's own shade would sink it. */
+@Composable
+internal fun raisedInk(): Color = if (LocalEmufiiDarkTheme.current) Color.White.copy(alpha = 0.16f) else Color.White
+
 /** The tint that gives this colour once laid over [plate]. */
 internal fun Color.tintOver(plate: Color): Color {
     fun part(own: Float, under: Float) = (under + (own - under) / WELL_ON_GLASS).coerceIn(0f, 1f)

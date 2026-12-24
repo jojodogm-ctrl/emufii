@@ -68,6 +68,7 @@ import eu.emufii.app.ui.sky.SkyTone
 import eu.emufii.app.ui.tap
 import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
 import eu.emufii.app.ui.theme.LocalEmufiiOledTheme
+import eu.emufii.app.ui.theme.Lift
 import eu.emufii.app.ui.theme.PillShape
 import eu.emufii.app.ui.theme.plate
 import kotlinx.coroutines.Dispatchers
@@ -286,7 +287,7 @@ private fun ConsoleTile(console: Console, on: Boolean, preferred: Boolean, sheen
         modifier
             .height(56.dp)
             .controlRing(shape, width = ONB_RING, ringMax = ONB_RING, enabled = live, preferred = preferred)
-            .then(if (on) Modifier.plate(shape, dark, oled, lift = 2.dp) else Modifier.clip(shape).background(wellInk()))
+            .then(if (on) Modifier.chosenPlate(shape, Lift.chip) else Modifier.clip(shape).background(wellInk()))
             .tap(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = live, role = Role.Checkbox) { onToggle(!on) }
             .graphicsLayer { alpha = 0.55f + 0.45f * shown }
             .padding(horizontal = 10.dp),

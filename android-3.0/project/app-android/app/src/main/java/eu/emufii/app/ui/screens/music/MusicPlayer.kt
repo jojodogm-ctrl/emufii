@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -49,12 +48,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
@@ -76,7 +78,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -85,6 +86,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
 import coil3.request.crossfade
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import eu.emufii.app.R
 import eu.emufii.app.artwork.ArtworkStore
 import eu.emufii.app.artwork.CoverThumbs
@@ -95,18 +97,23 @@ import eu.emufii.app.audio.BedTrack
 import eu.emufii.app.audio.JukeboxController.Mode
 import eu.emufii.app.library.Rom
 import eu.emufii.app.ui.Ease
+import eu.emufii.app.ui.GlassPane
 import eu.emufii.app.ui.Motion
 import eu.emufii.app.ui.Soundtrack
+import eu.emufii.app.ui.frost
+import eu.emufii.app.ui.frostFace
 import eu.emufii.app.ui.rememberAnimationsEnabled
 import eu.emufii.app.ui.screens.library.CoverArt
 import eu.emufii.app.ui.screens.library.shelfFrontThumbnail
 import eu.emufii.app.ui.screens.settings.SettingGlyph
 import eu.emufii.app.ui.screens.settings.SettingGlyphIcon
+import eu.emufii.app.ui.sky.MenuRoom
 import eu.emufii.app.ui.sky.friends.touchOnly
 import eu.emufii.app.ui.sky.skyTap
-import eu.emufii.app.ui.theme.Teal
+import eu.emufii.app.ui.theme.SurfaceNames
 import eu.emufii.app.ui.theme.accentUi
 import eu.emufii.app.ui.theme.onAccentUi
+import eu.emufii.app.ui.theme.themeSurface
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToLong
@@ -129,6 +136,10 @@ internal fun MusicCover(rom: Rom, modifier: Modifier) {
         else Image(image, rom.displayName, modifier.clip(shape), contentScale = ContentScale.Fit)
     }
 }
+
+/** The foot of the player its caption and keys take: the picture stops above it. */
+private val ART_CLEAR = 154.dp
+private val ART_LEAST = 96.dp
 
 private data class PlayerCover(val game: Rom, val image: ImageBitmap?)
 
@@ -191,33 +202,28 @@ private fun PlayerCaption(track: BedTrack?, game: Rom?, large: Boolean, ink: Col
 
 @Composable
 internal fun BannerPlayer(track: BedTrack?, playback: State<Soundtrack.NowPlaying?>, game: Rom?,
-    active: Boolean, canStart: Boolean, toggle: () -> Unit, controls: PlayerControls, opacity: () -> Float) {
+    active: Boolean, canStart: Boolean, toggle: () -> Unit, controls: PlayerControls, alone: Boolean = false, opacity: () -> Float) {
     val state = controls.state
-    val ink = Color.White
+    val ink = MaterialTheme.colorScheme.onSurface
     BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { alpha = opacity() }.then(touchOnly {})) {
-        PlayerArtwork(game, active)
-        Spacer(Modifier.fillMaxSize().background(Brush.verticalGradient(
-            0f to Color.Transparent, .46f to Color.Black.copy(alpha = .35f),
-            .75f to Color.Black.copy(alpha = .68f), 1f to Color.Black.copy(alpha = .86f),
-        )))
+        if (alone) PlayerRoom()
+        PlayerArtwork(game, active, Modifier.fillMaxWidth().height((maxHeight - ART_CLEAR).coerceAtLeast(ART_LEAST)))
         val roomy = maxHeight >= 320.dp
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = if (maxWidth < 350.dp) 10.dp else 22.dp, vertical = if (roomy) 20.dp else 8.dp)) {
-            ProvideTextStyle(TextStyle(shadow = Shadow(Color.Black.copy(alpha = .75f), Offset(0f, 2f), 8f))) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    if (track != null) PlayingMark(Teal.darkBright, playback, active)
-                    val title = when {
-                        state.mode != Mode.Manual -> stringResource(R.string.music_mix_active, state.mode.label())
-                        track == null -> stringResource(R.string.music_ready)
-                        else -> stringResource(R.string.music_now_playing)
-                    }
-                    Text(title, color = Teal.darkBright, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                if (track != null) PlayingMark(accentUi(), playback, active)
+                val title = when {
+                    state.mode != Mode.Manual -> stringResource(R.string.music_mix_active, state.mode.label())
+                    track == null -> stringResource(R.string.music_ready)
+                    else -> stringResource(R.string.music_now_playing)
                 }
-                Spacer(Modifier.height(4.dp))
-                PlayerCaption(track, game, roomy, ink)
+                Text(title, color = accentUi(), fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
+            Spacer(Modifier.height(4.dp))
+            PlayerCaption(track, game, roomy, ink)
             Spacer(Modifier.height(6.dp))
-            PlaybackLine(playback, active, ink, Teal.darkBright)
+            PlaybackLine(playback, active, ink, accentUi())
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Transport(playback, track != null, active, canStart, toggle, large = true, ink, controls)
             }
@@ -225,14 +231,27 @@ internal fun BannerPlayer(track: BedTrack?, playback: State<Soundtrack.NowPlayin
     }
 }
 
+/** The player with the panel to itself: a menu's glass over the home's picture, the page under it not being drawn. */
+@Composable
+private fun PlayerRoom() {
+    val room = rememberLayerBackdrop()
+    MenuRoom(SurfaceNames.PANEL, room) {
+        Box(it.fillMaxSize().background(MaterialTheme.colorScheme.background).themeSurface(SurfaceNames.PANEL, RectangleShape))
+    }
+    GlassPane(room) {
+        frost(SurfaceNames.PANEL)?.let { Box(Modifier.fillMaxSize().frostFace(it.still(), RectangleShape, rim = false)) }
+    }
+}
+
 private data class PlayerArt(val painter: Painter?, val tint: Color)
 
+/** The game's picture, gone into the glass before the caption is reached. */
 @Composable
-private fun PlayerArtwork(game: Rom?, active: Boolean) {
+private fun PlayerArtwork(game: Rom?, active: Boolean, modifier: Modifier) {
     val context = LocalContext.current
     val resolved = remember(game?.libraryKey) { mutableStateOf(false) }
     val model by rememberHeroArt(game, fallbackToCover = false) { resolved.value = true }
-    val tint = game?.accentArgb?.let(::Color) ?: Teal.ink
+    val tint = game?.accentArgb?.let(::Color) ?: Color.Transparent
     val image = model?.let { art -> key(art) {
         val request = remember(context, art) { GameArt.heroRequest(context, art).newBuilder().crossfade(false).build() }
         rememberAsyncImagePainter(request, contentScale = ContentScale.Crop).state.collectAsStateWithLifecycle().value
@@ -248,13 +267,20 @@ private fun PlayerArtwork(game: Rom?, active: Boolean) {
         if (ready != null && ready != shown) SideEffect { shown = ready }
     }
     val moving = rememberAnimationsEnabled()
-    AnimatedContent(shown, Modifier.fillMaxSize(), transitionSpec = {
-        if (moving) fadeIn(tween(240, easing = Ease.Settle)) togetherWith ExitTransition.KeepUntilTransitionsFinished
+    AnimatedContent(shown, modifier.melting(), transitionSpec = {
+        if (moving) fadeIn(tween(240, easing = Ease.Settle)) togetherWith fadeOut(tween(240, easing = Ease.Settle))
         else EnterTransition.None togetherWith ExitTransition.None
     }, label = "music-banner") { frame ->
-        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(frame.tint, MaterialTheme.colorScheme.surface)))) {
-            frame.painter?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-        }
+        if (frame.painter != null) Image(frame.painter, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        else Spacer(Modifier.fillMaxSize().background(frame.tint.copy(alpha = frame.tint.alpha * .34f)))
+    }
+}
+
+private fun Modifier.melting(): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache {
+    val foot = Brush.verticalGradient(.48f to Color.Black, .70f to Color.Black.copy(alpha = .62f), .86f to Color.Black.copy(alpha = .20f), 1f to Color.Transparent)
+    onDrawWithContent {
+        drawContent()
+        drawRect(foot, blendMode = BlendMode.DstIn)
     }
 }
 
@@ -358,8 +384,8 @@ private fun Transport(playback: State<Soundtrack.NowPlaying?>, playing: Boolean,
 @Composable
 private fun PlaybackButton(paused: Boolean, enabled: Boolean, active: Boolean, large: Boolean, toggle: () -> Unit) {
     val label = stringResource(if (paused) R.string.music_play else R.string.music_pause)
-    val fill = if (large) Teal.darkBright else accentUi()
-    val ink = if (large) Teal.ink else onAccentUi()
+    val fill = accentUi()
+    val ink = onAccentUi()
     val pause by animateFloatAsState(if (paused) 0f else 1f, Motion.tween(165, easing = Ease.Settle), label = "play-pause")
     val glyph = remember { Path() }
     Box(Modifier.size(if (large) 58.dp else 48.dp)
@@ -395,7 +421,7 @@ internal enum class MusicGlyph { Previous, Next, Back, Shuffle, Queue }
 @Composable
 internal fun MusicButton(glyph: MusicGlyph, label: String, enabled: Boolean, onClick: () -> Unit,
     ink: Color = MaterialTheme.colorScheme.onSurface, active: Boolean = true, selected: Boolean = false, count: Int = 0) {
-    val accent = if (ink == Color.White) Teal.darkBright else accentUi()
+    val accent = accentUi()
     val color by animateColorAsState(if (selected) accent else ink.copy(alpha = if (enabled) 1f else .44f),
         Motion.tween(160, easing = Ease.Settle), label = "music-button")
     Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
@@ -426,7 +452,7 @@ internal fun MusicButton(glyph: MusicGlyph, label: String, enabled: Boolean, onC
         }
         if (count > 0) Text(if (count > 99) "99+" else count.toString(),
             Modifier.align(Alignment.TopEnd).padding(end = 1.dp).background(accent, CircleShape)
-            .padding(horizontal = 4.dp), color = Teal.ink, fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold)
+            .padding(horizontal = 4.dp), color = onAccentUi(), fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold)
     }
 }
 

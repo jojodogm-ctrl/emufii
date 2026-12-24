@@ -79,7 +79,9 @@ import eu.emufii.app.ui.screens.library.PopupTokens
 import eu.emufii.app.ui.screens.library.errorTone
 import eu.emufii.app.ui.screens.library.wellInk
 import androidx.compose.foundation.clickable
+import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
 import eu.emufii.app.ui.theme.PillShape
+import eu.emufii.app.ui.theme.WarnType
 import eu.emufii.app.ui.theme.accentUi
 import eu.emufii.app.ui.theme.onAccentUi
 import kotlinx.coroutines.flow.collectLatest
@@ -513,7 +515,8 @@ private fun Modifier.valueWidth(): Modifier = layout { measurable, constraints -
     layout(placeable.width, placeable.height) { placeable.place(0, 0) }
 }
 
-internal val WARN_INK: Color get() = themeColor("settings.warn-ink", 0xFFF2B65C)
+internal val WARN_INK: Color
+    @Composable get() = if (LocalEmufiiDarkTheme.current) themeColor("settings.warn-ink", 0xFFF2B65C) else WarnType
 private val LINE_HEIGHT = 38.dp
 private val FACT_HEIGHT = 32.dp
 private val VALUE_WIDTH = 190.dp

@@ -1885,7 +1885,6 @@ private fun EmufiiAppContent(settings: SettingsStore) {
         SideEffect {
             eu.emufii.app.ui.sky.StatusSpot.hidden = screen == Screen.ProfileAndSettings || screen == Screen.Music || FriendsPopup.open || profileMenu.open ||
                 screen is Screen.InSession || screen == Screen.DsHleSession
-            eu.emufii.app.ui.sky.StatusSpot.library = screen == Screen.Library || screen == Screen.ThemeShop
         }
         LaunchedEffect(screen) { SessionCartridge.route(screen is Screen.InSession) }
         // The desktop's splash hands over without a cut: the sky stays, the home blooms in as the logo leaves.

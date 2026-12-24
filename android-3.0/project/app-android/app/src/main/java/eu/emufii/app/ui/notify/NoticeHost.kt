@@ -237,14 +237,16 @@ fun NoticeHost(enabled: Boolean = true) {
 }
 
 @Composable
-private fun notchAbove(): Boolean = !dualScreen() && !StatusSpot.hidden && StatusSpot.library && LocalSkyLayout.current.hasRail
+private fun notchAbove(): Boolean = !dualScreen() && !StatusSpot.hidden && LocalSkyLayout.current.hasRail
 
-/** Under the notch while the library keeps it top-right on one screen, else at the pages' own margin. */
+/** Under the notch while it shows top-right on one screen, else at the pages' own margin. */
 @Composable
 private fun cornerTop(): Dp = if (notchAbove()) statusBoxFoot() + STACK_GAP else StatusSpot.topPadding ?: railMargin()
 
+/** Beside a rail the notch leaves this corner free. */
 @Composable
-private fun cornerBottom(): Dp = statusBoxTop() + STACK_GAP
+private fun cornerBottom(): Dp =
+    if (LocalSkyLayout.current.hasRail && !dualScreen()) railMargin() else statusBoxTop() + STACK_GAP
 
 /** The start side holds no notch: level with the rail's foot, or over the bottom bar. */
 @Composable
@@ -265,15 +267,15 @@ private fun startInset(): Dp {
 }
 
 /**
- * Nothing stands between [corner] and its top or bottom edge: the notch keeps the end side, top on the library, bottom
- * elsewhere, and the bottom bar runs under both bottom corners.
+ * Nothing stands between [corner] and its top or bottom edge: the notch keeps the end side, top beside a rail, bottom
+ * without one, and the bottom bar runs under both bottom corners.
  */
 @Composable
 private fun edgeFree(corner: NoticeCorner): Boolean {
     if (!corner.top && !LocalSkyLayout.current.hasRail && LocalShellNavigation.current?.isShown == true) return false
     if (corner.start || dualScreen() || StatusSpot.hidden) return true
     if (ThemeRegistry.active.layout.blocks["shell.status"]?.hidden == true) return true
-    return corner.top != (StatusSpot.library && LocalSkyLayout.current.hasRail)
+    return corner.top != LocalSkyLayout.current.hasRail
 }
 
 @Composable

@@ -212,11 +212,11 @@ the app's sources lists them all with where Emufii puts them on an 833 × 468 dp
 | `home.apps` | library | The way to the apps, on the line under the row; the way back to the games while they show. | no |
 | `home.shelf` | library | The row of games, and the row of apps that takes its place. | no |
 | `sessions.title` | sessions | The title and the count of open rooms. | yes |
-| `sessions.search` | sessions | The room search. | no |
-| `sessions.refresh` | sessions | The refresh button. | no |
+| `sessions.search` | sessions | The room search: at the end of the page's foot beside a rail, in the title's line without one. | no |
+| `sessions.refresh` | sessions | The refresh button, after the search. | no |
 | `sessions.tickets` | sessions | The row of rooms. | no |
 | `sessions.code` | sessions | The friend's code field at the foot of the page. | no |
-| `sessions.hints` | sessions | The key hint beside the friend's code, shown while no room is open. | yes |
+| `sessions.hints` | sessions | The key hint beside the friend's code, shown while no room is open and the refresh button is not on that line. | yes |
 
 Two entries of `layout` are not moves:
 

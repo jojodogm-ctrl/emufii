@@ -215,7 +215,7 @@ private fun LookSlider(
 @Composable
 private fun LookChoice(label: String, first: String, second: String, onSecond: Boolean, live: Boolean, onPick: (Boolean) -> Unit) {
     val ink = MaterialTheme.colorScheme.onSurface
-    val raised = if (LocalEmufiiDarkTheme.current) Color.White.copy(alpha = 0.16f) else Color.White
+    val raised = raisedInk()
     LookField(live, { onPick(it > 0) }, { onPick(!onSecond) }) {
         LookLabel(label)
         Row(Modifier.fillMaxWidth().height(27.dp).background(ink.copy(alpha = 0.08f), RoundedCornerShape(8.dp)).padding(2.dp)) {

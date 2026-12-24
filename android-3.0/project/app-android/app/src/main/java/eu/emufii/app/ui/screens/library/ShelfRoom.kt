@@ -69,6 +69,10 @@ internal fun roomWallIsOpaque(): Boolean = roomInk().run {
     centre.alpha == 1f && middle.alpha == 1f && edge.alpha == 1f
 }
 
+/** The wall, for what is recorded of the room while a wallpaper shows through it. */
+@Composable
+internal fun roomWall(): Color = roomInk().middle
+
 @Composable
 private fun roomInk(): RoomInk {
     val dark = LocalEmufiiDarkTheme.current
@@ -289,10 +293,9 @@ internal fun ShelfHints(
 
 /** A key as the one-screen strip shows Y: an ink disc lettered in the strip's floor, its name in ink beside it. */
 @Composable
-internal fun PanelHint(key: String, label: String, modifier: Modifier = Modifier) {
-    val ink = MaterialTheme.colorScheme.onSurface
+internal fun PanelHint(key: String, label: String, modifier: Modifier = Modifier, ink: Color = MaterialTheme.colorScheme.onSurface, floor: Color = stripFloor()) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        KeyFace(key, HINT_DISC, ink, stripFloor(), 12.sp)
+        KeyFace(key, HINT_DISC, ink, floor, 12.sp)
         Text(label, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = ink, maxLines = 1)
     }
 }

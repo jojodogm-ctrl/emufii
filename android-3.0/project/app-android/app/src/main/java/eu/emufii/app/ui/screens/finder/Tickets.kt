@@ -3,6 +3,8 @@ package eu.emufii.app.ui.screens.finder
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import eu.emufii.app.ui.PageArt
+import eu.emufii.app.ui.frost
+import eu.emufii.app.ui.frostFace
 import eu.emufii.app.ui.theme.themeColor
 
 import android.os.SystemClock
@@ -34,7 +36,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -68,7 +69,6 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -125,12 +125,17 @@ import eu.emufii.app.ui.screens.library.KeyFace
 import eu.emufii.app.ui.screens.library.WindowBleed
 import eu.emufii.app.ui.screens.session.LetterArt
 import eu.emufii.app.ui.screens.session.Tnum
+import eu.emufii.app.ui.sky.HomePictureFace
+import eu.emufii.app.ui.sky.HomePictureVeil
 import eu.emufii.app.ui.sky.LocalShellPadding
 import eu.emufii.app.ui.sky.LocalSky
 import eu.emufii.app.ui.sky.STATUS_BOX_EDGE
 import eu.emufii.app.ui.sky.STATUS_BOX_HEIGHT
+import eu.emufii.app.ui.sky.STATUS_BOX_WIDTH
 import eu.emufii.app.ui.sky.SkyTone
 import eu.emufii.app.ui.sky.dissolve
+import eu.emufii.app.ui.sky.homePicture
+import eu.emufii.app.ui.sky.rememberSoftPicture
 import eu.emufii.app.ui.sky.friends.Glyphs
 import eu.emufii.app.ui.sky.friends.touchOnly
 import eu.emufii.app.ui.sky.ink
@@ -144,7 +149,7 @@ import eu.emufii.app.ui.theme.ErrorLight
 import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
 import eu.emufii.app.ui.theme.PillShape
 import eu.emufii.app.ui.theme.WarnDark
-import eu.emufii.app.ui.theme.WarnLight
+import eu.emufii.app.ui.theme.WarnType
 import eu.emufii.app.ui.theme.dashedSlot
 import eu.emufii.app.ui.theme.ThemeBlock
 import eu.emufii.app.ui.theme.themeBlock
@@ -173,13 +178,18 @@ internal fun TicketsPage(state: FinderState, dual: Boolean, modifier: Modifier =
     Box(modifier.fillMaxSize()) {
         // The theme's picture for this page lies on the room while no game's art is shown over it.
         val picture = eu.emufii.app.ui.theme.themeSurfacePaint(eu.emufii.app.ui.theme.SurfaceNames.PAGE_SESSIONS)
+        val soft = homePicture(eu.emufii.app.ui.theme.SurfaceNames.PAGE_SESSIONS, rememberSoftPicture(hero))
         val art = rememberLayerBackdrop()
         PageArt(art)
         WindowBleed {
             Box(Modifier.fillMaxSize().layerBackdrop(art)) {
-                Backdrop(hero, state.offline)
-                if (picture != null && hero == null) Spacer(Modifier.fillMaxSize().drawBehind { picture.draw(this) })
+                if (soft != null) Crossfade(soft, animationSpec = tween(BACKDROP_MS), label = "tickets-picture") { HomePictureFace(it, tint = if (state.offline) GREY else null) }
+                else {
+                    Backdrop(hero, state.offline)
+                    if (picture != null && hero == null) Spacer(Modifier.fillMaxSize().drawBehind { picture.draw(this) })
+                }
             }
+            if (soft != null) HomePictureVeil()
         }
         // The rail's footprint ends in its own gap; without a rail the page keeps the notch's gap to the edge.
         val edge = if (eu.emufii.app.ui.sky.LocalSkyLayout.current.hasRail) 0.dp else STATUS_BOX_EDGE
@@ -202,10 +212,13 @@ internal fun TicketsPage(state: FinderState, dual: Boolean, modifier: Modifier =
             // By day the same light reads as a grey stain on the floor: the counter's slot light is dimmed the same way.
             val day = if (LocalEmufiiDarkTheme.current) 1f else 0.6f
             Glow(tone, centreY = top + TICKET_H * scale / 2, alpha = (if (room == null) 0.5f else 1f) * day)
+            // Beside a rail the status box holds the top corner: the title's keys take the bottom one.
+            val keysBelow = !dual && eu.emufii.app.ui.sky.LocalSkyLayout.current.hasRail
             TitleRow(
                 state,
+                keys = !keysBelow,
                 Modifier
-                    .padding(start = TITLE_START, end = TITLE_END, top = titleTop)
+                    .padding(end = if (keysBelow) STATUS_BOX_WIDTH else TITLE_END, top = titleTop)
                     .fillMaxWidth()
             )
             val density = LocalDensity.current
@@ -214,13 +227,22 @@ internal fun TicketsPage(state: FinderState, dual: Boolean, modifier: Modifier =
                     TicketRow(state, BAND_PAD)
                 }
             }
-            // One screen: the folded counter starts under the title and stands level with the status box on the right.
+            // One screen: the folded counter starts under the title and stands level with the keys on the right.
             Hints(
                 state,
                 dual,
+                refresh = !keysBelow,
                 if (dual) Modifier.align(Alignment.BottomCenter).padding(bottom = HINTS_EDGE)
                 else Modifier.align(Alignment.BottomStart).padding(bottom = STATUS_EDGE + raise)
             )
+            if (keysBelow) Row(
+                Modifier.align(Alignment.BottomEnd).padding(end = TITLE_END, bottom = STATUS_EDGE).height(TEASER_H),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                SearchKey(state)
+                RefreshKey(state)
+            }
         }
     }
 }
@@ -369,7 +391,7 @@ private fun TicketRow(state: FinderState, top: Dp) {
             rooms.isNotEmpty() -> Unit
             state.all.isNotEmpty() -> EmptySlot(slot, glyph = Glyphs.lens, title = stringResource(R.string.sessions_no_match_body, state.query.trim()))
             state.offline -> EmptySlot(slot, glyph = { offlineGlyph(it) }, title = stringResource(R.string.finder_unreachable))
-            state.loading -> for (at in -1..1) Spacer(slot.placed(at.toFloat()).dashedSlot(TicketShape, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f), CORNER))
+            state.loading -> for (at in -1..1) Spacer(slot.placed(at.toFloat()).emptyPlate())
             closed != null -> EmptySlot(
                 slot,
                 glyph = { coneGlyph(it) },
@@ -457,7 +479,7 @@ private fun Ticket(
             .focusProperties { canFocus = false }
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onTap)
     ) {
-        TicketFace(room, state, chosen, offline)
+        TicketFace(room, state, chosen, offline, at)
         Spacer(
             Modifier
                 .fillMaxSize()
@@ -471,7 +493,7 @@ private fun Ticket(
 }
 
 @Composable
-private fun TicketFace(room: FinderRoom, state: FinderState, chosen: Boolean, offline: Boolean) {
+private fun TicketFace(room: FinderRoom, state: FinderState, chosen: Boolean, offline: Boolean, at: () -> Float) {
     val ink = MaterialTheme.colorScheme.onSurface
     val ink2 = MaterialTheme.colorScheme.onSurfaceVariant
     val coral = SkyTone.Coral.ink()
@@ -488,14 +510,14 @@ private fun TicketFace(room: FinderRoom, state: FinderState, chosen: Boolean, of
         lift.animateTo(-STUB_LIFT, tween(SENT_MS, easing = FastOutSlowInEasing))
         lift.animateTo(0f, tween(SETTLE_MS, easing = FastOutSlowInEasing))
     }
+    val frost = frost()?.still()
     Box(
         Modifier
             .fillMaxSize()
             .graphicsLayer()
-            .background(labelInk())
-            .background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.035f), 1f to Color.Transparent, endY = with(LocalDensity.current) { 60.dp.toPx() }))
+            .then(if (frost != null) Modifier.frostFace(frost, TicketShape, moved = at) else Modifier.background(labelInk()))
     ) {
-        Box(Modifier.fillMaxWidth().height(ART_H).background(Color.Black)) {
+        Box(Modifier.fillMaxWidth().height(ART_H).background(Color.Black.copy(alpha = 0.28f))) {
             TicketArt(room, offline)
             Spacer(
                 Modifier.fillMaxSize().background(
@@ -688,7 +710,7 @@ private fun Pips(count: Int, color: Color) {
 }
 
 @Composable
-private fun TitleRow(state: FinderState, modifier: Modifier) {
+private fun TitleRow(state: FinderState, keys: Boolean, modifier: Modifier) {
     val ink2 = MaterialTheme.colorScheme.onSurfaceVariant
     val coral = SkyTone.Coral.ink()
     val friends = state.all.count { it.friend }
@@ -742,7 +764,7 @@ private fun TitleRow(state: FinderState, modifier: Modifier) {
             }
         }
         rememberSessionsClosure()?.let { (closure, now) ->
-            val warn = if (LocalEmufiiDarkTheme.current) WarnDark else WarnLight
+            val warn = if (LocalEmufiiDarkTheme.current) WarnDark else WarnType
             val context = LocalContext.current
             val label = when {
                 !closure.started(now) -> stringResource(R.string.tickets_closing_in, closureSpan(context, closure.from - now))
@@ -766,21 +788,27 @@ private fun TitleRow(state: FinderState, modifier: Modifier) {
     Column(modifier) {
         Row(Modifier.fillMaxWidth().height(PILL_H), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             // The title's group takes every spare dp, so the keys sit against the right edge.
-            Row(Modifier.weight(1f).themeBlock("sessions.title"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text(
-                    stringResource(R.string.shell_tab_sessions),
-                    style = if (LocalEmufiiDarkTheme.current) LocalTextStyle.current.merge(shadow = TITLE_SHADOW) else LocalTextStyle.current,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Black,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1
-                )
-                if (!below) extras()
+            Box(Modifier.weight(1f)) {
+                Row(
+                    Modifier.themeBlock("sessions.title").height(PILL_H).labelPlate(PillShape).padding(horizontal = TITLE_PAD),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    Text(stringResource(R.string.shell_tab_sessions), fontSize = 17.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                    if (!below) extras()
+                }
             }
-            SearchKey(state)
-            RefreshKey(state)
+            if (keys) {
+                SearchKey(state)
+                RefreshKey(state)
+            }
         }
-        if (below) Row(Modifier.padding(start = 2.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp), content = extras)
+        if (below && (tally.isNotEmpty() || state.offline)) Row(
+            Modifier.padding(top = 6.dp).height(28.dp).labelPlate(PillShape).padding(horizontal = TITLE_PAD),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            content = extras
+        )
     }
 }
 
@@ -845,9 +873,13 @@ private fun RefreshKey(state: FinderState) {
 }
 
 @Composable
-private fun Hints(state: FinderState, dual: Boolean, modifier: Modifier) {
+private fun Hints(state: FinderState, dual: Boolean, refresh: Boolean, modifier: Modifier) {
     val any = state.rooms.isNotEmpty()
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(if (dual) 20.dp else 18.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier.then(if (dual) Modifier.height(HINTS_H).labelPlate(PillShape).padding(horizontal = TITLE_PAD) else Modifier),
+        horizontalArrangement = Arrangement.spacedBy(if (dual) 20.dp else 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         if (dual) {
             if (any) {
                 Hint("◀▶", stringResource(R.string.tickets_hint_rooms))
@@ -858,7 +890,11 @@ private fun Hints(state: FinderState, dual: Boolean, modifier: Modifier) {
             }
         } else {
             Teaser(state)
-            if (!any) ThemeBlock("sessions.hints") { Hint("Select", stringResource(R.string.tickets_refresh)) }
+            if (!any && refresh) ThemeBlock("sessions.hints") {
+                Box(Modifier.height(TEASER_H).labelPlate(PillShape).padding(horizontal = TITLE_PAD), contentAlignment = Alignment.Center) {
+                    Hint("Select", stringResource(R.string.tickets_refresh))
+                }
+            }
         }
     }
 }
@@ -867,7 +903,7 @@ private fun Hints(state: FinderState, dual: Boolean, modifier: Modifier) {
 private fun Hint(key: String, label: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         KeyFace(key, 20.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f), MaterialTheme.colorScheme.onSurfaceVariant, 10.5.sp)
-        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (LocalEmufiiDarkTheme.current) HINT_INK else Day.inkSecondary, maxLines = 1)
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = nightInk(HINT_INK) ?: Day.inkSecondary, maxLines = 1)
     }
 }
 
@@ -920,7 +956,7 @@ private fun EmptySlot(
     val ink3 = tertiaryInk()
     Column(
         modifier
-            .dashedSlot(TicketShape, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f), CORNER)
+            .emptyPlate()
             .padding(horizontal = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
@@ -935,13 +971,19 @@ private fun EmptySlot(
 }
 
 @Composable
+private fun Modifier.emptyPlate(): Modifier =
+    then(frost()?.let { Modifier.frostFace(it.still(), TicketShape, rim = false) } ?: Modifier)
+        .dashedSlot(TicketShape, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f), CORNER)
+
+@Composable
 private fun HostPill(enabled: Boolean, onClick: () -> Unit) {
     val ink = MaterialTheme.colorScheme.onSurface
+    val dark = LocalEmufiiDarkTheme.current
     Row(
         Modifier
             .height(PILL_H)
             .skyTap(PillShape, enabled = enabled, preferred = true, onClick = onClick)
-            .background(if (LocalEmufiiDarkTheme.current) themeColor("finder.tickets.host-pill-dark", 0xFF2A2638) else ink.copy(alpha = 0.08f))
+            .background(if (dark && frost() == null) themeColor("finder.tickets.host-pill-dark", 0xFF2A2638) else ink.copy(alpha = if (dark) 0.16f else 0.08f))
             .padding(start = 11.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp)
@@ -1008,7 +1050,15 @@ private fun Backdrop(model: Any?, offline: Boolean) {
 private fun veilInk(): Color = if (LocalEmufiiDarkTheme.current) SCRIM else Day.floor
 
 @Composable
-private fun tertiaryInk(): Color = if (LocalEmufiiDarkTheme.current) INK3 else Day.inkTertiary
+private fun tertiaryInk(): Color = nightInk(INK3) ?: Day.inkTertiary
+
+/** The night's quiet [ink]s were chosen on opaque plates: over a picture the lightest of them is the quietest that reads. */
+@Composable
+private fun nightInk(ink: Color): Color? = when {
+    !LocalEmufiiDarkTheme.current -> null
+    frost() == null -> ink
+    else -> MaterialTheme.colorScheme.onSurfaceVariant
+}
 
 /** The cover's light behind the chosen ticket, dissolved from one colour to the next as the sky does. */
 @Composable
@@ -1195,14 +1245,13 @@ private val ART_H = 146.dp
 private val BAND_PAD = 14.dp
 private val PILL_H = 34.dp
 private val QUERY_W = 124.dp
-private val TITLE_START = 12.dp
+private val TITLE_PAD = 14.dp
 /** The status box's own edge: the keys above line up with it on the right. */
 private val TITLE_END = STATUS_BOX_EDGE
 private val STATUS_EDGE = STATUS_BOX_EDGE
-private val TITLE_SHADOW = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 4f), 20f)
 /** The dual hints' key caps, and the folded code pill, set the bottom row's height. */
-private val HINTS_H = 20.dp
-private val HINTS_EDGE = 4.dp
+private val HINTS_H = 30.dp
+private val HINTS_EDGE = STATUS_BOX_EDGE
 private val TEASER_H = 36.dp
 /** The ring's band and glow past the ticket: kept free above and below it. */
 private val RING_CLEAR = 14.dp

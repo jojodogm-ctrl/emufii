@@ -1,12 +1,13 @@
 package eu.emufii.app.ui.screens.finder
 
-import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import eu.emufii.app.ui.LocalOnGlass
 import eu.emufii.app.ui.PageArt
 import eu.emufii.app.ui.drawRim
 import eu.emufii.app.ui.frost
 import eu.emufii.app.ui.frostPane
+import eu.emufii.app.ui.glass
+import eu.emufii.app.ui.OnGlass
 import eu.emufii.app.ui.plateShadow
 import eu.emufii.app.ui.rim
 import eu.emufii.app.ui.rowsIn
@@ -147,12 +148,15 @@ import eu.emufii.app.ui.screens.library.FadeToLatest
 import eu.emufii.app.ui.screens.library.KeyFace
 import eu.emufii.app.ui.screens.library.PopupTokens
 import eu.emufii.app.ui.screens.library.ShelfRoom
+import eu.emufii.app.ui.screens.library.WindowBleed
 import eu.emufii.app.ui.screens.library.coverTone
 import eu.emufii.app.ui.screens.library.plateInk
+import eu.emufii.app.ui.screens.library.raisedInk
 import eu.emufii.app.ui.screens.library.tintOver
 import eu.emufii.app.ui.screens.library.wellInk
 import eu.emufii.app.ui.screens.typedKey
 import eu.emufii.app.ui.sky.STATUS_BOX_HEIGHT
+import eu.emufii.app.ui.sky.MenuRoom
 import eu.emufii.app.ui.sky.PanelStatusBox
 import eu.emufii.app.ui.sky.SkyTone
 import eu.emufii.app.ui.sky.friends.GrowShape
@@ -168,6 +172,7 @@ import eu.emufii.app.ui.theme.GoodDark
 import eu.emufii.app.ui.theme.GoodLight
 import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
 import eu.emufii.app.ui.theme.PillShape
+import eu.emufii.app.ui.theme.SurfaceNames
 import eu.emufii.app.ui.theme.accentUi
 import eu.emufii.app.ui.theme.onAccentUi
 import kotlinx.coroutines.Job
@@ -175,11 +180,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-/** Dual: the whole rear panel. */
+/** Dual: the whole rear panel, the code and its keys on one plate and the room's game coming up out of the slot in it. */
 @Composable
 internal fun CounterPanel(state: FinderState) {
     val density = LocalDensity.current
     val found = state.match as? CodeMatch.Found
+    val tone = roomTone(found?.room)
     val slot = rememberSlot(found?.room)
     val block = joinBlock(state)
     val jump = remember { CounterJump() }
@@ -190,53 +196,57 @@ internal fun CounterPanel(state: FinderState) {
         val lipY = origin + with(density) { DESK_Y.toPx() }
         val room = rememberLayerBackdrop()
         PageArt(room)
-        ShelfRoom(roomTone(found?.room), floorY, lipY, caseWidth = 0.dp, modifier = Modifier.layerBackdrop(room))
+        MenuRoom(SurfaceNames.PANEL, room) { ShelfRoom(tone, floorY, lipY, caseWidth = 0.dp, modifier = it) }
         PanelStatusBox()
-        Box(Modifier.align(Alignment.TopEnd).padding(top = 20.dp, end = 16.dp)) {
+        Box(Modifier.padding(start = 12.dp, top = 8.dp).height(28.dp).labelPlate(PillShape).padding(start = 6.dp, end = 12.dp), contentAlignment = Alignment.Center) {
             RowHint("▲", stringResource(R.string.counter_rooms))
         }
         Box(Modifier.align(Alignment.TopCenter).width(PANEL_W).fillMaxHeight()) {
-            SlotLight(roomTone(found?.room), lit = found != null)
+            Spacer(Modifier.offset(DESK_X, DESK_TOP).size(DESK_W, DESK_H).glass(RoundedCornerShape(24.dp)))
+            SlotLight(tone, lit = found != null)
             SlotWindow(slot, looking = state.match is CodeMatch.Looking, modifier = Modifier.offset(SLOT_X, SLOT_Y))
-            Box(Modifier.offset(INFO_X, INFO_Y).size(INFO_W, INFO_H), contentAlignment = Alignment.CenterStart) {
-                FadeToLatest(faceOf(state), Modifier.fillMaxWidth(), FACE_MS, sizeToLatest = true) { face -> InfoCard(state, face) }
+            Box(Modifier.offset(INFO_X, INFO_Y).size(INFO_W, INFO_H), contentAlignment = Alignment.BottomStart) {
+                Box(Modifier.fillMaxWidth().glass(RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 10.dp)) {
+                    FadeToLatest(faceOf(state), Modifier.fillMaxWidth(), FACE_MS, sizeToLatest = true) { face -> InfoCard(state, face) }
+                }
             }
-            CodeBoxes(
-                state,
-                boxWidth = 46.dp, boxHeight = 50.dp, gap = 8.dp, fontSize = 26.sp,
-                modifier = Modifier.offset(BOXES_X, BOXES_Y).size(BOXES_W, BOXES_H),
-                plate = true
-            )
-            Keypad(
-                state, jump,
-                keyHeight = 27.dp, gap = 6.dp,
-                firstPreferred = !state.loading && state.all.isEmpty(),
-                modifier = Modifier.offset(KEYPAD_X, KEYPAD_Y)
-            )
-            Row(
-                Modifier.offset(y = ACTIONS_Y).fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)
-            ) {
-                val context = LocalContext.current
-                ActionPill(
-                    width = 140.dp,
-                    label = stringResource(R.string.settings_entry_paste),
-                    cap = "Select",
-                    glyph = PasteGlyph,
-                    enabled = !state.joining,
-                    onClick = { pasteCode(context, state) }
+            OnGlass {
+                CodeBoxes(
+                    state,
+                    boxWidth = 46.dp, boxHeight = 50.dp, gap = 8.dp, fontSize = 26.sp,
+                    modifier = Modifier.offset(BOXES_X, BOXES_Y).size(BOXES_W, BOXES_H)
                 )
-                ActionPill(
-                    width = 116.dp,
-                    label = stringResource(R.string.counter_erase),
-                    cap = "B",
-                    glyph = EraseGlyph,
-                    enabled = state.code.isNotEmpty() && !state.joining,
-                    preferred = lands.eraseNow,
-                    renew = lands.erase,
-                    onClick = { eraseOne(state) }
+                Keypad(
+                    state, jump,
+                    keyHeight = 27.dp, gap = 6.dp,
+                    firstPreferred = !state.loading && state.all.isEmpty(),
+                    modifier = Modifier.offset(KEYPAD_X, KEYPAD_Y)
                 )
-                JoinPill(state, block, preferred = lands.joinNow, renew = lands.join)
+                Row(
+                    Modifier.offset(y = ACTIONS_Y).fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)
+                ) {
+                    val context = LocalContext.current
+                    ActionPill(
+                        width = 140.dp,
+                        label = stringResource(R.string.settings_entry_paste),
+                        cap = "Select",
+                        glyph = PasteGlyph,
+                        enabled = !state.joining,
+                        onClick = { pasteCode(context, state) }
+                    )
+                    ActionPill(
+                        width = 116.dp,
+                        label = stringResource(R.string.counter_erase),
+                        cap = "B",
+                        glyph = EraseGlyph,
+                        enabled = state.code.isNotEmpty() && !state.joining,
+                        preferred = lands.eraseNow,
+                        renew = lands.erase,
+                        onClick = { eraseOne(state) }
+                    )
+                    JoinPill(state, block, preferred = lands.joinNow, renew = lands.join)
+                }
             }
         }
     }
@@ -261,14 +271,16 @@ internal fun CounterPlate(state: FinderState, onClose: () -> Unit, modifier: Mod
         val fill = frost?.face?.brush() ?: SolidColor(plateInk())
         val rim = rim(frost)
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = k.value * SCRIM; compositingStrategy = CompositingStrategy.ModulateAlpha }
-                    .background(PopupTokens.veilInk)
-                    .then(touchOnly(onClose))
-            )
-            // A screen too short or narrow for it gets the plate drawn smaller, still centred above the status box.
+            WindowBleed {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = k.value * SCRIM; compositingStrategy = CompositingStrategy.ModulateAlpha }
+                        .background(PopupTokens.veilInk)
+                        .then(touchOnly(onClose))
+                )
+            }
+            // A screen too short or narrow for it gets the plate drawn smaller, still centred above the bottom row.
             val page = LocalShellPadding.current
             val bottom = page.calculateBottomPadding() + STATUS_BOX_EDGE + STATUS_BOX_HEIGHT + PLATE_LIFT +
                 // Upright, the folded counter stands above the status box (`TicketsPage`): the plate clears it too.
@@ -314,14 +326,12 @@ internal fun CounterPlate(state: FinderState, onClose: () -> Unit, modifier: Mod
                                 CodeBoxes(
                                     state,
                                     boxWidth = 40.dp, boxHeight = 46.dp, gap = 7.dp, fontSize = 23.sp,
-                                    modifier = Modifier.offset(y = 64.dp).fillMaxWidth().height(46.dp),
-                                    plate = false
+                                    modifier = Modifier.offset(y = 64.dp).fillMaxWidth().height(46.dp)
                                 )
                                 Keypad(
                                     state, jump,
                                     keyHeight = 25.dp, gap = 5.dp,
                                     firstPreferred = true,
-                                    onPlate = true,
                                     modifier = Modifier.align(Alignment.TopCenter).offset(y = 124.dp)
                                 )
                                 Box(Modifier.align(Alignment.TopCenter).offset(y = 255.dp)) {
@@ -523,10 +533,11 @@ private fun SlotLight(tone: Color?, lit: Boolean) {
                         radius = reach, center = pool
                     )
                 }
-                drawRect(
-                    Color.Black.copy(alpha = if (dark) 0.9f else 0.35f),
+                drawRoundRect(
+                    Color.Black.copy(alpha = if (dark) 0.7f else 0.35f),
                     topLeft = Offset(SLIT_X.toPx(), DESK_Y.toPx() - 3.dp.toPx()),
                     size = Size(SLIT_W.toPx(), 7.dp.toPx()),
+                    cornerRadius = CornerRadius(3.5.dp.toPx())
                 )
             }
     )
@@ -806,7 +817,7 @@ private fun InfoCard(state: FinderState, face: CounterFace) {
             fontWeight = FontWeight.Black,
             letterSpacing = (-0.015).em,
             color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
         if (face is CounterFace.Room) {
@@ -862,6 +873,7 @@ private fun RoomFacts(state: FinderState, found: CodeMatch.Found) {
                 else -> R.string.social_in_library
             }),
             fontSize = 12.sp,
+            lineHeight = 17.sp,
             fontWeight = FontWeight.ExtraBold,
             color = if (good) (if (dark) GoodDark else GoodLight) else secondary.copy(alpha = 0.75f),
             maxLines = 1
@@ -911,6 +923,7 @@ private fun Kicker(text: String, tone: CounterKickerTone, modifier: Modifier = M
         Text(
             text.uppercase(),
             fontSize = 10.5.sp,
+            lineHeight = 14.sp,
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = 0.1.em,
             color = color,
@@ -1003,7 +1016,7 @@ private class CounterBoxMotion(var code: String, var tick: Int) {
 }
 
 @Composable
-private fun CodeBoxes(state: FinderState, boxWidth: Dp, boxHeight: Dp, gap: Dp, fontSize: TextUnit, modifier: Modifier, plate: Boolean) {
+private fun CodeBoxes(state: FinderState, boxWidth: Dp, boxHeight: Dp, gap: Dp, fontSize: TextUnit, modifier: Modifier) {
     val code = state.code
     val tick = state.presentTick
     val motion = remember { CounterBoxMotion(code, tick) }
@@ -1053,13 +1066,11 @@ private fun CodeBoxes(state: FinderState, boxWidth: Dp, boxHeight: Dp, gap: Dp, 
 
     val dark = LocalEmufiiDarkTheme.current
     val ink = if (nobody) (if (dark) ErrorDark else ErrorLight) else MaterialTheme.colorScheme.onSurface
-    val well = wellInk(onGlass = plate || LocalOnGlass.current)
+    val well = wellInk()
     val accent = accentUi()
     val caretAt = if (code.length < CODE_LENGTH && !nobody) code.length else -1
     Box(
-        modifier
-            .graphicsLayer { translationX = shake.value * density }
-            .then(if (plate) Modifier.labelPlate(RoundedCornerShape(15.dp), moved = { shake.value }) else Modifier),
+        modifier.graphicsLayer { translationX = shake.value * density },
         contentAlignment = Alignment.Center
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) {
@@ -1130,7 +1141,7 @@ private val KEY_ROWS = listOf(CODE_LETTERS.substring(0, 8), CODE_LETTERS.substri
 
 /** The 32 characters a code can hold: the letters lit for the first three boxes, the digits for the last three. Nothing moves. */
 @Composable
-private fun Keypad(state: FinderState, jump: CounterJump, keyHeight: Dp, gap: Dp, firstPreferred: Boolean, modifier: Modifier, onPlate: Boolean = false) {
+private fun Keypad(state: FinderState, jump: CounterJump, keyHeight: Dp, gap: Dp, firstPreferred: Boolean, modifier: Modifier) {
     val len = state.code.length
     val lettersLit = len < CODE_SPLIT && !state.joining
     val digitsLit = len in CODE_SPLIT until CODE_LENGTH && !state.joining
@@ -1150,7 +1161,6 @@ private fun Keypad(state: FinderState, jump: CounterJump, keyHeight: Dp, gap: Dp
                         lit = lit,
                         glow = glow,
                         height = keyHeight,
-                        onPlate = onPlate,
                         preferred = (firstPreferred && first) || (jumped && len == CODE_SPLIT),
                         renew = if (jumped) jump.token else null,
                         onClick = {
@@ -1167,22 +1177,16 @@ private fun Keypad(state: FinderState, jump: CounterJump, keyHeight: Dp, gap: Dp
 }
 
 @Composable
-private fun PadKey(ch: Char, lit: Boolean, glow: State<Float>, height: Dp, onPlate: Boolean, preferred: Boolean, renew: Any?, onClick: () -> Unit) {
+private fun PadKey(ch: Char, lit: Boolean, glow: State<Float>, height: Dp, preferred: Boolean, renew: Any?, onClick: () -> Unit) {
     val dark = LocalEmufiiDarkTheme.current
     // On the frosted plate the keys are tints, as the wells are.
-    val glass = if (onPlate && frost() != null) plateInk() else null
+    val glass = if (frost() != null) plateInk() else null
     val well = wellInk(onGlass = false)
     // By day a white key on the white plate has no edge: there the keys are wells, as the code boxes are.
-    val on = when {
-        dark -> themeColor("finder.counter.pad-key-lit-dark", 0xFF1C1925)
-        onPlate -> well
-        else -> Color.White
-    }.let { if (glass != null) it.tintOver(glass) else it }
-    val off = when {
-        dark -> themeColor("finder.counter.pad-key-dark", 0xFF15131C)
-        onPlate -> well.copy(alpha = 0.45f).compositeOver(Color.White)
-        else -> themeColor("finder.counter.pad-key-light", 0xFFEDEAE4)
-    }.let { if (glass != null) it.tintOver(glass) else it }
+    val on = (if (dark) themeColor("finder.counter.pad-key-lit-dark", 0xFF1C1925) else well)
+        .let { if (glass != null) it.tintOver(glass) else it }
+    val off = (if (dark) themeColor("finder.counter.pad-key-dark", 0xFF15131C) else well.copy(alpha = 0.45f).compositeOver(Color.White))
+        .let { if (glass != null) it.tintOver(glass) else it }
     val shape = KeyShape
     Box(
         Modifier
@@ -1243,8 +1247,17 @@ private fun ActionPill(
     renew: Any? = null,
 ) {
     val dark = LocalEmufiiDarkTheme.current
-    val plain = if (dark) themeColor("finder.counter.key-plain-dark", 0xFF2A2638) else Color.White
-    val dim = if (dark) themeColor("finder.counter.key-dim-dark", 0xFF211E2C) else themeColor("finder.counter.key-dim-light", 0xFFEDEAE4)
+    val glass = frost() != null
+    val plain = when {
+        glass -> raisedInk()
+        dark -> themeColor("finder.counter.key-plain-dark", 0xFF2A2638)
+        else -> Color.White
+    }
+    val dim = when {
+        glass -> wellInk()
+        dark -> themeColor("finder.counter.key-dim-dark", 0xFF211E2C)
+        else -> themeColor("finder.counter.key-dim-light", 0xFFEDEAE4)
+    }
     val fill by animateColorAsState(
         when {
             accent -> accentUi()
@@ -1370,6 +1383,10 @@ private class CounterDpRect(val left: Dp, val top: Dp, val right: Dp, val bottom
 
 /** `.ctr` on the Thor's 538 x 468 dp panel: every place below is the mockup's, in dp from its top-left corner. */
 private val PANEL_W = 538.dp
+private val DESK_X = 17.dp
+private val DESK_TOP = 158.dp
+private val DESK_W = 504.dp
+private val DESK_H = 288.dp
 private val DESK_Y = 166.dp
 private val FLOOR_Y = 150.dp
 private val SLOT_X = 90.dp
@@ -1378,9 +1395,9 @@ private val SLOT_W = 120.dp
 private val SLOT_H = DESK_Y - SLOT_Y
 private val SLIT_X = 100.dp
 private val SLIT_W = 100.dp
-private val INFO_X = 222.dp
-private val INFO_Y = 64.dp
-private val INFO_W = 296.dp
+private val INFO_X = 214.dp
+private val INFO_Y = 42.dp
+private val INFO_W = 307.dp
 private val INFO_H = 108.dp
 private val BOXES_X = 67.dp
 private val BOXES_Y = 180.dp

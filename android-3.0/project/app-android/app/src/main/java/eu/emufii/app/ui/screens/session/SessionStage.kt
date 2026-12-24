@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.tappableElementIgnoringVisibility
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -65,6 +66,7 @@ import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import eu.emufii.app.ui.LocalGlassPane
 import eu.emufii.app.ui.PageArt
 import eu.emufii.app.ui.PageGlass
+import eu.emufii.app.ui.frostFace
 import eu.emufii.app.ui.riseIn
 import eu.emufii.app.ui.screens.library.HeroBackdrop
 import eu.emufii.app.ui.screens.library.HeroLogo
@@ -159,7 +161,7 @@ internal fun SessionRoom(
         }
     }
     val tone = rom?.let { coverTone(it) }
-    val panel: @Composable () -> Unit = { SessionPanel(tone) { _, maxHeight -> card(false, maxHeight) } }
+    val panel: @Composable () -> Unit = { SessionPanel(tone, hero) { _, maxHeight -> card(false, maxHeight) } }
     if (panelWindow != null) PanelWindow(panelWindow, panel) else DualPanel(backdrop = false, content = panel)
 }
 
@@ -271,20 +273,23 @@ internal fun SessionLogo(rom: Rom?, title: String, maxWidth: Dp, maxHeight: Dp) 
  */
 @Composable
 internal fun SessionFacts(parts: List<String>, region: String?, ping: StateFlow<Int?>?, peerMs: Int? = null) {
+    val frost = eu.emufii.app.ui.frost()
+    val ink = if (frost != null) MaterialTheme.colorScheme.onSurface else Color.White
     val style = FigtreeStyle.copy(
         fontSize = 12.5.sp,
         fontWeight = FontWeight.ExtraBold,
-        color = Color.White,
+        color = ink,
         fontFeatureSettings = "tnum",
-        shadow = Shadow(Color.Black.copy(alpha = 0.75f), Offset(0f, 2f), 10f),
+        shadow = if (frost != null) null else Shadow(Color.Black.copy(alpha = 0.75f), Offset(0f, 2f), 10f),
     )
     val rim = factsRim()
     Row(
         Modifier
             .height(FACTS_HEIGHT)
-            .clip(CircleShape)
-            .background(factsFill())
-            .then(if (rim.alpha > 0f) Modifier.border(1.dp, rim, CircleShape) else Modifier)
+            .then(
+                if (frost != null) Modifier.frostFace(frost, CircleShape)
+                else Modifier.clip(CircleShape).background(factsFill()).then(if (rim.alpha > 0f) Modifier.border(1.dp, rim, CircleShape) else Modifier)
+            )
             .animateContentSize(tween(SWAP_IN_MS))
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -298,7 +303,7 @@ internal fun SessionFacts(parts: List<String>, region: String?, ping: StateFlow<
                 Modifier
                     .size(7.dp)
                     .clip(CircleShape)
-                    .background(if (ms == null) Color.White.copy(alpha = 0.5f) else latencyColor(ms.toDouble(), LocalEmufiiDarkTheme.current))
+                    .background(if (ms == null) ink.copy(alpha = 0.5f) else latencyColor(ms.toDouble(), LocalEmufiiDarkTheme.current))
             )
             val trip = ms?.let { stringResource(eu.emufii.app.R.string.hint_sheet_ping_ms, it) } ?: stringResource(eu.emufii.app.R.string.sessions_measuring)
             val route = if (peerMs != null) stringResource(eu.emufii.app.R.string.session_player_link) else region?.let { regionLabel(it) }

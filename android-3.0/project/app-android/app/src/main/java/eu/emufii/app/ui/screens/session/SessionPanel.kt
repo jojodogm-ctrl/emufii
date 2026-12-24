@@ -21,17 +21,19 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import eu.emufii.app.ui.PageArt
 import eu.emufii.app.ui.components.SessionCartridge
 import eu.emufii.app.ui.riseIn
 import eu.emufii.app.ui.screens.library.ShelfRoom
+import eu.emufii.app.ui.sky.MenuRoom
 import eu.emufii.app.ui.sky.NoPanelStatus
+import eu.emufii.app.ui.sky.rememberSoftPicture
+import eu.emufii.app.ui.theme.SurfaceNames
 
-/** Two screens, the panel: the shelf's dark room lit in the cover's tone, and the session's plate standing on the floor. */
+/** Two screens, the panel: the session's plate over its game's [art] gone soft, or without one in the shelf's room, on the floor. */
 @Composable
-internal fun SessionPanel(tone: Color?, card: @Composable (width: Dp, maxHeight: Dp) -> Unit) {
+internal fun SessionPanel(tone: Color?, art: Any?, card: @Composable (width: Dp, maxHeight: Dp) -> Unit) {
     val density = LocalDensity.current
     var origin by remember { mutableFloatStateOf(0f) }
     BoxWithConstraints(Modifier.fillMaxSize().testTag("session-panel").onGloballyPositioned { origin = it.positionInRoot().y }) {
@@ -40,7 +42,9 @@ internal fun SessionPanel(tone: Color?, card: @Composable (width: Dp, maxHeight:
         val floorY = origin + with(density) { (maxHeight - PANEL_FOOT - 4.dp).toPx() }
         val room = rememberLayerBackdrop()
         PageArt(room)
-        ShelfRoom(tone, floorY, 0f, caseWidth = plateWidth * 0.86f, modifier = Modifier.layerBackdrop(room))
+        MenuRoom(SurfaceNames.PANEL, room, rememberSoftPicture(art)) {
+            ShelfRoom(tone, floorY, 0f, caseWidth = plateWidth * 0.86f, modifier = it)
+        }
         NoPanelStatus()
         Box(
             Modifier

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -180,7 +181,7 @@ private fun RowScope.Segment(label: String, on: Boolean, preferred: Boolean, onC
             .heightIn(min = 42.dp)
             .controlRing(shape, width = ONB_RING, ringMax = ONB_RING, enabled = live, preferred = preferred)
             .then(
-                if (on) Modifier.plate(shape, dark, oled, lift = Lift.card, pressed = pressed)
+                if (on) Modifier.chosenPlate(shape, Lift.card, pressed)
                 else Modifier.clip(shape).background(rest)
             )
             .tap(interactionSource = source, indication = null, enabled = live, role = Role.RadioButton, onClick = onClick),
@@ -251,7 +252,8 @@ private fun ModePlate(s: OnbState, online: Boolean, tone: SkyTone, mark: Mark, t
     Column(
         modifier
             .controlRing(CardShape, width = ONB_RING, ringMax = ONB_RING, enabled = live, preferred = s.prefer(id, if (s.online == null) online else chosen))
-            .plate(CardShape, dark, oled, lift = if (chosen) Lift.selected else Lift.card, pressed = pressed, tint = if (chosen) ink else null)
+            .plate(CardShape, dark, oled, lift = Lift.card, pressed = pressed)
+            .then(if (chosen) Modifier.background(ink.copy(alpha = 0.1f)).border(1.5.dp, ink.copy(alpha = 0.6f), CardShape) else Modifier)
             .tap(interactionSource = source, indication = null, enabled = live, role = Role.RadioButton) { nav.chooseMode(online) }
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp)

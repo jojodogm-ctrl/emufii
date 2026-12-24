@@ -32,7 +32,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.positionInParent
-import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import eu.emufii.app.ui.Beat
 import eu.emufii.app.ui.Ease
@@ -109,9 +108,11 @@ import eu.emufii.app.ui.sky.LocalShellPadding
 import eu.emufii.app.ui.components.scrollFade
 import eu.emufii.app.ui.sky.LocalSkyLayout
 import eu.emufii.app.ui.sky.PANEL_STATUS_CLEAR
+import eu.emufii.app.ui.sky.MenuRoom
 import eu.emufii.app.ui.sky.PanelStatusBox
 import eu.emufii.app.ui.sky.railMargin
 import eu.emufii.app.ui.theme.Coral
+import eu.emufii.app.ui.theme.SurfaceNames
 import eu.emufii.app.ui.theme.Teal
 import eu.emufii.app.ui.theme.accentUi
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -261,7 +262,7 @@ fun ThemeShopScreen(profileId: String, onBack: () -> Unit, modifier: Modifier = 
                 val floorY = origin + with(density) { (maxHeight - 16.dp).toPx() }
                 val room = rememberLayerBackdrop()
                 PageArt(room)
-                ShelfRoom(item?.accent, floorY, 0f, caseWidth = 0.dp, modifier = Modifier.layerBackdrop(room))
+                MenuRoom(SurfaceNames.PANEL, room) { ShelfRoom(item?.accent, floorY, 0f, caseWidth = 0.dp, modifier = it) }
                 PanelStatusBox()
                 ReadingPlate(
                     Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp, top = PANEL_STATUS_CLEAR)

@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import eu.emufii.app.ui.frost
 import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
 import eu.emufii.app.ui.theme.LocalEmufiiOledTheme
 import eu.emufii.app.ui.theme.plateColors
@@ -22,9 +23,10 @@ data class CardBounds(val top: Float, val height: Float)
 
 val LocalCardBounds = compositionLocalOf { CardBounds(0f, 0f) }
 
-/** Opaque fill matching the card exactly: a glow is a shadow and shows through anything translucent. */
+/** A light laid over frosted glass; elsewhere an opaque fill matching the card exactly, or its glow would show through. */
 @Composable
 fun Modifier.cardSliceFill(shape: Shape, tint: Color = Color.Transparent): Modifier {
+    if (frost() != null) return background(Color.White.copy(alpha = if (LocalEmufiiDarkTheme.current) 0.08f else 0.62f), shape)
     val card = LocalCardBounds.current
     val colors = plateColors(
         dark = LocalEmufiiDarkTheme.current,
