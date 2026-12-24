@@ -670,7 +670,8 @@ private fun BlockPlate(block: PageBlock, spot: PageSpot, title: @Composable () -
         CompositionLocalProvider(LocalBlockBring provides bring, LocalOnGlass provides block.look.plate) {
             Column(Modifier.fillMaxSize().padding(top = PLATE_TOP)) {
                 if (block.look.names) title()
-                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomStart) { content() }
+                val foot = block.look.names || !block.look.plate
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = if (foot) Alignment.BottomStart else Alignment.CenterStart) { content() }
             }
         }
         if (edit.on) Box(Modifier.matchParentSize().focusProperties { canFocus = false }.tap(remember { MutableInteractionSource() }, null) { edit.touch(block.id) })
