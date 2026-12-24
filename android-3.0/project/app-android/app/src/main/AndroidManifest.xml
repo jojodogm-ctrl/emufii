@@ -88,7 +88,7 @@
             android:taskAffinity="${applicationId}.retro"
             android:screenOrientation="fullUser"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|keyboard|keyboardHidden|navigation"
-            android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
+            android:theme="@style/Theme.Emufii.Player" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

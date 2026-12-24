@@ -9,6 +9,21 @@
         <item name="android:windowBackground">@color/launch_ink</item>
         <item name="android:windowSplashScreenBackground">@color/launch_ink</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_blank</item>
+        <item name="android:alertDialogTheme">@style/Theme.Emufii.Prompt</item>
+    </style>
+
+    <style name="Theme.Emufii.Player" parent="android:Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:alertDialogTheme">@style/Theme.Emufii.Prompt</item>
+    </style>
+
+    <!-- The prompts the system draws, over a game above all: frosted as the app's own are, night whatever the theme. -->
+    <style name="Theme.Emufii.Prompt" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/prompt_plate</item>
+        <item name="android:windowBlurBehindEnabled">true</item>
+        <item name="android:windowBlurBehindRadius">10dp</item>
+        <item name="android:colorAccent">#FF5CE0D2</item>
+        <item name="android:textColorPrimary">#FFF0EAF5</item>
+        <item name="android:textColorSecondary">#FF9B93AC</item>
     </style>
 
     <style name="Theme.Emufii.Launch.Dark" parent="Theme.Emufii" />
