@@ -1749,6 +1749,7 @@ private fun EmufiiAppContent(settings: SettingsStore) {
             return
         }
         FriendsPopup.close()
+        if (tab == ShellTab.Library && screen == Screen.Library) libraryState?.homeAsked = true
         onProfilePage = tab == ShellTab.Settings
         screen = when (tab) {
             ShellTab.Library -> Screen.Library

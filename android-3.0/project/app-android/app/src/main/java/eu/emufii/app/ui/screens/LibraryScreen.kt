@@ -651,6 +651,14 @@ internal fun LibraryScreen(
         appsOpen = open
     }
     if (appsOpen && (!stageLayout || !ui.hasEntries)) appsOpen = false
+    LaunchedEffect(state.homeAsked) {
+        if (!state.homeAsked) return@LaunchedEffect
+        state.homeAsked = false
+        pageOpen = false
+        appsOpen = false
+        state.closeSearch()
+        if (ui.tab != LibraryTab.All) browseTab(LibraryTab.All)
+    }
     if (appMenuOpen && !appsOpen && entry?.app?.key != menuApp[0]?.key) appMenuOpen = false
     NavBack(enabled = appsOpen) { appsOpen = false }
     // B on the favourites goes back to every app first, as B on a console goes back to every game.

@@ -130,6 +130,8 @@ internal class LibraryScreenState(
     private val _tab = MutableStateFlow(
         initialPile?.let(LibraryTab::of) ?: if (initialFavorites) LibraryTab.Favorites else LibraryTab(initialConsole)
     )
+    /** The library chosen again while it is in front: its screen goes back to the games, and clears this. */
+    var homeAsked by mutableStateOf(false)
     private val _searchOpen = MutableStateFlow(initialSearchOpen)
     private val _query = MutableStateFlow(initialQuery)
     var typed by mutableStateOf(initialQuery)
