@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import eu.emufii.app.theme.sequence
 import eu.emufii.app.theme.ArtMotion
 import eu.emufii.app.theme.ArtTrigger
 import eu.emufii.app.theme.ThemeArtLayer
@@ -125,19 +126,23 @@ internal class Actor {
     var progress by mutableFloatStateOf(0f)
     var running by mutableStateOf(false)
     var fired by mutableStateOf(false)
+    var opacity by mutableFloatStateOf(1f)
+    var effects by mutableStateOf(emptyList<ArtMotion>())
 }
 
 private fun ThemeArtLayer.position(actor: Actor, input: SceneInput): Offset {
     val t = actor.progress
     val wave = sin(t * PI * 2).toFloat()
-    return when (motion) {
+    var point = Offset(x, y)
+    for (effect in actor.effects) point += when (effect) {
         ArtMotion.Walk -> Offset(x + travel * wave, y)
         ArtMotion.Fly -> Offset(x + travel * wave, y - travel * sin(t * PI * 4).toFloat() / 3)
         ArtMotion.Bounce -> Offset(x, y - travel * abs(wave))
         ArtMotion.Jump -> Offset(x, y - travel * 4 * t * (1 - t))
         ArtMotion.Follow -> if (actor.running && input.point != Offset.Unspecified) input.point else Offset(x, y)
         else -> Offset(x, y)
-    }
+    } - Offset(x, y)
+    return point
 }
 
 @Composable
@@ -164,6 +169,8 @@ internal fun playLayer(
         actor.progress = 0f
         actor.running = false
         actor.fired = false
+        actor.effects = layer.sequence().first()
+        actor.opacity = if (ArtMotion.Appear in actor.effects && animate) 0f else 1f
         if (!scene.visible && !editing) {
             consumed[0] = scene.change
             consumed[1] = input.presses
@@ -178,6 +185,21 @@ internal fun playLayer(
             actor.fired = true
             if (!animate) return
             actor.running = true
+            if (layer.steps.isNotEmpty()) {
+                val clock = Animatable(0f)
+                do {
+                    for (group in layer.steps) {
+                        actor.effects = group
+                        actor.progress = 0f
+                        clock.snapTo(0f)
+                        clock.animateTo(1f, tween(layer.duration, easing = LinearEasing)) { actor.progress = value }
+                        if (ArtMotion.Hide in group) actor.opacity = 0f
+                        if (ArtMotion.Appear in group) actor.opacity = 1f
+                    }
+                } while (layer.repeat)
+                actor.running = false
+                return
+            }
             if (layer.motion in listOf(ArtMotion.Still, ArtMotion.Follow, ArtMotion.Snow)) return
             val loop = layer.loops
             val speed = if (layer.motion == ArtMotion.Float || layer.motion == ArtMotion.Spin) 4 else 1
@@ -231,8 +253,11 @@ internal fun playLayer(
         val p = layer.position(actor, input)
         translationX = (p.x - layer.x) * size.width / layer.scale * maxOf(aspect, 1f)
         translationY = (p.y - layer.y) * size.height / layer.scale / minOf(aspect, 1f)
-        when (layer.motion) {
-            ArtMotion.Float -> translationY = sin(t * 2 * PI).toFloat() * size.height * 0.16f
+        alpha = actor.opacity
+        rotationZ = 0f
+        scaleX = 1f
+        for (effect in actor.effects) when (effect) {
+            ArtMotion.Float -> translationY += sin(t * 2 * PI).toFloat() * size.height * 0.16f
             ArtMotion.Spin -> rotationZ = t * 360f
             ArtMotion.Hide -> alpha = 1f - t
             ArtMotion.Appear -> alpha = if (!animate && actor.fired) 1f else t

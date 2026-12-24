@@ -52,8 +52,9 @@ internal data class ThemeArtLayer(
     val target: String? = null,
     val travel: Float = 0.3f,
     val repeat: Boolean = false,
+    val steps: List<List<ArtMotion>> = emptyList(),
 ) {
-    val loops get() = repeat || trigger == ArtTrigger.Auto && motion in
+    val loops get() = repeat || steps.isEmpty() && trigger == ArtTrigger.Auto && motion in
         listOf(ArtMotion.Float, ArtMotion.Spin, ArtMotion.Walk, ArtMotion.Fly, ArtMotion.Bounce)
 }
 
@@ -255,6 +256,21 @@ internal class ThemeArtStore private constructor(private val context: Context) {
         }
     }
 
+    suspend fun saveCanvas(theme: String, before: List<ThemeArtLayer>, after: List<ThemeArtLayer>): Boolean =
+        withContext(Dispatchers.IO) {
+            writing.withLock {
+                val current = state.value
+                if (current.layers.filter { it.theme == theme } != before) return@withLock false
+                if (after.any { it.theme != theme || current.asset(it.asset) == null ||
+                        it.sound != null && current.asset(it.sound)?.ext != "wav" }) return@withLock false
+                val ids = after.map { it.id }.toSet()
+                val kept = after.map {
+                    if (it.target != null && it.target !in ids) it.copy(trigger = ArtTrigger.Auto, target = null) else it
+                }
+                write(current.copy(layers = current.layers.filterNot { it.theme == theme } + kept))
+            }
+        }
+
     suspend fun remove(layer: ThemeArtLayer): Boolean = withContext(Dispatchers.IO) {
         writing.withLock {
             val current = state.value
@@ -281,6 +297,7 @@ internal class ThemeArtStore private constructor(private val context: Context) {
         val layers = JSONArray()
         for (layer in next.layers) layers.put(JSONObject()
             .put("id", layer.id).put("label", layer.label).put("theme", layer.theme).put("asset", layer.asset)
+            .put("steps", layer.steps.encodeSteps())
             .put("trigger", layer.trigger.name).put("condition", layer.condition).put("delay", layer.delayMs)
             .put("sound", layer.sound).put("target", layer.target).put("repeat", layer.repeat).put("travel", layer.travel.toDouble())
             .put("screen", layer.screen.name).put("x", layer.x.toDouble()).put("y", layer.y.toDouble())
@@ -335,6 +352,7 @@ internal class ThemeArtStore private constructor(private val context: Context) {
                 sound = item.optString("sound").takeIf { assets[it]?.ext == "wav" },
                 target = item.optString("target").takeIf { ID.matches(it) },
                 repeat = item.optBoolean("repeat"),
+                steps = decodeSteps(item.optString("steps")),
                 travel = item.optDouble("travel", 0.3).toFloat().coerceIn(0f, 1f),
                 fill = item.optBoolean("fill"),
                 intensity = item.optInt("intensity", 12).coerceIn(2, 32),

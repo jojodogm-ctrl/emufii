@@ -88,12 +88,16 @@ internal fun ArtScenePreview(layers: List<Pair<ThemeArtLayer, File>>, modifier: 
             val frame = if (layer.fill) Modifier.fillMaxSize() else Modifier
                 .offset(width * layer.x - side / 2, height * layer.y - side / 2).size(side)
             val ticks = project.asset(layer.asset)?.ticks.orEmpty()
-            when {
-                layer.motion == ArtMotion.Snow || layer.motion == ArtMotion.Burst -> {
-                    if (animate && actor.running) ParticleArt(layer, file, scene.direction) { actor.progress }
+            val effects = actor.effects
+            for (motion in effects) {
+                if (motion == ArtMotion.Snow || motion == ArtMotion.Burst) {
+                    if (animate && actor.running) ParticleArt(layer.copy(motion = motion), file, scene.direction) { actor.progress }
                 }
+            }
+            when {
+                effects.isNotEmpty() && effects.all { it == ArtMotion.Snow || it == ArtMotion.Burst } -> Unit
                 file.extension == "obj" -> {
-                    if (layer.motion == ArtMotion.Spin) ModelArt(file, frame, phase = { actor.progress })
+                    if (layer.steps.isEmpty() && layer.motion == ArtMotion.Spin) ModelArt(file, frame, phase = { actor.progress })
                     else ModelArt(file, frame.then(action))
                 }
                 ticks.isNotEmpty() -> SavedStrip(file, ticks, frame.then(action), animate &&
