@@ -129,7 +129,7 @@
     <string name="paint_move">Move</string>
     <string name="paint_erase">Erase</string>
     <string name="paint_grid">Grid</string>
-    <string name="paint_pin">Tap an image to pin or unpin it</string>
+    <string name="paint_pin">Tap + to pin • Tap the speaker to listen</string>
     <string name="paint_empty">Save images in Resources first.</string>
     <string name="paint_game">This game</string>
     <string name="paint_discard">Discard changes</string>
@@ -140,4 +140,11 @@
     <string name="paint_burst">Burst</string>
     <string name="paint_appear">Appear</string>
     <string name="paint_snow">Snow</string>
+    <string name="paint_palette">Palette</string>
+    <string name="paint_images">Images</string>
+    <string name="paint_sounds">Sounds</string>
+    <string name="paint_touch">Tap the speaker area in the library to play this sound. Resize it with − and +.</string>
+    <string name="paint_event">The speaker marks this sound in the editor only.</string>
+    <string name="paint_back">Background</string>
+    <string name="paint_front">Foreground</string>
 </resources>

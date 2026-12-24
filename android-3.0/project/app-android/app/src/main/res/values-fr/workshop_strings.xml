@@ -129,7 +129,7 @@
     <string name="paint_move">Déplacer</string>
     <string name="paint_erase">Gomme</string>
     <string name="paint_grid">Grille</string>
-    <string name="paint_pin">Touche une image pour l’épingler ou la retirer</string>
+    <string name="paint_pin">Épingle avec + • Touche le haut-parleur pour écouter</string>
     <string name="paint_empty">Garde des images dans Ressources pour commencer.</string>
     <string name="paint_game">Ce jeu</string>
     <string name="paint_discard">Quitter sans enregistrer</string>
@@ -140,4 +140,11 @@
     <string name="paint_burst">Rafale</string>
     <string name="paint_appear">Apparaître</string>
     <string name="paint_snow">Neige</string>
+    <string name="paint_palette">Palette</string>
+    <string name="paint_images">Images</string>
+    <string name="paint_sounds">Bruitages</string>
+    <string name="paint_touch">Dans la bibliothèque, touche la zone du haut-parleur pour jouer ce bruitage. Ajuste sa taille avec − et +.</string>
+    <string name="paint_event">Le haut-parleur repère ce bruitage uniquement dans l’éditeur.</string>
+    <string name="paint_back">Fond</string>
+    <string name="paint_front">Premier plan</string>
 </resources>

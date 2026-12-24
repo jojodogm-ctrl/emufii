@@ -123,6 +123,8 @@ internal fun RuleEditor(host: SettingsHost, back: () -> Unit, events: Boolean) {
                 layer = layer.copy(delayMs = (layer.delayMs + it * 100).coerceIn(0, 10000))
             })
         PlateNote(stringResource(R.string.rack_trigger_body))
+    } else if (asset.ext == "wav") {
+        PlateNote(stringResource(R.string.paint_event))
     } else {
         val motions = ArtMotion.entries.filter {
             when (it) {

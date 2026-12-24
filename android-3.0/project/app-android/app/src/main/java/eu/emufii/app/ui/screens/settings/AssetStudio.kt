@@ -208,7 +208,8 @@ internal fun SceneHome(host: SettingsHost, back: () -> Unit) {
         SettingLine(id, layer.label, SettingGlyph.Image, chevron = true,
             sub = stringResource(layer.screen.label) + " / " + stringResource(layer.surface.label),
             leading = {
-                if (asset.ext == "obj") eu.emufii.app.ui.wallpaper.ModelArt(store.picture(asset), Modifier.size(28.dp))
+                if (asset.ext == "wav") SettingGlyphIcon(SettingGlyph.Sound, eu.emufii.app.ui.theme.accentUi())
+                else if (asset.ext == "obj") eu.emufii.app.ui.wallpaper.ModelArt(store.picture(asset), Modifier.size(28.dp))
                 else AsyncImage(store.picture(asset), null, Modifier.size(28.dp))
             },
             onClick = {
@@ -500,7 +501,7 @@ internal fun AssetPlace(host: SettingsHost, back: () -> Unit) {
                 change(layer.copy(game = if (layer.game == null) target?.preferenceKey else null))
             })
     }
-    if (asset.ext != "obj" && asset.ticks.isEmpty()) {
+    if (asset.ext != "obj" && asset.ext != "wav" && asset.ticks.isEmpty()) {
         SettingLine("fill", stringResource(R.string.polar_fill), SettingGlyph.Screen, toggle = layer.fill,
             onClick = { change(layer.copy(fill = !layer.fill)) })
     }
@@ -519,7 +520,7 @@ internal fun AssetPlace(host: SettingsHost, back: () -> Unit) {
         cycle = CardCycle(layerOrder.toString(), layerOrder + 50, 0) { delta ->
             change(layer.copy(order = (layerOrder + delta).coerceIn(-50, 50)))
         })
-    if (!layer.fill) {
+    if (!layer.fill && asset.ext != "wav") {
         SettingLine("motion", stringResource(R.string.asset_motion), SettingGlyph.Motion,
             cycle = artCycle(ArtMotion.entries.filter {
                 (asset.ext != "obj" && asset.ticks.isEmpty() || it != ArtMotion.Snow && it != ArtMotion.Burst) &&
