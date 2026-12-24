@@ -264,11 +264,12 @@ private fun PageFace(
     // A line a frame: made at once, a whole page held back the first frame of its own rise.
     val last = slots.lastOrNull()?.line ?: 0
     var made by remember { mutableIntStateOf(0) }
-    LaunchedEffect(last) {
+    LaunchedEffect(Unit) {
         while (made < last) {
             withFrameNanos { }
             made++
         }
+        made = Int.MAX_VALUE
     }
     LaunchedEffect(edit.landed) {
         if (edit.landed) return@LaunchedEffect
