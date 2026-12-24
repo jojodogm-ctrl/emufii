@@ -472,6 +472,7 @@ private fun ResetKey(stop: Boolean, edit: PageEdit, onReset: () -> Unit) {
 private class BlockOwner(private val edit: PageEdit) : NavOwner() {
     /** Nothing of the page lies over it: Up would leave for the screen above. */
     var top = false
+    override val rests: Boolean get() = false
     override fun move(dir: NavDir): Boolean = edit.step(dir) || top && dir == NavDir.Up
     override fun origin(): Rect? = containerBounds()
     override fun activate(): Boolean {
@@ -843,6 +844,7 @@ private fun <T : Any> TileRow(
     val index = at.coerceIn(0, (tiles.size - 1).coerceAtLeast(0))
     val owner = rememberListNavOwner(
         state, tiles.size, index, onSelect = { at = it }, onActivate = { tiles.getOrNull(index)?.let(onOpen) }, margin = ROW_MARGIN,
+        rests = false,
         // Up off the page's first line is the way back to the games, as Down off their row came here.
         hold = { dir -> dir == NavDir.Up && block.id in stops.top && run { stops.close(); true } },
     )

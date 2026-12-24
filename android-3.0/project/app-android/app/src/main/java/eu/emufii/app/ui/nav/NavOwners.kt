@@ -41,6 +41,7 @@ fun rememberListNavOwner(
     margin: Dp = 48.dp,
     grow: Float = 1f,
     followSteps: Boolean = false,
+    rests: Boolean = true,
     hold: ((NavDir) -> Boolean)? = null,
 ): NavOwner {
     val scope = rememberCoroutineScope()
@@ -52,6 +53,7 @@ fun rememberListNavOwner(
     owner.marginPx = with(LocalDensity.current) { margin.toPx() }
     owner.grow = grow
     owner.followSteps = followSteps
+    owner.rests = rests
     owner.hold = hold
     if (followSteps) owner.animateSteps = eu.emufii.app.ui.rememberAnimationsEnabled()
     return owner
@@ -88,6 +90,7 @@ internal class ListNavOwner(private val state: LazyListState, private val scope:
     var marginPx = 0f
     var followSteps = false
     var animateSteps = true
+    override var rests = true
     var hold: ((NavDir) -> Boolean)? = null
     private var following: Job? = null
 
