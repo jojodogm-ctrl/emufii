@@ -176,6 +176,7 @@ internal class SettingsHost(
     var noticeShown by mutableStateOf<LicenceNotice?>(null)
     var themeShown by mutableStateOf<String?>(null)
     val assets = AssetStudioState()
+    var workshopDocument: (WorkshopDocument, String?, suspend (List<Uri>) -> Unit) -> Unit = { _, _, _ -> }
     var samples by mutableStateOf<List<Rom>>(emptyList())
     var sampleAt by mutableIntStateOf(0)
 
@@ -334,6 +335,7 @@ fun SettingsScreen(
         }
     }
     val themeScope = androidx.compose.runtime.rememberCoroutineScope()
+    WorkshopDocuments(host)
     host.wiiKeys = eu.emufii.app.music.WiiKeys.available.collectAsStateWithLifecycle().value
     val wiiFolderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) themeScope.launch {

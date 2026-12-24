@@ -98,6 +98,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.emufii.app.R
+import eu.emufii.app.theme.ArtScreen
+import eu.emufii.app.theme.ArtSurface
+import eu.emufii.app.ui.wallpaper.LocalArtScene
+import eu.emufii.app.ui.wallpaper.ThemeArtBackdrop
 import eu.emufii.app.artwork.ArtworkStore
 import eu.emufii.app.library.GameFolder
 import eu.emufii.app.library.PlayLog
@@ -218,13 +222,13 @@ internal fun PageSheet(
         enter = slideInVertically(tween(SHEET_IN_MS)) { it / 5 } + fadeIn(tween(SHEET_IN_MS)),
         exit = slideOutVertically(tween(SHEET_OUT_MS)) { it / 5 } + fadeOut(tween(SHEET_OUT_MS)),
     ) {
-        if (panel) PageFace(open, page, ui, landOn, cursor, edit, actions, area, padding, gutter, soft, pad = true, epoch)
+        if (panel) PageFace(open, page, ui, landOn, cursor, edit, actions, area, padding, gutter, soft, pad = true, epoch, panel = true)
         else NavLayer(onBack = actions.close) {
             NavBack(enabled = edit.open) { edit.back() }
             NavLanding(edit.landing)
             NavShortcut(*PageKeys) { pageKey(it, page, cursor, edit, actions) }
             val pad = LocalInputModeManager.current.inputMode == InputMode.Keyboard
-            PageFace(open, page, ui, landOn, cursor, edit, actions, area, padding, gutter, soft, pad, epoch)
+            PageFace(open, page, ui, landOn, cursor, edit, actions, area, padding, gutter, soft, pad, epoch, panel = false)
         }
     }
 }
@@ -244,6 +248,7 @@ private fun PageFace(
     soft: Boolean,
     pad: Boolean,
     epoch: Int,
+    panel: Boolean,
 ) {
     val apps = rememberPageApps()
     val arranged = edit.page ?: page
@@ -277,24 +282,29 @@ private fun PageFace(
         edit.landed = true
     }
     CompositionLocalProvider(LocalPageStops provides stops) {
-        // None of its taps goes through to the row under it: on the page's own ground, one lets go of the block in hand.
-        Column(Modifier.fillMaxSize().pointerInput(edit) { detectTapGestures { if (edit.panel != null) edit.back() else if (edit.on) edit.touch(null) } }.padding(padding)) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                Box(Modifier.fillMaxSize().fadingScroll(scroll).padding(horizontal = gutter)) {
-                    PageGrid(slots, heights, edit, pad, Modifier.heightIn(min = if (edit.on) room + TOOLS_ROOM else 0.dp)) { slot, spot ->
-                        if (slot.line <= made || slot.block.id == landing) PageBlockFace(slot, spot, ui, landOn, apps, actions, online.takeIf { !edit.on && slot.block.id == onlineAt })
+        Box(Modifier.fillMaxSize()) {
+            // None of its taps goes through to the row under it: on the page's own ground, one lets go of the block in hand.
+            Column(Modifier.fillMaxSize().pointerInput(edit) { detectTapGestures { if (edit.panel != null) edit.back() else if (edit.on) edit.touch(null) } }.padding(padding)) {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    Box(Modifier.fillMaxSize().fadingScroll(scroll).padding(horizontal = gutter)) {
+                        PageGrid(slots, heights, edit, pad, Modifier.heightIn(min = if (edit.on) room + TOOLS_ROOM else 0.dp)) { slot, spot ->
+                            if (slot.line <= made || slot.block.id == landing) PageBlockFace(slot, spot, ui, landOn, apps, actions, online.takeIf { !edit.on && slot.block.id == onlineAt })
+                        }
                     }
+                    if (slots.isEmpty()) EmptyPage(stops, Modifier.align(Alignment.Center)) {
+                        if (!edit.on) edit.start(page)
+                        edit.open(PagePanel.Kinds)
+                    }
+                    val inHand = slots.firstOrNull { it.block.id == edit.at }
+                    // On the side the block leaves free, unless what it shows has yet to be a block.
+                    val start = inHand != null && inHand.at > 0f && inHand.at + inHand.wide >= HomePage.COLUMNS - 0.01f && edit.panel.aboutBlock
+                    PageSide(edit, ui, apps, actions.pile, start, narrow = area.width < NARROW_PAGE, live, gutter)
                 }
-                if (slots.isEmpty()) EmptyPage(stops, Modifier.align(Alignment.Center)) {
-                    if (!edit.on) edit.start(page)
-                    edit.open(PagePanel.Kinds)
-                }
-                val inHand = slots.firstOrNull { it.block.id == edit.at }
-                // On the side the block leaves free, unless what it shows has yet to be a block.
-                val start = inHand != null && inHand.at > 0f && inHand.at + inHand.wide >= HomePage.COLUMNS - 0.01f && edit.panel.aboutBlock
-                PageSide(edit, ui, apps, actions.pile, start, narrow = area.width < NARROW_PAGE, live, gutter)
+                PageFoot(live, pad, page, slots.isEmpty(), cursor, edit, actions, Modifier.padding(start = gutter, end = gutter + FOOT_END - FOOT_START))
             }
-            PageFoot(live, pad, page, slots.isEmpty(), cursor, edit, actions, Modifier.padding(start = gutter, end = gutter + FOOT_END - FOOT_START))
+            if (live && edit.panel == null) CompositionLocalProvider(LocalArtScene provides LocalArtScene.current.copy(visible = true)) {
+                ThemeArtBackdrop(if (panel) ArtScreen.Panel else ArtScreen.Main, ArtSurface.Page, Modifier.matchParentSize())
+            }
         }
     }
 }

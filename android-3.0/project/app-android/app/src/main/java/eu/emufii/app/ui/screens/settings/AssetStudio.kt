@@ -1,8 +1,6 @@
 package eu.emufii.app.ui.screens.settings
 
 import android.graphics.Bitmap
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -11,13 +9,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -41,18 +39,23 @@ import eu.emufii.app.artwork.saveArtworkBitmap
 import eu.emufii.app.gameart.ArtCandidate
 import eu.emufii.app.gameart.ArtImage
 import eu.emufii.app.gameart.bitmap
+import eu.emufii.app.gameart.dsModelFiles
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import eu.emufii.app.gameart.gameAssetGroups
 import eu.emufii.app.gameart.gameAssetImages
-import eu.emufii.app.library.Console
 import eu.emufii.app.library.Rom
+import eu.emufii.app.theme.ArtMotion
 import eu.emufii.app.theme.ArtScreen
+import eu.emufii.app.theme.ArtSurface
+import eu.emufii.app.theme.ThemeArtAsset
 import eu.emufii.app.theme.ThemeArtLayer
 import eu.emufii.app.theme.ThemeArtStore
 import eu.emufii.app.theme.ThemeStore
 import eu.emufii.app.ui.notify.Notices
 import eu.emufii.app.ui.screens.library.CardCycle
 import eu.emufii.app.ui.screens.library.saveSpine
-import eu.emufii.app.ui.wallpaper.PlacedArt
+import eu.emufii.app.ui.wallpaper.ArtScenePreview
 import java.io.File
 import java.util.UUID
 import kotlin.math.roundToInt
@@ -71,6 +74,13 @@ internal class AssetStudioState {
     var groupFilter by mutableIntStateOf(0)
     var imagePage by mutableIntStateOf(0)
     var layer by mutableStateOf<ThemeArtLayer?>(null)
+    var bankAsset by mutableStateOf<ThemeArtAsset?>(null)
+    var bankGame by mutableStateOf<Rom?>(null)
+    var bankGameAt by mutableIntStateOf(0)
+    var bankPage by mutableIntStateOf(0)
+    var bankFilter by mutableIntStateOf(0)
+    var targetGame by mutableStateOf<Rom?>(null)
+    var dump by mutableStateOf<TileDump?>(null)
 
     fun select(rom: Rom) {
         if (rom == game) return
@@ -88,19 +98,48 @@ internal class AssetStudioState {
 internal fun AssetHome(host: SettingsHost, back: () -> Unit) {
     val theme = assetTheme()
     val store = remember(host) { ThemeArtStore.get(host.context) }
-    val layers by store.layers.collectAsStateWithLifecycle()
-    FaceHeader(stringResource(R.string.asset_title), stringResource(R.string.asset_library_body), back)
+    val project by store.project.collectAsStateWithLifecycle()
+    FaceHeader(stringResource(R.string.asset_workshop), stringResource(R.string.asset_workshop_body), back)
     SettingLine("pick-game", stringResource(R.string.asset_choose_game), SettingGlyph.Gamepad,
         opens = SettingsFace.AssetGamePicker, first = true)
-    val placed = layers.filter { it.theme == theme }
+    SettingLine("bank", stringResource(R.string.asset_bank), SettingGlyph.Grid,
+        opens = SettingsFace.AssetBank, value = project.assets.size.toString())
+    val scope = rememberCoroutineScope()
+    val winter = stringResource(R.string.asset_winter)
+    val flake = stringResource(R.string.asset_winter_flake)
+    val snow = stringResource(R.string.asset_winter_snow)
+    val burst = stringResource(R.string.asset_winter_burst)
+    val badge = stringResource(R.string.asset_winter_badge)
+    val failure = stringResource(R.string.asset_save_failed)
+    val screen = if (eu.emufii.app.ui.dual.dualScreen()) ArtScreen.Panel else ArtScreen.Main
+    var adding by remember { mutableStateOf(false) }
+    SettingLine("winter-scene", winter, SettingGlyph.Magic, blocked = adding,
+        sub = stringResource(R.string.asset_winter_body), onClick = {
+            adding = true
+            scope.launch {
+                try {
+                    if (store.installWinter(theme, screen, flake, snow, burst, badge)) host.leave()
+                    else Notices.error(failure)
+                } finally {
+                    adding = false
+                }
+            }
+        })
+    val placed = project.layers.filter { it.theme == theme }.sortedBy { it.order }
     if (placed.isEmpty()) return
     Caption(stringResource(R.string.asset_layers))
     for (layer in placed) {
         val id = "layer-${layer.id}"
-        SettingLine(id, layer.label, SettingGlyph.Image, chevron = true, sub = stringResource(layer.screen.label),
-            leading = { AsyncImage(store.picture(layer), null, Modifier.size(28.dp)) },
+        val asset = project.asset(layer.asset) ?: continue
+        SettingLine(id, layer.label, SettingGlyph.Image, chevron = true,
+            sub = stringResource(layer.screen.label) + " / " + stringResource(layer.surface.label),
+            leading = {
+                if (asset.ext == "obj") eu.emufii.app.ui.wallpaper.ModelArt(store.picture(asset), Modifier.size(28.dp))
+                else AsyncImage(store.picture(asset), null, Modifier.size(28.dp))
+            },
             onClick = {
                 host.assets.layer = layer
+                host.assets.targetGame = null
                 host.nav.open(SettingsFace.AssetEditLayer, id)
             })
     }
@@ -108,8 +147,7 @@ internal fun AssetHome(host: SettingsHost, back: () -> Unit) {
 
 @Composable
 internal fun AssetGamePicker(host: SettingsHost, back: () -> Unit) {
-    val all = rememberGames(host)
-    val games = remember(all) { all.filter { it.console == Console.DS } }
+    val games = rememberGames(host)
     val state = host.assets
     fun open(index: Int) {
         val rom = games.getOrNull(index) ?: return
@@ -117,7 +155,7 @@ internal fun AssetGamePicker(host: SettingsHost, back: () -> Unit) {
         state.select(rom)
         host.nav.open(SettingsFace.AssetGroups, "assets-game")
     }
-    FaceHeader(stringResource(R.string.asset_choose_game), stringResource(R.string.asset_games_body), back)
+    FaceHeader(stringResource(R.string.asset_choose_game), stringResource(R.string.asset_game_workshop_body), back)
     GameList(host, games, state.gameAt, { state.gameAt = it }, { open(state.gameAt) }, onTap = ::open)
 }
 
@@ -129,24 +167,34 @@ internal fun AssetGroups(host: SettingsHost, back: () -> Unit) {
         value = state.groups ?: gameAssetGroups(host.context, rom).also { state.groups = it }
     }
     FaceHeader(stringResource(R.string.asset_title), rom.displayName, back)
+    SettingLine("artworks", stringResource(R.string.asset_artworks), SettingGlyph.Image, opens = SettingsFace.AssetArtworks, first = true)
     val found = groups
     if (found.isNullOrEmpty()) {
-        PlateNote(stringResource(if (found == null) R.string.asset_reading else R.string.asset_empty))
+        PlateNote(stringResource(if (found == null) R.string.asset_reading else R.string.asset_empty_formats))
         return
     }
-    val filters = listOf(stringResource(R.string.asset_all), stringResource(R.string.asset_sprites), stringResource(R.string.asset_textures))
+    val filters = listOf(stringResource(R.string.asset_all), stringResource(R.string.asset_sprites),
+        stringResource(R.string.asset_textures), stringResource(R.string.asset_models))
     SettingLine("format", stringResource(R.string.asset_format), SettingGlyph.Grid, first = true,
         cycle = CardCycle(filters[state.groupFilter], state.groupFilter, filters.size, filters) {
             state.groupFilter = (state.groupFilter + it).mod(filters.size)
             state.groupPage = 0
         })
-    val list = found.filter { state.groupFilter == 0 || it.texture == (state.groupFilter == 2) }
+    val list = found.filter {
+        val model = it.tiles.endsWith(".nsbmd", ignoreCase = true)
+        when (state.groupFilter) {
+            1 -> !it.texture
+            2 -> it.texture && !model
+            3 -> model
+            else -> true
+        }
+    }
     if (list.isEmpty()) {
         PlateNote(stringResource(R.string.asset_empty))
         return
     }
     AssetPage(state.groupPage, list.size) { state.groupPage = it }
-    for (group in list.drop(state.groupPage * PAGE_SIZE).take(PAGE_SIZE)) {
+    for (group in list.drop(state.groupPage * ASSET_PAGE_SIZE).take(ASSET_PAGE_SIZE)) {
         SettingLine(group.id, group.tiles.substringAfterLast('/'), if (group.texture) SettingGlyph.Layout else SettingGlyph.Image,
             chevron = true, sub = group.archive ?: group.tiles.substringBeforeLast('/', "").ifEmpty {
                 stringResource(if (group.texture) R.string.asset_textures else R.string.asset_sprites)
@@ -167,17 +215,27 @@ internal fun AssetImages(host: SettingsHost, back: () -> Unit) {
     val state = host.assets
     val rom = state.game ?: return
     val group = state.group ?: return
-    val loaded by produceState(state.images, rom, group) {
-        value = state.images ?: gameAssetImages(host.context, rom, group).also { state.images = it }
+    var raw by remember(group) { mutableStateOf(false) }
+    val loaded by produceState<List<ArtImage>?>(state.images, rom, group, raw) {
+        if (raw) {
+            value = null
+            value = gameAssetImages(host.context, rom, group.copy(cells = null))
+        } else value = state.images ?: gameAssetImages(host.context, rom, group).also { state.images = it }
     }
     FaceHeader(group.tiles.substringAfterLast('/'), rom.displayName, back)
+    if (group.cells != null) {
+        SettingLine("raw-tiles", stringResource(R.string.asset_raw_tiles), SettingGlyph.Grid, toggle = raw, first = true,
+            onClick = { state.imagePage = 0; raw = !raw })
+    }
+    if (group.tiles.endsWith(".nsbmd", ignoreCase = true)) DsModelExport(host, rom, group)
     val images = loaded
     if (images.isNullOrEmpty()) {
         PlateNote(stringResource(if (images == null) R.string.asset_reading else R.string.asset_empty))
         return
     }
-    AssetPage(state.imagePage, images.size) { state.imagePage = it }
-    for (image in images.drop(state.imagePage * PAGE_SIZE).take(PAGE_SIZE)) {
+    val page = state.imagePage.coerceIn(0, (images.size - 1) / ASSET_PAGE_SIZE)
+    AssetPage(page, images.size) { state.imagePage = it }
+    for (image in images.drop(page * ASSET_PAGE_SIZE).take(ASSET_PAGE_SIZE)) {
         val label = image.label
         SettingLine(image.id, label, SettingGlyph.Image, chevron = true, first = image == images.first(),
             sub = "${image.width} × ${image.height}", leading = { AssetThumbnail(image, Modifier.size(32.dp)) },
@@ -189,46 +247,82 @@ internal fun AssetImages(host: SettingsHost, back: () -> Unit) {
 }
 
 @Composable
+private fun DsModelExport(host: SettingsHost, rom: Rom, group: ArtCandidate) {
+    val context = host.context
+    val saved = stringResource(R.string.asset_saved)
+    val failed = stringResource(R.string.asset_save_failed)
+    SettingLine("model", stringResource(R.string.asset_export_ds_model), SettingGlyph.Download, first = true, onClick = {
+        val label = group.tiles.substringAfterLast('/').substringBeforeLast('.').replace(Regex("[^A-Za-z0-9._-]"), "_")
+        host.workshopDocument(WorkshopDocument.Zip, "$label.zip") { files ->
+            val uri = files.first()
+            val ok = withContext(Dispatchers.IO) {
+                val modelFiles = dsModelFiles(context, rom, group)
+                modelFiles.isNotEmpty() && artworkResult {
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        ZipOutputStream(out).use { zip ->
+                            for ((name, data) in modelFiles) {
+                                zip.putNextEntry(ZipEntry(name.replace(Regex("[^A-Za-z0-9._-]"), "_")))
+                                zip.write(data)
+                                zip.closeEntry()
+                            }
+                        }
+                    } != null
+                }.getOrDefault(false)
+            }
+            if (ok) Notices.success(saved) else Notices.error(failed)
+        }
+    })
+}
+
+@Composable
 internal fun AssetUse(host: SettingsHost, back: () -> Unit) {
     val state = host.assets
     val rom = state.game ?: return
     val image = state.image ?: return
     val theme = assetTheme()
     val context = host.context
+    val store = remember(context) { ThemeArtStore.get(context) }
     val scope = rememberCoroutineScope()
     val saved = stringResource(R.string.asset_saved)
     val failed = stringResource(R.string.asset_save_failed)
     var saving by remember(image) { mutableStateOf(false) }
-    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
-        if (uri != null) scope.launch {
-            val ok = withContext(Dispatchers.IO) {
+    FaceHeader(image.label, rom.displayName, back)
+    AssetThumbnail(image, Modifier.fillMaxWidth().size(104.dp).background(MaterialTheme.colorScheme.surfaceVariant))
+    fun keep(place: Boolean) {
+        saving = true
+        scope.launch {
+            try {
                 val bitmap = image.bitmap()
-                try {
-                    artworkResult {
-                        context.contentResolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } == true
-                    }.getOrDefault(false)
+                val savedAsset = try {
+                    store.keep(image.label, rom.displayName, "${rom.uri}:${rom.size}:${image.id}", bitmap)
                 } finally {
                     bitmap.recycle()
                 }
+                if (savedAsset == null) Notices.error(failed)
+                else if (place) {
+                    state.layer = ThemeArtLayer(savedAsset.label, theme, asset = savedAsset.id)
+                    state.targetGame = rom
+                    host.nav.open(SettingsFace.AssetPlace, "place")
+                } else Notices.success(saved)
+            } finally {
+                saving = false
             }
-            if (ok) Notices.success(saved) else Notices.error(failed)
         }
     }
-
-    FaceHeader(image.label, rom.displayName, back)
-    AssetThumbnail(image, Modifier.fillMaxWidth().size(104.dp).background(MaterialTheme.colorScheme.surfaceVariant))
-    SettingLine("place", stringResource(R.string.asset_place), SettingGlyph.Layout, first = true, chevron = true,
-        onClick = {
-            state.layer = ThemeArtLayer(image.label, theme)
-            host.nav.open(SettingsFace.AssetPlace, "place")
-        })
+    SettingLine("place", stringResource(R.string.asset_place), SettingGlyph.Layout, first = true, chevron = true, blocked = saving,
+        onClick = { keep(true) })
+    SettingLine("keep", stringResource(R.string.asset_keep_in_bank), SettingGlyph.Download, blocked = saving,
+        onClick = { keep(false) })
     for (destination in ArtDestination.entries) {
         SettingLine(destination.name, stringResource(destination.label), SettingGlyph.Image, blocked = saving,
             onClick = {
                 saving = true
                 scope.launch {
                     try {
-                        val ok = withContext(Dispatchers.IO) { applyArt(host, rom, image, destination) }
+                        val ok = withContext(Dispatchers.IO) {
+                            val bitmap = image.bitmap()
+                            try { applyArt(host, rom, bitmap, destination) } finally { bitmap.recycle() }
+                        }
                         if (ok) Notices.success(saved) else Notices.error(failed)
                     } finally {
                         saving = false
@@ -236,24 +330,52 @@ internal fun AssetUse(host: SettingsHost, back: () -> Unit) {
                 }
             })
     }
-    SettingLine("export", stringResource(R.string.asset_export), SettingGlyph.Download,
-        onClick = { export.launch(image.label.replace(Regex("[^A-Za-z0-9._-]"), "_") + ".png") })
+    SettingLine("export", stringResource(R.string.asset_export), SettingGlyph.Download, onClick = {
+        val label = image.label.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        host.workshopDocument(WorkshopDocument.Png, "$label.png") { files ->
+            val ok = withContext(Dispatchers.IO) {
+                val bitmap = image.bitmap()
+                try {
+                    artworkResult {
+                        context.contentResolver.openOutputStream(files.first())?.use {
+                            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+                        } == true
+                    }.getOrDefault(false)
+                } finally {
+                    bitmap.recycle()
+                }
+            }
+            if (ok) Notices.success(saved) else Notices.error(failed)
+        }
+    })
 }
 
 @Composable
 internal fun AssetPlace(host: SettingsHost, back: () -> Unit) {
     val existing = LocalLines.current?.face == SettingsFace.AssetEditLayer
     val initial = host.assets.layer ?: return
-    val source = host.assets.image
     val store = remember(host) { ThemeArtStore.get(host.context) }
     val scope = rememberCoroutineScope()
-    val layers by store.layers.collectAsStateWithLifecycle()
+    val project by store.project.collectAsStateWithLifecycle()
     var layer by remember(initial) { mutableStateOf(initial) }
+    val undo = remember(initial) { mutableStateListOf<ThemeArtLayer>() }
+    val redo = remember(initial) { mutableStateListOf<ThemeArtLayer>() }
+    fun checkpoint() {
+        if (undo.size == 32) undo.removeAt(0)
+        undo.add(layer)
+        redo.clear()
+    }
+    fun change(next: ThemeArtLayer) {
+        if (next != layer) {
+            checkpoint()
+            layer = next
+        }
+    }
     var writing by remember(initial) { mutableStateOf(false) }
     val failed = stringResource(R.string.asset_save_failed)
     val screen = layer.screen
-    val bitmap = remember(source, existing) { if (existing) null else source?.bitmap() }
-    val model = bitmap ?: store.picture(initial)
+    val asset = project.asset(initial.asset) ?: return
+    var replay by remember(initial) { mutableIntStateOf(0) }
     FaceHeader(stringResource(R.string.asset_place), layer.label, back)
     val ratio = if (screen == ArtScreen.Main) 16f / 9f else 1240f / 1080f
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -261,40 +383,101 @@ internal fun AssetPlace(host: SettingsHost, back: () -> Unit) {
             .clipToBounds().background(MaterialTheme.colorScheme.surfaceVariant)
             .pointerInput(initial.id) {
                 detectTapGestures { point ->
-                    layer = layer.copy(x = (point.x / size.width).coerceIn(0f, 1f), y = (point.y / size.height).coerceIn(0f, 1f))
+                    change(layer.copy(x = (point.x / size.width).coerceIn(0f, 1f), y = (point.y / size.height).coerceIn(0f, 1f)))
                 }
             }.pointerInput(initial.id) {
-                detectDragGestures { change, delta ->
+                detectDragGestures(onDragStart = { checkpoint() }) { change, delta ->
                     change.consume()
                     layer = layer.copy(x = (layer.x + delta.x / size.width).coerceIn(0f, 1f),
                         y = (layer.y + delta.y / size.height).coerceIn(0f, 1f))
                 }
             }) {
-            val unit = minOf(maxWidth, maxHeight)
-            val others = layers.filter { it.id != layer.id && it.theme == layer.theme && it.screen == screen }
-            for (item in others + layer) {
-                val side = unit * item.scale
-                PlacedArt(item, if (item.id == layer.id) model else store.picture(item),
-                    Modifier.offset(maxWidth * item.x - side / 2, maxHeight * item.y - side / 2).size(side))
+            val others = project.layers.filter {
+                it.id != layer.id && it.theme == layer.theme && it.screen == screen && it.surface == layer.surface &&
+                    (it.game == null || it.game == layer.game)
             }
+            val shown = (others + layer).sortedBy { it.order }.mapNotNull { item ->
+                project.asset(item.asset)?.let { item to store.picture(it) }
+            }
+            ArtScenePreview(shown, preview = replay)
         }
     }
     val screens = ArtScreen.entries.map { stringResource(it.label) }
     SettingLine("screen", stringResource(R.string.asset_screen), SettingGlyph.Screen, first = true,
         cycle = CardCycle(screens[screen.ordinal], screen.ordinal, screens.size, screens) { step ->
-            layer = layer.copy(screen = ArtScreen.entries[(screen.ordinal + step).mod(screens.size)])
+            change(layer.copy(screen = ArtScreen.entries[(screen.ordinal + step).mod(screens.size)]))
         })
-    ArtAmount("horizontal", R.string.asset_x, layer.x, 0f) { layer = layer.copy(x = it) }
-    ArtAmount("vertical", R.string.asset_y, layer.y, 0f) { layer = layer.copy(y = it) }
-    ArtAmount("scale", R.string.asset_scale, layer.scale, 0.05f) { layer = layer.copy(scale = it) }
-    SettingLine("save", stringResource(R.string.asset_save), SettingGlyph.Check, blocked = writing, onClick = {
+    SettingLine("surface", stringResource(R.string.asset_surface), SettingGlyph.Layout,
+        cycle = artCycle(ArtSurface.entries, layer.surface, { stringResource(it.label) }) {
+            change(layer.copy(surface = it, motion = if (layer.motion == ArtMotion.Burst &&
+                (it == ArtSurface.Card || it == ArtSurface.Page)) ArtMotion.Still else layer.motion))
+        })
+    val target = host.assets.targetGame
+    if (target != null || layer.game != null) {
+        SettingLine("game", stringResource(R.string.asset_game_visibility), SettingGlyph.Gamepad,
+            sub = target?.displayName, toggle = layer.game != null, onClick = {
+                change(layer.copy(game = if (layer.game == null) target?.preferenceKey else null))
+            })
+    }
+    val anchor = artAnchors.indexOfFirst { it.x == layer.x && it.y == layer.y }.takeIf { it >= 0 } ?: 0
+    SettingLine("anchor", stringResource(R.string.asset_anchor), SettingGlyph.Grid,
+        cycle = artCycle(artAnchors, artAnchors[anchor], { stringResource(it.label) }) {
+            change(layer.copy(x = it.x, y = it.y))
+        })
+    ArtAmount("horizontal", R.string.asset_x, layer.x, 0f) { change(layer.copy(x = it)) }
+    ArtAmount("vertical", R.string.asset_y, layer.y, 0f) { change(layer.copy(y = it)) }
+    ArtAmount("scale", R.string.asset_scale, layer.scale, 0.05f) { change(layer.copy(scale = it)) }
+    val layerOrder = layer.order
+    SettingLine("order", stringResource(R.string.asset_layer_order), SettingGlyph.Layout,
+        cycle = CardCycle(layerOrder.toString(), layerOrder + 50, 0) { delta ->
+            change(layer.copy(order = (layerOrder + delta).coerceIn(-50, 50)))
+        })
+    SettingLine("motion", stringResource(R.string.asset_motion), SettingGlyph.Motion,
+        cycle = artCycle(ArtMotion.entries.filter {
+            (asset.ext != "obj" || it != ArtMotion.Snow && it != ArtMotion.Burst) &&
+                (it != ArtMotion.Burst || layer.surface == ArtSurface.Background || layer.surface == ArtSurface.Foreground)
+        },
+            layer.motion, { stringResource(it.label) }) {
+            change(layer.copy(motion = it))
+            replay++
+        })
+    if (layer.motion != ArtMotion.Still) {
+        SettingLine("duration", stringResource(R.string.asset_duration), SettingGlyph.Clock,
+            cycle = CardCycle("${layer.duration} ms", layer.duration / 100, 0) { delta ->
+                change(layer.copy(duration = (layer.duration + delta * 100).coerceIn(200, 3000)))
+            })
+        if (layer.motion == ArtMotion.Snow || layer.motion == ArtMotion.Burst) {
+            SettingLine("particles", stringResource(R.string.asset_intensity), SettingGlyph.Magic,
+                cycle = CardCycle(layer.intensity.toString(), layer.intensity, 0) { delta ->
+                    change(layer.copy(intensity = (layer.intensity + delta).coerceIn(2, 32)))
+                })
+        }
+        SettingLine("preview-animation", stringResource(R.string.asset_preview_motion), SettingGlyph.Eye, onClick = { replay++ })
+    }
+    SettingLine("undo", stringResource(R.string.asset_undo), SettingGlyph.Refresh, blocked = undo.isEmpty(), onClick = {
+        val last = undo.removeLastOrNull() ?: return@SettingLine
+        redo.add(layer)
+        layer = last
+    })
+    SettingLine("redo", stringResource(R.string.asset_redo), SettingGlyph.Refresh, blocked = redo.isEmpty(), onClick = {
+        val next = redo.removeLastOrNull() ?: return@SettingLine
+        undo.add(layer)
+        layer = next
+    })
+    fun save(done: () -> Unit) {
         val current = layer
         writing = true
         scope.launch {
-            if (store.put(current, bitmap)) back() else Notices.error(failed)
-            writing = false
+            try {
+                if (store.put(current)) done() else Notices.error(failed)
+            } finally {
+                writing = false
+            }
         }
-    })
+    }
+    SettingLine("save", stringResource(R.string.asset_save), SettingGlyph.Check, blocked = writing, onClick = { save(back) })
+    SettingLine("show-in-library", stringResource(R.string.asset_save_and_preview), SettingGlyph.Eye,
+        blocked = writing, onClick = { save(host.leave) })
     if (existing) SettingLine("remove", stringResource(R.string.asset_remove), SettingGlyph.Trash, blocked = writing, onClick = {
         writing = true
         scope.launch {
@@ -311,12 +494,12 @@ private fun AssetThumbnail(image: ArtImage, modifier: Modifier) {
 }
 
 @Composable
-private fun AssetPage(page: Int, count: Int, set: (Int) -> Unit) {
-    val pages = (count + PAGE_SIZE - 1) / PAGE_SIZE
+internal fun AssetPage(page: Int, count: Int, set: (Int) -> Unit) {
+    val pages = (count + ASSET_PAGE_SIZE - 1) / ASSET_PAGE_SIZE
     if (pages <= 1) return
     val labels = remember(pages) { List(pages) { "${it + 1} / $pages" } }
     SettingLine("page", stringResource(R.string.asset_page), SettingGlyph.List, first = true,
-        cycle = CardCycle(labels[page], page, 0) { set((page + it).mod(pages)) })
+        cycle = CardCycle(labels[page.coerceIn(labels.indices)], page, 0) { set((page + it).mod(pages)) })
 }
 
 @Composable
@@ -330,36 +513,61 @@ private fun ArtAmount(id: String, label: Int, value: Float, minimum: Float, set:
 }
 
 @Composable
-private fun assetTheme(): String {
+internal fun assetTheme(): String {
     val mix by ThemeStore.mix.collectAsStateWithLifecycle()
     return ThemeArtStore.backdrop(mix)
 }
 
-private enum class ArtDestination(val label: Int) {
+internal enum class ArtDestination(val label: Int) {
     Cover(R.string.studio_tab_cover), Banner(R.string.studio_tab_banner), Logo(R.string.studio_tab_logo),
     Spine(R.string.studio_tab_spine),
 }
 
-private fun applyArt(host: SettingsHost, rom: Rom, image: ArtImage, destination: ArtDestination): Boolean {
+internal fun applyArt(host: SettingsHost, rom: Rom, bitmap: Bitmap, destination: ArtDestination): Boolean {
     val context = host.context
-    val bitmap = image.bitmap()
-    return try {
-        if (destination == ArtDestination.Spine) return saveSpine(context, rom, bitmap)
-        val file = File(context.filesDir, "art/game-asset-${UUID.randomUUID()}.webp")
-        if (!saveArtworkBitmap(file, bitmap, 100)) return false
-        val url = android.net.Uri.fromFile(file).toString()
-        when (destination) {
-            ArtDestination.Cover -> ArtworkStore(context).choose(rom, url)
-            ArtDestination.Banner -> GameArt.chooseHero(context, rom, url)
-            ArtDestination.Logo -> GameArt.chooseLogo(context, rom, url)
-            ArtDestination.Spine -> Unit
-        }
-        true
-    } finally {
-        bitmap.recycle()
+    if (destination == ArtDestination.Spine) return saveSpine(context, rom, bitmap)
+    val file = File(context.filesDir, "art/game-asset-${UUID.randomUUID()}.webp")
+    if (!saveArtworkBitmap(file, bitmap, 100)) return false
+    val url = android.net.Uri.fromFile(file).toString()
+    when (destination) {
+        ArtDestination.Cover -> ArtworkStore(context).choose(rom, url)
+        ArtDestination.Banner -> GameArt.chooseHero(context, rom, url)
+        ArtDestination.Logo -> GameArt.chooseLogo(context, rom, url)
+        ArtDestination.Spine -> Unit
     }
+    return true
+}
+
+@Composable
+private fun <T> artCycle(items: List<T>, selected: T, label: @Composable (T) -> String, set: (T) -> Unit): CardCycle {
+    val index = items.indexOf(selected).coerceAtLeast(0)
+    val labels = items.map { label(it) }
+    return CardCycle(labels[index], index, items.size, labels) { set(items[(index + it).mod(items.size)]) }
+}
+
+private data class ArtAnchor(val label: Int, val x: Float, val y: Float)
+private val artAnchors = listOf(
+    ArtAnchor(R.string.asset_center, 0.5f, 0.5f), ArtAnchor(R.string.asset_top_left, 0.15f, 0.15f),
+    ArtAnchor(R.string.asset_top_right, 0.85f, 0.15f), ArtAnchor(R.string.asset_bottom_left, 0.15f, 0.85f),
+    ArtAnchor(R.string.asset_bottom_right, 0.85f, 0.85f),
+)
+
+private val ArtSurface.label get() = when (this) {
+    ArtSurface.Background -> R.string.asset_background
+    ArtSurface.Foreground -> R.string.asset_foreground
+    ArtSurface.Page -> R.string.page_open
+    ArtSurface.Card -> R.string.asset_card
+}
+
+private val ArtMotion.label get() = when (this) {
+    ArtMotion.Still -> R.string.asset_still
+    ArtMotion.Float -> R.string.asset_float
+    ArtMotion.Spin -> R.string.asset_spin
+    ArtMotion.Snow -> R.string.asset_snow
+    ArtMotion.Burst -> R.string.asset_burst
+    ArtMotion.Appear -> R.string.asset_appear
 }
 
 private val ArtImage.label get() = id.substringAfter('#', "").ifEmpty { id.substringAfterLast('/') }
 private val ArtScreen.label get() = if (this == ArtScreen.Main) R.string.asset_main_screen else R.string.asset_panel_screen
-private const val PAGE_SIZE = 8
+internal const val ASSET_PAGE_SIZE = 8

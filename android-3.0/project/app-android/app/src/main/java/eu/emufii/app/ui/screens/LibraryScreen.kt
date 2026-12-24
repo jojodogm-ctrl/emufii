@@ -237,6 +237,9 @@ import eu.emufii.app.ui.wallpaper.LibraryWallpaper
 import eu.emufii.app.ui.wallpaper.SingleScreenWallpaper
 import eu.emufii.app.ui.wallpaper.ThemeArtBackdrop
 import eu.emufii.app.theme.ArtScreen
+import eu.emufii.app.theme.ArtSurface
+import eu.emufii.app.ui.wallpaper.ArtScene
+import eu.emufii.app.ui.wallpaper.LocalArtScene
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -960,57 +963,65 @@ internal fun LibraryScreen(
     }
     NavShortcut(NavKey.Start, enabled = pagePressed && pageEdit.hold != null, priority = 2) { }
 
+    val artScene = rememberArtScene(
+        hovered, settled, browseDirection, active,
+        canBurst = active && !fingerDown && !appsOpen && !pageOpen && !gameOpen,
+    )
     if (dual && ui.hasEntries) {
         DualPanel(backdrop = false, active = active) {
-            PanelCarousel(
-                ui = ui,
-                index = index,
-                art = staged,
-                onSelect = select,
-                onActivate = pressAt,
-                onPress = menuAt,
-                gameOpen = gameOpen,
-                launchShade = physicalLaunch.keepsPanelShade,
-                gamePrepared = heldCard[0] == null && preparedCard != null,
-                gameCard = {
-                    if (card != null && cardActions != null) {
-                        GameCardFaces(card.first, cardPage, enabled = gameOpen, cardActions, card.second)
-                    }
-                },
-                appsOpen = appsOpen,
-                appsShelf = appsShelf,
-                appTabs = appTabs,
-                onApps = { openMenu = null; showApps(!appsOpen) },
-                onOpenApp = launchApp,
-                onAppMenu = openAppMenu,
-                appMenuOpen = appMenuOpen,
-                appCard = {
-                    val app = menuApp[0]
-                    if (app != null && appActions != null) AppMenuFace(app, appsShelf.favoritesOnly, enabled = appMenuOpen, appActions)
-                },
-                onDismiss = { if (appMenuOpen) appMenuOpen = false else if (openMenu is OpenMenu.Game) cardOutside() else openMenu = null },
-                onClearSearch = state::closeSearch,
-                zoom = {
-                    zoomed?.let { rom -> eu.emufii.app.ui.screens.library.ShelfZoom(rom, panelAnchor, zoomOpen, closeZoom, zoomClosed, { zoomPlay(rom) }, holdForZoom) }
-                },
-                onAnchor = { panelAnchor = it },
-                optionsHint = panelOptionsHint,
-                moving = moving,
-                hold = holdForZoom,
-                zoomActive = zoomed != null,
-                page = homePage,
-                pageOpen = pageOpen,
-                landOn = leftPile,
-                onPage = openPage,
-                pageCursor = pageCursor,
-                pageEdit = pageEdit,
-                pageActions = pageActions,
-            )
+            CompositionLocalProvider(LocalArtScene provides artScene) {
+                PanelCarousel(
+                    ui = ui,
+                    index = index,
+                    art = staged,
+                    onSelect = select,
+                    onActivate = pressAt,
+                    onPress = menuAt,
+                    gameOpen = gameOpen,
+                    launchShade = physicalLaunch.keepsPanelShade,
+                    gamePrepared = heldCard[0] == null && preparedCard != null,
+                    gameCard = {
+                        if (card != null && cardActions != null) {
+                            LibraryCardArt(ArtScreen.Panel, card.first, gameOpen) {
+                                GameCardFaces(card.first, cardPage, enabled = gameOpen, cardActions, card.second)
+                            }
+                        }
+                    },
+                    appsOpen = appsOpen,
+                    appsShelf = appsShelf,
+                    appTabs = appTabs,
+                    onApps = { openMenu = null; showApps(!appsOpen) },
+                    onOpenApp = launchApp,
+                    onAppMenu = openAppMenu,
+                    appMenuOpen = appMenuOpen,
+                    appCard = {
+                        val app = menuApp[0]
+                        if (app != null && appActions != null) AppMenuFace(app, appsShelf.favoritesOnly, enabled = appMenuOpen, appActions)
+                    },
+                    onDismiss = { if (appMenuOpen) appMenuOpen = false else if (openMenu is OpenMenu.Game) cardOutside() else openMenu = null },
+                    onClearSearch = state::closeSearch,
+                    zoom = {
+                        zoomed?.let { rom -> eu.emufii.app.ui.screens.library.ShelfZoom(rom, panelAnchor, zoomOpen, closeZoom, zoomClosed, { zoomPlay(rom) }, holdForZoom) }
+                    },
+                    onAnchor = { panelAnchor = it },
+                    optionsHint = panelOptionsHint,
+                    moving = moving,
+                    hold = holdForZoom,
+                    zoomActive = zoomed != null,
+                    page = homePage,
+                    pageOpen = pageOpen,
+                    landOn = leftPile,
+                    onPage = openPage,
+                    pageCursor = pageCursor,
+                    pageEdit = pageEdit,
+                    pageActions = pageActions,
+                )
+            }
         }
     }
 
     SharedTransitionLayout(Modifier.fillMaxSize()) {
-    CompositionLocalProvider(LocalSharedMotion provides this, LocalCardRom provides ui.selected?.libraryKey) {
+    CompositionLocalProvider(LocalSharedMotion provides this, LocalCardRom provides ui.selected?.libraryKey, LocalArtScene provides artScene) {
     Box(Modifier.fillMaxSize()) {
         val page = LocalShellPadding.current
         val dir = LocalLayoutDirection.current
@@ -1146,6 +1157,8 @@ internal fun LibraryScreen(
             }
         }
 
+        ThemeArtBackdrop(ArtScreen.Main, ArtSurface.Foreground, Modifier.matchParentSize())
+
         if (!dual) {
             GameCardSheet(
                 open = gameOpen,
@@ -1156,7 +1169,9 @@ internal fun LibraryScreen(
                 carousel = ui.layout == LibraryLayout.CAROUSEL,
             ) {
                 if (card != null && cardActions != null) {
-                    GameCardFaces(card.first, cardPage, enabled = gameOpen, cardActions, card.second)
+                    LibraryCardArt(ArtScreen.Main, card.first, gameOpen) {
+                        GameCardFaces(card.first, cardPage, enabled = gameOpen, cardActions, card.second)
+                    }
                 }
             }
         }
@@ -1197,6 +1212,37 @@ internal fun LibraryScreen(
         }
     }
     }
+    }
+}
+
+@Composable
+private fun rememberArtScene(
+    hovered: Rom?, settled: Rom?, browseDirection: Int, active: Boolean, canBurst: Boolean,
+): ArtScene {
+    val game = settled?.preferenceKey
+    var previous by remember { mutableStateOf(game) }
+    var direction by remember { mutableIntStateOf(browseDirection) }
+    var revision by remember { mutableIntStateOf(0) }
+    LaunchedEffect(game, canBurst) {
+        if (canBurst && game != null && previous != null && game != previous) {
+            direction = browseDirection
+            revision++
+        }
+        previous = game
+    }
+    return ArtScene(hovered?.preferenceKey, revision, direction, active)
+}
+
+@Composable
+private fun LibraryCardArt(
+    screen: ArtScreen, rom: Rom, open: Boolean,
+    body: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    Box(Modifier.fillMaxWidth()) {
+        Column(content = body)
+        if (open) CompositionLocalProvider(LocalArtScene provides LocalArtScene.current.copy(visible = true)) {
+            ThemeArtBackdrop(screen, ArtSurface.Card, Modifier.matchParentSize(), rom.preferenceKey)
+        }
     }
 }
 
@@ -1797,6 +1843,7 @@ private fun PanelCarousel(
             modifier = if (out) Modifier.layerBackdrop(sheet) else Modifier,
         )
 
+        ThemeArtBackdrop(ArtScreen.Panel, ArtSurface.Foreground, Modifier.matchParentSize())
         if (overlay || veiled || launchShade) Box(
             Modifier
                 .fillMaxSize()

@@ -122,6 +122,14 @@ internal enum class SettingsFace(val parent: SettingsFace?, val lazy: Boolean = 
     AssetUse(AssetImages),
     AssetPlace(AssetUse),
     AssetEditLayer(AssetGames),
+    AssetBank(AssetGames),
+    AssetBankItem(AssetBank),
+    AssetBankPlace(AssetBankItem),
+    AssetBankGame(AssetBankItem, lazy = true),
+    AssetBankGameArt(AssetBankGame),
+    AssetBankGamePlace(AssetBankGameArt),
+    AssetArtworks(AssetGroups),
+    AssetDump(AssetBank),
     ThemeDelete(ThemeDetail),
     ThemePublish(ThemeDetail);
 

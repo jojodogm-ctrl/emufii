@@ -159,7 +159,7 @@ internal fun ThemesFace(host: SettingsHost, back: () -> Unit) {
         )
     }
     SettingLine(
-        id = "game-assets", label = stringResource(R.string.asset_title), glyph = SettingGlyph.Image,
+        id = "game-assets", label = stringResource(R.string.asset_workshop), glyph = SettingGlyph.Image,
         opens = SettingsFace.AssetGames,
     )
     Caption(stringResource(R.string.themes_group_mix))
