@@ -36,6 +36,8 @@ An unavailable or older service leaves local game names, bundled compatibility, 
 
 [`index.json`](index.json) records the digests of the compressed files, the unpacked JSON, each pinned upstream input and the original queries used for structured Wikidata. The matching [packaged notice](../../app-android/app/src/main/assets/licenses/GameData-NOTICES.txt) accompanies these extracts. Retain the notice and relevant licence texts when redistributing data.
 
+When regenerating the snapshot, apply `inputs.corrections` after the pinned inputs. Merge `compat` fields into the exact key’s compatibility row and insert the `meta` record in key order with that same key.
+
 | Data | Source and changes | Terms |
 | --- | --- | --- |
 | DS, DSi, 3DS and PSP product codes and titles, NES, SNES and N64 CRC32 keys | [No-Intro records in libretro-database](https://github.com/libretro/libretro-database/tree/78e7c2022fae3416dd02092ebe3c8b317f389998/metadat/no-intro), by No-Intro and the Libretro contributors. Selected identifiers, normalized punctuation, release tags and regions. | Adapted extracts under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). See the [libretro-database licence at this revision](https://raw.githubusercontent.com/libretro/libretro-database/78e7c2022fae3416dd02092ebe3c8b317f389998/LICENSE) and [No-Intro data terms](https://datomatic.no-intro.org/terms.html). |

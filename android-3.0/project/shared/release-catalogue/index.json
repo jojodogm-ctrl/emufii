@@ -1850,6 +1850,25 @@
     "localJsonSha256LF": {
       "coordinator/compat.json": "5727c627c276ee648cd49890fe76df95c73f49a968e294ccdfdea6cb24bcf7c4",
       "coordinator/meta.json": "7c54ee7a71acf6548b14b9399f73a294c142a37e846472b51842f307a23e4225"
+    },
+    "corrections": {
+      "switch:010028600EBDA000": {
+        "sources": [
+          "https://en-americas-support.nintendo.com/app/answers/detail/a_id/54526/",
+          "https://www.nintendo.com/us/store/products/super-mario-3d-world-bowser-s-fury-us/"
+        ],
+        "compat": {
+          "rating": "perfect",
+          "note": "For 2–4 players, choose Super Mario 3D World, then press R on the world map and select Local Wireless Play."
+        },
+        "meta": {
+          "name": "Super Mario™ 3D World + Bowser’s Fury",
+          "genre_en": "platformer",
+          "released": "2021-02-12",
+          "summary_en": "Rescue the Sprixie Kingdom in Super Mario 3D World or team up with Bowser Jr. to explore Lake Lapcat in Bowser’s Fury. Super Mario 3D World supports local wireless co-op for 2–4 players.",
+          "source": "Nintendo"
+        }
+      }
     }
   }
 }
