@@ -170,6 +170,8 @@ import eu.emufii.app.ui.screens.library.rememberGameCardMultiplayer
 import eu.emufii.app.secondscreen.PanelLent
 import eu.emufii.app.secondscreen.appDisplayId
 import eu.emufii.app.secondscreen.panelDisplayId
+import eu.emufii.app.theme.ThemeArtStore
+import eu.emufii.app.theme.ThemeStore
 import eu.emufii.app.ui.dual.PanelStage
 import eu.emufii.app.ui.screens.library.openApp
 import eu.emufii.app.ui.screens.library.openAppInfo
@@ -227,8 +229,6 @@ import eu.emufii.app.ui.wallpaper.LibraryWallpaper
 import eu.emufii.app.ui.wallpaper.SingleScreenWallpaper
 import eu.emufii.app.ui.wallpaper.ThemeArtBackdrop
 import eu.emufii.app.theme.ArtScreen
-import eu.emufii.app.theme.ThemeArtStore
-import eu.emufii.app.theme.ThemeStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
