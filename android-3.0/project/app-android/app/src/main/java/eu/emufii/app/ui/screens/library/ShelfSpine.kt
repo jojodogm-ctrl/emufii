@@ -131,7 +131,7 @@ private suspend fun loadSpineImage(context: Context, model: Any, size: Int): Bit
 }
 
 private fun Rom.spineDesign(tone: Int?) =
-    SpineDesign(shelfModel(console), console.label.uppercase(Locale.ROOT), displayName, tone, FACE_PX)
+    SpineDesign(shelfModel(console), console.shortLabel.uppercase(Locale.ROOT), displayName, tone, FACE_PX)
 
 private fun ownSpine(url: String): Bitmap? =
     Uri.parse(url).takeIf { it.scheme == "file" }?.path?.let(::File)?.takeIf(File::isFile)?.let { BitmapFactory.decodeFile(it.path) }
