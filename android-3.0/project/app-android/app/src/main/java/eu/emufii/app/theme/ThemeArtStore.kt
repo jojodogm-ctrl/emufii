@@ -179,7 +179,7 @@ internal class ThemeArtStore private constructor(private val context: Context) {
             val current = state.value
             val next = current.layers.toMutableList()
             for (layer in changes) {
-                if (current.asset(layer.asset) == null || current.asset(layer.asset)?.ext == "wav") return@withLock false
+                if (current.asset(layer.asset) == null || (current.asset(layer.asset)?.ext == "wav" && layer.asset != layer.sound)) return@withLock false
                 if (layer.sound != null && current.asset(layer.sound)?.ext != "wav") return@withLock false
                 if (layer.target != null && current.layers.none { it.id == layer.target && it.id != layer.id }) return@withLock false
                 val index = next.indexOfFirst { it.id == layer.id }

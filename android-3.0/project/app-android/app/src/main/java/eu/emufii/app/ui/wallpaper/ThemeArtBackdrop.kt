@@ -1,6 +1,16 @@
 package eu.emufii.app.ui.wallpaper
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import eu.emufii.app.ui.screens.settings.SettingGlyph
+import eu.emufii.app.ui.screens.settings.SettingGlyphIcon
+import eu.emufii.app.ui.theme.accentUi
+import eu.emufii.app.ui.theme.onAccentUi
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
@@ -77,14 +87,18 @@ internal fun ArtScenePreview(layers: List<Pair<ThemeArtLayer, File>>, modifier: 
     val project by ThemeArtStore.get(context).project.collectAsStateWithLifecycle()
     val items = layers.map { it.first }
     val actors = items.associate { it.id to key(it.id) { remember { Actor() } } }
-    BoxWithConstraints(modifier.fillMaxSize().clipToBounds()) {
+    val origin = remember { SceneFrame() }
+    BoxWithConstraints(modifier.fillMaxSize().clipToBounds().onGloballyPositioned {
+        origin.start = it.positionInRoot()
+        origin.size = it.size
+    }) {
         val width = maxWidth
         val height = maxHeight
         if (width.value <= 0f || height.value <= 0f) return@BoxWithConstraints
         for ((layer, file) in layers) key(layer.id) {
             val side = minOf(width, height) * layer.scale
             val actor = actors.getValue(layer.id)
-            val action = playLayer(layer, actor, actors, items, preview, animate, editing, width / height, silent)
+            val action = playLayer(layer, actor, actors, items, preview, animate, editing, width / height, silent, origin)
             val frame = if (layer.fill) Modifier.fillMaxSize() else Modifier
                 .offset(width * layer.x - side / 2, height * layer.y - side / 2).size(side)
             val ticks = project.asset(layer.asset)?.ticks.orEmpty()
@@ -95,6 +109,11 @@ internal fun ArtScenePreview(layers: List<Pair<ThemeArtLayer, File>>, modifier: 
                 }
             }
             when {
+                file.extension == "wav" -> {
+                    if (editing && preview == 0) Box(frame.background(accentUi(), CircleShape), contentAlignment = Alignment.Center) {
+                        SettingGlyphIcon(SettingGlyph.Sound, onAccentUi(), size = side * 0.6f)
+                    }
+                }
                 effects.isNotEmpty() && effects.all { it == ArtMotion.Snow || it == ArtMotion.Burst } -> Unit
                 file.extension == "obj" -> {
                     if (layer.steps.isEmpty() && layer.motion == ArtMotion.Spin) ModelArt(file, frame, phase = { actor.progress })

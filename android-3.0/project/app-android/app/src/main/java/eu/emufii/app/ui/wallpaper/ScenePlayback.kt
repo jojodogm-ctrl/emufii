@@ -16,6 +16,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -45,18 +48,36 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
 
+internal class SceneFrame {
+    var start = Offset.Zero
+    var size = IntSize.Zero
+
+    fun contains(layer: ThemeArtLayer, press: Offset): Boolean {
+        val center = start + Offset(layer.x * size.width, layer.y * size.height)
+        val radius = minOf(size.width, size.height) * layer.scale / 2
+        return radius > 0 && (press - center).getDistance() <= radius
+    }
+}
+
 internal class SceneInput {
+    var down = Offset.Zero
     var point by mutableStateOf(Offset.Unspecified)
     var presses by mutableIntStateOf(0)
 }
 
-internal fun Modifier.sceneInput(input: SceneInput) = pointerInput(input) {
-    awaitPointerEventScope {
-        while (true) {
-            val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull() ?: continue
-            if (change.pressed && size.width > 0 && size.height > 0) {
-                input.point = Offset(change.position.x / size.width, change.position.y / size.height)
-                if (!change.previousPressed) input.presses++
+internal fun Modifier.sceneInput(input: SceneInput) = composed {
+    val frame = remember { SceneFrame() }
+    onGloballyPositioned { frame.start = it.positionInRoot() }.pointerInput(input) {
+        awaitPointerEventScope {
+            while (true) {
+                val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull() ?: continue
+                if (change.pressed && size.width > 0 && size.height > 0) {
+                    input.point = Offset(change.position.x / size.width, change.position.y / size.height)
+                    if (!change.previousPressed) {
+                        input.down = frame.start + change.position
+                        input.presses++
+                    }
+                }
             }
         }
     }
@@ -148,7 +169,7 @@ private fun ThemeArtLayer.position(actor: Actor, input: SceneInput): Offset {
 @Composable
 internal fun playLayer(
     layer: ThemeArtLayer, actor: Actor, actors: Map<String, Actor>, layers: List<ThemeArtLayer>,
-    preview: Int, animate: Boolean, editing: Boolean, aspect: Float, silent: Boolean,
+    preview: Int, animate: Boolean, editing: Boolean, aspect: Float, silent: Boolean, frame: SceneFrame,
 ): Modifier {
     val scene = LocalArtScene.current
     val input = scene.input
@@ -218,7 +239,7 @@ internal fun playLayer(
             }
             ArtTrigger.Touch -> if (press != consumed[1]) {
                 consumed[1] = press
-                run()
+                if (layer.asset != layer.sound || frame.contains(layer, input.down)) run()
             }
             ArtTrigger.Idle -> {
                 delay(layer.condition.coerceAtLeast(1) * 1000L)
