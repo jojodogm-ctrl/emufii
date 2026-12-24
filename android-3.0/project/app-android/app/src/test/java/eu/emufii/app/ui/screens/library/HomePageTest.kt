@@ -120,7 +120,6 @@ class HomePageTest {
         val page = page("top" to 6, "a" to 3, "b" to 3, "c" to 3, "d" to 3)
         assertEquals("top | b a | c d", page.moved("a", NavDir.Right)?.told())
         assertEquals("a | top | b c | d", page.moved("a", NavDir.Left)?.told())
-        // Under itself, in its own column, the others closing up behind it.
         assertEquals("top | b c | a d", page.moved("a", NavDir.Down)?.told())
         assertEquals("top | a d | b c", page.moved("d", NavDir.Up)?.told())
         assertEquals("a b | top | c d", page.moved("top", NavDir.Down)?.told())

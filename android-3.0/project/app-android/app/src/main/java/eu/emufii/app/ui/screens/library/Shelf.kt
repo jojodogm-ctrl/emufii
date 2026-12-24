@@ -519,7 +519,6 @@ private fun ShelfCover(
     }
 }
 
-/** Grown to [scale] from its foot, and fitted into what the row's start leaves of its slot. */
 private fun Modifier.standing(edge: () -> ShelfEdge, scale: () -> Float): Modifier = graphicsLayer {
     transformOrigin = TransformOrigin(0.5f, 1f)
     val fit = edge()
@@ -529,7 +528,6 @@ private fun Modifier.standing(edge: () -> ShelfEdge, scale: () -> Float): Modifi
     scaleY = g
 }
 
-/** An app among the games: its medal, on the floor the cases stand on. */
 @Composable
 private fun AppCover(
     app: LauncherApp,

@@ -23,14 +23,12 @@ object PileFronts {
 
     fun of(pile: String): String? = _fronts.value[pile]
 
-    /** Null goes back to the first game of the pile's row. */
     @Synchronized
     fun set(pile: String, game: String?) {
         _fronts.value = if (game == null) _fronts.value - pile else _fronts.value + (pile to game)
         prefs?.edit { if (game == null) remove(pile) else putString(pile, game) }
     }
 
-    /** The game kept under [from] goes by [to] from now on. */
     @Synchronized
     fun adopt(from: String, to: String) {
         for ((pile, game) in _fronts.value) if (game == from) set(pile, to)

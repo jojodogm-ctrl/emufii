@@ -18,7 +18,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import eu.emufii.app.ui.theme.accentUi
 
-/** A value along a track, 0 to 1, filled from [zero] to [at]: a finger slides its thumb, or taps where it goes. */
 @Composable
 internal fun SlideTrack(at: Float, modifier: Modifier = Modifier, zero: Float = 0f, enabled: Boolean = true, onSlide: (Float) -> Unit) {
     val slide by rememberUpdatedState(onSlide)

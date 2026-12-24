@@ -88,7 +88,6 @@ private fun NamePlate(stop: NavTarget, name: String, leaving: Boolean, modifier:
     val ring = ThemeRegistry.active.cursor
     Layout(
         content = {
-            // Too small to blur anything: it wears nearly all of its ink instead.
             GlassPane(null, NAME_INK) {
                 Text(
                     name,
@@ -129,15 +128,10 @@ private fun NamePlate(stop: NavTarget, name: String, leaving: Boolean, modifier:
 
 internal enum class NameSide { Left, Top, Right, Bottom }
 
-/** Which side of the plate points at the icon, and how far along that side. */
 internal data class NameBeak(val side: NameSide, val along: Float)
 
 internal data class NameSpot(val at: Offset, val beak: NameBeak)
 
-/**
- * Where a [plate] stands in [room] to name the icon that lies in [around]: past its [bar] when it has one, on the side with
- * the room; else under it, or over it at the foot. Held [margin] inside, its beak still on the icon's middle.
- */
 internal fun nameSpot(around: Rect, bar: Rect?, plate: Size, room: Size, margin: Float): NameSpot {
     fun held(at: Float, length: Float, most: Float) = at.coerceIn(margin, maxOf(margin, most - margin - length))
     if (bar != null) {

@@ -104,7 +104,6 @@ internal sealed interface PageBlock {
         override fun spanning(span: Int) = copy(span = span)
     }
 
-    /** The device's other apps, the ones opened last first, each as a medal. */
     data class Apps(
         override val id: String,
         override val span: Int = HomePage.COLUMNS,
@@ -114,7 +113,6 @@ internal sealed interface PageBlock {
         override fun spanning(span: Int) = copy(span = span)
     }
 
-    /** One of them on its own, by its component. */
     data class App(
         override val id: String,
         val app: String,
@@ -137,7 +135,6 @@ internal sealed interface PageBlock {
 
         fun holds(page: String): Boolean = pages.isEmpty() || page in pages
 
-        /** With the key to [page], one of [all], put in or taken out: the last one left stays. */
         fun toggled(page: String, all: List<String>): Shortcuts {
             val held = pages.ifEmpty { all }
             val next = if (page in held) held - page else held + page
@@ -146,7 +143,6 @@ internal sealed interface PageBlock {
     }
 }
 
-/** Where a block stands: on its [line], from the column [at], [wide] columns of the page's. */
 internal data class PageSlot(val block: PageBlock, val line: Int, val at: Float, val wide: Float)
 
 /**
@@ -203,7 +199,6 @@ internal data class HomePage(val blocks: List<PageBlock>) {
     fun changed(id: String, change: (PageBlock) -> PageBlock): HomePage =
         HomePage(blocks.map { if (it.id == id) change(it) else it })
 
-    /** The page with [block] behind the one [after] names, or at its end without it; null when the page is full. */
     fun plus(block: PageBlock, after: String? = null): HomePage? {
         if (blocks.size >= BLOCKS_MAX) return null
         val behind = blocks.indexOfFirst { it.id == after }
@@ -213,7 +208,6 @@ internal data class HomePage(val blocks: List<PageBlock>) {
 
     fun without(id: String): HomePage = HomePage(blocks.filter { it.id != id })
 
-    /** The page once [pile] is no more: a block that stood nothing else goes with it. */
     fun without(pile: PileId): HomePage = HomePage(
         blocks.mapNotNull { block ->
             when {
@@ -224,7 +218,6 @@ internal data class HomePage(val blocks: List<PageBlock>) {
         }
     )
 
-    /** An id no block of the page has. */
     fun newId(): String = generateSequence(blocks.size) { it + 1 }.map { "block-$it" }.first { id -> blocks.none { it.id == id } }
 
     /**
@@ -245,7 +238,6 @@ internal data class HomePage(val blocks: List<PageBlock>) {
         }.minWithOrNull(compareBy({ it.lines }, { it.aside }, { it.length }, { it.far }))?.page
     }
 
-    /** Block [id] in the place [other] has, which makes room for it. */
     fun movedTo(id: String, other: String): HomePage? =
         put(blocks.indexOfFirst { it.id == id }, blocks.indexOfFirst { it.id == other })
 

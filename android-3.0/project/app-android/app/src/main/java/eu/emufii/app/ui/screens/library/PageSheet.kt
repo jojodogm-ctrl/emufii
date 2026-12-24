@@ -172,7 +172,6 @@ internal class PageCursor {
     }
 }
 
-/** The pad's keys that mean something on the page. */
 internal val PageKeys = arrayOf(NavKey.X, NavKey.Y, NavKey.Select, NavKey.R3)
 
 internal fun pageKey(key: NavKey, page: HomePage, cursor: PageCursor, edit: PageEdit, actions: PageActions) {
@@ -248,7 +247,6 @@ private fun PageFace(
 ) {
     val apps = rememberPageApps()
     val arranged = edit.page ?: page
-    // A block with nothing to show stands only while the page is arranged.
     val slots = remember(arranged, ui.rows, ui.piles, ui.shown, apps, edit.on) { arranged.slots { edit.on || it.holds(ui, apps) } }
     val first = remember(slots, landOn, ui.piles) { landingBlock(slots, landOn, ui.piles) }
     // The block the cursor was last on: where it comes back once a card over the page has closed.
@@ -291,7 +289,6 @@ private fun PageFace(
     }
 }
 
-/** Nothing stands on the page: it says what it is for, and holds the way to start it. */
 @Composable
 private fun EmptyPage(stops: PageStops, modifier: Modifier, onAdd: () -> Unit) {
     val ink = MaterialTheme.colorScheme.onSurface
@@ -311,7 +308,6 @@ private fun EmptyPage(stops: PageStops, modifier: Modifier, onAdd: () -> Unit) {
 
 private val PagePanel?.aboutBlock: Boolean get() = this == PagePanel.Look || this is PagePanel.Shows && !fresh
 
-/** Keeps the block in hand in sight with its tools, wherever it is sent and whatever is sent before it. */
 @Composable
 private fun KeepInSight(edit: PageEdit, slots: List<PageSlot>, heights: List<Dp>, scroll: ScrollState) {
     val slot = slots.firstOrNull { it.block.id == edit.at } ?: return
@@ -327,7 +323,6 @@ private fun KeepInSight(edit: PageEdit, slots: List<PageSlot>, heights: List<Dp>
     }
 }
 
-/** What the page is made of may have gone: an empty pile, a pinned game no longer there. */
 private fun PageBlock.holds(ui: LibraryUiState, apps: List<LauncherApp>): Boolean = when (this) {
     is PageBlock.Piles -> piles.isEmpty() || ui.piles.any { it.id in piles }
     is PageBlock.Shelf -> !ui.rows[source].isNullOrEmpty()
@@ -337,11 +332,9 @@ private fun PageBlock.holds(ui: LibraryUiState, apps: List<LauncherApp>): Boolea
     is PageBlock.Shortcuts -> tabs(EmufiiOnline.enabled.value).isNotEmpty()
 }
 
-/** Emufii's pages the block has a key to, in the rail's order: those played online go with Emufii Online. */
 private fun PageBlock.Shortcuts.tabs(online: Boolean): List<ShellTab> =
     RAIL_TABS.filter { it != ShellTab.Library && (online || !it.online) && holds(it.name) }
 
-/** The block whose title says how many are playing online: the folders', else a shelf of the games played online. */
 private fun onlineBlock(slots: List<PageSlot>): String? {
     val shows = slots.filter { slot ->
         val block = slot.block
@@ -354,7 +347,6 @@ private fun onlineBlock(slots: List<PageSlot>): String? {
     return (shows.firstOrNull { it.block is PageBlock.Piles } ?: shows.firstOrNull())?.block?.id
 }
 
-/** How tall a block stands at its own look. */
 private fun PageBlock.height(): Dp {
     val case = CASE * look.size
     val body = when (this) {
@@ -405,7 +397,6 @@ private val LocalPageStops = compositionLocalOf<PageStops?> { null }
 @OptIn(ExperimentalFoundationApi::class)
 private val LocalBlockBring = compositionLocalOf<BringIntoViewRequester?> { null }
 
-/** The device's apps, the ones opened from Emufii last first. */
 @Composable
 private fun rememberPageApps(): List<LauncherApp> {
     val context = LocalContext.current
@@ -468,7 +459,6 @@ private fun ResetKey(stop: Boolean, edit: PageEdit, onReset: () -> Unit) {
     }, glyph = SettingGlyph.Refresh, stop = stop)
 }
 
-/** A block while the page is arranged: one stop, which A takes up and sets down, and which the arrows move once held. */
 private class BlockOwner(private val edit: PageEdit) : NavOwner() {
     /** Nothing of the page lies over it: Up would leave for the screen above. */
     var top = false
@@ -493,7 +483,6 @@ private sealed interface PileSlot {
     }
 }
 
-/** What a block is called, over it and in the panel that sets its look. */
 @Composable
 internal fun blockName(block: PageBlock, ui: LibraryUiState, apps: List<LauncherApp>): String = when (block) {
     is PageBlock.Piles -> if (block.piles.size == 1) pileName(block.piles[0], ui.folders) else stringResource(R.string.page_block_folders)
@@ -525,7 +514,6 @@ private fun PageBlockFace(
         when (block) {
             is PageBlock.Piles -> if (!block.alone) PilesRow(block, ui, landOn, apps, actions)
             else Fitted(block, { height -> pileFace(pile, height) * (1f + PILE_LEAN * 2f) }, TILE_SIDE * 2) {
-                // Its name is the block's.
                 PilesRow(it.looking(it.look.copy(names = false)) as PageBlock.Piles, ui, landOn, apps, actions, titled = block.look.names)
             }
             is PageBlock.Shelf -> {
@@ -572,7 +560,6 @@ private fun MedalRow(apps: List<LauncherApp>, block: PageBlock, actions: PageAct
     called = if (block.look.names) null else { app -> app.label },
 ) { app, _, drawn, _ -> MedalTile(app, CASE * block.look.size * MEDAL_SHARE, drawn) { actions.app(app) } }
 
-/** Emufii's own pages, each on a round key with its name under it: they shrink rather than leave one out of the block. */
 @Composable
 private fun KeyRow(block: PageBlock.Shortcuts, actions: PageActions) {
     val online by EmufiiOnline.enabled.collectAsStateWithLifecycle()
@@ -622,7 +609,6 @@ private fun KeyRow(block: PageBlock.Shortcuts, actions: PageActions) {
 private fun PilesRow(block: PageBlock.Piles, ui: LibraryUiState, landOn: PileId?, apps: List<LauncherApp>, actions: PageActions, titled: Boolean = false) {
     val named = block.piles
     val piles = if (named.isEmpty()) ui.piles else named.mapNotNull { id -> ui.piles.firstOrNull { it.id == id } }
-    // The row of every pile ends on the apps' shelf, which opens in the home row as a pile does.
     val slots = remember(piles, named.isEmpty(), apps.isEmpty()) {
         piles.map<Pile, PileSlot> { PileSlot.Of(it) } + listOfNotNull(PileSlot.Apps.takeIf { named.isEmpty() && apps.isNotEmpty() })
     }
@@ -725,7 +711,6 @@ private fun BlockTitle(title: String, count: Int?, under: String?, one: Boolean,
     }
 }
 
-/** How many are playing the busiest of the player's games online, on a dark pill: a finger goes to the open rooms. */
 @Composable
 private fun OnlinePill(now: OnlineNow, onOpen: () -> Unit) {
     val ink = toolInk()
@@ -752,7 +737,6 @@ private fun OnlinePill(now: OnlineNow, onOpen: () -> Unit) {
     }
 }
 
-/** The name under a tile. [lit], the cursor on it, it stands on a pill, which takes no more room than the bare name. */
 @Composable
 private fun TileName(name: String, width: Dp, count: Int? = null, lit: Boolean = false, small: Boolean = false) {
     val on by animateFloatAsState(if (lit) 1f else 0f, tween(LIT_MS), label = "name-lit")
@@ -790,7 +774,6 @@ private fun TileName(name: String, width: Dp, count: Int? = null, lit: Boolean =
     }
 }
 
-/** What the cursor is on stands a little taller, from its foot. */
 @Composable
 private fun Modifier.risen(lit: Boolean): Modifier {
     val up = animateFloatAsState(if (lit) 1f else 0f, tween(LIT_MS), label = "tile-lit")
@@ -833,7 +816,6 @@ private fun <T : Any> TileRow(
     onUnder: (T?) -> Unit = {},
     named: Boolean = false,
     called: ((T) -> String)? = null,
-    // One thing on its own stands in the middle of its block.
     centred: Boolean = block.alone,
     tile: @Composable (T, Int, Modifier, Boolean) -> Unit,
 ) {
@@ -845,7 +827,6 @@ private fun <T : Any> TileRow(
     val owner = rememberListNavOwner(
         state, tiles.size, index, onSelect = { at = it }, onActivate = { tiles.getOrNull(index)?.let(onOpen) }, margin = ROW_MARGIN,
         rests = false,
-        // Up off the page's first line is the way back to the games, as Down off their row came here.
         hold = { dir -> dir == NavDir.Up && block.id in stops.top && run { stops.close(); true } },
     )
     val here = owner.focused
@@ -880,7 +861,6 @@ private fun <T : Any> TileRow(
     }
 }
 
-/** Cut by its plate's edge the row fades into it, and an arrow says there is more that way. */
 @Composable
 private fun Modifier.rowEdges(state: LazyListState): Modifier {
     val ink = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
@@ -909,7 +889,6 @@ private fun Modifier.rowEdges(state: LazyListState): Modifier {
         }
 }
 
-/** A pile: its front case whole, the others leaning out behind it, and its name with how many games it holds. */
 @Composable
 private fun PileTile(pile: Pile, folders: List<GameFolder>, look: BlockLook, drawn: Modifier, lit: Boolean, onOpen: () -> Unit) {
     val height = CASE * look.size
@@ -953,7 +932,6 @@ private fun PileTile(pile: Pile, folders: List<GameFolder>, look: BlockLook, dra
     }
 }
 
-/** How wide the front of [pile] stands, its case [height] tall. */
 private fun pileFace(pile: Pile?, height: Dp): Dp = pile?.front?.let { caseWidth(it, height * shelfScale(it)) } ?: (height * 0.72f)
 
 /** How a case behind a pile's front one stands, in shares of the front one's size. */
@@ -1152,7 +1130,6 @@ private val CASE_CORNER = 3.dp
 private const val PILE_RISE = 0.09f
 private const val PILE_LEAN = 0.12f
 private const val MEDAL_SHARE = 0.86f
-/** A round key beside a case of its block's size. */
 private const val KEY_SHARE = 0.6f
 private val KEY_NAME_ROOM = 70.dp
 private val KEY_NAME_SMALL = 58.dp

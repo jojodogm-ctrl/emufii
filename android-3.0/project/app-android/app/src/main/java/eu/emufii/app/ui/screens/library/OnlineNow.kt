@@ -20,10 +20,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-/** The player's game the most people are in a room for right now, and how many they are. */
 internal data class OnlineNow(val rom: Rom, val players: Int)
 
-/** Everyone in [rooms] counted by the game [gameOf] finds for each, and the busiest one: the first listed between equals. */
 internal fun <T : Any> busiest(rooms: List<OpenSession>, gameOf: (OpenSession) -> T?): Pair<T, Int>? {
     val players = LinkedHashMap<T, Int>()
     for (room in rooms) {
@@ -34,7 +32,6 @@ internal fun <T : Any> busiest(rooms: List<OpenSession>, gameOf: (OpenSession) -
     return players.maxByOrNull { it.value }?.toPair()
 }
 
-/** Asked again while the page is [live] on screen, never behind a game. */
 @Composable
 internal fun rememberOnlineNow(live: Boolean, games: List<Rom>): OnlineNow? {
     val online by EmufiiOnline.enabled.collectAsStateWithLifecycle()

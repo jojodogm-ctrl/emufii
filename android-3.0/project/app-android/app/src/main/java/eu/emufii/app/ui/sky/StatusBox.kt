@@ -392,7 +392,6 @@ private val WIFI_RADII = floatArrayOf(5.2f, 9.4f, 13.6f)
 
 val STATUS_BOX_HEIGHT = 36.dp
 
-/** Where the status box ends under the window's top, beside a rail. */
 @Composable
 internal fun statusBoxFoot(): Dp =
     (StatusSpot.topPadding ?: if (docked(STATUS)) safePadding().calculateTopPadding() else railMargin()) + STATUS_BOX_HEIGHT

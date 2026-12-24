@@ -83,7 +83,6 @@ import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
 import eu.emufii.app.ui.theme.accentUi
 import kotlinx.coroutines.delay
 
-/** What stands at the end of a panel's line. */
 private enum class LineEnd { None, More, Chosen, Ticked, Unticked }
 
 private class PanelLine(
@@ -97,10 +96,6 @@ private class PanelLine(
     val face: (@Composable () -> Unit)? = null,
 )
 
-/**
- * The panel open over the page, at its end or, with [start], at its start: one glass, on which one panel takes the
- * place of the one it was opened from. The cursor stays on it until it closes, on two screens too.
- */
 @Composable
 internal fun BoxScope.PageSide(edit: PageEdit, ui: LibraryUiState, apps: List<LauncherApp>, onOpen: (PileId) -> Unit, start: Boolean, narrow: Boolean, live: Boolean, gutter: Dp) {
     val open = edit.panel
@@ -281,7 +276,6 @@ private fun KindLines(edit: PageEdit, live: Boolean) {
     PanelLines(stringResource(R.string.page_add), stringResource(R.string.page_add_full).takeIf { edit.full }, lines, live)
 }
 
-/** The kind of a block drawn on a tile: a row of spines, a pile, a case, a coin, a round key. */
 @Composable
 private fun KindMark(kind: BlockKind) {
     val accent = accentUi()
@@ -306,7 +300,6 @@ private fun KindMark(kind: BlockKind) {
     }
 }
 
-/** The thing a block of the panel's kind can show, and the block it makes in place of the one given. */
 private class Choice(val line: Any, val name: String, val count: Int?, val taken: Boolean, val face: @Composable () -> Unit, val block: (PageBlock?, String) -> PageBlock)
 
 @Composable
@@ -366,7 +359,6 @@ private fun ShowsLines(panel: PagePanel.Shows, edit: PageEdit, ui: LibraryUiStat
             }
         }
     }
-    // A block of folders or of shortcuts shows as many as are ticked; any other shows one thing.
     val several = (panel.kind == BlockKind.Folder || panel.kind == BlockKind.Shortcuts) && !panel.fresh
     val lines = choices.map { choice ->
         PanelLine(
@@ -403,13 +395,11 @@ private fun ShowsLines(panel: PagePanel.Shows, edit: PageEdit, ui: LibraryUiStat
     PanelLines(kindName(panel.kind), stringResource(R.string.page_shows_ask), lines, live, at = choices.indexOfFirst { it.taken })
 }
 
-/** The pages a block can hold a key to. */
 private val KEYS = RAIL_TABS - ShellTab.Library
 
 @Composable
 private fun keyNames(block: PageBlock.Shortcuts): String = KEYS.filter { block.holds(it.name) }.map { stringResource(it.label) }.joinToString()
 
-/** A pile's own panel: what to do with it, and for a folder of the player's, what is in it. */
 @Composable
 private fun PileLines(id: PileId, edit: PageEdit, ui: LibraryUiState, onOpen: (PileId) -> Unit, live: Boolean) {
     val pile = ui.piles.firstOrNull { it.id == id }

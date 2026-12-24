@@ -69,7 +69,6 @@ internal data class LibraryUiState(
     val games: List<Rom> = emptyList(),
     /** How many of [games] open the home row for having been played last. */
     val recents: Int = 0,
-    /** [games] as the carousel stands them, the apps opened lately among the ones played last. */
     val row: List<ShelfEntry> = emptyList(),
     /** Every game the filters let through, whatever the tab or the search. */
     val shown: List<Rom> = emptyList(),

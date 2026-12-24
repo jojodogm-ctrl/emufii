@@ -137,11 +137,9 @@ internal fun visibleCursorTarget(): NavTarget? {
 private fun cursorTarget(view: View, layer: NavLayerState?, wide: Boolean): NavTarget? =
     visibleCursorTarget()?.takeIf { !it.drawsOwnCursor && it.drawnIn(view, layer, wide) }
 
-/** Whether the overlay of [layer] in [view] is the one that draws over this stop. */
 internal fun NavTarget.drawnIn(view: View, layer: NavLayerState?, wide: Boolean): Boolean =
     this.layer.composedIn === view && (this.layer === layer || wide && !this.layer.ringed)
 
-/** How thick this stop's ring is, [share] of it as the theme says. */
 internal fun NavTarget.band(size: Size, share: Float, density: Density): Float = with(density) {
     val least = ringWidth.toPx()
     (share * size.minDimension).coerceIn(least, maxOf(least, ringMax.toPx()))

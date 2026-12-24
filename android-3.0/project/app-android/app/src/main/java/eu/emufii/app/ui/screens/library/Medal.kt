@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** An app's box, for what never had one: its icon on a coin, [size] across with the edge that shows on its right. */
 @Composable
 internal fun Medal(icon: ImageBitmap?, size: Dp, modifier: Modifier = Modifier, shadow: Boolean = true) {
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
@@ -44,7 +43,6 @@ internal fun Medal(icon: ImageBitmap?, size: Dp, modifier: Modifier = Modifier, 
     }
 }
 
-/** The dark at the foot of what stands on a plate, reaching [spread] past its sides. */
 internal fun Modifier.footShadow(spread: Dp = 5.dp): Modifier = drawWithCache {
     val reach = size.width / 2f + spread.toPx()
     val foot = Offset(size.width / 2f, size.height)

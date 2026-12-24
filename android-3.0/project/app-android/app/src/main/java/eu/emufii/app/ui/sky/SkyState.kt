@@ -49,7 +49,6 @@ class SkyState {
     /** 0..1, how much of the cover wash shows; the shell sets it per page. */
     var artAlpha by mutableFloatStateOf(1f)
 
-    /** The home's picture, blurred ([HomePictureEffect]), and whether the page shown stands on it. */
     internal var picture by mutableStateOf<SoftPicture?>(null)
     var pictured by mutableStateOf(false)
 

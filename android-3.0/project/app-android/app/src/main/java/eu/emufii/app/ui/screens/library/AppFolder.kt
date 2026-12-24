@@ -136,7 +136,6 @@ internal object LauncherApps {
         if (fresh.map { it.component } != loaded.value?.map { it.component }) loaded.value = fresh
     }
 
-    /** One app alone, without waiting for the others; null once it is gone. */
     suspend fun find(context: Context, key: String, iconPx: Int): LauncherApp? {
         val component = android.content.ComponentName.unflattenFromString(key) ?: return null
         return launcherApps(context.applicationContext, iconPx, known, component).first.firstOrNull()

@@ -958,7 +958,6 @@ internal fun LibraryScreen(
     NavShortcut(*eu.emufii.app.ui.screens.library.PageKeys, enabled = pagePressed) {
         eu.emufii.app.ui.screens.library.pageKey(it, homePage, pageCursor, pageEdit, pageActions)
     }
-    // The rail stays shut under a block in hand.
     NavShortcut(NavKey.Start, enabled = pagePressed && pageEdit.hold != null, priority = 2) { }
 
     if (dual && ui.hasEntries) {
@@ -1461,7 +1460,6 @@ private fun SingleStage(
     }
 }
 
-/** As wide as it is given and [by] more, taken before its start. */
 private fun Modifier.reachingBack(by: Dp): Modifier = layout { measurable, constraints ->
     val extra = by.roundToPx()
     val wide = measurable.measure(constraints.copy(minWidth = 0, maxWidth = constraints.maxWidth + extra))
@@ -1506,7 +1504,6 @@ private val APPS_ICON_MIN = 56.dp
 /** How far the caption's plate sits inside its slot: the plate, not the slot, ends on the rail's foot. */
 private val CAPTION_INSET = 10.dp
 private val LOGO_PAD = 12.dp
-/** Between the logo at its lowest and the row's grown case. */
 private val LOGO_OVER_ROW = 12.dp
 /** The page's first blocks stand under the status box, which keeps its corner of the screen. */
 private val PAGE_UNDER_STATUS = 46.dp
@@ -1545,14 +1542,12 @@ private val KEYBOARD_GAP = 10.dp
 private val SEARCH_LIFT = 10.dp
 private val NOTCH_CLEAR = 4.dp
 
-/** Down off the row is the way to the page under it, Up to the apps over it. */
 private fun leaveRow(dir: eu.emufii.app.ui.nav.NavDir, onPage: () -> Unit, onApps: () -> Unit): Boolean = when (dir) {
     eu.emufii.app.ui.nav.NavDir.Down -> { onPage(); true }
     eu.emufii.app.ui.nav.NavDir.Up -> { onApps(); true }
     else -> false
 }
 
-/** What the row shows under its cursor: the open pile, or the games played last and then every other one. */
 @Composable
 private fun rowName(ui: LibraryUiState, index: Int): String {
     val pile = ui.tab.pile

@@ -239,7 +239,6 @@ fun NoticeHost(enabled: Boolean = true) {
 @Composable
 private fun notchAbove(): Boolean = !dualScreen() && !StatusSpot.hidden && LocalSkyLayout.current.hasRail
 
-/** Under the notch while it shows top-right on one screen, else at the pages' own margin. */
 @Composable
 private fun cornerTop(): Dp = if (notchAbove()) statusBoxFoot() + STACK_GAP else StatusSpot.topPadding ?: railMargin()
 

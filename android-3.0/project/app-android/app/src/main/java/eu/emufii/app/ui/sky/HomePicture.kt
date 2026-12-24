@@ -45,7 +45,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
-/** A blurred picture and how [light] it is over all, 0 to 1. */
 @Immutable
 internal class SoftPicture(val image: ImageBitmap, val light: Float)
 
@@ -127,7 +126,6 @@ internal fun evening(light: Float, night: Boolean): Float = when {
     else -> if (light >= DAY_LEAST) 0f else (DAY_LEAST - light) / (1f - light)
 }
 
-/** Keeps the sky's picture on [rom], the game the home shows; with none the last one stays. */
 @Composable
 internal fun HomePictureEffect(rom: Rom?) {
     val sky = LocalSky.current ?: return
@@ -144,7 +142,6 @@ internal fun HomePictureEffect(rom: Rom?) {
     }
 }
 
-/** The picture a page of menus wears here: none on OLED's black, nor where the theme hangs its own on [surface]. */
 @Composable
 internal fun homePicture(surface: String, picture: SoftPicture? = LocalSky.current?.picture): SoftPicture? {
     if (oledInk() || themeSurfacePaint(surface, LocalEmufiiDarkTheme.current) != null) return null
@@ -199,7 +196,6 @@ internal fun HomePictureVeil(modifier: Modifier = Modifier, shown: () -> Float =
     }
 }
 
-/** Where a page of menus stands in a window the sky does not reach: the [picture] recorded into [pane], or its own [room]. */
 @Composable
 internal fun MenuRoom(
     surface: String,
@@ -212,7 +208,6 @@ internal fun MenuRoom(
     HomePictureVeil()
 }
 
-/** How much of the picture the sky shows: whole on every page but the library, which paints its own. */
 @Composable
 internal fun skyPicture(): State<Float> {
     val sky = LocalSky.current

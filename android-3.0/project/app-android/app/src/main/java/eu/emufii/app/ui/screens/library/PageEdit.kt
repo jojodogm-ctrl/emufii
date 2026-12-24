@@ -44,7 +44,6 @@ import eu.emufii.app.ui.theme.accentUi
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
-/** What a block can be asked to show, the kinds the page adds. */
 internal enum class BlockKind { Shelf, Folder, Game, App, Shortcuts }
 
 internal val PageBlock.kind: BlockKind get() = when (this) {
@@ -55,31 +54,22 @@ internal val PageBlock.kind: BlockKind get() = when (this) {
     is PageBlock.Shortcuts -> BlockKind.Shortcuts
 }
 
-/** It stands one thing only, whatever the library holds. */
 internal val PageBlock.alone: Boolean get() = this is PageBlock.Game || this is PageBlock.App || this is PageBlock.Piles && piles.size == 1
 
-/** What stands at the page's side, over its blocks. */
 internal sealed interface PagePanel {
-    /** The look of the block in hand. */
     data object Look : PagePanel
 
-    /** The kinds of block there are to add. */
     data object Kinds : PagePanel
 
-    /** What a block of [kind] can show: the one in hand, or a [fresh] one. */
     data class Shows(val kind: BlockKind, val fresh: Boolean) : PagePanel
 
-    /** What a pile answers to, whether the page is arranged or not. */
     data class Pile(val pile: PileId) : PagePanel
 
-    /** The games one of which stands in front of [pile]. */
     data class Front(val pile: PileId) : PagePanel
 
-    /** The library's games, the ones in [folder] ticked. */
     data class Games(val folder: String) : PagePanel
 }
 
-/** How the block in hand answers the arrows: it goes where they point, or grows and shrinks. */
 internal enum class Hold { Move, Size }
 
 /**
@@ -87,20 +77,17 @@ internal enum class Hold { Move, Size }
  * stored once it is set down, and B gives the page back as it was.
  */
 internal class PageEdit(private val store: (HomePage) -> Unit) {
-    /** The page being arranged; null the rest of the time. */
     var page by mutableStateOf<HomePage?>(null)
         private set
 
     val on: Boolean get() = page != null
 
-    /** The block in hand: under the pad's cursor, or the last one touched. */
     var at by mutableStateOf<String?>(null)
         private set
 
     var hold by mutableStateOf<Hold?>(null)
         private set
 
-    /** Asked once to take the block in hand away: asked again, it goes. */
     var parting by mutableStateOf(false)
 
     private var panels by mutableStateOf(emptyList<PagePanel>())
@@ -108,17 +95,14 @@ internal class PageEdit(private val store: (HomePage) -> Unit) {
 
     val panel: PagePanel? get() = panels.lastOrNull()
 
-    /** The page's own tiles wait: it is being arranged, or a panel stands over it. */
     val open: Boolean get() = on || panels.isNotEmpty()
 
-    /** What the page's cursor lands afresh for. */
     val landing: Any get() = listOf(on, panel)
 
     val block: PageBlock? get() = page?.blocks?.firstOrNull { it.id == at }
 
     val full: Boolean get() = (page?.blocks?.size ?: 0) >= HomePage.BLOCKS_MAX
 
-    /** A folder to name, a new one without [folder], and what comes [then] of a new one. */
     class Naming(val folder: GameFolder?, val then: (GameFolder) -> Unit)
 
     var naming by mutableStateOf<Naming?>(null)
@@ -147,19 +131,16 @@ internal class PageEdit(private val store: (HomePage) -> Unit) {
         page = null
     }
 
-    /** One step back: out of a panel, then the block set down where it was, then the arranging over. */
     fun back() = when {
         panels.isNotEmpty() -> stack(panels.dropLast(1))
         hold != null -> letGo()
         else -> end()
     }
 
-    /** The pad's cursor came on block [id], or left it: behind a panel it stays in hand. */
     fun over(id: String, here: Boolean) {
         if (here) take(id) else if (at == id && panels.isEmpty() && hold == null) take(null)
     }
 
-    /** A finger on block [id], or on none: the place it goes to while another is moved. */
     fun touch(id: String?) {
         if (hold == Hold.Move && id != null) {
             page = at?.let { page?.movedTo(it, id) } ?: page
@@ -198,10 +179,8 @@ internal class PageEdit(private val store: (HomePage) -> Unit) {
         before = null
     }
 
-    /** A on the block in hand. */
     fun activate() = if (hold != null) drop() else grab(Hold.Move)
 
-    /** The arrows on the block in hand: true once it is held, whether or not it could go that way. */
     fun step(dir: NavDir): Boolean {
         val id = at ?: return false
         when (hold) {
@@ -219,7 +198,6 @@ internal class PageEdit(private val store: (HomePage) -> Unit) {
         return true
     }
 
-    /** A key of the pad besides the arrows, A and B, on the page being arranged. */
     fun press(key: NavKey) {
         if (!on || panels.isNotEmpty()) return
         when (key) {
@@ -236,10 +214,8 @@ internal class PageEdit(private val store: (HomePage) -> Unit) {
         panels = panels + panel
     }
 
-    /** Closes [panel] with those opened from it. */
     fun close(panel: PagePanel) = stack(panels.takeWhile { it != panel })
 
-    /** Asks first; once asked, the block goes and its neighbour comes in hand. */
     fun part() {
         val id = at ?: return
         val blocks = page?.blocks ?: return
@@ -260,7 +236,6 @@ internal class PageEdit(private val store: (HomePage) -> Unit) {
         store(next)
     }
 
-    /** The block [make] gives, behind the one in hand; it comes in hand in its place. False when the page is full. */
     fun add(make: (id: String) -> PageBlock): Boolean {
         val now = page ?: return false
         val block = make(now.newId())
@@ -272,7 +247,6 @@ internal class PageEdit(private val store: (HomePage) -> Unit) {
         return true
     }
 
-    /** What the block in hand shows, changed for what [make] gives in its place, back on its look. */
     fun show(make: (PageBlock) -> PageBlock) {
         val id = at ?: return
         change { page -> page.changed(id, make) }
@@ -386,7 +360,6 @@ private fun LookField(live: Boolean, onTurn: ((Int) -> Unit)?, onActivate: () ->
     )
 }
 
-/** [at] and [zero] along the track, 0 to 1: it fills from one to the other. */
 @Composable
 private fun LookSlider(
     label: String, value: String, at: Float, zero: Float, live: Boolean, onTurn: (Int) -> Unit, onSlide: (Float) -> Unit,

@@ -231,7 +231,6 @@ internal fun BannerPlayer(track: BedTrack?, playback: State<Soundtrack.NowPlayin
     }
 }
 
-/** The player with the panel to itself: a menu's glass over the home's picture, the page under it not being drawn. */
 @Composable
 private fun PlayerRoom() {
     val room = rememberLayerBackdrop()
@@ -245,7 +244,6 @@ private fun PlayerRoom() {
 
 private data class PlayerArt(val painter: Painter?, val tint: Color)
 
-/** The game's picture, gone into the glass before the caption is reached. */
 @Composable
 private fun PlayerArtwork(game: Rom?, active: Boolean, modifier: Modifier) {
     val context = LocalContext.current

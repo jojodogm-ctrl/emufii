@@ -67,7 +67,6 @@ internal fun FootLine(modifier: Modifier = Modifier, end: @Composable RowScope.(
     }
 }
 
-/** What stands over the line, on its one plate. */
 @Composable
 internal fun FootChip(label: String, count: Int? = null, onClick: (() -> Unit)? = null) {
     val ink = MaterialTheme.colorScheme.onSurface
@@ -85,7 +84,6 @@ internal fun FootChip(label: String, count: Int? = null, onClick: (() -> Unit)? 
     }
 }
 
-/** Where a key of the pad leads from here: [up] or down by its arrow, or the key [letter] names. */
 @Composable
 internal fun FootWay(label: String, up: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, letter: String? = null, word: Boolean = true) {
     val ink = MaterialTheme.colorScheme.onSurface

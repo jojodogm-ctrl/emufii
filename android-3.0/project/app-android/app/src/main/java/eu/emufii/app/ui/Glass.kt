@@ -68,22 +68,15 @@ val LocalOnGlass = compositionLocalOf { false }
 /** The least ink of a plate nothing is blurred behind in its own window: less where the window itself blurs what lies behind it. */
 internal val LocalBareFace = compositionLocalOf { FROST_FACE_BARE }
 
-/**
- * What wears the glass: a menu carries small type, a block of the page lets the picture through between its cases, the
- * rail and the status box are docked to the screen's edge.
- */
 enum class FrostKind { Menu, Block, Rail, Status }
 
-/** The ink a frosted plate wears over its pane, from its [top] to its [foot]. */
 @Immutable
 data class FrostFace(val top: Color, val foot: Color) {
-    /** Over a plate lying from [from] to [to], in the pixels of what draws it. */
     fun brush(from: Float = 0f, to: Float = Float.POSITIVE_INFINITY): Brush = Brush.verticalGradient(listOf(top, foot), startY = from, endY = to)
 
     internal fun atLeast(alpha: Float) = FrostFace(top.copy(alpha = maxOf(top.alpha, alpha)), foot.copy(alpha = maxOf(foot.alpha, alpha)))
 }
 
-/** The edge a plate catches the light with: a [hairline] all round and a brighter [light] along its top. */
 @Immutable
 data class Rim(val hairline: Color, val light: Color)
 
@@ -127,7 +120,6 @@ private fun frostInk(kind: FrostKind): FrostFace {
     }
 }
 
-/** A theme's plate ink, as light as frost makes it. */
 private fun Color.lit(k: Float) = Color((red * k).coerceAtMost(1f), (green * k).coerceAtMost(1f), (blue * k).coerceAtMost(1f))
 
 /** By value, so a plate composed again keeps the effect it already has. */
@@ -165,7 +157,6 @@ internal fun DrawScope.drawRim(rim: Rim, outline: Outline) {
     drawOutline(outline, rim.hairline, style = Stroke(RIM_LINE.toPx()))
 }
 
-/** [drawRim] over what the plate holds. */
 internal fun Modifier.frostRim(rim: Rim, shape: Shape): Modifier = drawWithCache {
     val outline = shape.createOutline(size, layoutDirection, this)
     onDrawWithContent {

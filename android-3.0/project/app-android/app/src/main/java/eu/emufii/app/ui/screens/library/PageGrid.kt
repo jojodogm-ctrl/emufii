@@ -77,7 +77,6 @@ private fun rememberSpot(slot: PageSlot, top: Dp, height: Dp): PageSpot {
     return remember { PageSpot(at, wide, down, tall) }
 }
 
-/** From one column's edge to the next one's, on a page [width] wide. */
 private fun Density.column(width: Int): Float = (width + BLOCK_GAP.toPx()) / HomePage.COLUMNS
 
 /** Placed without a layer: the glass of a block carried by one keeps the picture of where it was. */
@@ -88,13 +87,8 @@ private fun Modifier.standing(spot: PageSpot): Modifier = layout { measurable, c
     layout(block.width, block.height) { block.place((column * spot.at).roundToInt(), spot.top.roundToPx()) }
 }
 
-/** The top of each line of blocks as tall as [heights], then the page's foot. */
 internal fun lineTops(heights: List<Dp>): List<Dp> = heights.runningFold(0.dp) { top, height -> top + height + BLOCK_GAP }
 
-/**
- * The page's blocks, each where its slot stands it. Arranged, they glide to their new places over a grid of dots, and
- * the one in hand wears its handles and, across its foot, what the keys do to it.
- */
 @Composable
 internal fun PageGrid(
     slots: List<PageSlot>,
@@ -128,7 +122,6 @@ internal fun PageGrid(
     }
 }
 
-/** The dots a block lies over, as its own glass shows them: the page's, seen from where it stands. */
 @Composable
 internal fun Modifier.dotsUnder(spot: PageSpot): Modifier {
     val ink = dotInk()
@@ -155,7 +148,6 @@ private fun DrawScope.pageDots(ink: Color, from: Offset) {
     drawPoints(dots, PointMode.Points, ink, DOT.toPx(), StrokeCap.Round)
 }
 
-/** Round the block, and a handle on each of its corners. */
 private fun DrawScope.blockFrame(accent: Color) {
     fun ring(out: Dp, width: Dp, tint: Color) {
         val o = out.toPx()
@@ -178,7 +170,6 @@ private fun DrawScope.blockFrame(accent: Color) {
     }
 }
 
-/** What the keys do to the block in hand, a finger too, on a pill across its foot that stays inside the page. */
 @Composable
 private fun BlockTools(edit: PageEdit, pad: Boolean, spot: PageSpot) {
     LaunchedEffect(edit.parting, edit.at) {
@@ -241,7 +232,6 @@ private fun Tool(key: String?, label: String, tint: Color = toolInk(), onClick: 
     }
 }
 
-/** Two keys that turn a value either way, and its name. */
 @Composable
 private fun ToolTurn(less: String, more: String, label: String, onLess: () -> Unit, onMore: () -> Unit) {
     Row(Modifier.height(TouchTarget), verticalAlignment = Alignment.CenterVertically) {

@@ -454,7 +454,6 @@ internal inline fun stepDots(total: Int, position: Float, available: Float, draw
     }
 }
 
-/** One of several, once chosen. */
 @Composable
 internal fun Modifier.chosenPlate(shape: Shape, lift: Dp, pressed: Boolean = false): Modifier {
     val dark = LocalEmufiiDarkTheme.current
