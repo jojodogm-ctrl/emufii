@@ -566,6 +566,7 @@ internal fun LibraryScreen(
     var pageOpen by rememberSaveable { mutableStateOf(false) }
     var leftPile by remember { mutableStateOf<eu.emufii.app.ui.screens.library.PileId?>(null) }
     val pageCursor = remember { eu.emufii.app.ui.screens.library.PageCursor() }
+    val pageEdit = remember { eu.emufii.app.ui.screens.library.PageEdit() }
     if (pageOpen && (!stageLayout || !ui.hasEntries || ui.searchOpen)) pageOpen = false
     val homePage by eu.emufii.app.ui.screens.library.HomePages.page.collectAsStateWithLifecycle()
     val openPage = {
@@ -580,7 +581,8 @@ internal fun LibraryScreen(
     NavBack(enabled = ui.searchOpen) { state.closeSearch() }
     // The panel's page is no layer of its own: B and Y for it are answered here.
     NavBack(enabled = dual && pageOpen) { pageOpen = false }
-    NavShortcut(NavKey.Y, enabled = dual && pageOpen && openMenu == null) { pageCursor.rom?.let { openCard(it, CardPage.Main) } }
+    NavBack(enabled = dual && pageOpen && pageEdit.on) { pageEdit.back() }
+    NavShortcut(NavKey.Y, enabled = dual && pageOpen && openMenu == null) { if (!pageEdit.on) pageCursor.rom?.let { openCard(it, CardPage.Main) } }
     // A key nothing takes comes back from Android as a centre press, which opened what the page's cursor was on.
     NavShortcut(NavKey.R3, NavKey.L3, enabled = dual && pageOpen && openMenu == null) { }
     NavBack(enabled = dual && openMenu != null) { if (openMenu is OpenMenu.Game) cardBack() else openMenu = null }
@@ -815,7 +817,7 @@ internal fun LibraryScreen(
         if (step != 0) (index + step).takeIf { it in 0..ui.games.size }?.let(select)
     }
     // The panel's menu is not a layer of its own (the panel never takes keys): the cursor is sent to it.
-    if (dual) NavLanding(listOf(openMenu, zoomed != null, appMenuOpen, pageOpen))
+    if (dual) NavLanding(listOf(openMenu, zoomed != null, appMenuOpen, pageOpen, pageEdit.on, pageEdit.block))
 
     // The card keeps the game and its options while it folds away.
     if (requestedGame != null) heldCard[0] = requestedGame to multiplayer
@@ -887,6 +889,8 @@ internal fun LibraryScreen(
             showApps(true)
         },
         close = { pageOpen = false },
+        change = eu.emufii.app.ui.screens.library.HomePages::set,
+        reset = eu.emufii.app.ui.screens.library.HomePages::reset,
     )
 
     if (dual && ui.hasEntries) {
@@ -932,6 +936,7 @@ internal fun LibraryScreen(
                 landOn = leftPile,
                 onPage = openPage,
                 pageCursor = pageCursor,
+                pageEdit = pageEdit,
                 pageActions = pageActions,
             )
         }
@@ -1014,6 +1019,7 @@ internal fun LibraryScreen(
                 landOn = leftPile,
                 onPage = openPage,
                 pageCursor = pageCursor,
+                pageEdit = pageEdit,
                 pageActions = pageActions,
             )
 
@@ -1176,6 +1182,7 @@ private fun SingleStage(
     landOn: eu.emufii.app.ui.screens.library.PileId?,
     onPage: () -> Unit,
     pageCursor: eu.emufii.app.ui.screens.library.PageCursor,
+    pageEdit: eu.emufii.app.ui.screens.library.PageEdit,
     pageActions: eu.emufii.app.ui.screens.library.PageActions,
 ) {
     val layout = LocalSkyLayout.current
@@ -1341,6 +1348,7 @@ private fun SingleStage(
             landOn = landOn,
             apps = appTabs.all,
             cursor = pageCursor,
+            edit = pageEdit,
             actions = pageActions,
             padding = PaddingValues(
                 start = shell.calculateStartPadding(dir) + layout.gutter,
@@ -1527,6 +1535,7 @@ private fun PanelCarousel(
     landOn: eu.emufii.app.ui.screens.library.PileId?,
     onPage: () -> Unit,
     pageCursor: eu.emufii.app.ui.screens.library.PageCursor,
+    pageEdit: eu.emufii.app.ui.screens.library.PageEdit,
     pageActions: eu.emufii.app.ui.screens.library.PageActions,
 ) {
     // Another console, or the apps: the cases sink into the shelf, the next row rises from it. The old row is held until it is gone.
@@ -1652,6 +1661,7 @@ private fun PanelCarousel(
             landOn = landOn,
             apps = appTabs.all,
             cursor = pageCursor,
+            edit = pageEdit,
             actions = pageActions,
             padding = PaddingValues(start = 10.dp, top = eu.emufii.app.ui.sky.PANEL_STATUS_CLEAR, end = 10.dp, bottom = 10.dp),
             panel = true,
