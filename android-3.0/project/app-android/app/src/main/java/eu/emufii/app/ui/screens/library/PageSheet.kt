@@ -261,6 +261,15 @@ private fun PageFace(
     val online = rememberOnlineNow(live, ui.shown)
     val onlineAt = remember(slots) { onlineBlock(slots) }
     KeepInSight(edit, slots, heights, scroll)
+    // A line a frame: made at once, a whole page held back the first frame of its own rise.
+    val last = slots.lastOrNull()?.line ?: 0
+    var made by remember { mutableIntStateOf(0) }
+    LaunchedEffect(last) {
+        while (made < last) {
+            withFrameNanos { }
+            made++
+        }
+    }
     LaunchedEffect(edit.landed) {
         if (edit.landed) return@LaunchedEffect
         repeat(LANDING_FRAMES) { withFrameNanos { } }
@@ -272,7 +281,7 @@ private fun PageFace(
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 Box(Modifier.fillMaxSize().fadingScroll(scroll).padding(horizontal = gutter)) {
                     PageGrid(slots, heights, edit, pad, Modifier.heightIn(min = if (edit.on) room + TOOLS_ROOM else 0.dp)) { slot, spot ->
-                        PageBlockFace(slot, spot, ui, landOn, apps, actions, online.takeIf { !edit.on && slot.block.id == onlineAt })
+                        if (slot.line <= made || slot.block.id == landing) PageBlockFace(slot, spot, ui, landOn, apps, actions, online.takeIf { !edit.on && slot.block.id == onlineAt })
                     }
                 }
                 if (slots.isEmpty()) EmptyPage(stops, Modifier.align(Alignment.Center)) {
