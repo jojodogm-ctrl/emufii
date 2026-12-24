@@ -184,7 +184,8 @@ internal class InspectSession(private val main: Handler) {
 @Composable
 internal fun ManualBackHandler(session: InspectSession) {
     val close = { session.set("manual" to false) }
-    BackHandler(enabled = session.state.manual, onBack = close)
+    // The rear panel's window has no back dispatcher, and a BackHandler composed there throws: B reaches it by the pad's route.
+    if (androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current != null) BackHandler(enabled = session.state.manual, onBack = close)
     NavBack(enabled = session.state.manual, onBack = close)
 }
 
