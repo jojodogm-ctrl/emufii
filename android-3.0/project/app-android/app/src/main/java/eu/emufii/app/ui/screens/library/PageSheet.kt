@@ -224,8 +224,6 @@ internal fun PageSheet(
             NavBack(enabled = edit.open) { edit.back() }
             NavLanding(edit.landing)
             NavShortcut(*PageKeys) { pageKey(it, page, cursor, edit, actions) }
-            // A key nothing takes comes back from Android as a centre press, on the tile under the cursor.
-            NavShortcut(NavKey.L3, NavKey.Start, NavKey.L1, NavKey.R1, NavKey.L2, NavKey.R2) { }
             val pad = LocalInputModeManager.current.inputMode == InputMode.Keyboard
             PageFace(open, page, ui, landOn, cursor, edit, actions, area, padding, gutter, soft, pad, epoch)
         }

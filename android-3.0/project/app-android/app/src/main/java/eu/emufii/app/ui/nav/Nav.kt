@@ -828,6 +828,13 @@ object Nav {
     private var lastPostResult = false
     private val swallowUp = mutableSetOf<Int>()
 
+    /**
+     * When the last pad key no shortcut took went down. Android sends it again under the same time as another key, for
+     * most of them a centre press on what the cursor is on, and does not always mark it as a fallback. The one it
+     * sends for X only erases, which a text wants.
+     */
+    private var untaken = 0L
+
     /** Before any page handler: OS repeats, the held-direction timer, shortcuts, an unfocused layer. */
     internal fun pre(event: KeyEvent, view: View): Boolean {
         val stamp = event.stamp()
@@ -867,6 +874,10 @@ object Nav {
         val textTarget = current
         if (!synthetic && event.isFromSource(InputDevice.SOURCE_KEYBOARD) && textTarget?.onTextKey != null &&
             textTarget.within(top) && textTarget.usable && textTarget.onTextKey?.invoke(event) == true) {
+            swallowUp += code
+            return true
+        }
+        if (event.downTime == untaken && dir == null && navKeyOf(code) == null && code != KeyEvent.KEYCODE_DEL) {
             swallowUp += code
             return true
         }
@@ -914,7 +925,11 @@ object Nav {
         }
         val key = navKeyOf(code) ?: return false
         if ((key == NavKey.L1 || key == NavKey.R1) && shoulderDown(code, key, layer)) return true
-        val entry = shortcutFor(layer, key) ?: return false
+        val entry = shortcutFor(layer, key)
+        if (entry == null) {
+            untaken = event.downTime
+            return false
+        }
         swallowUp += code
         if (echo(key)) return true
         Sfx.click()

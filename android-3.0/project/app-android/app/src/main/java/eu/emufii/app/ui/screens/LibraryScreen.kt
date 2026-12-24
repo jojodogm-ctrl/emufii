@@ -919,8 +919,6 @@ internal fun LibraryScreen(
     NavShortcut(*eu.emufii.app.ui.screens.library.PageKeys, enabled = pagePressed) {
         eu.emufii.app.ui.screens.library.pageKey(it, homePage, pageCursor, pageEdit, pageActions)
     }
-    // A key nothing takes comes back from Android as a centre press, which opened what the page's cursor was on.
-    NavShortcut(NavKey.L3, NavKey.L1, NavKey.R1, NavKey.L2, NavKey.R2, enabled = pagePressed) { }
     // The rail stays shut under a block in hand.
     NavShortcut(NavKey.Start, enabled = pagePressed && pageEdit.hold != null, priority = 2) { }
 
