@@ -154,7 +154,7 @@ fun Modifier.plate(
         // On glass a plate is its own ink as a tint, its hairline and no shadow: blurred again, it showed the picture
         // its ground already shows.
         inner -> Modifier.background(own.copy(alpha = minOf(own.alpha, PLATE_ON_GLASS)))
-        else -> Modifier.frostFace(frost, shape, own)
+        else -> Modifier.frostFace(frost, shape, own, rim = floating)
     }
     return this
         .graphicsLayer {
@@ -175,7 +175,7 @@ fun Modifier.plate(
             }
         }
         .then(face)
-        .border(1.dp, edge, shape)
+        .then(if (frost != null && floating) Modifier else Modifier.border(1.dp, edge, shape))
 }
 
 private const val PRESS_SCALE_DROP = 0.03f

@@ -7,6 +7,7 @@ import eu.emufii.app.ui.PageArt
 import eu.emufii.app.ui.frost
 import eu.emufii.app.ui.frostPane
 import eu.emufii.app.ui.plateShadow
+import eu.emufii.app.ui.rimBrush
 import eu.emufii.app.ui.rowsIn
 import eu.emufii.app.ui.theme.themeColor
 
@@ -89,6 +90,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
@@ -256,6 +258,7 @@ internal fun CounterPlate(state: FinderState, onClose: () -> Unit, modifier: Mod
         val context = LocalContext.current
         val frost = frost()
         val fill = plateInk().let { if (frost == null) it else it.copy(alpha = frost.face) }
+        val rim = rimBrush(frost)
         BoxWithConstraints(Modifier.fillMaxSize()) {
             Box(
                 Modifier
@@ -294,6 +297,10 @@ internal fun CounterPlate(state: FinderState, onClose: () -> Unit, modifier: Mod
                                 .drawBehind {
                                     drawRect(fill)
                                     drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.04f), 1f to Color.Transparent, endY = 50.dp.toPx()))
+                                    if (rim != null) drawOutline(
+                                        GrowShape(k.grown, PILL_FROM.toPx(this), PLATE_CORNER, PILL_CORNER).createOutline(size, layoutDirection, this),
+                                        rim, style = Stroke(2.dp.toPx())
+                                    )
                                 }
                         )
                         CompositionLocalProvider(LocalNavHold provides hold, LocalOnGlass provides true) {

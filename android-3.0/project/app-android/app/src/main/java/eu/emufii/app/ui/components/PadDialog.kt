@@ -175,7 +175,7 @@ fun SkyDialogFrame(
         val blurred = remember(view) {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (view.parent as? DialogWindowProvider)?.window?.windowManager?.isCrossWindowBlurEnabled == true
         }
-        eu.emufii.app.ui.GlassPane(null, if (blurred) eu.emufii.app.ui.FROST_FACE else eu.emufii.app.ui.FROST_FACE_BARE) {
+        eu.emufii.app.ui.GlassPane(null, if (blurred) eu.emufii.app.ui.FROST_FACE_WINDOW else eu.emufii.app.ui.FROST_FACE_BARE) {
         eu.emufii.app.ui.ShadowsFollow({ motion.rowsLight }) {
         SkyPlate(
             lift = Lift.floating,

@@ -32,8 +32,10 @@ import com.mpds.online.DsView
 import eu.emufii.app.R
 import eu.emufii.app.settings.SettingsStore
 import eu.emufii.app.profile.ProfileStore
+import eu.emufii.app.ui.OnGlass
 import eu.emufii.app.ui.dual.LocalScreenMode
 import eu.emufii.app.ui.dual.ScreenMode
+import eu.emufii.app.ui.glass
 import eu.emufii.app.ui.nav.Nav
 import eu.emufii.app.ui.nav.NavRoot
 import eu.emufii.app.ui.notify.NoticeHost
@@ -215,15 +217,17 @@ internal fun DsPlayerScene(state: DsRuntimeUiState, controls: DsRuntimeControls)
                     page = DockPage.Controls
                 }
             } else if (state.menuOpen) {
-                DsPlayerDock(state, controls, page, wideDock, layout, onPage = { page = it },
-                    onTryLayout = {
-                        tryingLayout = true
-                        controls.action(DsRuntimeAction.Menu)
-                    })
+                OnGlass {
+                    DsPlayerDock(state, controls, page, wideDock, layout, onPage = { page = it },
+                        onTryLayout = {
+                            tryingLayout = true
+                            controls.action(DsRuntimeAction.Menu)
+                        })
+                }
             } else {
                 state.notice?.takeIf(String::isNotBlank)?.let { notice ->
-                    Surface(Modifier.align(Alignment.TopCenter).padding(top = 48.dp).widthIn(max = 440.dp),
-                        shape = MaterialTheme.shapes.medium) {
+                    Surface(Modifier.align(Alignment.TopCenter).padding(top = 48.dp).widthIn(max = 440.dp).glass(MaterialTheme.shapes.medium),
+                        color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface) {
                         Text(notice, Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                             style = MaterialTheme.typography.bodySmall)
                     }

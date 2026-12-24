@@ -1,5 +1,8 @@
 package eu.emufii.app.ui.screens.library
 
+import eu.emufii.app.ui.frost
+import eu.emufii.app.ui.frostFace
+import eu.emufii.app.ui.rimBrush
 import eu.emufii.app.ui.theme.themeColor
 
 import androidx.compose.animation.animateColorAsState
@@ -45,7 +48,6 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
@@ -76,9 +78,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
 import eu.emufii.app.R
 import eu.emufii.app.library.Console
 import eu.emufii.app.ui.Beat
@@ -94,7 +93,6 @@ import eu.emufii.app.ui.rememberAnimationsEnabled
 import eu.emufii.app.ui.sky.oledInk
 import eu.emufii.app.ui.tap
 import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
-import eu.emufii.app.ui.theme.Oled
 import eu.emufii.app.ui.theme.PillShape
 import eu.emufii.app.ui.theme.ShadowTone
 import eu.emufii.app.ui.theme.TouchTarget
@@ -247,16 +245,9 @@ private fun chipInk(): Color = when {
 
 @Composable
 internal fun Modifier.selectorRim(shape: Shape, strength: Float = 1f): Modifier {
-    val ink = MaterialTheme.colorScheme.onSurface
-    val oled = oledInk()
+    val edge = rimBrush(strength)
     return drawWithCache {
         val outline = shape.createOutline(size, layoutDirection, this)
-        val edge = if (oled) {
-            val hairline = Oled.hairline
-            SolidColor(hairline.copy(alpha = (hairline.alpha * strength).coerceAtMost(1f)))
-        } else Brush.verticalGradient(
-            listOf(ink.copy(alpha = 0.22f * strength), ink.copy(alpha = 0.07f * strength))
-        )
         val stroke = Stroke(1.dp.toPx() * strength)
         onDrawWithContent {
             drawContent()
@@ -266,20 +257,17 @@ internal fun Modifier.selectorRim(shape: Shape, strength: Float = 1f): Modifier 
 }
 
 @Composable
-internal fun Modifier.stripPlate(shape: Shape = StripFloor, backdrop: Backdrop? = null, rim: Boolean = false): Modifier {
+internal fun Modifier.stripPlate(shape: Shape = StripFloor): Modifier {
     val oled = oledInk()
     val fill = stripFloor()
     val surface = eu.emufii.app.ui.theme.themeSurfacePaint(eu.emufii.app.ui.theme.SurfaceNames.STRIP)
+    val frost = frost(eu.emufii.app.ui.theme.SurfaceNames.STRIP)
     val lifted = if (oled) this else this.shadow(STRIP_LIFT, shape, clip = false, ambientColor = ShadowTone.ambient, spotColor = ShadowTone.spot)
-    val plate = if (backdrop != null && !oled) lifted.drawBackdrop(
-        backdrop = backdrop, shape = { shape }, effects = { blur(12.dp.toPx()) }, highlight = null, shadow = null
-    ) else lifted
-    val face = if (backdrop != null && !oled) fill.copy(alpha = 0.74f) else fill
-    val framed = if (oled || rim) plate.selectorRim(shape) else plate
-    return framed.drawWithCache {
+    if (frost != null) return lifted.frostFace(frost, shape, fill)
+    return (if (oled) lifted.selectorRim(shape) else lifted).drawWithCache {
         val outline = shape.createOutline(size, layoutDirection, this)
         onDrawBehind {
-            drawOutline(outline, face)
+            drawOutline(outline, fill)
             surface?.draw(this, outline)
         }
     }
@@ -306,7 +294,6 @@ internal fun ConsoleStripTabs(
     peek: Dp = 14.dp,
     away: Boolean = false,
     apps: AppTabs? = null,
-    backdrop: Backdrop? = null,
 ) {
     val tabs = remember(consoles, total, favorites, order) { tabEntries(consoles, total, favorites, order) }
     val here = animateFloatAsState(if (away) 0f else 1f, beat(STRIP_SWAP_MS), label = "strip-here")
@@ -327,7 +314,7 @@ internal fun ConsoleStripTabs(
     // Where LB and RB together grow the order card from.
     BoxWithConstraints(modifier.height(TouchTarget).onGloballyPositioned { ConsoleOrder.strip = it.boundsInRoot() }) {
         val showBumpers = maxWidth >= 192.dp && (tabs.size > 1 || activeApps != null)
-        Box(Modifier.matchParentSize().stripPlate(ConsoleFloor, backdrop, rim = true))
+        Box(Modifier.matchParentSize().stripPlate(ConsoleFloor))
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (showBumpers) {
                 StripBumper(true, tabs[(selectedIndex - 1 + tabs.size) % tabs.size], activeApps, onSelect)
@@ -580,7 +567,7 @@ internal fun StripOptions(pad: Boolean, onClick: () -> Unit, modifier: Modifier 
  * way [down] to the page when the row is every game; the apps' shelf while they show.
  */
 @Composable
-internal fun StripPage(label: String, count: Int?, backdrop: Backdrop, onClick: () -> Unit, modifier: Modifier = Modifier, down: Boolean = true) {
+internal fun StripPage(label: String, count: Int?, onClick: () -> Unit, modifier: Modifier = Modifier, down: Boolean = true) {
     val ink = MaterialTheme.colorScheme.onSurface
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
@@ -593,7 +580,7 @@ internal fun StripPage(label: String, count: Int?, backdrop: Backdrop, onClick: 
                 scaleX = s
                 scaleY = s
             }
-            .stripPlate(StripFloor, backdrop)
+            .stripPlate(StripFloor)
             .focusProperties { canFocus = false }
             .tap(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
             .padding(horizontal = 15.dp),

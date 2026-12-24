@@ -1,8 +1,5 @@
 package eu.emufii.app.ui
 
-import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
@@ -255,7 +252,7 @@ fun Modifier.grownPlate(
     whole: () -> Boolean = { false },
     elevation: Dp = 22.dp,
     intoRound: Boolean = false,
-    backdrop: Backdrop? = null,
+    frost: Frost? = null,
     spill: Boolean = false,
     paint: DrawScope.(RoundRect) -> Unit = {},
 ): Modifier {
@@ -277,7 +274,7 @@ fun Modifier.grownPlate(
             clip = false
             plateShadow(a, elevation)
         }
-        .then(if (backdrop == null) Modifier else Modifier
+        .then(if (frost?.pane == null) Modifier else Modifier
             .drawBehind {
                 if (!spill || g() >= 1f) return@drawBehind
                 val r = GrownShape(g(), from(), at, corner, round()).round(size, this)
@@ -285,10 +282,7 @@ fun Modifier.grownPlate(
                     drawRoundRect(fill, Offset(r.left, r.top), Size(r.width, r.height), CornerRadius(r.topLeftCornerRadius.x))
                 }
             }
-            .drawBackdrop(
-                backdrop = backdrop, shape = { GrownShape(g(), from(), at, corner, round()) },
-                effects = { blur(10.dp.toPx()) }, highlight = null, shadow = null,
-            ))
+            .frostPane(frost) { GrownShape(g(), from(), at, corner, round()) })
         .drawBehind {
             val r = GrownShape(g(), from(), at, corner, round()).round(size, this)
             drawRoundRect(fill, Offset(r.left, r.top), Size(r.width, r.height), CornerRadius(r.topLeftCornerRadius.x))

@@ -16,10 +16,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -30,7 +33,9 @@ import eu.emufii.app.ui.LocalGlassPane
 import eu.emufii.app.ui.OnGlass
 import eu.emufii.app.ui.PopupClock
 import eu.emufii.app.ui.frost
+import eu.emufii.app.ui.frostOver
 import eu.emufii.app.ui.grownPlate
+import eu.emufii.app.ui.rimBrush
 import eu.emufii.app.ui.screens.library.plateInk
 import eu.emufii.app.ui.sky.friends.PLATE_WIDTH
 import eu.emufii.app.ui.sky.friends.touchOnly
@@ -103,20 +108,17 @@ internal fun Modifier.grownRailPlate(
     intoRound: Boolean = false,
     satin: Boolean = false,
 ): Modifier {
-    val frost = if (satin) null else frost()
-    val backdrop = if (satin) LocalGlassPane.current else frost?.pane
-    val opacity = when {
-        frost != null -> frost.face
-        !satin -> 1f
-        backdrop == null -> 0.85f
-        else -> 0.74f
-    }
+    val pane = LocalGlassPane.current
+    val frost = if (satin) frostOver(pane, if (pane == null) 0.85f else 0.74f) else frost()
+    val opacity = frost?.face ?: 1f
     val fill = plateInk().copy(alpha = opacity)
+    val rim = rimBrush(frost)
     val surface = themeSurfacePaint(if (satin) SurfaceNames.RAIL else SurfaceNames.CARD)
     return grownPlate(clock, anchor, RAIL_CORNER, fill, ghosted,
-        elevation = if (satin) 0.dp else 22.dp, intoRound = intoRound, backdrop = backdrop, spill = !satin) { r ->
+        elevation = if (satin) 0.dp else 22.dp, intoRound = intoRound, frost = frost, spill = !satin) { r ->
         surface?.draw(this, alpha = opacity)
         drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.035f), 1f to Color.Transparent, startY = r.top, endY = r.top + 40.dp.toPx()))
+        if (rim != null) drawRoundRect(rim, Offset(r.left, r.top), Size(r.width, r.height), r.topLeftCornerRadius, style = Stroke(2.dp.toPx()))
     }
 }
 

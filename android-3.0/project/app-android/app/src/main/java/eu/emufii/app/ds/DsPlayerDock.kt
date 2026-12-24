@@ -45,11 +45,13 @@ import coil3.compose.AsyncImage
 import eu.emufii.app.R
 import eu.emufii.app.artwork.rememberHeroArt
 import eu.emufii.app.library.Console
+import eu.emufii.app.ui.FROST_FACE
+import eu.emufii.app.ui.FROST_FACE_BARE
 import eu.emufii.app.ui.components.drawChevronGlyph
+import eu.emufii.app.ui.glass
 import eu.emufii.app.ui.screens.library.CoverArt
 import eu.emufii.app.ui.screens.library.PopupTokens
 import eu.emufii.app.ui.screens.library.plateInk
-import eu.emufii.app.ui.screens.library.plateRim
 import eu.emufii.app.ui.screens.library.wellInk
 import eu.emufii.app.ui.screens.settings.SettingGlyph
 import eu.emufii.app.ui.screens.settings.SettingGlyphIcon
@@ -74,7 +76,7 @@ internal enum class DockPage { Home, Controls, Placement, Saves, Room }
 @Composable
 internal fun DsDockTab(modifier: Modifier, tryingLayout: Boolean, microphoneActive: Boolean, open: () -> Unit) {
     Box(modifier.heightIn(min = 48.dp).testTag("ds-player-menu").then(touchOnly(open)), contentAlignment = Alignment.Center) {
-        Row(Modifier.shadow(3.dp, CircleShape).background(Night.label, CircleShape)
+        Row(Modifier.shadow(3.dp, CircleShape).background(Night.label.copy(alpha = FROST_FACE), CircleShape)
             .border(1.dp, Color.White.copy(alpha = .17f), CircleShape).padding(start = 7.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Image(painterResource(R.drawable.emufii_logo_v3), null, Modifier.size(19.dp))
@@ -98,7 +100,7 @@ internal fun DsPlayerDock(state: DsRuntimeUiState, controls: DsRuntimeControls, 
             .pointerInput(controls) { detectTapGestures { resume() } })
         val shape = RoundedCornerShape(PopupTokens.plateCorner)
         Column(Modifier.padding(8.dp).widthIn(max = if (wide && page == DockPage.Home) 720.dp else 490.dp)
-            .fillMaxWidth().shadow(10.dp, shape).clip(shape).background(plateInk()).border(1.dp, plateRim(), shape)
+            .fillMaxWidth().glass(shape, lift = 10.dp)
             .pointerInput(Unit) { detectTapGestures { } }.padding(6.dp)) {
             if (page == DockPage.Home) {
                 val next: (DockPage) -> Unit = {
@@ -261,7 +263,8 @@ internal fun HandheldDock(
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Box(Modifier.matchParentSize().background(PopupTokens.veilInk.copy(alpha = .5f))
             .pointerInput(resume) { detectTapGestures { resume() } })
-        Surface(Modifier.padding(10.dp).widthIn(max = 590.dp).fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
+        Surface(Modifier.padding(10.dp).widthIn(max = 590.dp).fillMaxWidth().glass(RoundedCornerShape(22.dp), lift = 10.dp),
+            color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween) {
@@ -319,7 +322,7 @@ private fun DockControlSettings(store: DsTouchLayoutStore, wide: Boolean, move: 
 
 @Composable
 internal fun DsPlacementBar(modifier: Modifier, store: DsTouchLayoutStore, editor: DsPlacementEditor, done: () -> Unit) {
-    Row(modifier.background(plateInk()).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically,
+    Row(modifier.background(plateInk().copy(alpha = FROST_FACE_BARE)).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val hint = (editor.moving ?: editor.selection)?.let { stringResource(R.string.ds_player_drag_selected, it.label()) }
             ?: stringResource(R.string.ds_player_drag_hint)

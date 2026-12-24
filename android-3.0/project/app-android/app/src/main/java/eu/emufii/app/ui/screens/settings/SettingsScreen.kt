@@ -526,7 +526,11 @@ fun SettingsScreen(
             }
         }
     } else {
-        if (returningToLibrary) SettingsExitBackdrop()
+        if (returningToLibrary) {
+            val leaving = rememberLayerBackdrop()
+            PageArt(leaving)
+            SettingsExitBackdrop(Modifier.layerBackdrop(leaving))
+        }
         SingleStage(host, face, kicker, info, modifier) { width, height -> plate(width, height, true, Modifier) }
     }
 

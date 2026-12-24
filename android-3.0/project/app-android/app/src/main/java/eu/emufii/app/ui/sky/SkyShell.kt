@@ -1,5 +1,6 @@
 package eu.emufii.app.ui.sky
 
+import eu.emufii.app.ui.frosting
 import eu.emufii.app.ui.theme.themeColor
 
 import androidx.compose.animation.core.LinearEasing
@@ -136,7 +137,6 @@ import kotlin.math.sqrt
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
 import eu.emufii.app.R
 import eu.emufii.app.ui.Beat
 import eu.emufii.app.ui.FriendsPopup
@@ -731,12 +731,13 @@ private fun ColumnScope.RailTabs(
 
 @Composable
 private fun Modifier.railPlate(opened: () -> Float): Modifier {
-    val fill = if (LocalEmufiiDarkTheme.current) labelInk() else Day.rail
+    val night = LocalEmufiiDarkTheme.current
+    val fill = if (night) labelInk() else Day.rail
     val surface = eu.emufii.app.ui.theme.themeSurfacePaint(eu.emufii.app.ui.theme.SurfaceNames.RAIL)
     val backdrop = LocalGlassPane.current
     val plate = if (backdrop == null) this else drawBackdrop(
         backdrop = backdrop, shape = { RAIL_SHAPE },
-        effects = { blur((4.dp + 6.dp * opened()).toPx()) }, highlight = null, shadow = null
+        effects = { frosting(night, 4.dp + 6.dp * opened()) }, highlight = null, shadow = null
     )
     if (surface == null) {
         if (backdrop == null) return background(fill.copy(alpha = 0.85f), RAIL_SHAPE)

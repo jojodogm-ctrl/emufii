@@ -15,6 +15,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -698,6 +699,7 @@ internal fun Modifier.sessionPlate(fill: Color, edge: Color): Modifier {
     val frost = eu.emufii.app.ui.frost()
     val face = if (frost == null) fill else fill.copy(alpha = frost.face)
     val shape = RoundedCornerShape(PopupTokens.plateCorner)
+    val rim = eu.emufii.app.ui.rimBrush(frost)
     return this
         .graphicsLayer {
             this.shape = shape
@@ -715,6 +717,7 @@ internal fun Modifier.sessionPlate(fill: Color, edge: Color): Modifier {
             drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.035f), 1f to Color.Transparent, endY = 40.dp.toPx()))
             drawRect(edge.copy(alpha = edge.alpha * 0.55f), size = Size(size.width, 1.dp.toPx()))
         }
+        .then(if (rim != null) Modifier.border(1.dp, rim, shape) else Modifier)
 }
 
 /** A head and shoulders with a plus beside them. */

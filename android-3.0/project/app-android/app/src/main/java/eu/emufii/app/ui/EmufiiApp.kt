@@ -211,9 +211,9 @@ private val Screen.tab: ShellTab?
     }
 
 private val Screen.skyWash: Float
-    get() = when (this) {
+    @Composable get() = when (this) {
         Screen.Library -> 1f
-        Screen.ProfileAndSettings -> 0f
+        Screen.ProfileAndSettings -> eu.emufii.app.ui.sky.settingsWash()
         else -> 0.55f
     }
 
@@ -1855,7 +1855,11 @@ private fun EmufiiAppContent(settings: SettingsStore) {
             onRelink = { discord.start(profileStore, friendStore) },
         )
         val sky = LocalSky.current
-        LaunchedEffect(page, sky) { sky?.artAlpha = page.skyWash }
+        val wash = page.skyWash
+        LaunchedEffect(page, wash, sky) {
+            sky?.artAlpha = wash
+            sky?.artWide = page == Screen.ProfileAndSettings
+        }
         LaunchedEffect(page) {
             eu.emufii.app.ui.theme.SurfacePage.current = when (page) {
                 Screen.Library -> eu.emufii.app.ui.theme.SurfaceNames.PAGE_LIBRARY

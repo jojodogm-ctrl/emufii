@@ -212,7 +212,7 @@ internal fun ArrivalBanner(name: String?, modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier
-                .then(if (frost == null) Modifier.clip(PillShape).background(fill) else Modifier.frostFace(frost, PillShape, fill))
+                .then(if (frost == null) Modifier.clip(PillShape).background(fill) else Modifier.frostFace(frost, PillShape, fill, rim = false))
                 .border(1.dp, SkyTone.Teal.color().copy(alpha = 0.35f), PillShape)
                 .padding(start = 16.dp, end = 22.dp, top = 11.dp, bottom = 11.dp)
         ) {

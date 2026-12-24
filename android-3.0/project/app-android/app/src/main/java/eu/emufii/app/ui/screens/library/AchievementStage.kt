@@ -1,5 +1,6 @@
 package eu.emufii.app.ui.screens.library
 
+import eu.emufii.app.ui.rimBrush
 import eu.emufii.app.ui.theme.ShadowTone
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.heightIn
@@ -114,7 +115,7 @@ internal fun AchievementStage(shown: Boolean) {
 private fun StagePlate(modifier: Modifier, content: @Composable () -> Unit) {
     val frost = frost()
     val fill = plateInk().let { if (frost == null) it else it.copy(alpha = frost.face) }
-    val rim = plateRim()
+    val rim = rimBrush(frost)
     Box(
         modifier
             .graphicsLayer {
@@ -126,7 +127,7 @@ private fun StagePlate(modifier: Modifier, content: @Composable () -> Unit) {
             }
             .frostPane(frost)
             .background(fill)
-            .then(if (rim != Color.Transparent) Modifier.border(1.dp, rim, PLATE_SHAPE) else Modifier)
+            .then(if (rim != null) Modifier.border(1.dp, rim, PLATE_SHAPE) else Modifier)
             .padding(24.dp)
     ) { OnGlass(content) }
 }

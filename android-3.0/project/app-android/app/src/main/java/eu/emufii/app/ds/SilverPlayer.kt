@@ -26,6 +26,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.emufii.app.R
 import eu.emufii.app.library.Console
+import eu.emufii.app.ui.OnGlass
 import eu.emufii.dsnemul.DsNemulRuntime
 
 private val silverBackground = Brush.horizontalGradient(listOf(
@@ -137,7 +138,7 @@ internal fun HandheldPlayer(
                 menu(false)
             }
         } else if (menuOpen) {
-            dock(layout, width >= 480.dp) { editing = true }
+            OnGlass { dock(layout, width >= 480.dp) { editing = true } }
         }
     }
 }

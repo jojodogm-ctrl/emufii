@@ -175,7 +175,6 @@ import eu.emufii.app.ui.screens.library.usesShelfIcon
 import eu.emufii.app.ui.screens.library.roomWallIsOpaque
 import eu.emufii.app.ui.screens.library.coverTone
 import eu.emufii.app.ui.screens.library.ConsoleStripTabs
-import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import eu.emufii.app.ui.screens.library.CoverGrid
@@ -1287,7 +1286,6 @@ private fun SingleStage(
             }
             HomeLine(
                 ui = ui,
-                backdrop = stripBackdrop,
                 onPage = onPage,
                 onQuery = onQuery,
                 onCloseSearch = onCloseSearch,
@@ -1458,7 +1456,6 @@ private val NOTCH_CLEAR = 4.dp
 @Composable
 private fun HomeLine(
     ui: LibraryUiState,
-    backdrop: Backdrop,
     onPage: () -> Unit,
     onQuery: (String) -> Unit,
     onCloseSearch: () -> Unit,
@@ -1476,7 +1473,7 @@ private fun HomeLine(
     ) {
         Box(Modifier.weight(1f).themeBlock("home.strip"), contentAlignment = Alignment.CenterStart) {
             if (ui.searchOpen) SearchField(value = ui.query, onValueChange = onQuery, onClose = onCloseSearch, modifier = Modifier.fillMaxWidth().aboveKeyboard())
-            else RowChip(ui, backdrop, onPage, appsShown, appTabs)
+            else RowChip(ui, onPage, appsShown, appTabs)
         }
         // One plate for the games' Options and the apps': it opens the card of whichever row shows, and never moves.
         if (!ui.searchOpen && (appsShown || ui.games.isNotEmpty())) Box(Modifier.padding(start = 10.dp).themeBlock("home.options"), contentAlignment = Alignment.CenterEnd) {
@@ -1491,7 +1488,6 @@ private fun HomeLine(
 @Composable
 private fun RowChip(
     ui: LibraryUiState,
-    backdrop: Backdrop,
     onPage: () -> Unit,
     appsShown: Boolean,
     appTabs: eu.emufii.app.ui.screens.library.AppTabs,
@@ -1499,7 +1495,7 @@ private fun RowChip(
     if (appsShown) {
         eu.emufii.app.ui.screens.library.StripPage(
             stringResource(if (appTabs.favoritesOnly) R.string.library_tab_favorites else R.string.apps_tab_all),
-            if (appTabs.favoritesOnly) appTabs.favorites else appTabs.all, backdrop,
+            if (appTabs.favoritesOnly) appTabs.favorites else appTabs.all,
             onClick = { appTabs.onPick(!appTabs.favoritesOnly) },
             down = false,
         )
@@ -1507,7 +1503,7 @@ private fun RowChip(
         val pile = ui.tab.pile
         eu.emufii.app.ui.screens.library.StripPage(
             if (pile == null) stringResource(R.string.page_open) else eu.emufii.app.ui.screens.library.pileName(pile, ui.folders),
-            ui.games.size.takeIf { pile != null }, backdrop, onPage,
+            ui.games.size.takeIf { pile != null }, onPage,
         )
     }
 }
@@ -1659,7 +1655,7 @@ private fun PanelCarousel(
                 Modifier.align(Alignment.CenterHorizontally).graphicsLayer { alpha = 1f - paging.value },
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                RowChip(ui, stripBackdrop, onPage, appsOpen, appTabs)
+                RowChip(ui, onPage, appsOpen, appTabs)
                 Spacer(Modifier.width(6.dp))
                 eu.emufii.app.ui.screens.library.AppsButton(enabled = !overlay && !zoomActive && !pageOpen, shown = appsOpen, onClick = onApps, strip = false)
             }
