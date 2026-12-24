@@ -7,13 +7,13 @@ import java.security.MessageDigest
  * Files of one game that draw together: [tiles], their [palette], and the [cells] that assemble them when the game
  * has any. The paths are those inside [archive], or inside the game when it is null.
  */
-internal data class ArtCandidate(val archive: String?, val tiles: String, val palette: String, val cells: String?, val texture: Boolean = false, val bank: Int? = null) {
+internal data class ArtCandidate(val archive: String?, val tiles: String, val palette: String, val cells: String?, val texture: Boolean = false, val bank: Int? = null, val animation: String? = null, val shared: String? = null) {
     /** The tile file's place in the game: its path, after the archive's and a colon when it sits in one. */
     val id: String get() = if (archive == null) tiles else "$archive:$tiles"
 }
 
 /** One picture: ARGB [pixels] row after row, 0 where it is transparent. [id] is the candidate's, with `#` and the cell's number for a cell. */
-internal class ArtImage(val id: String, val width: Int, val height: Int, val pixels: IntArray)
+internal class ArtImage(val id: String, val width: Int, val height: Int, val pixels: IntArray, val ticks: List<Int> = emptyList())
 
 /** The 2D art a DS game keeps as tiles, palettes and cells, found by the names of its files. */
 internal class NitroArt(private val fs: NitroFs) {
@@ -34,7 +34,15 @@ internal class NitroArt(private val fs: NitroFs) {
             budget -= file.size
             val narc = guarded(null) { archive(file.path) } ?: continue
             budget -= narc.size
-            found += guarded(emptyList()) { groups(file.path, narc.files.map { it.path }) }
+            val paths = narc.files.map { it.path }
+            val shared = file.path.replace(Regex("_[a-z]{2}(?=[.][cn]arc$)"), "").takeIf { it != file.path }
+            val common = shared?.let { guarded(null) { archive(it) } }
+            if (common == null) found += guarded(emptyList()) { groups(file.path, paths) }
+            else {
+                val local = paths.toSet()
+                val companion = common.files.map { it.path }.filterNot { it in local }
+                found += groups(file.path, paths + companion).filter { it.tiles in local }.map { it.copy(shared = shared) }
+            }
         }
         return found.take(MAX_CANDIDATES)
     }
@@ -64,8 +72,9 @@ internal class NitroArt(private val fs: NitroFs) {
 
     private fun pictures(candidate: ArtCandidate, seen: MutableSet<ByteBuffer>): List<ArtImage> {
         val narc = candidate.archive?.let { archive(it) ?: return emptyList() }
+        val common = candidate.shared?.let { archive(it) }
         fun file(path: String): ByteArray? =
-            if (narc == null) fs.find(path)?.let { fs.read(it) } else narc.find(path)?.let { narc.read(it) }
+            if (narc == null) fs.find(path)?.let { fs.read(it) } else narc.find(path)?.let { narc.read(it) } ?: common?.find(path)?.let { common.read(it) }
 
         val data = file(candidate.tiles) ?: return emptyList()
         val images = ArrayList<ArtImage>()
@@ -92,6 +101,31 @@ internal class NitroArt(private val fs: NitroFs) {
             keep(candidate.id, tiles.sheet(colors))
         } else {
             val cells = file(candidate.cells)?.let { Ncer.parse(it) } ?: return emptyList()
+            val animation = candidate.animation?.let { file(it) }
+            if (animation != null) {
+                for ((number, track) in cellTracks(animation).withIndex()) {
+                    if (track.isEmpty()) continue
+                    val indices = track.map { it.index }
+                    val first = cells.render(indices.first(), tiles, colors, indices) ?: continue
+                    val width = first.width * track.size
+                    if (width > 4096 || width * first.height > budget) continue
+                    val pixels = IntArray(width * first.height)
+                    var complete = true
+                    for ((frame, index) in indices.withIndex()) {
+                        val image = cells.render(index, tiles, colors, indices)
+                        if (image == null) {
+                            complete = false
+                            break
+                        }
+                        for (y in 0 until image.height) {
+                            image.pixels.copyInto(pixels, y * width + frame * image.width, y * image.width, (y + 1) * image.width)
+                        }
+                    }
+                    if (!complete || pixels.all { it == 0 }) continue
+                    budget -= pixels.size
+                    images += ArtImage("${candidate.id}#▶ ${number + 1}", width, first.height, pixels, track.map { it.ticks })
+                }
+            }
             for (cell in 0 until cells.count) {
                 if (budget <= 0) break
                 keep("${candidate.id}#$cell", cells.render(cell, tiles, colors))
@@ -123,7 +157,7 @@ internal class NitroArt(private val fs: NitroFs) {
 
         private const val MIN_SIDE = 8
 
-        private val GRAPHIC = Regex("""(.+)\.(ncgr|ncbr|nclr|ncer)""")
+        private val GRAPHIC = Regex("""(.+)\.(ncgr|ncbr|nclr|ncer|nanr)""")
         private val ARCHIVE = Regex(""".+\.[cn]arc""")
 
         fun open(rom: RomBytes): NitroArt? = guarded(null) { NitroFs.open(rom)?.let { NitroArt(it) } }
@@ -137,6 +171,7 @@ internal class NitroArt(private val fs: NitroFs) {
             val textures = ArrayList<ArtCandidate>()
             val palettes = HashMap<String, String>()
             val cells = HashMap<String, String>()
+            val tracks = HashMap<String, String>()
             for (path in paths.sorted()) {
                 val lower = path.lowercase()
                 if (lower.endsWith(".nsbtx") || lower.endsWith(".nsbmd")) {
@@ -147,13 +182,16 @@ internal class NitroArt(private val fs: NitroFs) {
                 when (kind) {
                     "nclr" -> palettes.getOrPut(stem) { path }
                     "ncer" -> cells.getOrPut(stem) { path }
+                    "nanr" -> tracks.getOrPut(stem) { path }
                     else -> tiles += stem to path
                 }
             }
             return tiles.mapNotNull { (stem, path) ->
                 val bare = stem.removeSuffix(".nce")
+                val objectName = bare.removeSuffix("_o")
+                val animated = listOf(stem, bare, objectName).firstOrNull { it in tracks && it in cells }
                 val palette = palettes[stem] ?: palettes[bare + "_o"] ?: palettes[bare] ?: return@mapNotNull null
-                ArtCandidate(archive, path, palette, cells[stem])
+                ArtCandidate(archive, path, palette, cells[stem] ?: cells[animated], animation = tracks[animated])
             } + textures
         }
 

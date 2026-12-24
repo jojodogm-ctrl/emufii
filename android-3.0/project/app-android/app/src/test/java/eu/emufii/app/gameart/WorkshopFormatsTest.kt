@@ -9,6 +9,35 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WorkshopFormatsTest {
+    @Test fun animationKeepsRepeatedCellsAndTheirDurations() {
+        val file = ByteBuffer.allocate(92).order(ByteOrder.LITTLE_ENDIAN)
+        file.put("RNAN".toByteArray()).position(12)
+        file.putShort(16).putShort(1).put("KNBA".toByteArray()).putInt(76)
+        file.putShort(1).putShort(3).putInt(24).putInt(40).putInt(64)
+        file.position(48)
+        file.putShort(3).putShort(0).putInt(0x10000).putInt(2).putInt(0)
+        file.putInt(0).putShort(4).putShort(0)
+        file.putInt(2).putShort(11).putShort(0)
+        file.putInt(0).putShort(6).putShort(0)
+        file.putShort(7).putShort(3)
+        assertEquals(listOf(CellStep(7, 4), CellStep(3, 11), CellStep(7, 6)), cellTracks(file.array()).single())
+        file.putInt(72, -1)
+        assertTrue(cellTracks(file.array()).single().isEmpty())
+    }
+
+    @Test fun waveLengthAndAdpcmIndexAreCheckedBeforeDecode() {
+        val sample = ByteBuffer.allocate(20).order(ByteOrder.LITTLE_ENDIAN)
+        sample.put(2).put(0).putShort(16000).putShort(0).putShort(1).putInt(1)
+        sample.putShort(123).putShort(0).putInt(0)
+        val pcm = ByteBuffer.wrap(requireNotNull(waveFile(sample.array()))).order(ByteOrder.LITTLE_ENDIAN)
+        assertEquals(16000, pcm.getInt(24))
+        assertEquals(18, pcm.getInt(40))
+        assertEquals(123, pcm.getShort(44).toInt())
+        assertNull(waveFile(sample.array().copyOf(19)))
+        sample.put(14, 89)
+        assertNull(waveFile(sample.array()))
+    }
+
     @Test fun tilesAreReadFromChrAfterTrainerAndProgram() {
         val trainer = 512
         val program = 16 * 1024

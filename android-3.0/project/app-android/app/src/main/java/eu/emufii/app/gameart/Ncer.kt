@@ -1,7 +1,7 @@
 package eu.emufii.app.gameart
 
 /** NCER cells: pictures the game assembles from hardware sprites, each sprite a rectangle cut out of the tiles. */
-internal class Ncer private constructor(private val cells: List<List<Sprite>?>, private val boundary: Int) {
+internal class Ncer private constructor(private val cells: List<List<Sprite>?>, private val boundary: Int, private val tiled: Boolean) {
 
     private class Sprite(
         val x: Int,
@@ -23,13 +23,15 @@ internal class Ncer private constructor(private val cells: List<List<Sprite>?>, 
      * Cell [cell] as one picture the size of its sprites' bounding box. Null when the cell uses what is not drawn here
      * (scaled or bitmap sprites, bitmap tiles), reaches past the tiles, or asks for a colour the palette file lacks.
      */
-    fun render(cell: Int, tiles: Ncgr, colors: Nclr): Raster? {
+    fun render(cell: Int, tiles: Ncgr, colors: Nclr, track: List<Int> = listOf(cell)): Raster? {
         val sprites = cells.getOrNull(cell)?.filterNot { it.hidden } ?: return null
         if (sprites.isEmpty() || tiles.linear || sprites.any { it.eightBit != (tiles.bits == 8) }) return null
-        val left = sprites.minOf { it.x }
-        val top = sprites.minOf { it.y }
-        val width = sprites.maxOf { it.x + it.width } - left
-        val height = sprites.maxOf { it.y + it.height } - top
+        val bounds = track.distinct().flatMap { cells.getOrNull(it).orEmpty() }.filterNot { it.hidden }
+        if (bounds.isEmpty()) return null
+        val left = bounds.minOf { it.x }
+        val top = bounds.minOf { it.y }
+        val width = bounds.maxOf { it.x + it.width } - left
+        val height = bounds.maxOf { it.y + it.height } - top
         if (width > Raster.MAX_SIDE || height > Raster.MAX_SIDE) return null
         val pixels = IntArray(width * height)
         // The first sprite of a cell is in front of the next ones, and a lower priority number in front of a higher.
@@ -40,7 +42,8 @@ internal class Ncer private constructor(private val cells: List<List<Sprite>?>, 
                 for (x in 0 until sprite.width) {
                     val fromX = if (sprite.flipX) sprite.width - 1 - x else x
                     val fromY = if (sprite.flipY) sprite.height - 1 - y else y
-                    val tile = fromY / 8 * (sprite.width / 8) + fromX / 8
+                    val stride = if (tiled) 128 / tiles.bits else sprite.width / 8
+                    val tile = fromY / 8 * stride + fromX / 8
                     val index = tiles.index(sprite.tile * boundary, tile, fromX % 8, fromY % 8)
                     if (index < 0) return null
                     if (index == 0) continue
@@ -71,10 +74,9 @@ internal class Ncer private constructor(private val cells: List<List<Sprite>?>, 
                 else -> return null
             }
             val table = bank.u32(0x04)
-            // 0 to 3 number the tiles in steps of 32 to 256 bytes. A two-dimensional tile map, and tiles the game
-            // copies into video memory cell by cell, are numbered otherwise.
+            // Mapping 4 uses a fixed 1024-byte row in object memory.
             val mapping = bank.u32(0x08)
-            if (mapping > 3 || bank.u32(0x0C) != 0L) return null
+            if (mapping > 4 || bank.u32(0x0C) != 0L) return null
             if (table > bank.size || count * record > bank.size - table) return null
             val sprites = table + count * record
             val cells = List(minOf(count, MAX_CELLS)) { cell ->
@@ -86,7 +88,7 @@ internal class Ncer private constructor(private val cells: List<List<Sprite>?>, 
                 for (i in 0 until number) list += sprite(bank, first.toInt() + i * 6) ?: return@List null
                 list
             }
-            return Ncer(cells, 32 shl mapping.toInt())
+            return Ncer(cells, if (mapping == 4L) 32 else 32 shl mapping.toInt(), mapping == 4L)
         }
 
         private fun sprite(bank: NitroSection, at: Int): Sprite? {

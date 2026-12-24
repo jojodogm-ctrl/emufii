@@ -75,6 +75,14 @@ private fun <T> readGameAssets(context: Context, rom: Rom, block: (RomBytes) -> 
     ParcelFileDescriptor.AutoCloseInputStream(handle).use { input -> block(ChannelRomBytes(input.channel)) }
 }.getOrNull()
 
+internal suspend fun gameSounds(context: Context, rom: Rom) = withContext(Dispatchers.IO) {
+    readGameAssets(context, rom, ::soundClips).orEmpty()
+}
+
+internal suspend fun gameWave(context: Context, rom: Rom, clip: SoundClip) = withContext(Dispatchers.IO) {
+    readGameAssets(context, rom) { waveFile(it.read(clip.offset, clip.length)) }
+}
+
 private val MODEL_COMPANIONS = setOf("nsbtx", "nsbca", "nsbta", "nsbtp", "nsbva")
 
 internal fun ArtImage.bitmap(): Bitmap = Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)

@@ -9,6 +9,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NitroGraphicsTest {
+    @Test fun objectRowsUseTheHardwareStrideAndKeepACommonOrigin() {
+        val data = ByteArray(34 * 32)
+        data.fill(0x11, 0, 32)
+        data.fill(0x22, 32 * 32, 33 * 32)
+        val tiles = requireNotNull(Ncgr.parse(ncgr(data, 4)))
+        val cells = bank(listOf(Obj(0, 0, 2, 0, 0)), listOf(Obj(8, 0, 2, 0, 0)), mapping = 4)
+        val image = requireNotNull(cells.render(1, tiles, rows, listOf(0, 1)))
+        assertEquals(16, image.width)
+        assertEquals(0, image.pixels[0])
+        assertEquals(shade(1), image.pixels[8])
+        assertEquals(shade(2), image.pixels[8 * 16 + 8])
+    }
+
     private val shades = List(256) { (it * 119 + 7) and 0x7FFF }
     private val rows = requireNotNull(Nclr.parse(nclr(shades)))
     private val set = requireNotNull(Nclr.parse(nclr(shades, bits = 8)))
@@ -320,7 +333,8 @@ class NitroGraphicsTest {
 
         val one = listOf(listOf(Obj(0, 0, 0, 0, 0)))
         assertNotNull(Ncer.parse(ncer(one, mapping = 3)))
-        assertNull(Ncer.parse(ncer(one, mapping = 4)))
+        assertNotNull(Ncer.parse(ncer(one, mapping = 4)))
+        assertNull(Ncer.parse(ncer(one, mapping = 5)))
         assertNull(Ncer.parse(ncer(one, transfer = 0x20)))
         assertNull(Ncer.parse(ncer(one).also { put16(it, 0x1A, 2) }))
     }

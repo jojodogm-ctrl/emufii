@@ -69,7 +69,7 @@ class NitroArtTest {
                 ArtCandidate(null, "menu/flag.nce.ncgr", "menu/flag.nclr", null),
                 ArtCandidate(null, "menu/sign.ncbr", "menu/sign.nclr", null),
                 ArtCandidate(null, "ui/font.ncgr", "ui/font.nclr", null),
-                ArtCandidate(null, "ui/hero.NCGR", "ui/hero.NCLR", "ui/hero.NCER"),
+                ArtCandidate(null, "ui/hero.NCGR", "ui/hero.NCLR", "ui/hero.NCER", animation = "ui/hero.NANR"),
             ),
             found,
         )
