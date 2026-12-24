@@ -1899,9 +1899,9 @@ private fun PanelCarousel(
 @Composable
 private fun themedArt(screen: ArtScreen): Boolean {
     val context = LocalContext.current
-    val layers by ThemeArtStore.get(context).layers.collectAsStateWithLifecycle()
+    val project by ThemeArtStore.get(context).project.collectAsStateWithLifecycle()
     val mix by ThemeStore.mix.collectAsStateWithLifecycle()
-    return layers.any { it.screen == screen && it.theme == ThemeArtStore.backdrop(mix) }
+    return project.layers.any { it.screen == screen && it.surface == ArtSurface.Background && it.theme == ThemeArtStore.backdrop(mix) }
 }
 
 /** The cover the image studio is trying on, large over the stage: the top screen has no tile of its own to show it in. */
