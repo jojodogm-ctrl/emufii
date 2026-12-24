@@ -169,8 +169,6 @@ import eu.emufii.app.ui.screens.library.rememberRounds
 import eu.emufii.app.ui.screens.library.rememberShelfSwap
 import eu.emufii.app.ui.screens.library.CollectionActions
 import eu.emufii.app.ui.screens.library.ShelfHints
-import eu.emufii.app.ui.screens.library.ShelfLabel
-import eu.emufii.app.ui.screens.library.ShelfRayons
 import eu.emufii.app.ui.screens.library.ShelfRoom
 import eu.emufii.app.ui.screens.library.usesShelfIcon
 import eu.emufii.app.ui.screens.library.roomWallIsOpaque
@@ -564,21 +562,25 @@ internal fun LibraryScreen(
         join = { rom -> onJoinWith(rom) },
     )
 
-    // One screen and its carousel: the player's page rises over the home row, and a pile it opens shows in the row.
-    val paged = !dual && ui.layout == LibraryLayout.CAROUSEL
+    // The carousel, on one screen or two: the player's page rises over the home row, and a pile it opens shows in the row.
     var pageOpen by rememberSaveable { mutableStateOf(false) }
     var leftPile by remember { mutableStateOf<eu.emufii.app.ui.screens.library.PileId?>(null) }
-    if (pageOpen && (!paged || !ui.hasEntries || ui.searchOpen)) pageOpen = false
+    val pageCursor = remember { eu.emufii.app.ui.screens.library.PageCursor() }
+    if (pageOpen && (!stageLayout || !ui.hasEntries || ui.searchOpen)) pageOpen = false
     val homePage by eu.emufii.app.ui.screens.library.HomePages.page.collectAsStateWithLifecycle()
+    val openPage = {
+        leftPile = ui.tab.pile
+        pageOpen = true
+    }
     NavBack(enabled = ui.tab != LibraryTab.All && !ui.searchOpen) {
         // Out of a pile, back on the page it was opened from, on that pile.
-        if (paged) {
-            leftPile = ui.tab.pile
-            pageOpen = true
-        }
+        if (stageLayout) openPage()
         browseTab(LibraryTab.All)
     }
     NavBack(enabled = ui.searchOpen) { state.closeSearch() }
+    // The panel's page is no layer of its own: B and Y for it are answered here.
+    NavBack(enabled = dual && pageOpen) { pageOpen = false }
+    NavShortcut(NavKey.Y, enabled = dual && pageOpen && openMenu == null) { pageCursor.rom?.let { openCard(it, CardPage.Main) } }
     NavBack(enabled = dual && openMenu != null) { if (openMenu is OpenMenu.Game) cardBack() else openMenu = null }
     // The apps are a row of the shelf, as a console is: open, the row shows them in the games' place.
     var appsOpen by remember { mutableStateOf(false) }
@@ -664,7 +666,7 @@ internal fun LibraryScreen(
             if (!appMenuOpen) appsShelf.favoritesOnly = !appsShelf.favoritesOnly
             return@NavBumpers
         }
-        val tabs = if (paged) listOf(LibraryTab.All) + ui.piles.map { LibraryTab.of(it.id) } else tabOrder(ui.consoles, ui.favorites, ui.tabOrder)
+        val tabs = if (stageLayout) listOf(LibraryTab.All) + ui.piles.map { LibraryTab.of(it.id) } else tabOrder(ui.consoles, ui.favorites, ui.tabOrder)
         val at = tabs.indexOf(ui.tab).coerceAtLeast(0)
         val next = (at + step + tabs.size) % tabs.size
         if (next != at) browseTab(tabs[next])
@@ -809,7 +811,7 @@ internal fun LibraryScreen(
         if (step != 0) (index + step).takeIf { it in 0..ui.games.size }?.let(select)
     }
     // The panel's menu is not a layer of its own (the panel never takes keys): the cursor is sent to it.
-    if (dual) NavLanding(Triple(openMenu, zoomed != null, appMenuOpen))
+    if (dual) NavLanding(listOf(openMenu, zoomed != null, appMenuOpen, pageOpen))
 
     // The card keeps the game and its options while it folds away.
     if (requestedGame != null) heldCard[0] = requestedGame to multiplayer
@@ -864,6 +866,24 @@ internal fun LibraryScreen(
         )
     }
 
+    val pageActions = eu.emufii.app.ui.screens.library.PageActions(
+        pile = { pile ->
+            pageOpen = false
+            appsOpen = false
+            browseTab(LibraryTab.of(pile))
+        },
+        play = { rom ->
+            pageOpen = false
+            playSolo(rom)
+        },
+        card = { rom -> openCard(rom, CardPage.Main) },
+        apps = {
+            pageOpen = false
+            showApps(true)
+        },
+        close = { pageOpen = false },
+    )
+
     if (dual && ui.hasEntries) {
         DualPanel(backdrop = false, active = active) {
             PanelCarousel(
@@ -873,7 +893,6 @@ internal fun LibraryScreen(
                 onSelect = select,
                 onActivate = pressAt,
                 onPress = menuAt,
-                friends = friends,
                 gameOpen = gameOpen,
                 launchShade = physicalLaunch.keepsPanelShade,
                 gamePrepared = heldCard[0] == null && preparedCard != null,
@@ -894,7 +913,6 @@ internal fun LibraryScreen(
                     if (app != null && appActions != null) AppMenuFace(app, appsShelf.favoritesOnly, enabled = appMenuOpen, appActions)
                 },
                 onDismiss = { if (appMenuOpen) appMenuOpen = false else if (openMenu is OpenMenu.Game) cardOutside() else openMenu = null },
-                onTab = { appsOpen = false; browseTab(it) },
                 onClearSearch = state::closeSearch,
                 zoom = {
                     zoomed?.let { rom -> eu.emufii.app.ui.screens.library.ShelfZoom(rom, panelAnchor, zoomOpen, closeZoom, zoomClosed, { zoomPlay(rom) }, holdForZoom) }
@@ -904,6 +922,12 @@ internal fun LibraryScreen(
                 moving = moving,
                 hold = holdForZoom,
                 zoomActive = zoomed != null,
+                page = homePage,
+                pageOpen = pageOpen,
+                landOn = leftPile,
+                onPage = openPage,
+                pageCursor = pageCursor,
+                pageActions = pageActions,
             )
         }
     }
@@ -969,8 +993,6 @@ internal fun LibraryScreen(
                 onActivate = pressAt,
                 onMenu = menuAt,
                 onAnchor = { anchor = it },
-                friends = friends,
-                onTab = { appsOpen = false; browseTab(it) },
                 onQuery = state::onQuery,
                 onCloseSearch = state::closeSearch,
                 appsOpen = appsOpen,
@@ -985,23 +1007,9 @@ internal fun LibraryScreen(
                 page = homePage,
                 pageOpen = pageOpen,
                 landOn = leftPile,
-                onPage = {
-                    leftPile = ui.tab.pile
-                    pageOpen = true
-                },
-                pageActions = eu.emufii.app.ui.screens.library.PageActions(
-                    pile = { pile ->
-                        pageOpen = false
-                        appsOpen = false
-                        browseTab(LibraryTab.of(pile))
-                    },
-                    play = { rom ->
-                        pageOpen = false
-                        playSolo(rom)
-                    },
-                    card = { rom -> openCard(rom, CardPage.Main) },
-                    close = { pageOpen = false },
-                ),
+                onPage = openPage,
+                pageCursor = pageCursor,
+                pageActions = pageActions,
             )
 
             else -> Column(
@@ -1147,8 +1155,6 @@ private fun SingleStage(
     onActivate: (Int) -> Unit,
     onMenu: (Int) -> Unit,
     onAnchor: (Rect) -> Unit,
-    friends: List<LibraryFriend>,
-    onTab: (eu.emufii.app.ui.screens.library.LibraryTab) -> Unit,
     onQuery: (String) -> Unit,
     onCloseSearch: () -> Unit,
     appsOpen: Boolean,
@@ -1164,6 +1170,7 @@ private fun SingleStage(
     pageOpen: Boolean,
     landOn: eu.emufii.app.ui.screens.library.PileId?,
     onPage: () -> Unit,
+    pageCursor: eu.emufii.app.ui.screens.library.PageCursor,
     pageActions: eu.emufii.app.ui.screens.library.PageActions,
 ) {
     val layout = LocalSkyLayout.current
@@ -1327,6 +1334,8 @@ private fun SingleStage(
             ui = ui,
             backdrop = stripBackdrop,
             landOn = landOn,
+            apps = appTabs.all,
+            cursor = pageCursor,
             actions = pageActions,
             padding = PaddingValues(
                 start = shell.calculateStartPadding(dir) + layout.gutter,
@@ -1334,6 +1343,7 @@ private fun SingleStage(
                 end = shell.calculateEndPadding(dir) + layout.gutter,
                 bottom = foot,
             ),
+            modifier = Modifier.zIndex(4f),
         )
     }
 }
@@ -1438,22 +1448,8 @@ private fun HomeLine(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.weight(1f).themeBlock("home.strip"), contentAlignment = Alignment.CenterStart) {
-            when {
-                ui.searchOpen -> SearchField(value = ui.query, onValueChange = onQuery, onClose = onCloseSearch, modifier = Modifier.fillMaxWidth().aboveKeyboard())
-                appsShown -> eu.emufii.app.ui.screens.library.StripPage(
-                    stringResource(if (appTabs.favoritesOnly) R.string.library_tab_favorites else R.string.apps_tab_all),
-                    if (appTabs.favoritesOnly) appTabs.favorites else appTabs.all, backdrop,
-                    onClick = { appTabs.onPick(!appTabs.favoritesOnly) },
-                    down = false,
-                )
-                else -> {
-                    val pile = ui.tab.pile
-                    eu.emufii.app.ui.screens.library.StripPage(
-                        if (pile == null) stringResource(R.string.page_open) else eu.emufii.app.ui.screens.library.pileName(pile, ui.folders),
-                        ui.games.size.takeIf { pile != null }, backdrop, onPage,
-                    )
-                }
-            }
+            if (ui.searchOpen) SearchField(value = ui.query, onValueChange = onQuery, onClose = onCloseSearch, modifier = Modifier.fillMaxWidth().aboveKeyboard())
+            else RowChip(ui, backdrop, onPage, appsShown, appTabs)
         }
         // One plate for the games' Options and the apps': it opens the card of whichever row shows, and never moves.
         if (!ui.searchOpen && (appsShown || ui.games.isNotEmpty())) Box(Modifier.padding(start = 10.dp).themeBlock("home.options"), contentAlignment = Alignment.CenterEnd) {
@@ -1464,9 +1460,34 @@ private fun HomeLine(
     }
 }
 
+/** What the row shows, on its chip: the apps' shelf, the open pile, or the way down to the page. */
+@Composable
+private fun RowChip(
+    ui: LibraryUiState,
+    backdrop: Backdrop,
+    onPage: () -> Unit,
+    appsShown: Boolean,
+    appTabs: eu.emufii.app.ui.screens.library.AppTabs,
+) {
+    if (appsShown) {
+        eu.emufii.app.ui.screens.library.StripPage(
+            stringResource(if (appTabs.favoritesOnly) R.string.library_tab_favorites else R.string.apps_tab_all),
+            if (appTabs.favoritesOnly) appTabs.favorites else appTabs.all, backdrop,
+            onClick = { appTabs.onPick(!appTabs.favoritesOnly) },
+            down = false,
+        )
+    } else {
+        val pile = ui.tab.pile
+        eu.emufii.app.ui.screens.library.StripPage(
+            if (pile == null) stringResource(R.string.page_open) else eu.emufii.app.ui.screens.library.pileName(pile, ui.folders),
+            ui.games.size.takeIf { pile != null }, backdrop, onPage,
+        )
+    }
+}
+
 /**
- * Two screens, bottom: the cases on a shelf in a dark room lit by the selected cover, its label in front, the
- * consoles as shelves cut into the floor's edge with the app folder beside them, the pad's keys at the foot.
+ * Two screens, bottom: the cases on a shelf in a dark room lit by the selected cover, the open pile's name or the way
+ * down to the page under them with the app folder beside it, the pad's keys at the foot, and the page over it all.
  */
 @Composable
 private fun PanelCarousel(
@@ -1476,7 +1497,6 @@ private fun PanelCarousel(
     onSelect: (Int) -> Unit,
     onActivate: (Int) -> Unit,
     onPress: (Int) -> Unit,
-    friends: List<LibraryFriend>,
     gameOpen: Boolean,
     launchShade: Boolean,
     gamePrepared: Boolean,
@@ -1490,7 +1510,6 @@ private fun PanelCarousel(
     appMenuOpen: Boolean,
     appCard: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
     onDismiss: () -> Unit,
-    onTab: (eu.emufii.app.ui.screens.library.LibraryTab) -> Unit,
     onClearSearch: () -> Unit,
     zoom: @Composable () -> Unit,
     onAnchor: (Rect) -> Unit,
@@ -1498,6 +1517,12 @@ private fun PanelCarousel(
     moving: Rom?,
     hold: ((eu.emufii.app.ui.nav.NavDir) -> Boolean)?,
     zoomActive: Boolean,
+    page: eu.emufii.app.ui.screens.library.HomePage,
+    pageOpen: Boolean,
+    landOn: eu.emufii.app.ui.screens.library.PileId?,
+    onPage: () -> Unit,
+    pageCursor: eu.emufii.app.ui.screens.library.PageCursor,
+    pageActions: eu.emufii.app.ui.screens.library.PageActions,
 ) {
     // Another console, or the apps: the cases sink into the shelf, the next row rises from it. The old row is held until it is gone.
     val swap = rememberShelfSwap(ui.tab, ui.games, index, appsRayon(appsOpen, appsShelf))
@@ -1515,16 +1540,19 @@ private fun PanelCarousel(
     val overlay = gameOpen || appMenuOpen
     val rounds = remember { intArrayOf(0, 0) }
     // A held-up case keeps the cursor on its own buttons: the shelf under it takes no move until it is back. Nor
-    // while the apps stand in the games' place.
-    val blocked = overlay || zoomActive || appsOpen || swap.apps
+    // while the apps stand in the games' place, or the page over the row.
+    val blocked = overlay || zoomActive || appsOpen || swap.apps || pageOpen
     if (!blocked && rounds[1] == 1) rounds[0]++
     rounds[1] = if (blocked) 1 else 0
     val veil = remember(gameClock, appClock) {
         derivedStateOf { maxOf(gameClock.value, appClock.value) * eu.emufii.app.ui.screens.library.PopupTokens.VEIL }
     }
     val veiled by remember(veil) { derivedStateOf { veil.value > 0f } }
+    // Under the page the row is in the floor, its line and its keys gone: the page stands in their place.
+    val paging = animateFloatAsState(if (pageOpen) 1f else 0f, eu.emufii.app.ui.beat(CONSOLE_IN_MS, androidx.compose.animation.core.LinearOutSlowInEasing), label = "page-rise")
+    val rowPresence = remember(swap) { { swap.gamesPresence() * (1f - paging.value) } }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        // The Thor's panel is 538 x 468 dp: a 159 dp cover leaves the label, the shelves and the keys their lines.
+        // The Thor's panel is 538 x 468 dp: a 159 dp cover leaves the row's line and the keys theirs.
         val cover = (maxHeight * 0.34f).coerceIn(96.dp, 180.dp)
         val width = maxWidth
         val band = eu.emufii.app.ui.screens.library.shelfBand(cover)
@@ -1536,7 +1564,7 @@ private fun PanelCarousel(
                     tone, floorY, lipY, caseWidth = cover * 1.15f,
                     modifier = Modifier.graphicsLayer { alpha = opacity; compositingStrategy = CompositingStrategy.Offscreen },
                     light = { 1f - veil.value * LIGHT_DIP },
-                    caseShadow = swap.gamesPresence,
+                    caseShadow = rowPresence,
                 )
             }
         }
@@ -1563,14 +1591,16 @@ private fun PanelCarousel(
                         onAnchor = onAnchor,
                         onFloor = { floorY = it },
                         navEpoch = rounds[0],
-                        presence = swap.gamesPresence,
+                        presence = rowPresence,
                         listKey = swap.showing,
-                        hold = hold,
+                        // Down off the row is the way to the page under it.
+                        hold = { dir ->
+                            hold?.invoke(dir) == true ||
+                                dir == eu.emufii.app.ui.nav.NavDir.Down && !blocked && swap.gamesLive && swap.steady && run { onPage(); true }
+                        },
                         stand = swap.gamesStand,
                         onOwner = { swap.gamesOwner = it },
-                        caption = { i ->
-                            Box(Modifier.height(PANEL_CAPTION).graphicsLayer { alpha = swap.gamesShown() }) { ShelfLabel(swap.games.getOrNull(i), friends) }
-                        }
+                        caption = { Spacer(Modifier.height(PANEL_CAPTION)) }
                     )
                 }
                 // Under the games while they show: on top, its hidden icons took the taps meant for the cases.
@@ -1595,23 +1625,33 @@ private fun PanelCarousel(
                 )
             }
             Spacer(Modifier.weight(0.3f))
-            ShelfRayons(
-                backdrop = stripBackdrop,
-                consoles = ui.consoles,
-                total = ui.total,
-                favorites = ui.favorites,
-                order = ui.tabOrder,
-                selected = ui.tab,
-                onSelect = onTab,
-                onApps = onApps,
-                appsEnabled = !overlay && !zoomActive,
-                appsShown = appsOpen,
-                apps = appTabs,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            )
+            Row(
+                Modifier.align(Alignment.CenterHorizontally).graphicsLayer { alpha = 1f - paging.value },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RowChip(ui, stripBackdrop, onPage, appsOpen, appTabs)
+                Spacer(Modifier.width(6.dp))
+                eu.emufii.app.ui.screens.library.AppsButton(enabled = !overlay && !zoomActive && !pageOpen, shown = appsOpen, onClick = onApps, strip = false)
+            }
             Spacer(Modifier.height(10.dp))
-            ShelfHints(Modifier.fillMaxWidth(), onYHint = { yHint = it }, onAppsYHint = { appsYHint = it }, games = swap.gamesShown, apps = swap.appsShown)
+            ShelfHints(
+                Modifier.fillMaxWidth(), onYHint = { yHint = it }, onAppsYHint = { appsYHint = it },
+                games = { swap.gamesShown() * (1f - paging.value) }, apps = swap.appsShown,
+            )
         }
+        eu.emufii.app.ui.screens.library.PageSheet(
+            open = pageOpen,
+            page = page,
+            ui = ui,
+            backdrop = stripBackdrop,
+            landOn = landOn,
+            apps = appTabs.all,
+            cursor = pageCursor,
+            actions = pageActions,
+            padding = PaddingValues(start = 10.dp, top = eu.emufii.app.ui.sky.PANEL_STATUS_CLEAR, end = 10.dp, bottom = 10.dp),
+            panel = true,
+            epoch = rememberRounds(pageOpen && !overlay),
+        )
 
         if (overlay || veiled || launchShade) Box(
             Modifier
@@ -1623,8 +1663,8 @@ private fun PanelCarousel(
                 .background(if (launchShade) Color.Black else eu.emufii.app.ui.screens.library.PopupTokens.veilInk)
                 .tap(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = overlay, onClick = onDismiss)
         )
-        // The hint a card grows from stays clear of the veil while the card is there.
-        HintAboveVeil(yHint, gameClock, "Y", stringResource(R.string.library_hint_multi))
+        // The hint a card grows from stays clear of the veil while the card is there: not over the page, which hides it.
+        if (!pageOpen) HintAboveVeil(yHint, gameClock, "Y", stringResource(R.string.library_hint_multi))
         HintAboveVeil(appsYHint, appClock, "Y", stringResource(R.string.library_hint_multi))
 
         CarouselOptionsCard(
