@@ -7,7 +7,7 @@ import java.security.MessageDigest
  * Files of one game that draw together: [tiles], their [palette], and the [cells] that assemble them when the game
  * has any. The paths are those inside [archive], or inside the game when it is null.
  */
-internal data class ArtCandidate(val archive: String?, val tiles: String, val palette: String, val cells: String?, val texture: Boolean = false) {
+internal data class ArtCandidate(val archive: String?, val tiles: String, val palette: String, val cells: String?, val texture: Boolean = false, val bank: Int? = null) {
     /** The tile file's place in the game: its path, after the archive's and a colon when it sits in one. */
     val id: String get() = if (archive == null) tiles else "$archive:$tiles"
 }
