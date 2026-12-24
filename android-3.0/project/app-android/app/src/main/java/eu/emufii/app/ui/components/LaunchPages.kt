@@ -18,6 +18,7 @@ import eu.emufii.app.ui.screens.library.ShelfFaces
 import eu.emufii.app.ui.screens.library.ShelfInk
 import eu.emufii.app.ui.screens.library.shelfModel
 import eu.emufii.app.ui.screens.library.usesShelfIcon
+import eu.emufii.app.ui.screens.library.withSpine
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -30,7 +31,10 @@ internal suspend fun shelfArtwork(context: Context, rom: Rom): JSONObject {
     val sleeve = ShelfFaces.sleeveFor(key)
     val printed = sleeve?.sources ?: ShelfFaces.chosen[key]
     val faces = sleeve?.faces ?: printed.orEmpty()
-    val art = PhysicalMediaArtwork.loadAsShelf(context, rom, faces, printed)
+    val art = PhysicalMediaArtwork.loadAsShelf(context, rom, faces, printed).let {
+        // The shelf's own spine went through the same choice when its sleeve was cut.
+        if ("spine" in faces && it.has("spine")) it else it.withSpine(context, rom, printed?.get("front"))
+    }
     if (rom.console.usesShelfIcon || art.has("full")) return art
     val face = !art.has("front") || !art.has("back")
     val spine = !art.has("spine")
@@ -43,6 +47,10 @@ internal suspend fun shelfArtwork(context: Context, rom: Rom): JSONObject {
         }
     }
 }
+
+/** The scans of a case no shelf stands behind, its spine picked as the shelf picks one. */
+internal suspend fun boxArtwork(context: Context, rom: Rom): JSONObject =
+    PhysicalMediaArtwork.load(context, rom).withSpine(context, rom)
 
 internal fun WebView.revealLaunchFrame(isCurrent: () -> Boolean, onReady: () -> Unit) {
     doOnAttach {

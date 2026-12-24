@@ -137,6 +137,21 @@ class ArtworkStore(context: Context) {
 
     fun chosenFor(rom: Rom): String? = chosen(key(rom))
 
+    /** The player's own spine for the game's case, null while its box keeps the one it comes with. */
+    fun spineFor(rom: Rom): String? = chosenSpine(spineKeys(rom)) { prefs.getString(it, null) }
+
+    fun chooseSpine(rom: Rom, url: String) {
+        prefs.edit { spineKeys(rom).forEach { putString(SPINE_PREFIX + it, url) } }
+        bumpRevision()
+    }
+
+    fun clearSpine(rom: Rom) {
+        prefs.edit { spineKeys(rom).forEach { remove(SPINE_PREFIX + it) } }
+        bumpRevision()
+    }
+
+    private fun spineKeys(rom: Rom) = groupArtworkKeys(key(rom), rom.versions.map(::key))
+
     internal fun cachedFor(rom: Rom): String? {
         val key = key(rom)
         return cached(key)?.takeIf { it.isNotBlank() }
@@ -213,6 +228,7 @@ class ArtworkStore(context: Context) {
         const val URL_PREFIX = "url:"
         const val MISS_PREFIX = "miss:"
         const val PICK_PREFIX = "pick:"
+        const val SPINE_PREFIX = "spine:"
         const val MISS_TTL_MS = 7L * 24 * 60 * 60 * 1000 // one week
         @Volatile
         private var iconsRedone = false
@@ -221,6 +237,15 @@ class ArtworkStore(context: Context) {
 
 internal const val CATALOGUE_REVISION = "catalogue_revision"
 private const val FALLBACK_PREFIX = "fallback:"
+
+/**
+ * Where a game's own spine is kept: under the dump that stands for it, as its own cover is, and under each other
+ * dump of its group, so that it stays whichever version is chosen or left once the others are gone.
+ */
+internal fun groupArtworkKeys(own: String, versions: List<String>): List<String> = (listOf(own) + versions).distinct()
+
+internal fun chosenSpine(keys: List<String>, stored: (String) -> String?): String? =
+    keys.firstNotNullOfOrNull { key -> stored(ArtworkStore.SPINE_PREFIX + key)?.takeIf(::usableArtworkChoice) }
 
 internal fun coverCacheChanges(entries: Map<String, *>, revision: String): Map<String, String?> = buildMap {
     if (entries[CATALOGUE_REVISION] == revision) return@buildMap

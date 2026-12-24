@@ -73,7 +73,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import eu.emufii.app.R
-import eu.emufii.app.artwork.PhysicalMediaArtwork
 import eu.emufii.app.artwork.PhysicalManual
 import eu.emufii.app.artwork.PhysicalManualStore
 import eu.emufii.app.artwork.InvalidManualPdf
@@ -308,7 +307,7 @@ internal fun rememberInspectSession(
 
     LaunchedEffect(rom) {
         val art = try {
-            artwork?.invoke(context) ?: PhysicalMediaArtwork.load(context, rom)
+            artwork?.invoke(context) ?: boxArtwork(context, rom)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {

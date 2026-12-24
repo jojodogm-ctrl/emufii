@@ -46,7 +46,6 @@ import androidx.lifecycle.withResumed
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.core.view.doOnAttach
 import eu.emufii.app.R
-import eu.emufii.app.artwork.PhysicalMediaArtwork
 import eu.emufii.app.azahar.AzaharLauncher
 import eu.emufii.app.library.Rom
 import eu.emufii.app.library.EmulatorLaunchGuard
@@ -426,7 +425,7 @@ private fun PhysicalGameLaunch(request: PhysicalLaunchRequest, carousel: Boolean
             return@LaunchedEffect
         }
         val artwork = try {
-            if (overLibrary) shelfArtwork(context, request.rom) else PhysicalMediaArtwork.load(context, request.rom)
+            if (overLibrary) shelfArtwork(context, request.rom) else boxArtwork(context, request.rom)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {

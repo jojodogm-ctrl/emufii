@@ -108,6 +108,7 @@ import kotlinx.coroutines.withContext
 
 internal enum class StudioTab(val label: Int) {
     Cover(R.string.studio_tab_cover),
+    Spine(R.string.studio_tab_spine),
     Banner(R.string.studio_tab_banner),
     Logo(R.string.studio_tab_logo),
     Place(R.string.studio_tab_place),
@@ -237,7 +238,11 @@ internal fun ImagesFace(rom: Rom, enabled: Boolean, tabs: StudioTabs, onSearch: 
         val hold = remember { derivedStateOf { parent?.value == true || swap.isRunning || leaving.value } }
         CompositionLocalProvider(LocalNavHold provides hold) {
             val live = t == tab
-            if (t == StudioTab.Place) PlaceTab(rom, enabled && live, place) else PickTab(rom, t, enabled && live, live, search, apiKey, sources, term, onSearch)
+            when (t) {
+                StudioTab.Place -> PlaceTab(rom, enabled && live, place)
+                StudioTab.Spine -> SpineTab(rom, enabled && live)
+                else -> PickTab(rom, t, enabled && live, live, search, apiKey, sources, term, onSearch)
+            }
         }
     }
     androidx.compose.foundation.layout.Spacer(Modifier.height(2.dp))
@@ -536,7 +541,7 @@ private fun SearchCell(searching: Boolean, sheen: SkeletonSheen) {
 }
 
 @Composable
-private fun Cell(
+internal fun Cell(
     index: Int,
     owner: StudioGrid,
     sheen: SkeletonSheen,
@@ -777,7 +782,7 @@ private const val LOGO_SHARE_W = 0.4f
 private const val LOGO_SHARE_H = 0.3f
 
 /** A paged grid's cursor: the pad moves inside a page, its sides turn it. */
-private class StudioGrid : NavOwner() {
+internal class StudioGrid : NavOwner() {
     var columns = 3
     var perPage = 6
     var count = 0
@@ -809,7 +814,7 @@ private class StudioGrid : NavOwner() {
 private val TAB_HEIGHT = 30.dp
 // The Thor's card leaves its rows 416 dp.
 private val PLACE_NARROW = 412.dp
-private val CELL_GAP = 6.dp
+internal val CELL_GAP = 6.dp
 private val BODY_GAP = 5.dp
 // Two lines of the status text, the longest of them (no source) wrapping once on the card's width.
 private val STATUS_HEIGHT = 28.dp

@@ -51,7 +51,7 @@ internal data class BlockLook(
         const val SIZE_MAX = 1.6f
         const val SIZE_STEP = 10
         val SIZES: Int = (Math.round(SIZE_MAX * 100f) - Math.round(SIZE_MIN * 100f)) / SIZE_STEP + 1
-        const val SPACING = 0.12f
+        const val SPACING = 0.1f
         const val SPACING_MIN = -0.85f
         const val SPACING_MAX = 1f
         const val SPACING_STEP = 5

@@ -1003,7 +1003,7 @@
     <string name="page_look_overlap">Chevauchement %1$d %%</string>
     <string name="page_look_touching">Bord à bord</string>
     <string name="page_look_apart">Écart %1$d %%</string>
-    <string name="page_look_standing">Jeux présentés</string>
+    <string name="page_look_standing">Affichage</string>
     <string name="page_look_covers">Jaquettes</string>
     <string name="page_look_spines">Tranches</string>
     <string name="page_look_plate">Fond</string>
@@ -1337,6 +1337,7 @@
     <string name="card_key_shift">Maj</string>
     <string name="card_key_cancel">Annuler</string>
     <string name="studio_tab_cover">Jaquette</string>
+    <string name="studio_tab_spine">Tranche</string>
     <string name="studio_tab_banner">Bannière</string>
     <string name="studio_tab_logo">Logo</string>
     <string name="studio_tab_place">Placement</string>

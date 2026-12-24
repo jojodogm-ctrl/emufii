@@ -71,7 +71,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.kyant.backdrop.Backdrop
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.emufii.app.R
+import eu.emufii.app.artwork.ArtworkStore
 import eu.emufii.app.library.GameFolder
 import eu.emufii.app.library.PlayLog
 import eu.emufii.app.library.Rom
@@ -159,7 +161,7 @@ internal fun PageSheet(
             NavBack(enabled = edit.on) { edit.back() }
             NavLanding(edit.on to edit.block)
             NavShortcut(NavKey.Y) { if (!edit.on) cursor.rom?.let(actions.card) }
-            NavShortcut(NavKey.X, NavKey.Select) { actions.search() }
+            NavShortcut(NavKey.X, NavKey.Select) { if (!edit.on) actions.search() }
             // A key nothing takes comes back from Android as a centre press, on the tile under the cursor.
             NavShortcut(NavKey.R3, NavKey.L3) { }
             val pad = LocalInputModeManager.current.inputMode == InputMode.Keyboard
@@ -708,8 +710,12 @@ private fun SpineTile(rom: Rom, height: Dp, drawn: Modifier, actions: PageAction
     val tall = height * shelfScale(rom)
     val width = if (rom.console.usesShelfIcon) tall * 0.12f else tall * spineWidth(shelfModel(rom.console), 1000) / 1000f
     val shape = RoundedCornerShape(SPINE_CORNER)
-    val scan by produceState<android.graphics.Bitmap?>(PageSpines.known(rom), rom.libraryKey) {
-        if (value == null) value = PageSpines.of(context, rom)
+    val revision by ArtworkStore.revision.collectAsStateWithLifecycle()
+    val key = PageSpines.Key(rom.libraryKey, rom.displayName, shelfModel(rom.console), revision)
+    val scan by androidx.compose.runtime.key(key) {
+        produceState(PageSpines.known(key)) {
+            if (value == null) value = PageSpines.of(context, rom, key)
+        }
     }
     val tone = coverTone(rom) ?: MaterialTheme.colorScheme.surfaceVariant
     Box(

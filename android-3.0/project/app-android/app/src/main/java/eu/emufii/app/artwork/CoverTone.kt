@@ -64,6 +64,18 @@ object CoverTone {
         runCatching { dominant(Bitmap.createScaledBitmap(bitmap, SAMPLE, SAMPLE, true)) }.getOrNull()?.let { store(model, it) }
     }
 
+    /**
+     * The tone of a cover in hand, now: a print made after it cannot wait for [learn], nor be made again when the tone
+     * lands. Kept under [model]; null for a grey cover. Off the main thread.
+     */
+    fun read(model: Any?, bitmap: Bitmap): Color? {
+        model?.let { tones[it] }?.let { return it }
+        val tone = runCatching { dominant(Bitmap.createScaledBitmap(bitmap, SAMPLE, SAMPLE, true)) }.getOrNull()
+        if (model == null || tone == null) return tone
+        store(model, tone)
+        return tones[model] ?: tone
+    }
+
     private fun store(model: Any, tone: Color) {
         if (tones.putIfAbsent(model, tone) != null) return
         // Straight into the global snapshot: nested per-decode snapshots failed to apply when two covers landed together.

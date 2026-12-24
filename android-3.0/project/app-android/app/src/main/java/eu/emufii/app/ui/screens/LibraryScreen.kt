@@ -702,13 +702,17 @@ internal fun LibraryScreen(
     NavShortcut(NavKey.Y, enabled = ui.hasEntries && (panelFree || dual && gameOpen && !naming)) {
         if (gameOpen) openMenu = null else menuAt(index)
     }
-    // From the page too, which the search closes.
+    // From the page too, which the search closes: not while it is being arranged, where the key is taken and does nothing.
     val pageFree = pageOpen && openMenu == null
+    val arranging = pageOpen && pageEdit.on
     NavShortcut(NavKey.Select, enabled = ui.hasEntries && !appMenuOpen && (panelFree || appsOpen || pageFree)) {
+        if (arranging) return@NavShortcut
         if (appsOpen) showApps(false)
         if (ui.searchOpen) state.closeSearch() else state.openSearch()
     }
-    NavShortcut(NavKey.X, enabled = ui.hasEntries && (panelFree || pageFree)) { if (ui.searchOpen) state.closeSearch() else state.openSearch() }
+    NavShortcut(NavKey.X, enabled = ui.hasEntries && (panelFree || pageFree)) {
+        if (!arranging) if (ui.searchOpen) state.closeSearch() else state.openSearch()
+    }
     // R3 holds the selected case up close; on two screens it stays on the panel, over the carousel it came from.
     var zoomed by remember { mutableStateOf<Rom?>(null) }
     var zoomOpen by remember { mutableStateOf(false) }

@@ -657,7 +657,7 @@ internal class ShelfStage(private val context: Context, val animated: Boolean) {
         val spine = scans["spine"]?.let { source ->
             val bitmap = soft(source)
             try { fitSpine(model, bitmap) } finally { if (bitmap !== source) bitmap.recycle() }
-        } ?: jacket?.faces?.get("spine")
+        } ?: jacket?.takeIf { it.hasPrintedSpine }?.faces?.get("spine")
         val parts = scans["full"]?.let { wrap ->
             PhysicalMediaArtwork.withSleeveCrop(wrap, sources["full"]) {
                 cutWrap(model, it, front == null, back == null, spine == null)
@@ -674,7 +674,7 @@ internal class ShelfStage(private val context: Context, val animated: Boolean) {
             preview = jacket?.preview ?: cover?.let {
                 Bitmap.createScaledBitmap(it, (aspect * PREVIEW_PX).roundToInt(), PREVIEW_PX, true)
             },
-        )
+        ).withSpine(context, rom, jacket, artworkStore.spineFor(rom))
     }
 
     private fun fitSpine(model: String, image: Bitmap): Bitmap {
@@ -875,7 +875,9 @@ internal class ShelfStage(private val context: Context, val animated: Boolean) {
                 return
             }
         }
-        ShelfFaces.sleeveFor(key)?.takeIf { it.print?.choice == artworkStore.chosenFor(rom) }?.let { showSleeve(key, it) }
+        ShelfFaces.sleeveFor(key)?.takeIf {
+            it.print?.choice == artworkStore.chosenFor(rom) && it.print?.spine == artworkStore.spineFor(rom)
+        }?.let { showSleeve(key, it) }
     }
 
     private fun install(key: String, faces: Faces) {
@@ -1554,7 +1556,7 @@ internal inline fun <T> nextShelfUpload(
     return if (detailsAllowed) current else null
 }
 
-private const val FACE_PX = 1024
+internal const val FACE_PX = 1024
 private const val PREVIEW_PX = 160
 private const val LIGHT_SKY = 14_000f
 private const val LIGHT_SUN = 28_000f

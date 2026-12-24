@@ -275,6 +275,8 @@ internal object PhysicalMediaArtwork {
                     val crop = asset.crop ?: if (console == eu.emufii.app.library.Console.PSP && asset.type == "disc-scan") CartridgeLabel.umd(bitmap) else null
                     listOf(Triple(slot, encode(crop?.let { cropped(bitmap, it) } ?: bitmap), metadata))
                 } else {
+                    // A spine made for a case no shelf cut takes its colours from this front.
+                    if (slot == "front") CoverTone.read(asset.url, bitmap)
                     val data = when {
                         !encoded(slot) -> ""
                         slot == "full" -> withSleeveCrop(bitmap, asset.url, ::encode)

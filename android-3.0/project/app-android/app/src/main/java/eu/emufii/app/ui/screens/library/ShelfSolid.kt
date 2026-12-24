@@ -175,7 +175,7 @@ internal fun ShelfCoverFeed(rom: Rom, stage: ShelfStage, turnable: Boolean = tru
     val apiKey by remember(context) { SettingsStore.get(context).steamGridDbKey }.collectAsState()
     val artRevision by ArtworkStore.revision.collectAsState()
     val store = stage.artworkStore
-    LaunchedEffect(rom.libraryKey, rom.emufiiEdition, stage, lots, apiKey, artRevision, stage.requests[rom.libraryKey]) {
+    LaunchedEffect(rom.libraryKey, rom.emufiiEdition, rom.displayName, stage, lots, apiKey, artRevision, stage.requests[rom.libraryKey]) {
         val key = rom.libraryKey
         stage.localCoversChecked(key, false)
         stage.adopt(rom)
@@ -183,7 +183,7 @@ internal fun ShelfCoverFeed(rom: Rom, stage: ShelfStage, turnable: Boolean = tru
             ShelfReleases.warm(context, listOf(rom))
             ShelfReleases.of(rom).orEmpty()
         }
-        val scan = ShelfPrint(editions, rom.emufiiEdition, choice = store.chosenFor(rom))
+        val scan = ShelfPrint(editions, rom.emufiiEdition, choice = store.chosenFor(rom), spine = store.spineFor(rom), title = rom.displayName)
         if (stage.hasPrint(key, scan)) return@LaunchedEffect
         if (stage.hasJacket(key, scan)) {
             snapshotFlow { canTurn && !stage.scrolling() || !stage.hasJacket(key, scan) }.first { it }
@@ -342,6 +342,9 @@ internal data class ShelfPrint(
     val edition: Boolean,
     val fallback: String? = null,
     val choice: String? = null,
+    val spine: String? = null,
+    /** A spine made for the game carries its name: renamed, the case is printed again. */
+    val title: String? = null,
 )
 
 internal data class ShelfSleeve(
@@ -350,9 +353,10 @@ internal data class ShelfSleeve(
     val print: ShelfPrint?,
     val jacketOnly: Boolean = false,
     val preview: Bitmap? = null,
+    val spineMade: Boolean = false,
 ) {
     val front get() = faces["front"]
-    val hasPrintedSpine get() = "spine" in faces
+    val hasPrintedSpine get() = "spine" in faces && !spineMade
 }
 
 /** What the shelf printed on each case, face by face: the box viewer that takes a case over shows the same. */
@@ -399,6 +403,7 @@ internal suspend fun shelfFrontThumbnail(context: Context, rom: Rom): Bitmap? = 
 
 internal suspend fun shelfFrontThumbnail(
     context: Context, console: Console, lots: List<ShelfLot>, choice: String? = null,
+    printed: (lot: ShelfLot, url: String) -> Unit = { _, _ -> },
 ): Bitmap? {
     var front: Bitmap? = null
     readShelfLots(lots, choice) { lot, local ->
@@ -417,12 +422,64 @@ internal suspend fun shelfFrontThumbnail(
                     val left = ((width - spine) / 2 + spine).coerceIn(0, width - 1)
                     Bitmap.createBitmap(sheet, left, 0, width - left, sheet.height)
                 }
+                printed(lot, url)
                 return@readShelfLots true
             }
         }
         false
     }
     return front
+}
+
+/**
+ * The spine [rom]'s case wears, flat and [heightPx] long, picked as the shelf picks it: the player's own, else the one
+ * the release of its front prints (a scan, or the strip of its wrap), else one made in the style of its box. Null
+ * without a cover to make one after. [automatic] leaves the player's own out.
+ */
+internal suspend fun shelfSpineThumbnail(context: Context, rom: Rom, heightPx: Int, automatic: Boolean = false): Bitmap? =
+    withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val store = ArtworkStore(context)
+        val model = shelfModel(rom.console)
+        var source: String? = null
+        var front: Bitmap? = null
+        resolveSpine(
+            own = { store.spineFor(rom).takeUnless { automatic }?.let { fetch(context, it, SPINE_PX, keep = false, localOnly = true) } },
+            printed = {
+                ShelfReleases.warm(context, listOf(rom))
+                val lots = ShelfReleases.of(rom).orEmpty()
+                var lot: ShelfLot? = null
+                front = shelfFrontThumbnail(context, rom.console, lots, store.chosenFor(rom)) { from, url ->
+                    lot = from
+                    source = url
+                } ?: PhysicalMediaArtwork.fallbackFronts(context, rom).firstNotNullOfOrNull { url ->
+                    fetch(context, url, 160, alternatePx = FACE_FETCH_PX)?.also { source = url }
+                }
+                (listOfNotNull(lot) + lots.filter { it != lot })
+                    .firstNotNullOfOrNull { lotSpine(context, model, it) }
+            },
+            made = { madeSpine(context, rom, source, front) },
+        )?.let { spineThumbnail(it.image, model, heightPx) }
+    }
+
+/** A lot's spine in the shelf's order: its scan then the strip of its wrap, a copy on the device before the network. */
+private suspend fun lotSpine(context: Context, model: String, lot: ShelfLot): Bitmap? {
+    for (local in listOf(true, false)) {
+        for (url in lot["spine"].orEmpty()) {
+            val scan = fetch(context, url, SPINE_PX, keep = false, localOnly = local) ?: continue
+            if (spineShaped(scan.width, scan.height)) return scan
+        }
+        for (url in lot["full"].orEmpty()) {
+            if (EshopTemplates.known(context, url)) continue
+            val wrap = fetch(context, url, FACE_FETCH_PX, localOnly = local, alternatePx = WRAP_PX) ?: continue
+            if (model == "switch" && (!switchSleeveFits(wrap.width, wrap.height, wrap = true) ||
+                EshopTemplates.looksLikeTemplate(wrap, wrap = true))) continue
+            return PhysicalMediaArtwork.withSleeveCrop(wrap, url) { sheet ->
+                val spine = (sheet.width * wrapSpineShare(model, sheet.width, sheet.height)).toInt().coerceAtLeast(1)
+                Bitmap.createBitmap(sheet, (sheet.width - spine) / 2, 0, spine, sheet.height)
+            }
+        }
+    }
+    return null
 }
 
 // Coil hands every BitmapImage it decodes to Bitmap.prepareToDraw(), an upload on HWUI's RenderThread: a 2048 px

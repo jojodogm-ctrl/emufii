@@ -1007,7 +1007,7 @@
     <string name="page_look_overlap">Overlap %1$d %%</string>
     <string name="page_look_touching">Edge to edge</string>
     <string name="page_look_apart">Apart %1$d %%</string>
-    <string name="page_look_standing">Games shown as</string>
+    <string name="page_look_standing">Shown as</string>
     <string name="page_look_covers">Covers</string>
     <string name="page_look_spines">Spines</string>
     <string name="page_look_plate">Plate</string>
@@ -1339,6 +1339,7 @@
     <string name="card_key_shift">Caps</string>
     <string name="card_key_cancel">Cancel</string>
     <string name="studio_tab_cover">Cover</string>
+    <string name="studio_tab_spine">Spine</string>
     <string name="studio_tab_banner">Banner</string>
     <string name="studio_tab_logo">Logo</string>
     <string name="studio_tab_place">Placement</string>
