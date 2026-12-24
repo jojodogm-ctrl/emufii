@@ -34,7 +34,7 @@ import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
 import eu.emufii.app.ui.theme.LocalEmufiiOledTheme
 
 @Composable
-internal fun SingleScreenWallpaper(shelfTop: Dp = 0.dp) {
+internal fun SingleScreenWallpaper(shelfTop: Dp = 0.dp, still: Boolean = false) {
     val onShelf = shelfTop > 0.dp
     val opacity = when {
         LocalEmufiiOledTheme.current -> if (onShelf) 0.28f else 0.22f
@@ -53,12 +53,12 @@ internal fun SingleScreenWallpaper(shelfTop: Dp = 0.dp) {
                 drawRect(fade, blendMode = BlendMode.DstIn)
             }
         } else Modifier
-    LibraryWallpaper(opacity, frame)
+    LibraryWallpaper(opacity, frame, still = still)
 }
 
 @Composable
 internal fun LibraryWallpaper(
-    opacity: Float, modifier: Modifier = Modifier, opaqueRoom: Boolean = false, room: (@Composable (Float) -> Unit)? = null,
+    opacity: Float, modifier: Modifier = Modifier, opaqueRoom: Boolean = false, still: Boolean = false, room: (@Composable (Float) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val settings = remember(context) { SettingsStore.get(context) }
@@ -70,7 +70,7 @@ internal fun LibraryWallpaper(
     }
     val file = (source as? WallpaperSource.Custom)?.file
     val visible by AppForeground.launcherVisible.collectAsStateWithLifecycle()
-    val animate = visible && !SplashGate.pending && !MotionHold.held
+    val animate = visible && !still && !SplashGate.pending && !MotionHold.held
     if (file == null || file.extension == "mp4") {
         val uri = if (file == null) {
             val resource = when {

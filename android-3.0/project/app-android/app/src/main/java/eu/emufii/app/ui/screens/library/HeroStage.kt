@@ -105,7 +105,7 @@ import kotlin.math.roundToInt
  */
 @Composable
 /** [softDp]: the hero itself softened by a blur of that radius, baked like the wash, for text read over it. */
-internal fun HeroBackdrop(rom: Rom?, modifier: Modifier = Modifier, floorFrom: Float = 0.55f, softDp: Float = 0f, melt: Boolean = false, meltHeight: Dp = Dp.Unspecified, trimBorders: Boolean = false, adding: Boolean = false, app: LauncherApp? = null, onShown: () -> Unit = {}, onHero: () -> Unit = {}) {
+internal fun HeroBackdrop(rom: Rom?, modifier: Modifier = Modifier, floorFrom: Float = 0.55f, softDp: Float = 0f, melt: Boolean = false, meltHeight: Dp = Dp.Unspecified, trimBorders: Boolean = false, adding: Boolean = false, app: LauncherApp? = null, still: Boolean = false, onShown: () -> Unit = {}, onHero: () -> Unit = {}) {
     val hero by rememberHeroArt(rom)
     val placement = eu.emufii.app.artwork.rememberLogoPlacement(rom)
     if (rom == null && app == null && !adding) {
@@ -152,7 +152,7 @@ internal fun HeroBackdrop(rom: Rom?, modifier: Modifier = Modifier, floorFrom: F
             } else Modifier
         Box(Modifier.fillMaxWidth().fillMaxHeight(stage).clipToBounds().then(melted)) {
         HeroLayers(shown, cover, rom?.libraryKey ?: app?.key ?: ADD_KEY, softDp, ownLayer = !melt, fullStage = floorFrom >= 1f,
-            trimBorders = trimBorders, onShown = onShown, onHero = onHero)
+            trimBorders = trimBorders, still = still, onShown = onShown, onHero = onHero)
         if (!melt && stage < 1f) Box(
             Modifier.fillMaxSize().drawWithCache {
                 val foot = Brush.verticalGradient(
@@ -224,7 +224,7 @@ private class HeroLayer(val model: Any?, val blurred: Boolean, from: Float, val 
  */
 @Composable
 private fun HeroLayers(target: Pair<Any?, Boolean>, cover: Any?, game: Any?, softDp: Float, ownLayer: Boolean,
-    fullStage: Boolean, trimBorders: Boolean, onShown: () -> Unit, onHero: () -> Unit) {
+    fullStage: Boolean, trimBorders: Boolean, still: Boolean, onShown: () -> Unit, onHero: () -> Unit) {
     val context = LocalContext.current
     val density = LocalDensity.current.density
     val moving = rememberAnimationsEnabled()
@@ -336,7 +336,7 @@ private fun HeroLayers(target: Pair<Any?, Boolean>, cover: Any?, game: Any?, sof
                     if (layer.game == ADD_KEY) AddStageBackdrop()
                     else if (model != null && sized && framing != null) KenBurns(
                         layer.request ?: heroArtRequest(context, model, layer.blurred, softDp, density, area).also { layer.request = it },
-                        model, layer.blurred, framing, onDrawn = { coverage ->
+                        model, layer.blurred, framing, still, onDrawn = { coverage ->
                             layer.coverage = coverage
                             layer.drawn = true
                             onShown()
@@ -422,10 +422,10 @@ private suspend fun prepareStage(context: Context, rom: Rom, density: Float, tri
 }
 
 @Composable
-private fun KenBurns(request: ImageRequest, model: Any, blurred: Boolean, framing: ContentScale, onDrawn: (Float?) -> Unit) {
+private fun KenBurns(request: ImageRequest, model: Any, blurred: Boolean, framing: ContentScale, still: Boolean, onDrawn: (Float?) -> Unit) {
     val moving = rememberAnimationsEnabled()
     val drift = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
-    val held = eu.emufii.app.ui.MotionHold.held || CaseZoom.up || ShelfFinger.down
+    val held = still || eu.emufii.app.ui.MotionHold.held || CaseZoom.up || ShelfFinger.down
     val clock = eu.emufii.app.ui.rememberSlowClock()
     LaunchedEffect(model, moving, held) {
         if (!moving || held) return@LaunchedEffect

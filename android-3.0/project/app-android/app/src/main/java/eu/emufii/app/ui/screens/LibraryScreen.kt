@@ -1323,17 +1323,19 @@ private fun SingleStage(
         val stripBackdrop = rememberLayerBackdrop()
         PageArt(stripBackdrop)
         val soft = homePicture(eu.emufii.app.ui.theme.SurfacePage.current)
+        // Unseen under the page's picture, what moves there still had every plate of the page drawn again.
+        val covered by remember(soft) { derivedStateOf { soft != null && paging.value >= 1f } }
         val crisp = themedArt(ArtScreen.Main)
         val area = androidx.compose.ui.unit.DpSize(maxWidth, maxHeight)
         WindowBleed {
             Box(Modifier.fillMaxSize().layerBackdrop(stripBackdrop)) {
                 ShelfRoom(if (adding) accentUi() else art?.let { coverTone(it) }, floorY, lipY, caseWidth = 0.dp, raised = { raised.value }, design = room + (window - h))
                 val shelfTop = window - artFoot - (room - artFoot) * 0.5f
-                SingleScreenWallpaper(shelfTop = if (art != null || app != null || adding) shelfTop else 0.dp)
+                SingleScreenWallpaper(shelfTop = if (art != null || app != null || adding) shelfTop else 0.dp, still = covered)
                 HeroBackdrop(
                     art,
                     Modifier.fillMaxSize().graphicsLayer { alpha = if (soft == null) 1f - paging.value else 1f },
-                    floorFrom = (window - artFoot) / window, melt = true, meltHeight = room - artFoot, adding = adding, app = app, onHero = StageShown::hero,
+                    floorFrom = (window - artFoot) / window, melt = true, meltHeight = room - artFoot, adding = adding, app = app, still = covered, onHero = StageShown::hero,
                 )
                 if (soft != null && paging.value > 0f) HomePictureFace(soft) { paging.value }
                 ThemeArtBackdrop(ArtScreen.Main)
@@ -1693,10 +1695,11 @@ private fun PanelCarousel(
         val stripBackdrop = eu.emufii.app.ui.rememberWalledPane(eu.emufii.app.ui.screens.library.roomWall())
         PageArt(stripBackdrop)
         val soft = homePicture(eu.emufii.app.ui.theme.SurfaceNames.PANEL)
+        val covered by remember(soft) { derivedStateOf { soft != null && paging.value >= 1f } }
         val crisp = themedArt(ArtScreen.Panel)
         val area = androidx.compose.ui.unit.DpSize(maxWidth, maxHeight)
         Box(Modifier.matchParentSize().layerBackdrop(stripBackdrop)) {
-            LibraryWallpaper(opacity = 0.55f, opaqueRoom = roomWallIsOpaque()) { opacity ->
+            LibraryWallpaper(opacity = 0.55f, opaqueRoom = roomWallIsOpaque(), still = covered) { opacity ->
                 ShelfRoom(
                     tone, floorY, lipY, caseWidth = cover * 1.15f,
                     modifier = Modifier.graphicsLayer { alpha = opacity; compositingStrategy = CompositingStrategy.Offscreen },
