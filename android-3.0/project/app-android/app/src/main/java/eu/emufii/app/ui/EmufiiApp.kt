@@ -1981,6 +1981,7 @@ private fun EmufiiAppContent(settings: SettingsStore) {
                         result == eu.emufii.app.azahar.LaunchResult.Success
                     }
                 },
+                onTab = ::openTab,
                 onFolderPicked = ::changeLibraryFolder,
                 active = screen == Screen.Library,
                 musicReturnVisit = screenNavigation.visitFrom(Screen.Music, Screen.Library),

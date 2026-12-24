@@ -3,11 +3,13 @@ package eu.emufii.app.ui.screens.library
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import eu.emufii.app.ui.nav.NavDir
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.math.abs
 
 /** How a block draws its games. Every part is the player's to set, block by block. */
 internal data class BlockLook(
@@ -66,6 +68,8 @@ internal sealed interface PageBlock {
 
     fun looking(look: BlockLook): PageBlock
 
+    fun spanning(span: Int): PageBlock
+
     /** Piles side by side: the ones named, in that order, or every pile the shelf stands when none is. */
     data class Piles(
         override val id: String,
@@ -74,6 +78,7 @@ internal sealed interface PageBlock {
         override val look: BlockLook = BlockLook(),
     ) : PageBlock {
         override fun looking(look: BlockLook) = copy(look = look)
+        override fun spanning(span: Int) = copy(span = span)
     }
 
     /** A row of games that scrolls sideways: a pile's, or every game's. [recent], the ones played last come first. */
@@ -85,6 +90,7 @@ internal sealed interface PageBlock {
         override val look: BlockLook = BlockLook(),
     ) : PageBlock {
         override fun looking(look: BlockLook) = copy(look = look)
+        override fun spanning(span: Int) = copy(span = span)
     }
 
     /** One game on its own, by the key its settings follow: read through [pinned], which finds it again in a group. */
@@ -95,6 +101,7 @@ internal sealed interface PageBlock {
         override val look: BlockLook = BlockLook(),
     ) : PageBlock {
         override fun looking(look: BlockLook) = copy(look = look)
+        override fun spanning(span: Int) = copy(span = span)
     }
 
     /** The device's other apps, the ones opened last first, each as a medal. */
@@ -104,8 +111,33 @@ internal sealed interface PageBlock {
         override val look: BlockLook = BlockLook(),
     ) : PageBlock {
         override fun looking(look: BlockLook) = copy(look = look)
+        override fun spanning(span: Int) = copy(span = span)
+    }
+
+    /** One of them on its own, by its component. */
+    data class App(
+        override val id: String,
+        val app: String,
+        override val span: Int = 1,
+        override val look: BlockLook = BlockLook(),
+    ) : PageBlock {
+        override fun looking(look: BlockLook) = copy(look = look)
+        override fun spanning(span: Int) = copy(span = span)
+    }
+
+    /** Emufii's own pages, each as a round key. */
+    data class Shortcuts(
+        override val id: String,
+        override val span: Int = 2,
+        override val look: BlockLook = BlockLook(),
+    ) : PageBlock {
+        override fun looking(look: BlockLook) = copy(look = look)
+        override fun spanning(span: Int) = copy(span = span)
     }
 }
+
+/** Where a block stands: on its [line], from the column [at], [wide] columns of the page's. */
+internal data class PageSlot(val block: PageBlock, val line: Int, val at: Float, val wide: Float)
 
 /**
  * The entry a pinned [key] names: the game whose key it is, else the one that now stands for the dump it was. The page
@@ -119,13 +151,12 @@ internal fun List<eu.emufii.app.library.Rom>.pinned(key: String): eu.emufii.app.
 
 /** The page under the home row: the player's blocks, first to last. With none, the home row is the whole library. */
 internal data class HomePage(val blocks: List<PageBlock>) {
-    /** The [shown] blocks line by line: a line takes them until its columns are full. */
-    fun lines(shown: (PageBlock) -> Boolean = { true }): List<List<PageBlock>> {
+    /** The blocks line by line: a line takes them until its columns are full. */
+    fun lines(): List<List<PageBlock>> {
         val lines = ArrayList<MutableList<PageBlock>>()
         var room = 0
         for (block in blocks) {
-            if (!shown(block)) continue
-            val span = block.span.coerceIn(1, COLUMNS)
+            val span = block.columns
             if (span > room) {
                 lines += ArrayList<PageBlock>()
                 room = COLUMNS
@@ -136,12 +167,79 @@ internal data class HomePage(val blocks: List<PageBlock>) {
         return lines
     }
 
+    /**
+     * Where the [shown] blocks stand. Each keeps the line it has among all of them, so the page is the one its owner
+     * arranged: the columns of a block left out go to its neighbours, and a line that shows nothing takes no room. A
+     * line its owner left short keeps its gap.
+     */
+    fun slots(shown: (PageBlock) -> Boolean = { true }): List<PageSlot> {
+        val slots = ArrayList<PageSlot>()
+        var at = 0
+        for (line in lines()) {
+            val stands = line.filter(shown)
+            if (stands.isEmpty()) continue
+            val stretch = line.sumOf { it.columns } / stands.sumOf { it.columns }.toFloat()
+            var from = 0f
+            for (block in stands) {
+                slots += PageSlot(block, at, from, block.columns * stretch)
+                from += block.columns * stretch
+            }
+            at++
+        }
+        return slots
+    }
+
     /** The page with block [id] replaced by what [change] makes of it. */
     fun changed(id: String, change: (PageBlock) -> PageBlock): HomePage =
         HomePage(blocks.map { if (it.id == id) change(it) else it })
 
+    /** The page with [block] behind the one [after] names, or at its end without it; null when the page is full. */
+    fun plus(block: PageBlock, after: String? = null): HomePage? {
+        if (blocks.size >= BLOCKS_MAX) return null
+        val behind = blocks.indexOfFirst { it.id == after }
+        val at = if (behind < 0) blocks.size else behind + 1
+        return HomePage(blocks.take(at) + block + blocks.drop(at))
+    }
+
+    fun without(id: String): HomePage = HomePage(blocks.filter { it.id != id })
+
+    /** An id no block of the page has. */
+    fun newId(): String = generateSequence(blocks.size) { it + 1 }.map { "block-$it" }.first { id -> blocks.none { it.id == id } }
+
+    /**
+     * Block [id] moved one step in [dir], or null when nothing lies that way. Left and Right change places with the
+     * neighbour, across lines too; Up and Down take the place nearest its column on the next line, where the fewest
+     * lines come of it.
+     */
+    fun moved(id: String, dir: NavDir): HomePage? {
+        val from = blocks.indexOfFirst { it.id == id }
+        if (from < 0) return null
+        if (dir.isHorizontal) return put(from, from + if (dir == NavDir.Left) -1 else 1)
+        val here = slots()[from]
+        return blocks.indices.mapNotNull { to ->
+            val page = put(from, to) ?: return@mapNotNull null
+            val slots = page.slots()
+            val lines = if (dir == NavDir.Up) here.line - slots[to].line else slots[to].line - here.line
+            if (lines < 1) null else Landing(page, lines, abs(slots[to].at - here.at), slots.last().line, abs(to - from))
+        }.minWithOrNull(compareBy({ it.lines }, { it.aside }, { it.length }, { it.far }))?.page
+    }
+
+    /** Block [id] in the place [other] has, which makes room for it. */
+    fun movedTo(id: String, other: String): HomePage? =
+        put(blocks.indexOfFirst { it.id == id }, blocks.indexOfFirst { it.id == other })
+
+    private fun put(from: Int, to: Int): HomePage? {
+        if (from !in blocks.indices || to !in blocks.indices || from == to) return null
+        return HomePage(blocks.toMutableList().apply { add(to, removeAt(from)) })
+    }
+
+    private class Landing(val page: HomePage, val lines: Int, val aside: Float, val length: Int, val far: Int)
+
+    private val PageBlock.columns: Int get() = span.coerceIn(1, COLUMNS)
+
     companion object {
-        const val COLUMNS = 4
+        const val COLUMNS = 6
+        const val BLOCKS_MAX = 48
 
         /**
          * What a player who arranged nothing finds: every pile on one line, the games played last beside the whole
@@ -150,10 +248,10 @@ internal data class HomePage(val blocks: List<PageBlock>) {
         val Shipped = HomePage(
             listOf(
                 PageBlock.Piles("piles", look = BlockLook(size = 0.6f)),
-                PageBlock.Shelf("recent", recent = true, span = 2, look = BlockLook(size = 0.8f)),
-                PageBlock.Shelf("all", span = 2, look = BlockLook(size = 0.8f, spines = true)),
-                PageBlock.Shelf("online", PileId.Online, span = 2, look = BlockLook(size = 0.8f)),
-                PageBlock.Apps("apps", span = 2, look = BlockLook(size = 0.8f)),
+                PageBlock.Shelf("recent", recent = true, span = 3, look = BlockLook(size = 0.8f)),
+                PageBlock.Shelf("all", span = 3, look = BlockLook(size = 0.8f, spines = true)),
+                PageBlock.Shelf("online", PileId.Online, span = 3, look = BlockLook(size = 0.8f)),
+                PageBlock.Apps("apps", span = 3, look = BlockLook(size = 0.8f)),
             ),
         )
     }
@@ -197,6 +295,8 @@ internal object HomePages {
                     is PageBlock.Shelf -> stored.put("kind", SHELF).put("recent", block.recent).apply { block.source?.let { put("source", it.token) } }
                     is PageBlock.Game -> stored.put("kind", GAME).put("game", block.game)
                     is PageBlock.Apps -> stored.put("kind", APPS)
+                    is PageBlock.App -> stored.put("kind", APP).put("app", block.app)
+                    is PageBlock.Shortcuts -> stored.put("kind", SHORTCUTS)
                 }
                 put(stored)
             }
@@ -233,18 +333,21 @@ internal object HomePages {
                 }
                 GAME -> block.optString("game").takeIf { it.isNotEmpty() }?.let { PageBlock.Game(id, it, span, look) }
                 APPS -> PageBlock.Apps(id, span, look)
+                APP -> block.optString("app").takeIf { it.isNotEmpty() }?.let { PageBlock.App(id, it, span, look) }
+                SHORTCUTS -> PageBlock.Shortcuts(id, span, look)
                 else -> null
             }?.also { seen += id }
-        }.take(BLOCKS_MAX))
+        }.take(HomePage.BLOCKS_MAX))
     }
 
     private const val VERSION = 1
     private const val ID_MAX = 36
-    private const val BLOCKS_MAX = 48
     private const val PILES = "piles"
     private const val SHELF = "shelf"
     private const val GAME = "game"
     private const val APPS = "apps"
+    private const val APP = "app"
+    private const val SHORTCUTS = "shortcuts"
     private const val PREFS = "home_page"
     private const val PAGE = "page"
 }

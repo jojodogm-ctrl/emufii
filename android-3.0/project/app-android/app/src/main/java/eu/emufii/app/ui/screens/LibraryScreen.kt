@@ -256,6 +256,7 @@ internal fun LibraryScreen(
     onCreateNsmbBeta: (Rom) -> Unit,
     onJoinWith: (Rom) -> Unit,
     onPlayPublic: suspend (Rom) -> Boolean,
+    onTab: (eu.emufii.app.ui.sky.ShellTab) -> Unit,
     onFolderPicked: (Uri) -> Unit,
     active: Boolean,
     musicReturnVisit: Long?,
@@ -582,7 +583,7 @@ internal fun LibraryScreen(
     var pageOpen by rememberSaveable { mutableStateOf(false) }
     var leftPile by remember { mutableStateOf<eu.emufii.app.ui.screens.library.PileId?>(null) }
     val pageCursor = remember { eu.emufii.app.ui.screens.library.PageCursor() }
-    val pageEdit = remember { eu.emufii.app.ui.screens.library.PageEdit() }
+    val pageEdit = remember { eu.emufii.app.ui.screens.library.PageEdit(eu.emufii.app.ui.screens.library.HomePages::set) }
     if (pageOpen && (!stageLayout || !ui.hasEntries || ui.searchOpen)) pageOpen = false
     val homePage by eu.emufii.app.ui.screens.library.HomePages.page.collectAsStateWithLifecycle()
     val openPage = {
@@ -595,14 +596,9 @@ internal fun LibraryScreen(
         browseTab(LibraryTab.All)
     }
     NavBack(enabled = ui.searchOpen) { state.closeSearch() }
-    // The panel's page is no layer of its own: B and Y for it are answered here.
+    // The panel's page is no layer of its own: B for it is answered here, and its keys once its actions are made.
     NavBack(enabled = dual && pageOpen) { pageOpen = false }
-    NavBack(enabled = dual && pageOpen && pageEdit.on) { pageEdit.back() }
-    NavShortcut(NavKey.Y, enabled = dual && pageOpen && openMenu == null) {
-        if (!pageEdit.on) pageCursor.rom?.let { openCard(it, CardPage.Main) } ?: pageEdit.start()
-    }
-    // A key nothing takes comes back from Android as a centre press, which opened what the page's cursor was on.
-    NavShortcut(NavKey.R3, NavKey.L3, enabled = dual && pageOpen && openMenu == null) { }
+    NavBack(enabled = dual && pageOpen && pageEdit.open) { pageEdit.back() }
     NavBack(enabled = dual && openMenu != null) { if (openMenu is OpenMenu.Game) cardBack() else openMenu = null }
     // The apps are a row of the shelf, as a console is: open, the row shows them in the games' place.
     var appsOpen by remember { mutableStateOf(false) }
@@ -720,16 +716,12 @@ internal fun LibraryScreen(
     NavShortcut(NavKey.Y, enabled = ui.hasEntries && (panelFree || dual && gameOpen && !naming)) {
         if (gameOpen) openMenu = null else menuAt(index)
     }
-    // From the page too, which the search closes: not while it is being arranged, where the key is taken and does nothing.
-    val pageFree = pageOpen && openMenu == null
-    val arranging = pageOpen && pageEdit.on
-    NavShortcut(NavKey.Select, enabled = ui.hasEntries && !appMenuOpen && (panelFree || appsOpen || pageFree)) {
-        if (arranging) return@NavShortcut
+    NavShortcut(NavKey.Select, enabled = ui.hasEntries && !appMenuOpen && (panelFree || appsOpen)) {
         if (appsOpen) showApps(false)
         if (ui.searchOpen) state.closeSearch() else state.openSearch()
     }
-    NavShortcut(NavKey.X, enabled = ui.hasEntries && (panelFree || pageFree)) {
-        if (!arranging) if (ui.searchOpen) state.closeSearch() else state.openSearch()
+    NavShortcut(NavKey.X, enabled = ui.hasEntries && panelFree) {
+        if (ui.searchOpen) state.closeSearch() else state.openSearch()
     }
     // R3 holds the selected case up close; on two screens it stays on the panel, over the carousel it came from.
     var zoomed by remember { mutableStateOf<Rom?>(null) }
@@ -839,7 +831,7 @@ internal fun LibraryScreen(
         if (step != 0) (index + step).takeIf { it in 0..ui.games.size }?.let(select)
     }
     // The panel's menu is not a layer of its own (the panel never takes keys): the cursor is sent to it.
-    if (dual) NavLanding(listOf(openMenu, zoomed != null, appMenuOpen, pageOpen, pageEdit.on, pageEdit.block))
+    if (dual) NavLanding(listOf(openMenu, zoomed != null, appMenuOpen, pageOpen, pageEdit.landing))
 
     // The card keeps the game and its options while it folds away.
     if (requestedGame != null) heldCard[0] = requestedGame to multiplayer
@@ -911,10 +903,21 @@ internal fun LibraryScreen(
             pageOpen = false
             showApps(true)
         },
+        tab = { tab ->
+            pageOpen = false
+            onTab(tab)
+        },
         close = { pageOpen = false },
-        change = eu.emufii.app.ui.screens.library.HomePages::set,
         reset = eu.emufii.app.ui.screens.library.HomePages::reset,
     )
+    val pagePressed = dual && pageOpen && openMenu == null
+    NavShortcut(*eu.emufii.app.ui.screens.library.PageKeys, enabled = pagePressed) {
+        eu.emufii.app.ui.screens.library.pageKey(it, homePage, pageCursor, pageEdit, pageActions)
+    }
+    // A key nothing takes comes back from Android as a centre press, which opened what the page's cursor was on.
+    NavShortcut(NavKey.L3, NavKey.L1, NavKey.R1, NavKey.L2, NavKey.R2, enabled = pagePressed) { }
+    // The rail stays shut under a block in hand.
+    NavShortcut(NavKey.Start, enabled = pagePressed && pageEdit.hold != null, priority = 2) { }
 
     if (dual && ui.hasEntries) {
         DualPanel(backdrop = false, active = active) {
@@ -1128,6 +1131,9 @@ internal fun LibraryScreen(
             eu.emufii.app.ui.screens.library.ShelfZoomWindow(rom, anchor, zoomOpen, closeZoom, zoomClosed) { zoomPlay(rom) }
         }
 
+        Leaving(pageEdit.naming) { naming ->
+            eu.emufii.app.ui.screens.library.FolderNameDialog(naming) { pageEdit.naming = null }
+        }
         Leaving(ui.renameFor) { rom ->
             RenameRomDialog(rom = rom, onRenamed = { state.rename(null); state.refresh() }, onDismiss = { state.rename(null) })
         }

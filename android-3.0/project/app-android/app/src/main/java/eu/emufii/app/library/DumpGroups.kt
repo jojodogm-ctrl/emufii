@@ -76,6 +76,7 @@ object DumpGroups {
         GameOverrides.adopt(from, to)
         GameInfoStore.adopt(from, to)
         GameFolders.adopt(from, to)
+        PileFronts.adopt(from, to)
         if (names) RomNames(context).adopt(from, to)
         if (hidden) HiddenRoms(context).adopt(from, to)
     }

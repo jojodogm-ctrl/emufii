@@ -1,6 +1,7 @@
 package eu.emufii.app.ui.screens.library
 
 import eu.emufii.app.library.Console
+import eu.emufii.app.ui.nav.NavDir
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -16,6 +17,8 @@ class HomePageTest {
             PageBlock.Shelf("everything"),
             PageBlock.Game("pinned", "NTR-ADAE", look = BlockLook(size = 1.5f)),
             PageBlock.Apps("medals", span = 3, look = BlockLook(names = false)),
+            PageBlock.App("browser", "org.example/.Main"),
+            PageBlock.Shortcuts("ways", span = 1),
         )
     )
 
@@ -37,6 +40,7 @@ class HomePageTest {
             {"id":"b","kind":"shelf"},
             {"id":"c","kind":"shelf","source":"*nowhere"},
             {"id":"d","kind":"game"},
+            {"id":"g","kind":"app"},
             {"id":"e","kind":"shelf","span":0,"look":{"size":40,"spacing":-3,"spines":true}},
             "f"
         ]}"""
@@ -70,19 +74,59 @@ class HomePageTest {
         assertEquals("mario-us", pinned(entries + ("mario-us" to emptyList()), "mario-us", { it.first }, { it.second })?.first)
     }
 
-    @Test fun aBlockLeftOutGivesItsColumnsToTheNext() {
-        fun shelf(id: String, span: Int) = PageBlock.Shelf(id, span = span)
-        val page = HomePage(listOf(shelf("a", 2), shelf("b", 2), shelf("c", 2), shelf("d", 2)))
-        assertEquals(listOf(listOf("a", "c"), listOf("d")), page.lines { it.id != "b" }.map { line -> line.map { it.id } })
-        assertEquals(emptyList<List<PageBlock>>(), page.lines { false })
+    private fun shelf(id: String, span: Int) = PageBlock.Shelf(id, span = span)
+
+    private fun page(vararg blocks: Pair<String, Int>) = HomePage(blocks.map { (id, span) -> shelf(id, span) })
+
+    private fun HomePage.told() = lines().joinToString(" | ") { line -> line.joinToString(" ") { it.id } }
+
+    @Test fun aBlockLeftOutGivesItsColumnsToItsNeighboursOnly() {
+        val page = page("a" to 3, "b" to 3, "c" to 3, "d" to 3, "e" to 6, "f" to 2)
+        assertEquals(
+            listOf(PageSlot(shelf("a", 3), 0, 0f, 6f), PageSlot(shelf("c", 3), 1, 0f, 3f), PageSlot(shelf("d", 3), 1, 3f, 3f), PageSlot(shelf("f", 2), 2, 0f, 2f)),
+            page.slots { it.id != "b" && it.id != "e" },
+        )
+        assertEquals(emptyList<PageSlot>(), page.slots { false })
+        assertEquals(emptyList<PageSlot>(), HomePage(emptyList()).slots())
     }
 
     @Test fun blocksFillTheirLineUntilItsColumnsAreTaken() {
-        fun shelf(id: String, span: Int) = PageBlock.Shelf(id, span = span)
-        val lines = HomePage(listOf(shelf("a", 2), shelf("b", 1), shelf("c", 2), shelf("d", 4), shelf("e", 1), shelf("f", 9))).lines()
-        assertEquals(listOf(listOf("a", "b"), listOf("c"), listOf("d"), listOf("e"), listOf("f")), lines.map { line -> line.map { it.id } })
+        assertEquals("a b | c | d | e | f", page("a" to 3, "b" to 2, "c" to 3, "d" to 6, "e" to 1, "f" to 9).told())
         assertEquals(emptyList<List<PageBlock>>(), HomePage(emptyList()).lines())
-        assertEquals(listOf(listOf("piles"), listOf("recent", "all"), listOf("online", "apps")), HomePage.Shipped.lines().map { line -> line.map { it.id } })
+        assertEquals("piles | recent all | online apps", HomePage.Shipped.told())
+    }
+
+    @Test fun aBlockGoesWhereTheArrowsPoint() {
+        val page = page("top" to 6, "a" to 3, "b" to 3, "c" to 3, "d" to 3)
+        assertEquals("top | b a | c d", page.moved("a", NavDir.Right)?.told())
+        assertEquals("a | top | b c | d", page.moved("a", NavDir.Left)?.told())
+        // Under itself, in its own column, the others closing up behind it.
+        assertEquals("top | b c | a d", page.moved("a", NavDir.Down)?.told())
+        assertEquals("top | a d | b c", page.moved("d", NavDir.Up)?.told())
+        assertEquals("a b | top | c d", page.moved("top", NavDir.Down)?.told())
+        assertNull(page.moved("top", NavDir.Up))
+        assertNull(page.moved("top", NavDir.Left))
+        assertNull(page.moved("d", NavDir.Down))
+        assertNull(page.moved("d", NavDir.Right))
+        assertNull(page.moved("nowhere", NavDir.Up))
+    }
+
+    @Test fun aBlockPastALineItWouldFitOnGoesToThatLine() {
+        assertEquals("c a | b", page("a" to 1, "b" to 6, "c" to 1).moved("c", NavDir.Up)?.told())
+        assertEquals("b | a", page("a" to 1, "b" to 6).moved("a", NavDir.Down)?.told())
+    }
+
+    @Test fun aNewBlockStandsBehindTheOneInHandAndAFullPageTakesNone() {
+        val page = page("a" to 6, "b" to 6)
+        assertEquals("a | n | b", page.plus(shelf("n", 6), after = "a")?.told())
+        assertEquals("a | b | n", page.plus(shelf("n", 6))?.told())
+        assertEquals("a | b | n", page.plus(shelf("n", 6), after = "gone")?.told())
+        assertEquals("b", page.without("a").told())
+        assertEquals("b | a", page.movedTo("a", "b")?.told())
+        val full = HomePage(List(HomePage.BLOCKS_MAX) { shelf("block-$it", 6) })
+        assertNull(full.plus(shelf("n", 6)))
+        assertEquals(full, HomePages.decode(HomePages.encode(full)))
+        assertEquals("block-3", HomePage(listOf(shelf("block-2", 1), shelf("a", 1))).newId())
     }
 
     @Test fun thePagePlayersFindFirstComesBackAsItShips() {

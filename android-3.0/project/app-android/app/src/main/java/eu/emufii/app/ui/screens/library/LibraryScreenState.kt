@@ -4,6 +4,7 @@ import eu.emufii.app.library.PlayLog
 import eu.emufii.app.library.GameOverrides
 import eu.emufii.app.library.GameFolder
 import eu.emufii.app.library.GameFolders
+import eu.emufii.app.library.PileFronts
 import eu.emufii.app.library.SortFacts
 import eu.emufii.app.compat.CompatDb
 import android.content.Context
@@ -57,6 +58,7 @@ private class LibraryShelves(
     val consoles: List<ConsoleCount>,
     val filter: LibraryFilter,
     val folders: List<GameFolder>,
+    val fronts: Map<String, String>,
 )
 
 internal data class LibraryUiState(
@@ -140,13 +142,13 @@ internal class LibraryScreenState(
         settings.hiddenConsoles, settings.hideIncompatible, _compat, settings.consoleOrder, ::LibraryFilter,
     )
 
-    private val shelves = combine(_roms.filterNotNull(), filters, GameOverrides.revision, GameFolders.folders) { roms, filter, _, folders ->
+    private val shelves = combine(_roms.filterNotNull(), filters, GameOverrides.revision, GameFolders.folders, PileFronts.fronts) { roms, filter, _, folders, fronts ->
         val shown = if (filter.hidden.isEmpty() && !filter.hideBroken) roms else roms.filter { rom ->
             rom.console !in filter.hidden && !(filter.hideBroken && filter.compat.isBroken(rom))
         }
         val consoles = shown.groupingBy { it.console }.eachCount().entries
             .sortedBy { it.key.rankIn(filter.order) }.map { ConsoleCount(it.key, it.value) }
-        LibraryShelves(roms, shown, shown.filter(GameOverrides::isFavorite), consoles, filter, folders)
+        LibraryShelves(roms, shown, shown.filter(GameOverrides::isFavorite), consoles, filter, folders, fronts)
     }
 
     private val sortOrder = combine(settings.librarySort, settings.recentFirst, PlayLog.revision) { sort, recent, _ -> RowOrder(sort, recent) }
@@ -184,8 +186,8 @@ internal class LibraryScreenState(
 
     private fun LibraryShelves.stand(pile: PileId, order: RowOrder): PileGames {
         val games = row(pile, order)
-        val front = (pile as? PileId.Folder)?.let { folder(it) }?.front
-        return PileGames(pile, games, front?.let { key -> games.firstOrNull { it.preferenceKey == key } })
+        val front = if (pile is PileId.Folder) folder(pile)?.front else fronts[pile.token]
+        return PileGames(pile, games, front?.let(games::pinned))
     }
 
     /**
