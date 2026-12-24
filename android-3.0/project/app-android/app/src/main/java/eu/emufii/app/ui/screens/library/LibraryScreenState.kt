@@ -12,11 +12,13 @@ import android.net.Uri
 import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import eu.emufii.app.library.Console
@@ -87,6 +89,8 @@ internal data class LibraryUiState(
     val tabOrder: List<String> = emptyList(),
     val searchOpen: Boolean = false,
     val query: String = "",
+    /** The search text as its field shows it: ahead of [query], which waits for the list to be filtered. */
+    val typed: String = "",
     val menuFor: Rom? = null,
     val pickIconFor: Rom? = null,
     val renameFor: Rom? = null,
@@ -126,6 +130,8 @@ internal class LibraryScreenState(
     )
     private val _searchOpen = MutableStateFlow(initialSearchOpen)
     private val _query = MutableStateFlow(initialQuery)
+    var typed by mutableStateOf(initialQuery)
+        private set
     private val _menuFor = MutableStateFlow<Rom?>(null)
     private val _pickIconFor = MutableStateFlow<Rom?>(null)
     private val _renameFor = MutableStateFlow<Rom?>(null)
@@ -305,10 +311,11 @@ internal class LibraryScreenState(
 
     fun closeSearch() {
         _searchOpen.value = false
-        _query.value = ""
+        onQuery("")
     }
 
     fun onQuery(query: String) {
+        typed = query
         _query.value = query
     }
 

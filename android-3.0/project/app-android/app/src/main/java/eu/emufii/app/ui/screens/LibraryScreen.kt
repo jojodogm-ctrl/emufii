@@ -269,7 +269,8 @@ internal fun LibraryScreen(
 ) {
     val compatDb = LocalCompatDb.current
     LaunchedEffect(compatDb) { state.setCompat(compatDb) }
-    val ui by state.uiState.collectAsStateWithLifecycle()
+    val library by state.uiState.collectAsStateWithLifecycle()
+    val ui = remember(library, state.typed) { library.copy(typed = state.typed) }
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val settings = remember(context) { SettingsStore.get(context) }
@@ -1026,7 +1027,7 @@ internal fun LibraryScreen(
 
             dual -> TopStage(staged, addStage) {
                 // The panel takes no keys: the search field and its keyboard stay on the top screen.
-                if (ui.searchOpen) SearchField(value = ui.query, onValueChange = state::onQuery, onClose = state::closeSearch)
+                if (ui.searchOpen) SearchField(value = ui.typed, onValueChange = state::onQuery, onClose = state::closeSearch)
             }
 
             ui.layout == LibraryLayout.CAROUSEL -> SingleStage(
@@ -1545,7 +1546,7 @@ private fun HomeFoot(
         if (pad && onOpen != null) FootKey("A", stringResource(if (appsShown) R.string.panel_hint_open else R.string.library_play), onOpen)
     }) {
         if (ui.searchOpen) SearchField(
-            value = ui.query, onValueChange = onQuery, onClose = onCloseSearch,
+            value = ui.typed, onValueChange = onQuery, onClose = onCloseSearch,
             modifier = Modifier.weight(1f).offset(y = -SEARCH_LIFT).aboveKeyboard(),
         ) else RowWays(ui, chip, onPage, onApps, appsShown, appTabs, pad, words)
     }
@@ -1947,7 +1948,7 @@ private fun TopRow(
     ) {
         Box(Modifier.weight(1f)) {
             if (ui.searchOpen) {
-                SearchField(value = ui.query, onValueChange = onQuery, onClose = onCloseSearch, modifier = Modifier.fillMaxWidth())
+                SearchField(value = ui.typed, onValueChange = onQuery, onClose = onCloseSearch, modifier = Modifier.fillMaxWidth())
             } else {
                 ConsoleStripTabs(consoles = ui.consoles, total = ui.total, favorites = ui.favorites, order = ui.tabOrder, selected = ui.tab, onSelect = onTab, fontSize = 15.sp)
             }
