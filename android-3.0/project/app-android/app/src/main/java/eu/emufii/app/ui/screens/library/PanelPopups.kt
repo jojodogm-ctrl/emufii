@@ -205,6 +205,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.platePaint(r: Round
 internal class CycleOwner : NavOwner() {
     var turn: (Int) -> Unit = {}
     var onActivate: () -> Unit = {}
+    override val rests: Boolean get() = false
     override fun move(dir: NavDir): Boolean = when (dir) {
         NavDir.Left -> { turn(-1); true }
         NavDir.Right -> { turn(1); true }

@@ -37,8 +37,11 @@ abstract class NavOwner {
     var focused by mutableStateOf(false)
         internal set
 
+    /** Its selection stays ringed under the finger. A line that only turns a value has none to keep. */
+    internal open val rests: Boolean get() = true
+
     /** The cursor's ring is on this list: focused, or its selection kept under the finger. */
-    internal val ringed: Boolean get() = focused || Nav.resting?.owner === this
+    internal val ringed: Boolean get() = focused || rests && Nav.resting?.owner === this
 
     internal var coordinates: LayoutCoordinates? = null
 
@@ -555,7 +558,7 @@ object Nav {
         landingFrames++
         // Under the finger nothing takes focus, but a list coming back still shows its selection ringed.
         if (!keyboard) {
-            val list = layer.landable().firstOrNull { it.owner != null && it.lands && it.usable && it.seq > landingMark }
+            val list = layer.landable().firstOrNull { it.owner?.rests == true && it.lands && it.usable && it.seq > landingMark }
             if (list != null) {
                 resting = list
                 landingLayer = null
@@ -1258,7 +1261,7 @@ object Nav {
             landNow(layer)
             return true
         }
-        val shown = cur === resting && cur.owner != null
+        val shown = cur === resting && cur.owner?.rests == true
         if (current !== cur || !shown) focus(cur)
         if (moving && shown) return false
         Sfx.hover()

@@ -115,7 +115,8 @@ internal fun CursorOverlay(
             }
             return@Canvas
         }
-        val outline = CursorOutline(bounds, cornerOf(stop.shape, bounds.size, this), stop.band(bounds.size, ring.band, this))
+        val shape = roundRectOf(stop.shape, bounds, this)
+        val outline = CursorOutline(shape.first, shape.second, stop.band(shape.first.size, ring.band, this))
         val clip = if (stop.bar) null else stop.cursorClip(bounds, 12.dp.toPx())
         val resolved = motion.sample(stop, stop.owner?.cursorKey, outline, clip, now, density, size.minDimension, animate)
         drawCursor(resolved, origin, view, start, end, paints)
@@ -126,7 +127,7 @@ private fun cursorAllowed(): Boolean = !Nav.veiled && !Nav.lifted && !Nav.paused
 
 internal fun visibleCursorTarget(): NavTarget? {
     if (!cursorAllowed()) return null
-    val target = if (Nav.keyboard) Nav.current else Nav.resting?.takeIf { it.owner != null }
+    val target = if (Nav.keyboard) Nav.current else Nav.resting?.takeIf { it.owner?.rests == true }
     target ?: return null
     return target.takeIf {
         it.registered && it.enabled && it.held?.value != true && it.within(Nav.topLayer) && it.layer !== Nav.closing
@@ -146,10 +147,11 @@ internal fun NavTarget.band(size: Size, share: Float, density: Density): Float =
     (share * size.minDimension).coerceIn(least, maxOf(least, ringMax.toPx()))
 }
 
-private fun cornerOf(shape: Shape, size: Size, density: Density): Float = when (shape) {
-    is RoundedCornerShape -> shape.topStart.toPx(size, density)
-    else -> (shape.createOutline(size, LayoutDirection.Ltr, density) as? Outline.Rounded)
-        ?.roundRect?.topLeftCornerRadius?.x ?: 0f
+/** Where [shape] runs round [bounds], which it may stand inside of, and its corner. */
+private fun roundRectOf(shape: Shape, bounds: Rect, density: Density): Pair<Rect, Float> {
+    if (shape is RoundedCornerShape) return bounds to shape.topStart.toPx(bounds.size, density)
+    val round = (shape.createOutline(bounds.size, LayoutDirection.Ltr, density) as? Outline.Rounded)?.roundRect ?: return bounds to 0f
+    return Rect(round.left, round.top, round.right, round.bottom).translate(bounds.topLeft) to round.topLeftCornerRadius.x
 }
 
 internal data class CursorOutline(val rect: Rect, val radius: Float, val band: Float) {
