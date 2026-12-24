@@ -1,10 +1,8 @@
 package eu.emufii.app.ui.screens.library
 
-import com.kyant.backdrop.Backdrop
 
 import eu.emufii.app.ui.theme.themeColor
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
@@ -13,10 +11,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,9 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -56,7 +50,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import eu.emufii.app.R
-import eu.emufii.app.library.Rom
 import eu.emufii.app.ui.rememberAnimationsEnabled
 import eu.emufii.app.ui.sky.skyTap
 import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
@@ -266,45 +259,6 @@ private fun DrawScope.contactShadow(shadow: Color, floor: Float, caseWidth: Floa
 }
 
 /**
- * The consoles on the one-screen strip's plate, the app folder's disc beside it. The strip scrolls one console at a
- * time with a glimpse of the next.
- */
-@Composable
-internal fun ShelfRayons(
-    backdrop: Backdrop,
-    consoles: List<ConsoleCount>,
-    total: Int,
-    favorites: Int,
-    order: List<String>,
-    selected: LibraryTab,
-    onSelect: (LibraryTab) -> Unit,
-    onApps: () -> Unit,
-    appsEnabled: Boolean,
-    appsShown: Boolean,
-    apps: AppTabs?,
-    modifier: Modifier = Modifier,
-    viewport: Dp = RAYON_VIEWPORT,
-) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        ConsoleStripTabs(
-            backdrop = backdrop,
-            consoles = consoles,
-            total = total,
-            favorites = favorites,
-            order = order,
-            selected = selected,
-            onSelect = onSelect,
-            modifier = Modifier.widthIn(max = viewport),
-            peek = RAYON_PEEK,
-            away = appsShown,
-            apps = apps,
-        )
-        Spacer(Modifier.width(6.dp))
-        AppsButton(enabled = appsEnabled, shown = appsShown, onClick = onApps, strip = false)
-    }
-}
-
-/**
  * The apps' shelf, beside the consoles': a pad stop, unlike the shelves that LB and RB step through. While the apps
  * are [shown] it is the open shelf, an ink disc with its dots in the strip's floor, and pressing it goes back to the games.
  */
@@ -343,65 +297,6 @@ private fun AppsGlyph(ink: () -> Color) {
             for (row in 0..2) for (col in 0..2) drawCircle(tint, r, Offset(r + col * step, r + row * step))
         }
     )
-}
-
-/**
- * The selected game's facts under its case, on the one-screen facts plate. Its line crossfades in place, centred, and
- * only the plate behind it eases to the next game's width, drawn and not laid out: resized by animateContentSize, the
- * label was measured again at every frame and its centred text crept sideways a pixel at a time under the clip.
- */
-@Composable
-internal fun ShelfLabel(rom: Rom?, friends: List<LibraryFriend>) {
-    val moving = rememberAnimationsEnabled()
-    val fill = factsFill()
-    val rim = factsRim()
-    val plate = remember { Animatable(0f) }
-    val fade = rememberLineFade()
-    var target by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
-    LaunchedEffect(target, moving) {
-        if (target <= 0f) return@LaunchedEffect
-        // The row's own glide, critically damped at the same rate: the plate settles with the case it names.
-        if (!moving || plate.value == 0f) plate.snapTo(target)
-        else plate.animateTo(target, androidx.compose.animation.core.spring(1f, LABEL_GLIDE_OMEGA * LABEL_GLIDE_OMEGA))
-    }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        Box(
-            Modifier
-                .padding(top = 4.dp)
-                .fillMaxWidth()
-                .height(FACTS_HEIGHT),
-            contentAlignment = Alignment.Center
-        ) {
-            Spacer(
-                Modifier
-                    .matchParentSize()
-                    .drawBehind {
-                        val w = plate.value
-                        if (w <= 0f) return@drawBehind
-                        val at = Offset((size.width - w) / 2f, 0f)
-                        val box = Size(w, size.height)
-                        val corner = CornerRadius(size.height / 2f)
-                        drawRoundRect(fill, at, box, corner)
-                        if (rim.alpha > 0f) drawRoundRect(rim, at, box, corner, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
-                        drawLineSkeleton(at.x, w, fade)
-                    }
-            )
-            val hair = with(androidx.compose.ui.platform.LocalDensity.current) { PLATE_HAIR.toPx() }
-            SettledLine(
-                rom,
-                key = { it?.libraryKey },
-                modifier = Modifier.widthIn(max = LABEL_WIDTH_MAX),
-                onWidth = { if (it != target) target = it },
-                ready = { plateSettled({ plate.value }, { target }, hair) },
-                fade = fade,
-            ) { shown ->
-                Box(Modifier.height(FACTS_HEIGHT).padding(start = 12.dp, end = 8.dp), contentAlignment = Alignment.CenterStart) {
-                    if (shown != null) CaptionLine(shown, friends, onArt = true)
-                    else Text(stringResource(R.string.library_add_games), fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1)
-                }
-            }
-        }
-    }
 }
 
 /**
@@ -450,10 +345,4 @@ internal fun PanelHint(key: String, label: String, modifier: Modifier = Modifier
 
 private val NEUTRAL_LIGHT: Color get() = themeColor("library.shelf-room.neutral-light", 0xFFB9C3D6)
 private const val TONE_MS = 900
-private val RAYON_VIEWPORT = 420.dp
-private val RAYON_PEEK = 44.dp
 private val HINT_DISC = 24.dp
-private val LABEL_WIDTH_MAX = 470.dp
-/** Quicker than Shelf.kt's GLIDE_OMEGA: the line waits for the plate before it shows. */
-private const val LABEL_GLIDE_OMEGA = 22f
-private val PLATE_HAIR = 2.dp
