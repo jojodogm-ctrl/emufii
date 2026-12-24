@@ -369,6 +369,9 @@ fun SettingsScreen(
                 is eu.emufii.app.theme.ThemeStore.InstallResult.Done -> {
                     val res = if (r.replaced) R.string.themes_updated else R.string.themes_installed
                     eu.emufii.app.ui.notify.Notices.success(context.getString(res, r.theme.name))
+                    if (r.left.isNotEmpty()) {
+                        eu.emufii.app.ui.notify.Notices.info(context.getString(R.string.themes_cocoon_left, r.left.joinToString(", ") { context.getString(it.labelRes) }))
+                    }
                     host.themeShown = r.theme.id
                     if (host.nav.face == SettingsFace.Themes) host.nav.open(SettingsFace.ThemeDetail, "import")
                 }

@@ -44,6 +44,7 @@ object ThemeStore {
     private const val EARLY_MS = 30_000L
     private const val STARTUP_WAIT_MS = 500L
     private const val STORE_MARK = ".store-sha256"
+    private const val IMPORT_MARK = ".imported"
 
     class Installed(
         val id: String,
@@ -58,6 +59,8 @@ object ThemeStore {
         val previews: List<File> = listOfNotNull(preview),
         /** The package's hash when it came from the store: a different one there is an update. */
         val storeSha: String?,
+        /** Converted from another launcher's pack: its pictures are not the player's to publish. */
+        val imported: Boolean = false,
     )
 
     private val _installed = MutableStateFlow<List<Installed>>(emptyList())
@@ -164,7 +167,7 @@ object ThemeStore {
                 val data = read(context, dir)
                 val previews = previewsIn(dir)
                 val storeSha = File(dir, STORE_MARK).takeIf { it.isFile }?.readText()?.trim()
-                Installed(m.id, m.name, m.author, m.version, m.description, data.parts, data.warnings, previews.firstOrNull(), previews, storeSha)
+                Installed(m.id, m.name, m.author, m.version, m.description, data.parts, data.warnings, previews.firstOrNull(), previews, storeSha, File(dir, IMPORT_MARK).isFile)
             }.onFailure { Log.w(TAG, "skipping ${dir.name}", it) }.getOrNull()
         }.sortedBy { it.name.lowercase() }
 
@@ -311,14 +314,17 @@ object ThemeStore {
     }
 
     sealed interface InstallResult {
-        class Done(val theme: Installed, val replaced: Boolean) : InstallResult
+        class Done(val theme: Installed, val replaced: Boolean, val left: Set<CocoonPack.Left> = emptySet()) : InstallResult
         class Refused(val reason: String) : InstallResult
         data object TooNew : InstallResult
     }
 
-    /** A file the player picked: copied aside, then installed as a store package is. */
+    /**
+     * A file the player picked: copied aside, then installed as a store package is. A Cocoon pack is far larger than a
+     * theme for the music it carries, so the copy stops at its cap and a theme's own is checked when it is unpacked.
+     */
     suspend fun install(context: Context, uri: Uri): InstallResult = withContext(Dispatchers.IO) {
-        val zip = File(root(context), ".incoming-${System.nanoTime()}")
+        val zip = File(context.cacheDir, "theme-incoming-${System.nanoTime()}")
         try {
             val copied = context.contentResolver.openInputStream(uri)?.use { input ->
                 zip.outputStream().use { out ->
@@ -328,14 +334,14 @@ object ThemeStore {
                         val r = input.read(buf)
                         if (r < 0) break
                         n += r
-                        if (n > ThemeArchive.MAX_PACKAGE_BYTES) throw ThemeFormatException("larger than 20 MB")
+                        if (n > CocoonPack.MAX_PACK_BYTES) throw ThemeFormatException("larger than 256 MB")
                         out.write(buf, 0, r)
                     }
                 }
                 true
             } ?: false
             if (!copied) throw ThemeFormatException("the file could not be read")
-            installZip(context, zip, storeSha = null)
+            if (CocoonPack.holds(zip)) installCocoon(context, zip) else installZip(context, zip, storeSha = null)
         } catch (e: ThemeFormatException) {
             InstallResult.Refused(e.message ?: "")
         } catch (e: java.io.IOException) {
@@ -345,11 +351,23 @@ object ThemeStore {
         }
     }
 
+    private suspend fun installCocoon(context: Context, pack: File): InstallResult {
+        val converted = CocoonPack.read(pack)
+        val zip = File(context.cacheDir, "theme-converted-${System.nanoTime()}")
+        try {
+            zip.outputStream().use { ThemeArchive.write(it, converted.manifest, converted.files) }
+            val result = installZip(context, zip, storeSha = null, imported = true)
+            return if (result is InstallResult.Done) InstallResult.Done(result.theme, result.replaced, converted.left) else result
+        } finally {
+            zip.delete()
+        }
+    }
+
     /**
      * Unpacks [zip] into a staging folder, checks every file there, then moves the folder into place in one rename: a
      * theme is either all there or not there at all. [storeSha] marks a store package, for its updates.
      */
-    suspend fun installZip(context: Context, zip: File, storeSha: String?): InstallResult = withContext(Dispatchers.IO) {
+    suspend fun installZip(context: Context, zip: File, storeSha: String?, imported: Boolean = false): InstallResult = withContext(Dispatchers.IO) {
         val root = root(context)
         val stamp = System.nanoTime()
         val staging = File(root, ".staging-$stamp").apply { mkdirs() }
@@ -367,6 +385,7 @@ object ThemeStore {
             }
             old.deleteRecursively()
             if (storeSha != null) File(target, STORE_MARK).writeText(storeSha)
+            if (imported) File(target, IMPORT_MARK).writeText("cocoon")
             _installed.value = scan(context)
             val installed = _installed.value.first { it.id == manifest.id }
             InstallResult.Done(installed, replaced)

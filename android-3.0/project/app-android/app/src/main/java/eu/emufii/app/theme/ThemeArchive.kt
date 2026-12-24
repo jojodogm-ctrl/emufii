@@ -79,7 +79,7 @@ object ThemeArchive {
     )
     private val FOLDERS = setOf("previews/", "images/", "fonts/", "sounds/")
 
-    private fun capFor(path: String): Long = when {
+    internal fun capFor(path: String): Long = when {
         path.startsWith("fonts/") -> MAX_FONT_BYTES
         path.startsWith("sounds/") -> MAX_SOUND_BYTES
         path.startsWith("previews/") || path.startsWith("images/") -> MAX_IMAGE_BYTES

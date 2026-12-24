@@ -289,6 +289,7 @@ object ThemeShop {
     suspend fun submit(context: Context, themeId: String): Sent {
         val app = context.applicationContext
         val owner = author(app) ?: return Sent.NeedsAccount
+        if (ThemeStore.installed.value.any { it.id == themeId && it.imported }) return Sent.Refused("a theme imported from another launcher stays on this console")
         if (_sending.value != null) return Sent.Unreachable
         _sending.value = themeId
         try {

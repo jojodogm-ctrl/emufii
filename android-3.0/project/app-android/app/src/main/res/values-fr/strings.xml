@@ -1622,7 +1622,13 @@
     <string name="themes_reset">Tout remettre par défaut</string>
     <string name="themes_reset_held">Start et Select maintenus : l\'apparence d\'Emufii est revenue.</string>
     <string name="themes_import">Importer un fichier</string>
-    <string name="themes_import_body">Installe un fichier .emufiitheme reçu de quelqu\'un. Chaque fichier qu\'il contient est vérifié avant que quoi que ce soit change.</string>
+    <string name="themes_import_body">Installe un fichier .emufiitheme reçu de quelqu\'un, ou un pack de thème Cocoon (.zip). Chaque fichier qu\'il contient est vérifié avant que quoi que ce soit change.</string>
+    <string name="themes_cocoon_left">Non repris du pack Cocoon : %1$s</string>
+    <string name="themes_cocoon_music">sa musique</string>
+    <string name="themes_cocoon_icons">ses icônes de console</string>
+    <string name="themes_cocoon_wallpaper">un fond d\'écran animé ou trop lourd</string>
+    <string name="themes_cocoon_sounds">certains de ses sons</string>
+    <string name="themes_imported_note">Importé depuis le pack d\'un autre launcher : il reste sur cette console et ne peut pas être publié.</string>
     <string name="themes_export">Exporter le modèle Emufii</string>
     <string name="themes_export_body">Écrit le thème d\'Emufii en .emufiitheme complet, avec chaque valeur et le guide du créateur : le point de départ pour faire le tien.</string>
     <string name="themes_installed">Thème « %1$s » installé</string>

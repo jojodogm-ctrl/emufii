@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.emufii.app.R
+import eu.emufii.app.theme.CocoonPack
 import eu.emufii.app.theme.ThemePart
 import eu.emufii.app.theme.ThemeStore
 import eu.emufii.app.ui.screens.library.CardCycle
@@ -28,6 +29,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+
+internal val CocoonPack.Left.labelRes: Int
+    get() = when (this) {
+        CocoonPack.Left.MUSIC -> R.string.themes_cocoon_music
+        CocoonPack.Left.FOLDER_ICONS -> R.string.themes_cocoon_icons
+        CocoonPack.Left.WALLPAPER -> R.string.themes_cocoon_wallpaper
+        CocoonPack.Left.SOUNDS -> R.string.themes_cocoon_sounds
+    }
 
 internal val ThemePart.labelRes: Int
     get() = when (this) {
@@ -223,6 +232,7 @@ internal fun ThemeDetailFace(host: SettingsHost, back: () -> Unit) {
         if (t.description.isNotEmpty()) add(t.description)
         if (included.isNotEmpty()) add(stringResource(R.string.themes_includes, included.joinToString(", ")))
         if (missing.isNotEmpty()) add(stringResource(R.string.themes_from_emufii, missing.joinToString(", ")))
+        if (t.imported) add(stringResource(R.string.themes_imported_note))
     }.joinToString("\n")
     FaceHeader(t.name, "${t.author} · ${t.version}", back)
     PlateNote(summary)
@@ -252,7 +262,7 @@ internal fun ThemeDetailFace(host: SettingsHost, back: () -> Unit) {
     }
     val shelf by eu.emufii.app.theme.ThemeShop.shelf.collectAsStateWithLifecycle()
     val listed = (shelf as? eu.emufii.app.theme.ThemeShop.Shelf.Ready)?.items?.any { it.id == t.id } == true
-    if (t.storeSha == null && (!listed || mine.any { it.id == t.id })) {
+    if (t.storeSha == null && !t.imported && (!listed || mine.any { it.id == t.id })) {
         val sending by eu.emufii.app.theme.ThemeShop.sending.collectAsStateWithLifecycle()
         val sent = mine.firstOrNull { it.id == t.id }
         val added = t.previews.count { it.name.startsWith("shot-") }

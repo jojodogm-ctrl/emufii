@@ -1670,7 +1670,13 @@
     <string name="themes_reset">Back to Emufii everywhere</string>
     <string name="themes_reset_held">Start and Select held: Emufii\'s own look is back.</string>
     <string name="themes_import">Import a file</string>
-    <string name="themes_import_body">Installs a .emufiitheme file received from someone. Every file in it is checked before anything changes.</string>
+    <string name="themes_import_body">Installs a .emufiitheme file received from someone, or a Cocoon theme pack (.zip). Every file in it is checked before anything changes.</string>
+    <string name="themes_cocoon_left">Not carried over from the Cocoon pack: %1$s</string>
+    <string name="themes_cocoon_music">its music</string>
+    <string name="themes_cocoon_icons">its console icons</string>
+    <string name="themes_cocoon_wallpaper">a wallpaper that moves or is too large</string>
+    <string name="themes_cocoon_sounds">some of its sounds</string>
+    <string name="themes_imported_note">Imported from another launcher\'s pack: it stays on this console and cannot be published.</string>
     <string name="themes_export">Export the Emufii template</string>
     <string name="themes_export_body">Writes Emufii\'s own theme as a complete .emufiitheme, every value and the creator guide inside: the starting point to make your own.</string>
     <string name="themes_installed">Theme \"%1$s\" installed</string>
