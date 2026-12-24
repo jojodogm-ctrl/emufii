@@ -124,4 +124,17 @@
     <string name="rack_rows">Sheet rows</string>
     <string name="rack_row">Row to animate</string>
     <string name="rack_slice">Save animated row</string>
+    <string name="paint_open">Paint my theme</string>
+    <string name="paint_draw">Paint</string>
+    <string name="paint_move">Move</string>
+    <string name="paint_erase">Erase</string>
+    <string name="paint_grid">Grid</string>
+    <string name="paint_pin">Tap an image to pin or unpin it</string>
+    <string name="paint_empty">Save images in Resources first.</string>
+    <string name="paint_game">This game</string>
+    <string name="paint_discard">Discard changes</string>
+    <string name="paint_fx">Effects</string>
+    <string name="paint_copy">Use as brush</string>
+    <string name="paint_then">Then +</string>
+    <string name="paint_together">Together in this step</string>
 </resources>

@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.emufii.app.R
+import eu.emufii.app.theme.replaceMotion
 import eu.emufii.app.theme.ArtMotion
 import eu.emufii.app.theme.ArtScreen
 import eu.emufii.app.theme.ArtSurface
@@ -31,7 +32,7 @@ import eu.emufii.app.ui.wallpaper.LocalArtScene
 import eu.emufii.app.ui.wallpaper.sceneInput
 import kotlinx.coroutines.launch
 
-private val ArtTrigger.title get() = when (this) {
+internal val ArtTrigger.title get() = when (this) {
     ArtTrigger.Auto -> R.string.rack_auto
     ArtTrigger.Enter -> R.string.rack_enter
     ArtTrigger.Change -> R.string.rack_change
@@ -130,7 +131,7 @@ internal fun RuleEditor(host: SettingsHost, back: () -> Unit, events: Boolean) {
             }
         }
         SettingLine("motion", stringResource(R.string.asset_motion), SettingGlyph.Motion,
-            cycle = artCycle(motions, layer.motion, { stringResource(it.label) }) { layer = layer.copy(motion = it) })
+            cycle = artCycle(motions, layer.motion, { stringResource(it.label) }) { layer = layer.replaceMotion(it) })
         if (layer.motion !in listOf(ArtMotion.Still, ArtMotion.Follow)) {
             SettingLine("duration", stringResource(R.string.asset_duration), SettingGlyph.Clock,
                 cycle = CardCycle("${layer.duration} ms", layer.duration / 100, 0) {

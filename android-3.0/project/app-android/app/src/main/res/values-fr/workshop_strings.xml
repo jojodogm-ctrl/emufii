@@ -124,4 +124,17 @@
     <string name="rack_rows">Lignes de la planche</string>
     <string name="rack_row">Ligne à animer</string>
     <string name="rack_slice">Enregistrer la ligne animée</string>
+    <string name="paint_open">Peindre mon thème</string>
+    <string name="paint_draw">Peindre</string>
+    <string name="paint_move">Déplacer</string>
+    <string name="paint_erase">Gomme</string>
+    <string name="paint_grid">Grille</string>
+    <string name="paint_pin">Touche une image pour l’épingler ou la retirer</string>
+    <string name="paint_empty">Garde des images dans Ressources pour commencer.</string>
+    <string name="paint_game">Ce jeu</string>
+    <string name="paint_discard">Quitter sans enregistrer</string>
+    <string name="paint_fx">Effets</string>
+    <string name="paint_copy">Comme pinceau</string>
+    <string name="paint_then">Puis +</string>
+    <string name="paint_together">Ensemble à cette étape</string>
 </resources>

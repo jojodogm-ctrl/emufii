@@ -45,6 +45,7 @@ import java.util.zip.ZipOutputStream
 import eu.emufii.app.gameart.gameAssetGroups
 import eu.emufii.app.gameart.gameAssetImages
 import eu.emufii.app.library.Rom
+import eu.emufii.app.theme.replaceMotion
 import eu.emufii.app.theme.ArtMotion
 import eu.emufii.app.ui.wallpaper.FrameStrip
 import eu.emufii.app.theme.ArtScreen
@@ -104,10 +105,14 @@ internal fun AssetHome(host: SettingsHost, back: () -> Unit) {
     val store = remember(host) { ThemeArtStore.get(host.context) }
     val project by store.project.collectAsStateWithLifecycle()
     val placed = project.layers.filter { it.theme == theme }
+    var painting by remember { mutableStateOf(false) }
+    if (painting) PaintStudio(host) { painting = false }
     FaceHeader(stringResource(R.string.asset_workshop), null, back)
+    SettingLine("paint", stringResource(R.string.paint_open), SettingGlyph.Layout, first = true,
+        onClick = { painting = true })
     SettingLine("resources", stringResource(R.string.rack_resources), SettingGlyph.Grid,
         sub = stringResource(R.string.rack_resources_body), value = project.assets.size.toString(),
-        opens = SettingsFace.Resources, first = true)
+        opens = SettingsFace.Resources)
     SettingLine("scene", stringResource(R.string.rack_scene), SettingGlyph.Layout,
         sub = stringResource(R.string.rack_scene_body), value = placed.size.toString(), opens = SettingsFace.Scene)
     SettingLine("events", stringResource(R.string.rack_events), SettingGlyph.Clock,
@@ -521,7 +526,7 @@ internal fun AssetPlace(host: SettingsHost, back: () -> Unit) {
                     (it != ArtMotion.Burst || layer.surface == ArtSurface.Background || layer.surface == ArtSurface.Foreground)
             },
                 layer.motion, { stringResource(it.label) }) {
-                change(layer.copy(motion = it))
+                change(layer.replaceMotion(it))
                 replay++
             })
         if (layer.motion != ArtMotion.Still) {
@@ -646,7 +651,7 @@ private val artAnchors = listOf(
     ArtAnchor(R.string.asset_bottom_right, 0.85f, 0.85f),
 )
 
-private val ArtSurface.label get() = when (this) {
+internal val ArtSurface.label get() = when (this) {
     ArtSurface.Background -> R.string.asset_background
     ArtSurface.Foreground -> R.string.asset_foreground
     ArtSurface.Page -> R.string.page_open
@@ -669,5 +674,5 @@ internal val ArtMotion.label get() = when (this) {
 }
 
 private val ArtImage.label get() = id.substringAfter('#', "").ifEmpty { id.substringAfterLast('/') }
-private val ArtScreen.label get() = if (this == ArtScreen.Main) R.string.asset_main_screen else R.string.asset_panel_screen
+internal val ArtScreen.label get() = if (this == ArtScreen.Main) R.string.asset_main_screen else R.string.asset_panel_screen
 internal const val ASSET_PAGE_SIZE = 8
