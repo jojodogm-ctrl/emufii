@@ -77,6 +77,7 @@ import eu.emufii.app.ui.screens.settings.SettingGlyphIcon
 import eu.emufii.app.ui.sky.RAIL_TABS
 import eu.emufii.app.ui.sky.ShellTab
 import eu.emufii.app.ui.sky.SkyIcon
+import eu.emufii.app.ui.sky.fadedOff
 import eu.emufii.app.ui.tap
 import eu.emufii.app.ui.theme.Lift
 import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
@@ -93,6 +94,7 @@ private class PanelLine(
     val value: String? = null,
     val end: LineEnd = LineEnd.None,
     val danger: Boolean = false,
+    val enabled: Boolean = true,
     val face: (@Composable () -> Unit)? = null,
 )
 
@@ -161,7 +163,7 @@ private fun PanelLines(title: String, detail: String?, lines: List<PanelLine>, l
     var under by remember { mutableIntStateOf(at.coerceAtLeast(0)) }
     val index = under.coerceIn(0, (lines.size - 1).coerceAtLeast(0))
     val state = rememberLazyListState((at - 2).coerceAtLeast(0))
-    val owner = rememberListNavOwner(state, lines.size, index, onSelect = { under = it }, onActivate = { lines.getOrNull(index)?.open?.invoke() }, margin = 26.dp)
+    val owner = rememberListNavOwner(state, lines.size, index, onSelect = { under = it }, onActivate = { lines.getOrNull(index)?.takeIf { it.enabled }?.open?.invoke() }, margin = 26.dp)
     Column(Modifier.fillMaxSize()) {
         PanelTitle(title, detail, Modifier.padding(start = 18.dp, end = 18.dp, top = 13.dp, bottom = 6.dp))
         LazyColumn(
@@ -191,7 +193,8 @@ private fun PanelLineFace(line: PanelLine, lit: Boolean, live: Boolean, modifier
             .clip(LineShape)
             .then(if (lit) Modifier.background(litInk()) else Modifier)
             .focusProperties { canFocus = false }
-            .tap(remember { MutableInteractionSource() }, null, enabled = live, onClick = line.open)
+            .tap(remember { MutableInteractionSource() }, null, enabled = live && line.enabled, onClick = line.open)
+            .fadedOff(line.enabled, 0.45f)
             .heightIn(min = if (line.detail != null) 50.dp else 38.dp)
             .padding(horizontal = 9.dp, vertical = 5.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp),
@@ -270,6 +273,7 @@ private fun KindLines(edit: PageEdit, live: Boolean) {
                     BlockKind.Shortcuts -> R.string.page_kind_shortcuts_about
                 }
             ),
+            enabled = !edit.full,
             face = { KindMark(kind) },
         )
     }
