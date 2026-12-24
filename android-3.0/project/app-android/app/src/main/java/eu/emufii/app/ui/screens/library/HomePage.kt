@@ -28,12 +28,33 @@ internal data class BlockLook(
         spacing = if (spacing.isFinite()) spacing.coerceIn(SPACING_MIN, SPACING_MAX) else SPACING,
     )
 
+    /** The size in hundredths, on the step a pad moves it by. */
+    val sizePercent: Int get() = snapped(size, SIZE_STEP)
+
+    /** Which of the [SIZES] it is, from the smallest. */
+    val sizeAt: Int get() = (sizePercent - Math.round(SIZE_MIN * 100f)) / SIZE_STEP
+
+    /** The spacing in hundredths of a case's width, on the step a pad moves it by: below zero, the overlap. */
+    val spacingPercent: Int get() = snapped(spacing, SPACING_STEP)
+
+    /** [by] steps bigger, or smaller below zero, stopping at either end. */
+    fun sized(by: Int): BlockLook = copy(size = (sizePercent + by * SIZE_STEP) / 100f).fitted()
+
+    /** [by] steps further apart, or closer below zero, stopping at either end: edge to edge is one, without [overlap]. */
+    fun spaced(by: Int, overlap: Boolean = true): BlockLook =
+        copy(spacing = ((spacingPercent + by * SPACING_STEP) / 100f).coerceAtLeast(if (overlap) SPACING_MIN else 0f)).fitted()
+
+    private fun snapped(value: Float, step: Int): Int = Math.round(value * 100f / step) * step
+
     companion object {
         const val SIZE_MIN = 0.4f
         const val SIZE_MAX = 1.6f
+        const val SIZE_STEP = 10
+        val SIZES: Int = (Math.round(SIZE_MAX * 100f) - Math.round(SIZE_MIN * 100f)) / SIZE_STEP + 1
         const val SPACING = 0.12f
         const val SPACING_MIN = -0.85f
         const val SPACING_MAX = 1f
+        const val SPACING_STEP = 5
     }
 }
 
@@ -43,13 +64,17 @@ internal sealed interface PageBlock {
     val span: Int
     val look: BlockLook
 
+    fun looking(look: BlockLook): PageBlock
+
     /** Piles side by side: the ones named, in that order, or every pile the shelf stands when none is. */
     data class Piles(
         override val id: String,
         val piles: List<PileId> = emptyList(),
         override val span: Int = HomePage.COLUMNS,
         override val look: BlockLook = BlockLook(),
-    ) : PageBlock
+    ) : PageBlock {
+        override fun looking(look: BlockLook) = copy(look = look)
+    }
 
     /** A row of games that scrolls sideways: a pile's, or every game's. [recent], the ones played last come first. */
     data class Shelf(
@@ -58,7 +83,9 @@ internal sealed interface PageBlock {
         val recent: Boolean = false,
         override val span: Int = HomePage.COLUMNS,
         override val look: BlockLook = BlockLook(),
-    ) : PageBlock
+    ) : PageBlock {
+        override fun looking(look: BlockLook) = copy(look = look)
+    }
 
     /** One game on its own, by the key its settings follow: read through [pinned], which finds it again in a group. */
     data class Game(
@@ -66,7 +93,9 @@ internal sealed interface PageBlock {
         val game: String,
         override val span: Int = 1,
         override val look: BlockLook = BlockLook(),
-    ) : PageBlock
+    ) : PageBlock {
+        override fun looking(look: BlockLook) = copy(look = look)
+    }
 }
 
 /**
@@ -97,11 +126,24 @@ internal data class HomePage(val blocks: List<PageBlock>) {
         return lines
     }
 
+    /** The page with block [id] replaced by what [change] makes of it. */
+    fun changed(id: String, change: (PageBlock) -> PageBlock): HomePage =
+        HomePage(blocks.map { if (it.id == id) change(it) else it })
+
     companion object {
         const val COLUMNS = 4
 
-        /** What a player who arranged nothing finds: every pile, on one line. */
-        val Shipped = HomePage(listOf(PageBlock.Piles("piles")))
+        /**
+         * What a player who arranged nothing finds: every pile on one line, then the games played last beside the
+         * whole library stood on its spines.
+         */
+        val Shipped = HomePage(
+            listOf(
+                PageBlock.Piles("piles", look = BlockLook(size = 0.8f)),
+                PageBlock.Shelf("recent", recent = true, span = 2, look = BlockLook(size = 0.8f)),
+                PageBlock.Shelf("all", span = 2, look = BlockLook(size = 0.8f, spines = true)),
+            ),
+        )
     }
 }
 

@@ -74,7 +74,37 @@ class HomePageTest {
         val lines = HomePage(listOf(shelf("a", 2), shelf("b", 1), shelf("c", 2), shelf("d", 4), shelf("e", 1), shelf("f", 9))).lines()
         assertEquals(listOf(listOf("a", "b"), listOf("c"), listOf("d"), listOf("e"), listOf("f")), lines.map { line -> line.map { it.id } })
         assertEquals(emptyList<List<PageBlock>>(), HomePage(emptyList()).lines())
-        assertEquals(listOf(listOf("piles")), HomePage.Shipped.lines().map { line -> line.map { it.id } })
+        assertEquals(listOf(listOf("piles"), listOf("recent", "all")), HomePage.Shipped.lines().map { line -> line.map { it.id } })
+    }
+
+    @Test fun thePagePlayersFindFirstComesBackAsItShips() {
+        assertEquals(HomePage.Shipped, HomePages.decode(HomePages.encode(HomePage.Shipped)))
+    }
+
+    @Test fun aLookMovesByThePadsStepsAndStopsAtItsEnds() {
+        assertEquals(110, BlockLook().sized(1).sizePercent)
+        assertEquals(1.1f, BlockLook().sized(1).size, 0.0001f)
+        assertEquals(70, BlockLook(size = 0.66f).sizePercent)
+        assertEquals(60, BlockLook(size = 0.66f).sized(-1).sizePercent)
+        assertEquals(BlockLook.SIZE_MAX, BlockLook().sized(99).size, 0.0001f)
+        assertEquals(BlockLook.SIZE_MIN, BlockLook().sized(-99).size, 0.0001f)
+        // The shipped spacing sits between two steps: the first press takes the nearest one as its start.
+        assertEquals(10, BlockLook().spacingPercent)
+        assertEquals(15, BlockLook().spaced(1).spacingPercent)
+        assertEquals(-45, BlockLook(spacing = -0.4f).spaced(-1).spacingPercent)
+        assertEquals(BlockLook.SPACING_MIN, BlockLook().spaced(-99).spacing, 0.0001f)
+        assertEquals(BlockLook.SPACING_MAX, BlockLook().spaced(99).spacing, 0.0001f)
+        assertEquals(0f, BlockLook().spaced(-99, overlap = false).spacing, 0.0001f)
+        assertEquals(13, BlockLook.SIZES)
+        assertEquals(listOf(0, 6, 12), listOf(BlockLook.SIZE_MIN, 1f, BlockLook.SIZE_MAX).map { BlockLook(size = it).sizeAt })
+        assertEquals(BlockLook(spines = true, plate = false), BlockLook(spines = true, plate = false).sized(1).sized(-1))
+    }
+
+    @Test fun aBlockTakesANewLookWithoutTouchingTheOthers() {
+        val looked = page.changed("classics") { it.looking(BlockLook(size = 0.5f)) }
+        assertEquals(BlockLook(size = 0.5f), looked.blocks[2].look)
+        assertEquals(page.blocks - page.blocks[2], looked.blocks - looked.blocks[2])
+        assertEquals(page, page.changed("nowhere") { it.looking(BlockLook(size = 0.5f)) })
     }
 
     @Test fun casesOverlapByTheShareTheirSpacingGives() {
