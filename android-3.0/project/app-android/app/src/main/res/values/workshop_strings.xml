@@ -137,4 +137,7 @@
     <string name="paint_copy">Use as brush</string>
     <string name="paint_then">Then +</string>
     <string name="paint_together">Together in this step</string>
+    <string name="paint_burst">Burst</string>
+    <string name="paint_appear">Appear</string>
+    <string name="paint_snow">Snow</string>
 </resources>

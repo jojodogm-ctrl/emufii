@@ -346,7 +346,7 @@ internal fun PaintStudio(host: SettingsHost, close: () -> Unit) {
                 }
                 presets.forEach { code ->
                     val saved = subject.applyPreset(code, project).compatibleWith(project.asset(subject.asset) ?: asset)
-                    Chip("★ " + stringResource(saved.motion.label) + " · " + saved.sequence().size, code == preset) {
+                    Chip("★ " + stringResource(saved.motion.brushLabel) + " · " + saved.sequence().size, code == preset) {
                         update(saved)
                         rules = true
                     }
@@ -355,6 +355,13 @@ internal fun PaintStudio(host: SettingsHost, close: () -> Unit) {
             }
         }
     }
+}
+
+private val ArtMotion.brushLabel get() = when (this) {
+    ArtMotion.Burst -> R.string.paint_burst
+    ArtMotion.Appear -> R.string.paint_appear
+    ArtMotion.Snow -> R.string.paint_snow
+    else -> label
 }
 
 @Composable
@@ -378,7 +385,7 @@ private fun PaintRules(layer: ThemeArtLayer, project: ThemeArtProject, asset: Th
         Chip("${layer.condition}  +") { change(layer.copy(condition = minOf(range.last, layer.condition + 1))) }
     }
     steps.forEachIndexed { i, effects ->
-        val label = effects.map { stringResource(it.label) }.joinToString(" + ")
+        val label = effects.map { stringResource(it.brushLabel) }.joinToString(" + ")
         Chip("${i + 1}   $label", i == index) { group = i }
     }
     Strip {
@@ -398,7 +405,7 @@ private fun PaintRules(layer: ThemeArtLayer, project: ThemeArtProject, asset: Th
     for (row in available.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         for (effect in row) {
             val old = steps[index]
-            Chip(stringResource(effect.label), effect in old) {
+            Chip(stringResource(effect.brushLabel), effect in old) {
                 val next = when {
                     effect == ArtMotion.Still -> listOf(effect)
                     effect in old -> (old - effect).ifEmpty { listOf(ArtMotion.Still) }

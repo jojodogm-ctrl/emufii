@@ -137,4 +137,7 @@
     <string name="paint_copy">Comme pinceau</string>
     <string name="paint_then">Puis +</string>
     <string name="paint_together">Ensemble à cette étape</string>
+    <string name="paint_burst">Rafale</string>
+    <string name="paint_appear">Apparaître</string>
+    <string name="paint_snow">Neige</string>
 </resources>
