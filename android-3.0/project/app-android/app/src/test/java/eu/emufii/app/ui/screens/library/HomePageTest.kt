@@ -64,6 +64,15 @@ class HomePageTest {
         assertNull(PileId.of(""))
     }
 
+    @Test fun aDeletedFolderTakesTheBlocksThatStoodNothingElse() {
+        val left = page.without(PileId.Folder("a1b2c3d4"))
+        assertEquals(page.blocks.map { it.id } - "classics", left.blocks.map { it.id })
+        assertEquals(PageBlock.Piles("folders", listOf(PileId.Favorites, PileId.OfConsole(Console.DS), PileId.Online)), left.blocks[0])
+        assertEquals(page.blocks.drop(3), left.blocks.drop(2))
+        // Not emptied: a block of folders that names none stands every one of them.
+        assertEquals(HomePage(emptyList()), HomePage(listOf(PageBlock.Piles("alone", listOf(PileId.Online)))).without(PileId.Online))
+    }
+
     @Test fun aKeyIsPutInOrTakenOutOfTheShortcuts() {
         val all = listOf("Sessions", "Friends", "Music")
         val every = PageBlock.Shortcuts("ways")

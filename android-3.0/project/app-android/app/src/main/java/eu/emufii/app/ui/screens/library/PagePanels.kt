@@ -425,6 +425,11 @@ private fun PileLines(id: PileId, edit: PageEdit, ui: LibraryUiState, onOpen: (P
         delay(ASK_AGAIN_MS)
         sure = false
     }
+    fun delete(folder: GameFolder) {
+        GameFolders.delete(folder.id)
+        edit.change { it.without(id) }
+        HomePages.forget(id)
+    }
     val front = frontKey(id, folder)?.let { key -> ui.rows[id].orEmpty().pinned(key) }
     val lines = listOfNotNull(
         PanelLine("open", stringResource(R.string.pad_hint_confirm), { edit.close(PagePanel.Pile(id)); onOpen(id) }, face = { GlyphMark(SettingGlyph.Shelf) }),
@@ -439,7 +444,7 @@ private fun PileLines(id: PileId, edit: PageEdit, ui: LibraryUiState, onOpen: (P
         folder?.let {
             PanelLine(
                 "delete", stringResource(if (sure) R.string.page_folder_delete_again else R.string.page_folder_delete),
-                { if (sure) GameFolders.delete(it.id) else sure = true }, danger = true, face = { GlyphMark(SettingGlyph.Trash, errorTone()) },
+                { if (sure) delete(it) else sure = true }, danger = true, face = { GlyphMark(SettingGlyph.Trash, errorTone()) },
             )
         },
         PanelLine("new", stringResource(R.string.page_folder_new), { edit.name(null) { edit.open(PagePanel.Games(it.id)) } }, face = { GlyphMark(SettingGlyph.Folder) }),

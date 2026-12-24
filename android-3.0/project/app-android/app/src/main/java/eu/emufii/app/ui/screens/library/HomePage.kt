@@ -213,6 +213,17 @@ internal data class HomePage(val blocks: List<PageBlock>) {
 
     fun without(id: String): HomePage = HomePage(blocks.filter { it.id != id })
 
+    /** The page once [pile] is no more: a block that stood nothing else goes with it. */
+    fun without(pile: PileId): HomePage = HomePage(
+        blocks.mapNotNull { block ->
+            when {
+                block is PageBlock.Shelf && block.source == pile -> null
+                block is PageBlock.Piles && pile in block.piles -> block.copy(piles = block.piles - pile).takeIf { it.piles.isNotEmpty() }
+                else -> block
+            }
+        }
+    )
+
     /** An id no block of the page has. */
     fun newId(): String = generateSequence(blocks.size) { it + 1 }.map { "block-$it" }.first { id -> blocks.none { it.id == id } }
 
@@ -285,6 +296,8 @@ internal object HomePages {
         _page.value = fitted
         prefs?.edit { putString(PAGE, encode(fitted)) }
     }
+
+    fun forget(pile: PileId) = set(page.value.without(pile))
 
     fun reset() {
         _page.value = HomePage.Shipped
