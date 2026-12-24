@@ -28,7 +28,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -63,6 +62,7 @@ import eu.emufii.app.ui.sky.LocalSkyLayout
 import eu.emufii.app.ui.sky.SkyTone
 import eu.emufii.app.ui.sky.buttonGlow
 import eu.emufii.app.ui.sky.color
+import eu.emufii.app.ui.sky.fadedOff
 import eu.emufii.app.ui.sky.ink
 import eu.emufii.app.ui.sky.skyTap
 import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
@@ -137,7 +137,7 @@ internal fun RoundKey(
             .size(size)
             .skyTap(CircleShape, enabled = enabled, preferred = preferred, onClick = onClick)
             .background(fill)
-            .alpha(if (enabled) 1f else 0.45f),
+            .fadedOff(enabled, 0.45f),
         contentAlignment = Alignment.Center
     ) { icon(MaterialTheme.colorScheme.onSurface) }
 }
@@ -173,7 +173,7 @@ internal fun Pill(
             .then(if (glow) Modifier.buttonGlow(fill) else Modifier)
             .skyTap(PillShape, enabled = enabled, preferred = preferred, onClick = onClick)
             .background(fill)
-            .alpha(if (enabled) 1f else 0.5f)
+            .fadedOff(enabled, 0.5f)
             .padding(horizontal = if (big) 26.dp else 20.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically

@@ -21,7 +21,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -121,6 +120,12 @@ fun Modifier.skyTap(
         .tap(interactionSource = source, indication = null, enabled = enabled, role = role, onClick = onClick)
 }
 
+/**
+ * Faded while it is off. Its layer stays when it comes on: `Modifier.alpha` drops its own at 1, and the ground drawn
+ * before it goes with it.
+ */
+fun Modifier.fadedOff(on: Boolean, alpha: Float): Modifier = graphicsLayer { this.alpha = if (on) 1f else alpha }
+
 /** A flat surface under the two drop shadows; clickable when [onClick] is given. */
 @Composable
 fun SkyPlate(
@@ -187,7 +192,7 @@ fun SkyButton(
             .then(if (glow != null && enabled && dark) Modifier.buttonGlow(glow) else Modifier)
             .skyTap(PillShape, enabled = enabled, preferred = preferred, onClick = onClick)
             .background(container)
-            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .fadedOff(enabled, DISABLED_ALPHA)
             .padding(horizontal = if (large) 28.dp else 22.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically

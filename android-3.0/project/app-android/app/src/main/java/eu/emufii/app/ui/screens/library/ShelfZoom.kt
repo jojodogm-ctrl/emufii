@@ -31,7 +31,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
@@ -65,6 +64,7 @@ import eu.emufii.app.ui.nav.RightStick
 import eu.emufii.app.ui.nav.navItem
 import eu.emufii.app.ui.nav.navTarget
 import eu.emufii.app.ui.sky.LocalSkyLayout
+import eu.emufii.app.ui.sky.fadedOff
 import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
 import eu.emufii.app.ui.theme.Night
 import eu.emufii.app.ui.theme.PillShape
@@ -690,7 +690,7 @@ private fun BarPill(button: BarButton, enabled: Boolean, on: Boolean, modifier: 
             }
             .clip(PillShape)
             .background(fill)
-            .alpha(if (enabled) 1f else 0.45f)
+            .fadedOff(enabled, 0.45f)
             .focusProperties { canFocus = false }
             .tap(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = enabled, onClick = onClick)
             .heightIn(min = 48.dp)

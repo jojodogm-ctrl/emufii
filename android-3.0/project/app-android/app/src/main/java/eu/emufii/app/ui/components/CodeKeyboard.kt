@@ -21,7 +21,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -30,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.emufii.app.ui.sky.SkyTone
 import eu.emufii.app.ui.sky.color
+import eu.emufii.app.ui.sky.fadedOff
 import eu.emufii.app.ui.sky.skyTap
 import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
 import eu.emufii.app.ui.theme.LocalEmufiiOledTheme
@@ -123,7 +123,7 @@ private fun RowScope.Key(
             .height(height)
             .skyTap(KeyShape, enabled = enabled, preferred = preferred, interaction = interaction, onClick = onClick)
             .background(face)
-            .alpha(if (enabled) 1f else 0.4f)
+            .fadedOff(enabled, 0.4f)
             .then(if (spoken != null) Modifier.semantics { contentDescription = spoken } else Modifier)
     ) {
         Text(

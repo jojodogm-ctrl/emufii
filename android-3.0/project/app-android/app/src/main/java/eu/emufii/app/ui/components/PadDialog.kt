@@ -32,7 +32,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
@@ -52,6 +51,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import eu.emufii.app.ui.sky.LocalSkyLayout
 import eu.emufii.app.ui.sky.SkyPlate
 import eu.emufii.app.ui.sky.buttonGlow
+import eu.emufii.app.ui.sky.fadedOff
 import eu.emufii.app.ui.sky.skyTap
 import eu.emufii.app.ui.nav.NavLayer
 import eu.emufii.app.ui.theme.accentUi
@@ -87,7 +87,7 @@ fun PrimaryButton(
             .then(if (enabled && dark) Modifier.buttonGlow(container) else Modifier)
             .skyTap(PillShape, enabled = enabled, onClick = sounded(onClick))
             .background(container)
-            .alpha(if (enabled) 1f else 0.45f)
+            .fadedOff(enabled, 0.45f)
             .padding(horizontal = 22.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
