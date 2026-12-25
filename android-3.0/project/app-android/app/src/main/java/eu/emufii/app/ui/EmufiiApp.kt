@@ -244,6 +244,7 @@ private fun Rom.toRef() =
         filename = filename,
         productCode = productCode,
         ps2ElfCrc = ps2ElfCrc,
+        videoGameKey = preferenceKey,
     )
 
 /**
@@ -1083,7 +1084,7 @@ private fun EmufiiAppContent(settings: SettingsStore) {
         for(dump in listOf(rom)+rom.versions.filter { it.uri!=rom.uri }) {
             val identity=eu.emufii.app.ds.DsCatalog.hinted(context,dump)?:try { eu.emufii.app.ds.DsCatalog.assess(context,dump.uri) }
                 catch(e:CancellationException){throw e} catch(_:Exception){null}
-            if(identity?.profile?.availableForLaunch==true)return dump.copy(displayName=rom.displayName)
+            if(identity?.profile?.availableForLaunch==true)return dump.copy(displayName=rom.displayName, groupPreferenceKey=rom.preferenceKey)
         }
         return rom
     }
@@ -1113,7 +1114,7 @@ private fun EmufiiAppContent(settings: SettingsStore) {
             if(native!=null&&editionRom!=null) {
                 scope.launch {
                     if (!carousel || (SessionCartridge.playFromCarousel(asked) && screen == Screen.Library)) {
-                        eu.emufii.app.nativeds.edition.NativeEditionActivity.start(context, native, editionRom.uri)
+                        eu.emufii.app.nativeds.edition.NativeEditionActivity.start(context, native, editionRom.uri, asked.preferenceKey)
                     }
                 }
                 return

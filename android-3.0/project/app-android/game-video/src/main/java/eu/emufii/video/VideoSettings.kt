@@ -3,8 +3,11 @@ package eu.emufii.video
 import android.content.Context
 import android.os.Build
 
+const val EXTRA_VIDEO_GAME = "eu.emufii.video.game"
+
 enum class VideoScaling { Original, Pixel, Adaptive }
 enum class VideoFilter { None, Scanlines, Lcd, Crt }
+enum class FrameGeneration { Off, X2 }
 enum class VideoBorder(val matte: Int?, val frame: Int? = null) {
     Original(null),
     Black(0xff000000.toInt()),
@@ -30,10 +33,22 @@ data class VideoSettings(
 class VideoPreferences(context: Context) {
     private val prefs = context.getSharedPreferences("game-video", Context.MODE_PRIVATE)
 
-    fun hasOverride(console: String): Boolean = prefs.contains("$console.scaling")
+    private fun prefix(console: String?, game: String?): String = when {
+        console == null -> ""
+        game == null -> "$console."
+        else -> "game.$console.$game."
+    }
 
-    fun read(console: String? = null): VideoSettings {
-        val prefix = if (console != null && hasOverride(console)) "$console." else ""
+    fun hasOverride(console: String, game: String? = null): Boolean =
+        prefs.contains(prefix(console, game) + "scaling")
+
+    fun read(console: String? = null, game: String? = null): VideoSettings {
+        val prefix = when {
+            console == null -> ""
+            game != null && hasOverride(console, game) -> prefix(console, game)
+            hasOverride(console) -> prefix(console, null)
+            else -> ""
+        }
         return VideoSettings(
             scaling = VideoScaling.entries.firstOrNull { it.name == prefs.getString("${prefix}scaling", null) }
                 ?: VideoScaling.Original,
@@ -45,8 +60,8 @@ class VideoPreferences(context: Context) {
         )
     }
 
-    fun save(settings: VideoSettings, console: String? = null) {
-        val prefix = if (console == null) "" else "$console."
+    fun save(settings: VideoSettings, console: String? = null, game: String? = null) {
+        val prefix = prefix(console, game)
         prefs.edit()
             .putString("${prefix}scaling", settings.scaling.name)
             .putString("${prefix}filter", settings.filter.name)
@@ -55,8 +70,34 @@ class VideoPreferences(context: Context) {
             .apply()
     }
 
-    fun useGlobal(console: String) {
-        prefs.edit().remove("$console.scaling").remove("$console.filter")
-            .remove("$console.strength").remove("$console.border").apply()
+    fun inherit(console: String, game: String? = null) {
+        val prefix = prefix(console, game)
+        prefs.edit().remove(prefix + "scaling").remove(prefix + "filter")
+            .remove(prefix + "strength").remove(prefix + "border").apply()
+    }
+
+    fun adoptGame(console: String, from: String, to: String) {
+        if (hasOverride(console, from) && !hasOverride(console, to)) save(read(console, from), console, to)
+        if (frameGenerationOverride(console, to) == null) {
+            frameGenerationOverride(console, from)?.let { saveFrameGeneration(it, console, to) }
+        }
+    }
+
+    fun frameGenerationOverride(console: String? = null, game: String? = null): FrameGeneration? {
+        val value = prefs.getString(prefix(console, game) + "frames", null)
+        return FrameGeneration.entries.firstOrNull { it.name == value }
+    }
+
+    fun frameGeneration(console: String? = null, game: String? = null): FrameGeneration =
+        (if (game != null) frameGenerationOverride(console, game) else null)
+            ?: (if (console != null) frameGenerationOverride(console) else null)
+            ?: frameGenerationOverride()
+            ?: FrameGeneration.Off
+
+    fun saveFrameGeneration(value: FrameGeneration?, console: String? = null, game: String? = null) {
+        val key = prefix(console, game) + "frames"
+        val edit = prefs.edit()
+        if (value == null) edit.remove(key) else edit.putString(key, value.name)
+        edit.apply()
     }
 }

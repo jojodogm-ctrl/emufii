@@ -63,12 +63,13 @@ internal fun RetroPlayer(
     menu: (Boolean) -> Unit,
     leave: () -> Unit,
     stick: (Offset?) -> Unit,
+    matte: Int? = null,
     button: (TouchControl, Boolean) -> Unit,
 ) {
     val context = LocalContext.current
     val theme by remember(context) { SettingsStore.get(context).theme }.collectAsStateWithLifecycle()
     EmufiiTheme(darkTheme = theme.isDark(isSystemInDarkTheme()), oled = theme.isOled) {
-        HandheldPlayer(system.console, system.aspect, menuOpen, menu, button, stick = stick,
+        HandheldPlayer(system.console, system.aspect, menuOpen, menu, button, stick = stick, matte = matte,
             dock = { layout, wide, move ->
                 HandheldDock(layout, wide, resume = { menu(false) }, leave = {
                     menu(false)

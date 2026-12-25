@@ -879,6 +879,7 @@ internal class SessionScreenState(
                         code = session.code, seat = seating.seat, seats = seating.seats, productCode = rom.productCode,
                         filename = rom.filename, linkRoomId = session.linkRoomId, partner = session.linkPartner,
                         linkSubnet = session.linkSubnet,
+                        videoGame = rom.videoGameKey ?: eu.emufii.app.library.GameOverrides.keyOf(rom),
                     )
                 ) to "Emufii"
             }

@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import eu.emufii.video.VideoEffect
+import eu.emufii.video.EXTRA_VIDEO_GAME
 import eu.emufii.video.VideoPreferences
 import eu.emufii.video.VideoScaling
 import eu.emufii.video.decorate
@@ -52,6 +53,7 @@ import kotlin.math.min
 
 /** Emufii's in-APK front end for the assigned local console. */
 class NemulGameActivity : ComponentActivity() {
+    private val video by lazy { VideoPreferences(this).read("DS", intent.getStringExtra(EXTRA_VIDEO_GAME)) }
     private val launch = MutableStateFlow(DsNemulRuntime.LaunchState())
     private val handler = Handler(Looper.getMainLooper())
     private val closing = AtomicBoolean(false)
@@ -133,7 +135,7 @@ class NemulGameActivity : ComponentActivity() {
             status = null
             microphone = null
             val controls = DsNemulRuntime.PlayerControls(screens, launch, player, ::touchButton, ::stylus,
-                ::setMenu, ::toggleSound, ::requestMicrophone, ::leave)
+                ::setMenu, ::toggleSound, ::requestMicrophone, ::leave, video)
             root.addView(create(this, controls))
         } else {
             root.addView(gameLayout(this, Color.rgb(17, 21, 29)).apply {
@@ -511,7 +513,6 @@ class NemulGameActivity : ComponentActivity() {
 
     private inner class Screens(context: Context, private val lower: Boolean = false) : View(context) {
         private val pixels by lazy { IntArray(NemulRpc.PIXELS * 2) }
-        private val video = VideoPreferences(context).read("DS")
         private val effect = VideoEffect(video)
         private val paint = Paint().apply { isFilterBitmap = effect.available && video.scaling == VideoScaling.Adaptive }
 

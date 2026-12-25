@@ -10,6 +10,7 @@ import eu.emufii.dshle.DsScreenArrangement
 import eu.emufii.dshle.DsScreenGeometry
 import eu.emufii.video.GameVideoSurface
 import eu.emufii.video.VideoPreferences
+import eu.emufii.video.VideoSettings
 
 /**
  * Renders the DS dual screen (two 256x192 panels stacked vertically, each scaled to view width) and runs
@@ -18,8 +19,11 @@ import eu.emufii.video.VideoPreferences
  *
  * Button input (from the on-screen overlay in MainActivity) is merged in through [setButtons].
  */
-class DsView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
-    GameVideoSurface(context, attrs, VideoPreferences(context).read("DS")), GameVideoSurface.Listener {
+class DsView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    video: VideoSettings = VideoPreferences(context).read("DS"),
+) : GameVideoSurface(context, attrs, video), GameVideoSurface.Listener {
 
     companion object {
         const val DS_W = 256

@@ -42,6 +42,8 @@ import eu.emufii.app.settings.SettingsStore
 import eu.emufii.app.ui.components.Question
 import eu.emufii.app.ui.components.QuestionHost
 import eu.emufii.app.ui.sky.SkyButtonKind
+import eu.emufii.video.EXTRA_VIDEO_GAME
+import eu.emufii.video.FrameGeneration
 import eu.emufii.video.GameVideoSurface
 import eu.emufii.video.VideoPreferences
 import java.io.File
@@ -70,6 +72,7 @@ class RetroActivity : ComponentActivity() {
     private var askingFresh = false
     private lateinit var system: RetroSystem
     private lateinit var surface: GameVideoSurface
+    private var frameGeneration = false
     private lateinit var status: TextView
     private val ticker = Handler(Looper.getMainLooper())
     private var keys = 0
@@ -109,7 +112,11 @@ class RetroActivity : ComponentActivity() {
         val console = runCatching { Console.valueOf(intent.getStringExtra(EXTRA_CONSOLE)!!) }.getOrNull()
         val found = console?.let(RetroSystem::of)
         val hasControls = found?.console?.touchPad != null
-        val video = VideoPreferences(this).read(console?.name)
+        val videoGame = intent.getStringExtra(EXTRA_VIDEO_GAME)
+        val videoPreferences = VideoPreferences(this)
+        val video = videoPreferences.read(console?.name, videoGame)
+        frameGeneration = found == RetroSystem.N64 && (intent.getStringExtra(EXTRA_MODE) ?: MODE_SOLO) == MODE_SOLO &&
+            videoPreferences.frameGeneration(console?.name, videoGame) == FrameGeneration.X2
         surface = GameVideoSurface(this, video = video)
         status = TextView(this).apply {
             setTextColor(Color.WHITE)
@@ -140,7 +147,7 @@ class RetroActivity : ComponentActivity() {
                 setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
                 setContent {
                     RetroPlayer(found, display, linkPlay != null, menuOpen,
-                        ::showMenu, ::leaveGame, ::moveStick, ::touchButton)
+                        ::showMenu, ::leaveGame, ::moveStick, matte = video.border.matte, button = ::touchButton)
                 }
             })
         } else {
@@ -245,6 +252,9 @@ class RetroActivity : ComponentActivity() {
                 else opened.fold(
                     onSuccess = { ready ->
                         engine = ready
+                        if (frameGeneration) ready.setFrameGenerationPaused(
+                            !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+                        )
                         if (BuildConfig.WIIDS_COMPANION) {
                             companionDisplay?.ready(ready, companionResources, companionProfile, companionMessage)
                             companionButton.visibility = if (companionProfile != 0 || companionMessage != null) View.VISIBLE else View.GONE
@@ -394,6 +404,7 @@ class RetroActivity : ComponentActivity() {
                 expectedSeats = (1 shl seats) - 1,
                 savePath = if (link) "" else save.path,
                 persistSave = !link && (!isGuest || classicOnline),
+                frameGeneration = frameGeneration,
             )
         )
         if (failure != null) {
@@ -663,10 +674,12 @@ class RetroActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (frameGeneration) engine?.setFrameGenerationPaused(false)
         if (BuildConfig.WIIDS_COMPANION) companionDisplay?.resume()
     }
 
     override fun onPause() {
+        if (frameGeneration) engine?.setFrameGenerationPaused(true)
         if (BuildConfig.WIIDS_COMPANION) companionDisplay?.pause()
         releaseControls()
         super.onPause()
@@ -730,7 +743,7 @@ class RetroActivity : ComponentActivity() {
         fun launchIntent(
             context: Context, rom: Uri, console: Console, mode: String,
             code: String? = null, seat: Int = 1, seats: Int = 1, productCode: String? = null, filename: String? = null,
-            linkRoomId: String? = null, partner: RomRef? = null, linkSubnet: String? = null,
+            linkRoomId: String? = null, partner: RomRef? = null, linkSubnet: String? = null, videoGame: String? = null,
         ): Intent = Intent(context, RetroActivity::class.java)
             .setData(rom)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -745,5 +758,6 @@ class RetroActivity : ComponentActivity() {
             .putExtra(EXTRA_LINK_PARTNER, partner?.uri?.toString())
             .putExtra(EXTRA_LINK_PARTNER_NAME, partner?.filename)
             .putExtra(EXTRA_LINK_SUBNET, linkSubnet)
+            .putExtra(EXTRA_VIDEO_GAME, videoGame)
     }
 }

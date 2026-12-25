@@ -358,7 +358,7 @@ internal class LibraryScreenState(
             if (entry.versions.isEmpty()) return@map entry
             val group = eu.emufii.app.library.DumpGroups.key(entry) ?: return@map entry
             if (GameOverrides.version(group) == null) GameOverrides.setVersion(group, entry.uri.toString())
-            for (dump in entry.versions) eu.emufii.app.library.DumpGroups.adopt(context, dump.preferenceKey, entry.preferenceKey, names = true, hidden = false)
+            for (dump in entry.versions) eu.emufii.app.library.DumpGroups.adopt(context, entry.console, dump.preferenceKey, entry.preferenceKey, names = true, hidden = false)
             romNames.apply(entry)
         }
     }

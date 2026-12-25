@@ -325,7 +325,7 @@ if(ANDROID_ABI STREQUAL "arm64-v8a")
 endif()
 
 # The bridge. It links no core: it finds them next to itself, in the APK's native library dir.
-add_library(emufii_retro SHARED retro_jni.cpp retro_audio.cpp retro_jingle.cpp ds_jingle.cpp link_host.cpp)
+add_library(emufii_retro SHARED retro_jni.cpp retro_audio.cpp retro_frame_generation.cpp retro_jingle.cpp ds_jingle.cpp link_host.cpp)
 target_include_directories(emufii_retro PRIVATE "${NATIVE}")
 target_link_libraries(emufii_retro PRIVATE lockstep_libretro android log aaudio)
 if(TARGET libzstd_static)

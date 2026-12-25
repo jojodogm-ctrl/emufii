@@ -19,12 +19,14 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.TextView
 import eu.emufii.video.GameVideoSurface
+import eu.emufii.video.EXTRA_VIDEO_GAME
 import eu.emufii.video.VideoPreferences
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 
 /** An Emufii DSi edition (Mario Kart DS, Emufio Bros): straight into the game, whose own lobby picks the room and the players. */
 class NativeEditionActivity : Activity() {
+    private val video by lazy { VideoPreferences(this).read("DS", intent.getStringExtra(EXTRA_VIDEO_GAME)) }
     private lateinit var surface: GameVideoSurface
     private lateinit var status: TextView
     private val keys = AtomicInteger(0)
@@ -38,7 +40,6 @@ class NativeEditionActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val video = VideoPreferences(this).read("DS")
         surface = object : GameVideoSurface(this, video = video) {
             override fun onMeasure(widthSpec: Int, heightSpec: Int) {
                 if (!hasEffects) {
@@ -85,7 +86,7 @@ class NativeEditionActivity : Activity() {
         val profile = KartEditionRunner.runnerProfile(ready.profile) ?: return show("Profil réseau ${game.title} refusé.")
         val runner = try { KartEditionRunner.open(ready.rom.readBytes(), profile, save.absolutePath, work.absolutePath) }
             catch (e: Exception) { show(e.message ?: "Le jeu n’a pas démarré."); return }
-        val videoMatte = VideoPreferences(this).read("DS").border.matte ?: Color.BLACK
+        val videoMatte = video.border.matte ?: Color.BLACK
         var audio: AudioTrack? = null
         var failure: Throwable? = null
         try {
@@ -189,8 +190,10 @@ class NativeEditionActivity : Activity() {
         // 560190 cycles per frame at 33.513982 MHz: 59.8261 Hz.
         private const val FRAME_NS = 16_715_000L
 
-        fun start(context: Context, game: EditionGame, dump: Uri) = context.startActivity(Intent(context, NativeEditionActivity::class.java)
+        fun start(context: Context, game: EditionGame, dump: Uri, videoGame: String? = null) =
+            context.startActivity(Intent(context, NativeEditionActivity::class.java)
             .putExtra(EXTRA_DUMP, dump.toString())
+            .putExtra(EXTRA_VIDEO_GAME, videoGame)
             .putExtra(EXTRA_GAME, game.gameId)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
     }

@@ -7,6 +7,7 @@ import eu.emufii.app.eden.EdenLauncher
 import eu.emufii.app.library.Backend
 import eu.emufii.app.library.Console
 import eu.emufii.app.library.EmulatorPick
+import eu.emufii.app.library.GameOverrides
 import eu.emufii.app.library.Rom
 import eu.emufii.app.library.emulatorPackages
 import eu.emufii.app.players.PlayerLauncher
@@ -41,7 +42,8 @@ internal suspend fun launchSolo(context: Context, rom: Rom): LaunchResult? {
         Console.NES, Console.SNES, Console.N64, Console.MASTER_SYSTEM, Console.MEGA_DRIVE -> eu.emufii.app.retro.RetroLaunch.start(
             context,
             eu.emufii.app.retro.RetroActivity.launchIntent(context, rom.uri, console,
-                eu.emufii.app.retro.RetroActivity.MODE_SOLO, productCode = rom.productCode, filename = rom.filename)
+                eu.emufii.app.retro.RetroActivity.MODE_SOLO, productCode = rom.productCode, filename = rom.filename,
+                videoGame = GameOverrides.keyOf(rom))
         )
         else -> null
     }

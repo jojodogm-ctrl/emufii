@@ -87,7 +87,7 @@ object DumpCheck {
                 store(rom, read)
                 if (!read.clean) {
                     // Its settings were shared with the clean game of the same product code until now.
-                    DumpGroups.adopt(app, rom.preferenceKey, rom.copy(ownName = true).preferenceKey, names = false, hidden = true)
+                    DumpGroups.adopt(app, rom.console, rom.preferenceKey, rom.copy(ownName = true).preferenceKey, names = false, hidden = true)
                     _revision.value++
                 }
             }

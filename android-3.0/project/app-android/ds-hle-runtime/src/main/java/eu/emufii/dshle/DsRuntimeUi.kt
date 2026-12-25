@@ -1,6 +1,7 @@
 package eu.emufii.dshle
 
 import android.view.View
+import eu.emufii.video.VideoSettings
 import android.widget.FrameLayout
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -55,12 +56,13 @@ class DsRuntimeControls(
     val navigationMotion: (android.view.MotionEvent) -> Boolean = { false },
     val navigationBack: () -> Unit = {},
     val stylus: (Int, Int, Boolean) -> Unit = { _, _, _ -> },
+    val video: VideoSettings = VideoSettings(),
 ) {
     internal val panelWindow = MutableStateFlow<FrameLayout?>(null)
     val lobbyPanel = panelWindow.asStateFlow()
 
     internal fun onTouchDisplay(view: View) = DsRuntimeControls(view, state, true, action, button,
-        navigationKey, navigationMotion, navigationBack, stylus)
+        navigationKey, navigationMotion, navigationBack, stylus, video)
 }
 
 internal class DsRuntimeUiStore {

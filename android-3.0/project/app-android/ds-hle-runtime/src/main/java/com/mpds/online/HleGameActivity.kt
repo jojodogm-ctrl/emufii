@@ -119,7 +119,8 @@ class HleGameActivity : ComponentActivity() {
         // not just the first minutes -- directly targets the post-warmup thermal cliff. No-op if the SoC lacks it.
         getSystemService(PowerManager::class.java)?.let { if (it.isSustainedPerformanceModeSupported) window.setSustainedPerformanceMode(true) }
 
-        dsView = DsView(this)
+        val video = eu.emufii.video.VideoPreferences(this).read("DS", intent.getStringExtra(eu.emufii.video.EXTRA_VIDEO_GAME))
+        dsView = DsView(this, video = video)
         playerName = host?.request?.playerName ?: intent.getStringExtra(DsHleRuntime.EXTRA_NAME).orEmpty()
         roomCode = intent.getStringExtra(DsHleRuntime.EXTRA_ROOM).orEmpty()
         gameUi.update { it.copy(
@@ -133,7 +134,7 @@ class HleGameActivity : ComponentActivity() {
         controls = DsRuntimeControls(dsView, gameUi.state, action = ::performAction, button = ::pressButton,
             navigationKey = { event -> DsHleRuntime.dispatchUiKey(this, event) || window.superDispatchKeyEvent(event) },
             navigationMotion = { event -> window.decorView.dispatchGenericMotionEvent(event) },
-            navigationBack = { onBackPressedDispatcher.onBackPressed() }, stylus = GameLink::setTouch)
+            navigationBack = { onBackPressedDispatcher.onBackPressed() }, stylus = GameLink::setTouch, video = video)
         GameLink.runtimeUi = controls
         lifecycleScope.launch {
             gameUi.state.collect { state ->

@@ -15,6 +15,7 @@ data class RomRef(
     val filename: String? = null,
     val productCode: String? = null,
     val ps2ElfCrc: String? = null,
+    val videoGameKey: String? = null,
 ) {
     fun toRom() = Rom(uri = uri, filename = filename ?: displayName, displayName = displayName, console = console,
         titleIdHex = titleIdHex, productCode = productCode, ps2ElfCrc = ps2ElfCrc)

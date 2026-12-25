@@ -121,18 +121,66 @@ class VideoEffectTest {
         val global = VideoSettings(filter = VideoFilter.Lcd, border = VideoBorder.Black)
         val custom = VideoSettings(scaling = VideoScaling.Pixel, border = VideoBorder.Cabinet)
         try {
-            store.useGlobal("DS")
-            store.useGlobal("N64")
+            store.inherit("DS")
+            store.inherit("N64")
             store.save(global)
             assertEquals(global, store.read("DS"))
             store.save(custom, "DS")
             assertEquals(custom, store.read("DS"))
             assertEquals(global, store.read("N64"))
-            store.useGlobal("DS")
+            store.inherit("DS")
             assertEquals(global, store.read("DS"))
         } finally {
-            store.useGlobal("DS")
+            store.inherit("DS")
             store.save(original)
+        }
+    }
+
+    @Test
+    fun aGameCanInheritVideoAndDisableFrameGenerationIndependently() {
+        val store = VideoPreferences(InstrumentationRegistry.getInstrumentation().targetContext)
+        val console = "test-frame-console"
+        val game = "test-frame-game"
+        val renamed = "renamed-frame-game"
+        val global = store.frameGenerationOverride()
+        val parent = VideoSettings(scaling = VideoScaling.Pixel)
+        val custom = VideoSettings(filter = VideoFilter.Crt, border = VideoBorder.Graphite)
+        try {
+            store.saveFrameGeneration(null)
+            assertEquals(FrameGeneration.Off, store.frameGeneration(console, game))
+            store.saveFrameGeneration(FrameGeneration.X2)
+            assertEquals(FrameGeneration.X2, store.frameGeneration(console, game))
+            store.saveFrameGeneration(FrameGeneration.Off, console)
+            assertEquals(FrameGeneration.Off, store.frameGeneration(console, game))
+            store.saveFrameGeneration(null, console)
+            assertEquals(FrameGeneration.X2, store.frameGeneration(console, game))
+
+            store.save(parent, console)
+            assertEquals(parent, store.read(console, game))
+            store.save(custom, console, game)
+            store.saveFrameGeneration(FrameGeneration.Off, console, game)
+            assertEquals(custom, store.read(console, game))
+            assertEquals(parent, store.read(console, "other"))
+            store.adoptGame(console, game, renamed)
+            assertEquals(custom, store.read(console, renamed))
+            assertEquals(FrameGeneration.Off, store.frameGeneration(console, renamed))
+            assertEquals(FrameGeneration.Off, store.frameGeneration(console, game))
+
+            val changed = parent.copy(border = VideoBorder.Black)
+            store.save(changed, console)
+            store.inherit(console, game)
+            assertEquals(changed, store.read(console, game))
+            assertEquals(FrameGeneration.Off, store.frameGeneration(console, game))
+            store.saveFrameGeneration(null, console, game)
+            assertEquals(FrameGeneration.X2, store.frameGeneration(console, game))
+        } finally {
+            store.inherit(console, game)
+            store.inherit(console, renamed)
+            store.inherit(console)
+            store.saveFrameGeneration(null, console, game)
+            store.saveFrameGeneration(null, console, renamed)
+            store.saveFrameGeneration(null, console)
+            store.saveFrameGeneration(global)
         }
     }
 }

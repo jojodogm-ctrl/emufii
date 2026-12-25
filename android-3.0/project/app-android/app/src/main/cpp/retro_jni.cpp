@@ -29,6 +29,7 @@
 #include "lockstep/transport.h"
 #include "lockstep/util.h"
 #include "retro_audio.h"
+#include "retro_frame_generation.h"
 #include "retro_jingle.h"
 #include "retro_pacing.h"
 #include "retro_video.h"
@@ -85,6 +86,8 @@ struct Retro {
   int winW = 0, winH = 0, winFmt = -1;
   std::atomic<uint64_t> videoSize{0};
   std::atomic<uint64_t> surfaceGeneration{0};
+  std::unique_ptr<RetroFrameGeneration> frameGeneration;
+  std::atomic<bool> frameGenerationPaused{true};
   RetroVideo video;
   AudioOut audio;
   AudioPump audioPump;
@@ -102,7 +105,7 @@ struct Retro {
   std::string savePath;
   bool persistSave = false;
 
-  bool asyncVideo() const { return retro || (session && classic); }
+  bool asyncVideo() const { return retro || frameGeneration || (session && classic); }
 
   void fail(const std::string& why) {
     {
@@ -189,7 +192,10 @@ void present(Retro* r) {
     if (frames) r->audio.push(samples, frames);
   }
   const auto surface = r->surfaceGeneration.load();
-  if (r->asyncVideo()) r->video.submit(src, w, h, pitch, fmt, surface);
+  if (r->frameGeneration) {
+    const auto captured = r->frameGenerationPaused ? Clock::time_point{} : Clock::now();
+    r->video.submit(src, w, h, pitch, fmt, surface, r->frame.load(), captured);
+  } else if (r->asyncVideo()) r->video.submit(src, w, h, pitch, fmt, surface);
   else draw(r, src, w, h, pitch, fmt, surface);
 }
 
@@ -537,7 +543,7 @@ JNIEXPORT jobjectArray JNICALL Java_eu_emufii_app_retro_RetroEngine_nativeCoreOp
  */
 JNIEXPORT jstring JNICALL Java_eu_emufii_app_retro_RetroEngine_nativeStart(
     JNIEnv* env, jclass, jlong h, jint sessionId, jint seat, jboolean isHost, jstring hub, jint port,
-    jint expectedSeats, jint fixedDelay, jstring savePath, jboolean persistSave) {
+    jint expectedSeats, jint fixedDelay, jstring savePath, jboolean persistSave, jboolean frameGeneration) {
   Retro* r = self(h);
   std::string err;
   r->savePath = str(env, savePath);
@@ -613,11 +619,20 @@ JNIEXPORT jstring JNICALL Java_eu_emufii_app_retro_RetroEngine_nativeStart(
     LOGI("audio source=clocked_dolphin");
   }
 #endif
-  if (r->asyncVideo()) {
-    r->video.start([r](const RetroVideo::Frame& frame) {
-      draw(r, frame.pixels.data(), frame.width, frame.height, frame.pitch, frame.format, frame.surface);
-    });
+  const auto display = [r](const RetroVideo::Frame& frame) {
+    draw(r, frame.pixels.data(), frame.width, frame.height, frame.pitch, frame.format, frame.surface);
+  };
+#if EMUFII_N64
+  if (frameGeneration && r->n64 && hubAddr.empty() && !isHost && expectedSeats == 1 &&
+      r->fps >= 58.0 && r->fps <= 62.0) {
+    r->frameGeneration = std::make_unique<RetroFrameGeneration>(display);
   }
+#else
+  (void)frameGeneration;
+#endif
+  if (r->frameGeneration) {
+    r->video.start([r](RetroVideo::Frame& frame) { r->frameGeneration->present(frame); });
+  } else if (r->asyncVideo()) r->video.start(display);
   r->thread = std::thread(loop, r);
   return nullptr;
 }
@@ -641,6 +656,13 @@ JNIEXPORT void JNICALL Java_eu_emufii_app_retro_RetroEngine_nativeSetSurface(JNI
   ++r->surfaceGeneration;
   r->winW = r->winH = 0;
   r->winFmt = -1;
+}
+
+JNIEXPORT void JNICALL Java_eu_emufii_app_retro_RetroEngine_nativeSetFrameGenerationPaused(
+    JNIEnv*, jclass, jlong h, jboolean paused) {
+  Retro* r = self(h);
+  if (!r->frameGeneration || r->frameGenerationPaused.exchange(paused) == paused) return;
+  ++r->surfaceGeneration;
 }
 
 JNIEXPORT void JNICALL Java_eu_emufii_app_retro_RetroEngine_nativeSetPad(JNIEnv*, jclass, jlong h, jint bits) {

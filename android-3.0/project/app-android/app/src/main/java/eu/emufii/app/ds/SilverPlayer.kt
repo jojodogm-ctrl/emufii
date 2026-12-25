@@ -29,7 +29,6 @@ import eu.emufii.app.R
 import eu.emufii.app.library.Console
 import eu.emufii.app.ui.OnGlass
 import eu.emufii.dsnemul.DsNemulRuntime
-import eu.emufii.video.VideoPreferences
 
 private val silverBackground = Brush.horizontalGradient(listOf(
     Color(0xFF1B1A28), Color(0xFF0D1017), Color(0xFF0D1017), Color(0xFF1B1A28),
@@ -43,6 +42,7 @@ internal fun SilverPlayer(controls: DsNemulRuntime.PlayerControls) {
         Console.DS, 2f / 3, state.menuOpen, controls.menu,
         button = { key, down -> controls.button(key.dsKey, down) },
         playing = !launch.visible,
+        matte = controls.video.border.matte,
         microphoneActive = state.microphone == DsNemulRuntime.Microphone.Active,
         dock = { layout, wide, move -> SilverDock(state, controls, layout, wide, move) },
     ) { gameWidth, side ->
@@ -71,6 +71,7 @@ internal fun HandheldPlayer(
     stick: (Offset?) -> Unit = {},
     playing: Boolean = true,
     microphoneActive: Boolean = false,
+    matte: Int?,
     dock: @Composable (DsTouchLayoutStore, Boolean, () -> Unit) -> Unit,
     display: @Composable BoxScope.(Dp, Dp) -> Unit,
 ) {
@@ -85,9 +86,7 @@ internal fun HandheldPlayer(
         val x = maxOf(cutout.getLeft(density, direction), cutout.getRight(density, direction))
         WindowInsets(x, vertical, x, bottom)
     } else cutout
-    val background = remember(context, console) {
-        VideoPreferences(context).read(console.name).border.matte?.let { SolidColor(Color(it)) } ?: silverBackground
-    }
+    val background = remember(matte) { matte?.let { SolidColor(Color(it)) } ?: silverBackground }
     BoxWithConstraints(Modifier.fillMaxSize().background(background).windowInsetsPadding(insets)) {
         // Android can change display density while the pixel constraints stay the same.
         val width = with(density) { constraints.maxWidth.toDp() }

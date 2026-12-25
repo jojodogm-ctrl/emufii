@@ -20,4 +20,10 @@
     <string name="game_video_border_graphite">Graphite</string>
     <string name="game_video_border_cabinet">Retro cabinet</string>
     <string name="game_video_reset">Restore video defaults</string>
+    <string name="game_video_override_game">Video settings for this game</string>
+    <string name="game_video_frames">Frame generation</string>
+    <string name="game_video_frames_body">Experimental. Built-in N64 in solo play, near 30 fps and up to 640 × 480 internally. It can add input delay.</string>
+    <string name="game_video_frames_off">Off</string>
+    <string name="game_video_frames_double">×2</string>
+    <string name="game_video_frames_inherit">Inherit (%1$s)</string>
 </resources>

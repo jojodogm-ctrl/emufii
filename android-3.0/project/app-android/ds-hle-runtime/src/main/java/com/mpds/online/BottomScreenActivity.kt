@@ -9,7 +9,7 @@ import android.widget.FrameLayout
 import androidx.activity.addCallback
 import eu.emufii.dshle.DsRuntimeControls
 import eu.emufii.video.GameVideoSurface
-import eu.emufii.video.VideoPreferences
+import eu.emufii.video.VideoSettings
 
 /**
  * The DS BOTTOM screen, launched by [MainActivity] directly onto the Thor's lower panel via
@@ -36,7 +36,7 @@ class BottomScreenActivity : androidx.activity.ComponentActivity() {
         }
     }
 
-    class AspectSurface(ctx: android.content.Context) : GameVideoSurface(ctx, video = VideoPreferences(ctx).read("DS")) {
+    class AspectSurface(ctx: android.content.Context, video: VideoSettings) : GameVideoSurface(ctx, video = video) {
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
             val aw = MeasureSpec.getSize(widthMeasureSpec)
             val ah = MeasureSpec.getSize(heightMeasureSpec)
@@ -54,7 +54,7 @@ class BottomScreenActivity : androidx.activity.ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val owner = GameLink.runtimeUi ?: run { finish(); return }
         roomControls = owner
-        surface = AspectSurface(this)
+        surface = AspectSurface(this, owner.video)
         surface.setBufferSize(DsView.DS_W, DsView.DS_H)
         panel = FrameLayout(this).apply {
             addView(eu.emufii.dshle.DsHleRuntime.createUi(this@BottomScreenActivity, owner.onTouchDisplay(surface)))

@@ -2,6 +2,7 @@ package eu.emufii.dshle
 
 import android.content.Context
 import android.content.Intent
+import eu.emufii.video.EXTRA_VIDEO_GAME
 import android.os.Build
 import android.net.Uri
 import com.mpds.online.HleGameActivity
@@ -85,7 +86,8 @@ object DsHleRuntime {
     @Synchronized internal fun takeHost(id:String?)=id?.let(hosts::remove)
 
     @Synchronized
-    fun openHost(context:Context,request:HostRequest,access:HostAccess,activityOptions:android.os.Bundle?=null):LaunchResult {
+    fun openHost(context:Context,request:HostRequest,access:HostAccess,activityOptions:android.os.Bundle?=null,
+                 videoGame:String?=null):LaunchResult {
         val parsed=GuestRequest.parse("0000",request.playerName) ?: return LaunchResult.InvalidRequest
         val hostCode=request.roomCode.trim().uppercase(java.util.Locale.ROOT)
         if(request.roomCode.any {it.code>127}||!Regex("[A-Z0-9-]{3,16}").matches(hostCode))return LaunchResult.InvalidRequest
@@ -100,6 +102,7 @@ object DsHleRuntime {
         return try {
             context.startActivity(Intent(context,HleGameActivity::class.java).apply {
                 putExtra(EXTRA_ROOM,hostCode);putExtra(EXTRA_NAME,parsed.playerName);putExtra(EXTRA_HOST,id)
+                putExtra(EXTRA_VIDEO_GAME,videoGame)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
             },activityOptions);LaunchResult.Started
         } catch(_:Exception){hosts.remove(id);running.value=false;LaunchResult.Failed}
@@ -108,7 +111,7 @@ object DsHleRuntime {
     @Synchronized
     fun openGuest(context: Context, roomCode: String, playerName: String, access:GuestAccess?=null,
                   romUri:Uri?=null, title:String="Nintendo DS", sessionCode:String=roomCode, players:Int=2,
-                  activityOptions:android.os.Bundle?=null): LaunchResult {
+                  activityOptions:android.os.Bundle?=null, videoGame:String?=null): LaunchResult {
         if(access==null)return LaunchResult.InvalidRequest
         val request = GuestRequest.parse(roomCode, playerName) ?: return LaunchResult.InvalidRequest
         if (!supported) return LaunchResult.UnsupportedDevice
@@ -119,6 +122,7 @@ object DsHleRuntime {
             context.startActivity(Intent(context, HleGameActivity::class.java).apply {
                 putExtra(EXTRA_ROOM, request.roomCode)
                 putExtra(EXTRA_NAME, request.playerName)
+                putExtra(EXTRA_VIDEO_GAME, videoGame)
                 if(id!=null)putExtra(EXTRA_GUEST,id)
                 if(romUri!=null&&romUri.scheme in setOf("content","file"))putExtra(EXTRA_ROM,romUri.toString())
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)

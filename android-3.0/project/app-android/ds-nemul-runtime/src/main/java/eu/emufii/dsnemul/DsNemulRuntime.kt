@@ -2,6 +2,8 @@ package eu.emufii.dsnemul
 
 import android.content.Context
 import android.content.Intent
+import eu.emufii.video.EXTRA_VIDEO_GAME
+import eu.emufii.video.VideoSettings
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -49,6 +51,7 @@ object DsNemulRuntime {
         val toggleSound: () -> Unit,
         val toggleMicrophone: () -> Unit,
         val leave: () -> Unit,
+        val video: VideoSettings = VideoSettings(),
     )
 
     var singleScreenView: ((ComponentActivity, PlayerControls) -> View)? = null
@@ -70,7 +73,7 @@ object DsNemulRuntime {
     internal const val EXTRA_TOUCH_DISPLAY = "eu.emufii.dsnemul.touchDisplay"
 
     @Synchronized fun open(context: Context, request: NemulRoundRequest, options: Bundle? = null,
-                           touchDisplay: Int? = null): LaunchResult {
+                           touchDisplay: Int? = null, videoGame: String? = null): LaunchResult {
         if (!request.valid()) return LaunchResult.InvalidRequest
         if (!supported) return LaunchResult.UnsupportedDevice
         if (running.value) return LaunchResult.AlreadyRunning
@@ -89,6 +92,7 @@ object DsNemulRuntime {
         return try {
             context.startActivity(Intent(context, NemulGameActivity::class.java).apply {
                 putExtra(EXTRA_HANDLE, handle) // No capability or relay address in the Intent.
+                putExtra(EXTRA_VIDEO_GAME, videoGame)
                 touchDisplay?.let { putExtra(EXTRA_TOUCH_DISPLAY, it) }
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }, options)

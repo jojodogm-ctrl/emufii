@@ -34,16 +34,19 @@ class RetroEngine private constructor(private var handle: Long) {
         val savePath: String?,
         /** Keep this device's own progress. Classic online games use a separate room file. */
         val persistSave: Boolean,
+        val frameGeneration: Boolean = false,
     )
 
     /** Null, or why the session could not start. */
     fun start(s: Start): String? = nativeStart(
-        handle, s.sessionId, s.seat, s.isHost, s.hub, s.port, s.expectedSeats, 0, s.savePath, s.persistSave
+        handle, s.sessionId, s.seat, s.isHost, s.hub, s.port, s.expectedSeats, 0, s.savePath, s.persistSave, s.frameGeneration,
     )
 
     fun voteForFreshStart(accept: Boolean) = nativeFreshStartVote(handle, accept)
 
     fun setSurface(surface: Surface?) = nativeSetSurface(handle, surface)
+
+    fun setFrameGenerationPaused(paused: Boolean) = nativeSetFrameGenerationPaused(handle, paused)
 
     fun setPad(bits: Int) = nativeSetPad(handle, bits)
 
@@ -180,11 +183,12 @@ class RetroEngine private constructor(private var handle: Long) {
 
         @JvmStatic private external fun nativeStart(
             h: Long, sessionId: Int, seat: Int, isHost: Boolean, hub: String?, port: Int,
-            expectedSeats: Int, fixedDelay: Int, savePath: String?, persistSave: Boolean,
+            expectedSeats: Int, fixedDelay: Int, savePath: String?, persistSave: Boolean, frameGeneration: Boolean,
         ): String?
 
         @JvmStatic private external fun nativeFreshStartVote(h: Long, accept: Boolean)
         @JvmStatic private external fun nativeSetSurface(h: Long, surface: Surface?)
+        @JvmStatic private external fun nativeSetFrameGenerationPaused(h: Long, paused: Boolean)
         @JvmStatic private external fun nativeSetPad(h: Long, bits: Int)
         @JvmStatic private external fun nativeSetPadBytes(h: Long, bytes: ByteArray, pointerX: Float, pointerY: Float)
         @JvmStatic private external fun nativeStatus(h: Long, out: IntArray)

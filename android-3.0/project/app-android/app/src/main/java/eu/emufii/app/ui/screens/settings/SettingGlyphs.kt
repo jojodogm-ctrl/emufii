@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
@@ -74,11 +75,13 @@ enum class SettingGlyph(d: String, val filled: Boolean = false) {
 
 @Composable
 fun SettingGlyphIcon(glyph: SettingGlyph, color: Color, modifier: Modifier = Modifier, size: Dp = 22.dp) {
-    Canvas(modifier.size(size)) {
-        val unit = this.size.minDimension / 24f
-        scale(unit, unit, pivot = Offset.Zero) {
-            if (glyph.filled) drawPath(glyph.path, color = color)
-            else drawPath(glyph.path, color = color, style = Stroke(width = 1.9f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
+    Canvas(modifier.size(size)) { drawSettingGlyph(glyph, color) }
+}
+
+internal fun DrawScope.drawSettingGlyph(glyph: SettingGlyph, color: Color) {
+    val unit = size.minDimension / 24f
+    scale(unit, unit, pivot = Offset.Zero) {
+        if (glyph.filled) drawPath(glyph.path, color = color)
+        else drawPath(glyph.path, color = color, style = Stroke(width = 1.9f, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }

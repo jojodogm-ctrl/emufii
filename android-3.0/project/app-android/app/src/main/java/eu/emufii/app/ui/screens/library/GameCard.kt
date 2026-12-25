@@ -95,6 +95,10 @@ import eu.emufii.app.ds.DsCatalog
 import eu.emufii.app.ds.DsGameIdentity
 import eu.emufii.app.library.Console
 import eu.emufii.app.library.GameOverrides
+import eu.emufii.app.ui.screens.settings.GameVideoQualityFace
+import eu.emufii.app.ui.screens.settings.SettingGlyph
+import eu.emufii.app.ui.screens.settings.drawSettingGlyph
+import eu.emufii.app.ui.screens.settings.hasIntegratedVideo
 import eu.emufii.app.library.Rom
 import eu.emufii.app.library.compatKeys
 import eu.emufii.app.ps2.Ps2NetworkProfile
@@ -149,7 +153,7 @@ import eu.emufii.app.library.LibrarySort
 import kotlin.math.roundToInt
 
 /** The two faces of the game card; Edit takes the same plate. */
-internal enum class CardPage { Main, Edit, Info, Name, ImageSearch, Achievements }
+internal enum class CardPage { Main, Edit, Video, Info, Name, ImageSearch, Achievements }
 
 internal class GameCardActions(
     val play: () -> Unit,
@@ -208,6 +212,7 @@ internal fun ColumnScope.GameCardFaces(
                 },
                 game = { EditGame(rom, it, actions) },
             )
+            CardPage.Video -> GameVideoQualityFace(rom, live) { actions.page(CardPage.Edit) }
             CardPage.Info -> InfoFace(rom, rating, live, actions.reveal)
             CardPage.Name -> NameFace(actions.name, live, actions.saveName)
             CardPage.ImageSearch -> NameFace(
@@ -707,6 +712,15 @@ private fun EditGame(rom: Rom, enabled: Boolean, actions: GameCardActions) {
                 Sfx.click()
                 turn(step)
             },
+        )
+    }
+    if (remember(context, rom.console) { hasIntegratedVideo(context, rom.console) }) {
+        CardLine(
+            stringResource(R.string.game_video_title),
+            { drawSettingGlyph(SettingGlyph.Screen, it) },
+            { actions.page(CardPage.Video) },
+            enabled,
+            value = "",
         )
     }
     GameJingleRows(rom, enabled, music) { musicPicker.launch(arrayOf("audio/*")) }

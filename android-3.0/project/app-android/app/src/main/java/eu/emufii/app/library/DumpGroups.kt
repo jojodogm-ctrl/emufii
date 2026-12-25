@@ -1,6 +1,7 @@
 package eu.emufii.app.library
 
 import android.content.Context
+import eu.emufii.video.VideoPreferences
 
 /**
  * Dumps of one game as one library entry: the regions of a cartridge, a revision, a second copy of the same file.
@@ -71,9 +72,10 @@ object DumpGroups {
      * Copies once what the player set under [from] to [to] where [to] has nothing: a group's settings follow its first
      * dump, a failed file's leave the game's key it shared until it was read.
      */
-    fun adopt(context: Context, from: String, to: String, names: Boolean, hidden: Boolean) {
+    fun adopt(context: Context, console: Console, from: String, to: String, names: Boolean, hidden: Boolean) {
         if (from == to || !GameOverrides.markAdopted(from, to)) return
         GameOverrides.adopt(from, to)
+        VideoPreferences(context).adoptGame(console.name, from, to)
         GameInfoStore.adopt(from, to)
         GameFolders.adopt(from, to)
         PileFronts.adopt(from, to)

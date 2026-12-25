@@ -512,6 +512,7 @@ internal fun LibraryScreen(
         when {
             cardPage == CardPage.Name -> if (!nameEntry.erase()) cardPage = CardPage.Edit
             cardPage == CardPage.ImageSearch -> if (!nameEntry.erase()) cardPage = CardPage.Edit
+            cardPage == CardPage.Video -> cardPage = CardPage.Edit
             cardPage != CardPage.Main -> cardPage = CardPage.Main
             else -> openMenu = null
         }
@@ -520,7 +521,7 @@ internal fun LibraryScreen(
     val cardOutside: () -> Unit = {
         when (cardPage) {
             CardPage.Name -> cardPage = CardPage.Edit
-            CardPage.ImageSearch -> cardPage = CardPage.Edit
+            CardPage.ImageSearch, CardPage.Video -> cardPage = CardPage.Edit
             CardPage.Main -> openMenu = null
             else -> cardPage = CardPage.Main
         }

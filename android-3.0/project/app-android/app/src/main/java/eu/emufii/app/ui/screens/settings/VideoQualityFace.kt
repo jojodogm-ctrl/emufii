@@ -1,5 +1,7 @@
 package eu.emufii.app.ui.screens.settings
 
+import android.content.Context
+import android.os.Build
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -14,29 +16,55 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import eu.emufii.app.R
 import eu.emufii.app.library.Console
+import eu.emufii.app.library.GameOverrides
+import eu.emufii.app.library.Rom
+import eu.emufii.app.retro.RetroSystem
 import eu.emufii.app.ui.screens.library.CardCycle
+import eu.emufii.app.ui.screens.library.CardLine
+import eu.emufii.app.ui.screens.library.MiniToggle
+import eu.emufii.video.FrameGeneration
 import eu.emufii.video.VideoBorder
 import eu.emufii.video.VideoFilter
 import eu.emufii.video.VideoPreferences
 import eu.emufii.video.VideoScaling
 import eu.emufii.video.VideoSettings
+import java.io.File
 
 @Composable
 internal fun VideoQualityFace(console: Console?, back: () -> Unit) {
+    FaceHeader(stringResource(R.string.game_video_title), console?.displayName, back)
+    VideoQualityOptions(console)
+}
+
+@Composable
+internal fun GameVideoQualityFace(rom: Rom, enabled: Boolean, back: () -> Unit) {
+    FaceHeader(stringResource(R.string.game_video_title), rom.displayName, { if (enabled) back() })
+    VideoQualityOptions(rom.console, GameOverrides.keyOf(rom), enabled)
+}
+
+internal fun hasIntegratedVideo(context: Context, console: Console): Boolean =
+    if (console == Console.DS) Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    else RetroSystem.of(console)?.let { File(context.applicationInfo.nativeLibraryDir, it.coreLibrary).isFile } == true
+
+@Composable
+private fun VideoQualityOptions(console: Console?, game: String? = null, enabled: Boolean = true) {
     val context = LocalContext.current
     val store = remember(context) { VideoPreferences(context) }
     val id = console?.name
-    var video by remember(store, id) { mutableStateOf(store.read(id)) }
-    var override by remember(store, id) { mutableStateOf(id != null && store.hasOverride(id)) }
+    var video by remember(store, id, game) { mutableStateOf(store.read(id, game)) }
+    var override by remember(store, id, game) { mutableStateOf(id != null && store.hasOverride(id, game)) }
+    var frames by remember(store, id, game) { mutableStateOf(store.frameGenerationOverride(id, game)) }
     val editsEnabled = id == null || override
     val effectsEnabled = editsEnabled && VideoSettings.supportsEffects
+    val canGenerate = remember(context, console) {
+        (console == null || console == Console.N64) && hasIntegratedVideo(context, Console.N64)
+    }
 
     fun update(next: VideoSettings) {
-        store.save(next, id)
+        store.save(next, id, game)
         video = next
     }
 
-    FaceHeader(stringResource(R.string.game_video_title), console?.displayName, back)
     Text(
         stringResource(if (VideoSettings.supportsEffects) R.string.game_video_intro else R.string.game_video_legacy),
         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -44,16 +72,19 @@ internal fun VideoQualityFace(console: Console?, back: () -> Unit) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     if (id != null) {
-        SettingLine(
+        VideoQualityLine(
+            card = game != null,
+            enabled = enabled,
             id = "video-override",
-            label = stringResource(R.string.game_video_override),
+            label = stringResource(if (game == null) R.string.game_video_override else R.string.game_video_override_game),
             glyph = SettingGlyph.Sliders,
             first = true,
             toggle = override,
             onClick = {
-                if (override) store.useGlobal(id) else store.save(store.read(), id)
+                if (override) store.inherit(id, game)
+                else store.save(store.read(id.takeIf { game != null }), id, game)
                 override = !override
-                video = store.read(id)
+                video = store.read(id, game)
             },
         )
     }
@@ -64,7 +95,9 @@ internal fun VideoQualityFace(console: Console?, back: () -> Unit) {
             VideoScaling.Adaptive -> R.string.game_video_adaptive
         })
     }
-    SettingLine(
+    VideoQualityLine(
+        card = game != null,
+        enabled = enabled,
         id = "video-scaling",
         label = stringResource(R.string.game_video_scaling),
         glyph = SettingGlyph.Screen,
@@ -81,14 +114,18 @@ internal fun VideoQualityFace(console: Console?, back: () -> Unit) {
             VideoFilter.Crt -> R.string.game_video_crt
         })
     }
-    SettingLine(
+    VideoQualityLine(
+        card = game != null,
+        enabled = enabled,
         id = "video-filter",
         label = stringResource(R.string.game_video_filter),
         glyph = SettingGlyph.Sliders,
         blocked = !effectsEnabled,
         cycle = enumCycle(VideoFilter.entries, video.filter, filterLabel) { update(video.copy(filter = it)) },
     )
-    SettingLine(
+    VideoQualityLine(
+        card = game != null,
+        enabled = enabled,
         id = "video-filter-strength",
         label = stringResource(R.string.game_video_filter_strength),
         glyph = SettingGlyph.Sliders,
@@ -105,7 +142,9 @@ internal fun VideoQualityFace(console: Console?, back: () -> Unit) {
             VideoBorder.Cabinet -> R.string.game_video_border_cabinet
         })
     }
-    SettingLine(
+    VideoQualityLine(
+        card = game != null,
+        enabled = enabled,
         id = "video-border",
         label = stringResource(R.string.game_video_border),
         glyph = SettingGlyph.Screen,
@@ -113,13 +152,80 @@ internal fun VideoQualityFace(console: Console?, back: () -> Unit) {
         blocked = !editsEnabled,
         cycle = enumCycle(VideoBorder.entries, video.border, borderLabel) { update(video.copy(border = it)) },
     )
+    if (canGenerate) {
+        val options = if (id == null) listOf(FrameGeneration.Off, FrameGeneration.X2)
+            else listOf(null, FrameGeneration.Off, FrameGeneration.X2)
+        val current = if (id == null) frames ?: FrameGeneration.Off else frames
+        val inherited = store.frameGeneration(id.takeIf { game != null })
+        VideoQualityLine(
+            card = game != null,
+            enabled = enabled,
+            id = "video-frames",
+            label = stringResource(R.string.game_video_frames),
+            glyph = SettingGlyph.Motion,
+            body = stringResource(R.string.game_video_frames_body),
+            showBody = true,
+            cycle = enumCycle(options, current, {
+                when (it) {
+                    null -> stringResource(R.string.game_video_frames_inherit, frameGenerationLabel(inherited))
+                    else -> frameGenerationLabel(it)
+                }
+            }) {
+                store.saveFrameGeneration(it, id, game)
+                frames = it
+            },
+        )
+    }
     if (id == null) {
         SettingLine(
             id = "video-reset",
             label = stringResource(R.string.game_video_reset),
             glyph = SettingGlyph.Refresh,
-            blocked = video == VideoSettings(),
-            onClick = { update(VideoSettings()) },
+            blocked = video == VideoSettings() && frames != FrameGeneration.X2,
+            onClick = {
+                update(VideoSettings())
+                store.saveFrameGeneration(null)
+                frames = null
+            },
         )
+    }
+}
+
+@Composable
+private fun frameGenerationLabel(value: FrameGeneration): String =
+    stringResource(if (value == FrameGeneration.X2) R.string.game_video_frames_double else R.string.game_video_frames_off)
+
+@Composable
+private fun VideoQualityLine(
+    card: Boolean,
+    enabled: Boolean,
+    id: String,
+    label: String,
+    glyph: SettingGlyph,
+    first: Boolean = false,
+    blocked: Boolean = false,
+    toggle: Boolean? = null,
+    body: String? = null,
+    showBody: Boolean = false,
+    cycle: CardCycle? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    if (card) {
+        CardLine(
+            label = label,
+            glyph = { drawSettingGlyph(glyph, it) },
+            onClick = onClick ?: { if (cycle != null) cycle.turn(1) },
+            enabled = enabled,
+            preferred = first,
+            blocked = blocked,
+            plain = true,
+            sub = body.takeIf { showBody },
+            maxSubLines = 4,
+            cycle = cycle,
+            trailing = toggle?.let { { MiniToggle(it) } },
+        )
+    } else {
+        SettingLine(id, label, glyph, onClick, first = first, blocked = blocked, toggle = toggle,
+            body = body, showBody = showBody, cycle = cycle)
     }
 }

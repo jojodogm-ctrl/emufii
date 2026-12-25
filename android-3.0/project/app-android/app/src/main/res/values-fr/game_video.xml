@@ -20,4 +20,10 @@
     <string name="game_video_border_graphite">Graphite</string>
     <string name="game_video_border_cabinet">Borne rétro</string>
     <string name="game_video_reset">Rétablir les réglages vidéo</string>
+    <string name="game_video_override_game">Réglages propres à ce jeu</string>
+    <string name="game_video_frames">Génération d\'images</string>
+    <string name="game_video_frames_body">Expérimental. N64 intégrée en solo, autour de 30 i/s et jusqu\'à 640 × 480 en interne. Peut ajouter du délai aux commandes.</string>
+    <string name="game_video_frames_off">Désactivée</string>
+    <string name="game_video_frames_double">×2</string>
+    <string name="game_video_frames_inherit">Hériter (%1$s)</string>
 </resources>

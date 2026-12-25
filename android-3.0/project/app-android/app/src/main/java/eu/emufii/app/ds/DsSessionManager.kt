@@ -13,6 +13,7 @@ import eu.emufii.app.network.RemoteSession
 import eu.emufii.app.profile.Profile
 import eu.emufii.app.secondscreen.panelDisplayId
 import eu.emufii.app.settings.SettingsStore
+import eu.emufii.app.library.GameOverrides
 import eu.emufii.app.session.RomRef
 import eu.emufii.app.session.SessionCodes
 import eu.emufii.dshle.DsHleRuntime
@@ -129,7 +130,8 @@ class DsSessionManager private constructor(private val context: Context) {
                 if (intendedParty != null) eu.emufii.app.party.PartyController.offerHostedSession(intendedParty, reply.code,
                     rom.displayName, rom.sessionId, "nds", ownerToken).getOrThrow()
                 lease = Lease(profile, identityKey, RomRef(rom.uri, rom.displayName, rom.console,
-                    rom.titleIdHex, rom.filename, rom.productCode, rom.ps2ElfCrc), ownerToken, memberToken,
+                    rom.titleIdHex, rom.filename, rom.productCode, rom.ps2ElfCrc, videoGameKey = GameOverrides.keyOf(rom)),
+                    ownerToken, memberToken,
                     if (spec.mode == DsTier.SILVER) SilverHost(rom, actual, private) else null)
                 state.value = DsSessionView(reply.code, rom.displayName, spec, host = true, rom = lease?.rom, me = member.memberHandle)
                 keepAlive()
@@ -286,7 +288,9 @@ class DsSessionManager private constructor(private val context: Context) {
                             rom.uri, round.spec.gameId, round.spec.players,
                             requireNotNull(DsCatalog.profile(context, round.spec)).guestBoot,
                             requireNotNull(DsCatalog.profile(context, round.spec)).sdkAdapter, round.title)
-                        if (DsHleRuntime.openHost(context, request, access, activityOptions) != DsHleRuntime.LaunchResult.Started) {
+                        val videoGame = rom.videoGameKey ?: GameOverrides.keyOf(rom)
+                        if (DsHleRuntime.openHost(context, request, access, activityOptions, videoGame) !=
+                            DsHleRuntime.LaunchResult.Started) {
                             withContext(NonCancellable + Dispatchers.IO) { runCatching { access.close() } }
                             error("Impossible d’ouvrir le moteur HLE.")
                         }
@@ -304,9 +308,10 @@ class DsSessionManager private constructor(private val context: Context) {
                                 sha256 = { DsCatalog.assess(context, it.uri).sha256 },
                                 message = context::getString)
                             requireCurrentLease(credentials, round)
+                            val videoGame = (rom ?: credentials.rom)?.let { it.videoGameKey ?: GameOverrides.keyOf(it) }
                             check(DsHleRuntime.openGuest(context, admission.code,
                                 nativeName(credentials.profile.name, round.spec), access, rom?.uri,
-                                round.title, round.code, round.spec.players, activityOptions) == DsHleRuntime.LaunchResult.Started) {
+                                round.title, round.code, round.spec.players, activityOptions, videoGame) == DsHleRuntime.LaunchResult.Started) {
                                 "Impossible d’ouvrir le moteur HLE."
                             }
                         } catch (e: Throwable) {
@@ -444,7 +449,9 @@ class DsSessionManager private constructor(private val context: Context) {
             } finally { admission.erase() }
             val lower = if (activityOptions == null && SettingsStore.get(context).secondScreen.value)
                 panelDisplayId(context) else null
-            check(DsNemulRuntime.open(context, request, activityOptions, lower) == DsNemulRuntime.LaunchResult.Started) {
+            val videoGame = rom.videoGameKey ?: GameOverrides.keyOf(rom)
+            check(DsNemulRuntime.open(context, request, activityOptions, lower, videoGame) ==
+                DsNemulRuntime.LaunchResult.Started) {
                 "Impossible d’ouvrir le moteur argent."
             }
         } catch (e: Throwable) {

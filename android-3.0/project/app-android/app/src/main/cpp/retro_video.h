@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
@@ -12,9 +13,13 @@
 
 class RetroVideo {
  public:
+  using Clock = std::chrono::steady_clock;
+
   struct Frame {
     int width = 0, height = 0, pitch = 0, format = 0;
     uint64_t surface = 0;
+    uint32_t tick = 0;
+    Clock::time_point captured;
     std::vector<uint8_t> pixels;
   };
 
@@ -49,7 +54,8 @@ class RetroVideo {
     if (thread_.joinable()) thread_.join();
   }
 
-  void submit(const uint8_t* src, int width, int height, int pitch, int format, uint64_t surface) {
+  void submit(const uint8_t* src, int width, int height, int pitch, int format, uint64_t surface,
+              uint32_t tick = 0, Clock::time_point captured = {}) {
     if (!src || width <= 0 || height <= 0 || pitch <= 0 ||
         width > pitch / (format == 1 ? 4 : 2) ||
         size_t(height) > std::numeric_limits<size_t>::max() / size_t(pitch)) return;
@@ -61,6 +67,8 @@ class RetroVideo {
       next_.pitch = pitch;
       next_.format = format;
       next_.surface = surface;
+      next_.tick = tick;
+      next_.captured = captured;
       next_.pixels.resize(size_t(pitch) * height);
       std::memcpy(next_.pixels.data(), src, next_.pixels.size());
       pending_ = true;
