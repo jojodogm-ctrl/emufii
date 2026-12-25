@@ -2,21 +2,30 @@ package eu.emufii.app.ui.screens.settings
 
 import android.content.Context
 import android.os.Build
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import eu.emufii.app.R
 import eu.emufii.app.library.Console
 import eu.emufii.app.library.GameOverrides
 import eu.emufii.app.library.Rom
 import eu.emufii.app.retro.RetroSystem
+import eu.emufii.app.ui.nav.NavAxis
+import eu.emufii.app.ui.nav.NavGroup
+import eu.emufii.app.ui.screens.library.CardBody
 import eu.emufii.app.ui.screens.library.CardCycle
 import eu.emufii.app.ui.screens.library.CardLine
 import eu.emufii.app.ui.screens.library.MiniToggle
+import eu.emufii.app.ui.screens.library.PopupFooter
 import eu.emufii.video.FrameGeneration
 import eu.emufii.video.VideoBorder
 import eu.emufii.video.VideoFilter
@@ -32,9 +41,13 @@ internal fun VideoQualityFace(console: Console?, back: () -> Unit) {
 }
 
 @Composable
-internal fun GameVideoQualityFace(rom: Rom, enabled: Boolean, back: () -> Unit) {
-    FaceHeader(stringResource(R.string.game_video_title), rom.displayName, { if (enabled) back() })
-    VideoQualityOptions(rom.console, GameOverrides.keyOf(rom), enabled)
+internal fun ColumnScope.GameVideoQualityFace(rom: Rom, enabled: Boolean, back: () -> Unit) {
+    NavGroup(contain = NavAxis.Both) {
+        FaceHeader(stringResource(R.string.game_video_title), rom.displayName, { if (enabled) back() })
+        CardBody(enabled, contain = null) { VideoQualityOptions(rom.console, GameOverrides.keyOf(rom), enabled) }
+    }
+    Spacer(Modifier.height(2.dp))
+    PopupFooter("A" to stringResource(R.string.panel_hint_choose), "B" to stringResource(R.string.panel_hint_back))
 }
 
 internal fun hasIntegratedVideo(context: Context, console: Console): Boolean =
@@ -154,7 +167,7 @@ private fun VideoQualityOptions(console: Console?, game: String? = null, enabled
             label = stringResource(R.string.game_video_frames),
             glyph = SettingGlyph.Motion,
             body = stringResource(R.string.game_video_frames_body),
-            showBody = true,
+            bodyOnCard = true,
             cycle = enumCycle(options, current, {
                 when (it) {
                     null -> stringResource(R.string.game_video_frames_inherit, frameGenerationLabel(inherited))
@@ -196,7 +209,7 @@ private fun VideoQualityLine(
     blocked: Boolean = false,
     toggle: Boolean? = null,
     body: String? = null,
-    showBody: Boolean = false,
+    bodyOnCard: Boolean = false,
     cycle: CardCycle? = null,
     onClick: (() -> Unit)? = null,
 ) {
@@ -209,13 +222,12 @@ private fun VideoQualityLine(
             preferred = first,
             blocked = blocked,
             plain = true,
-            sub = body.takeIf { showBody },
+            sub = body.takeIf { bodyOnCard },
             maxSubLines = 4,
             cycle = cycle,
             trailing = toggle?.let { { MiniToggle(it) } },
         )
     } else {
-        SettingLine(id, label, glyph, onClick, first = first, blocked = blocked, toggle = toggle,
-            body = body, showBody = showBody, cycle = cycle)
+        SettingLine(id, label, glyph, onClick, first = first, blocked = blocked, toggle = toggle, body = body, cycle = cycle)
     }
 }

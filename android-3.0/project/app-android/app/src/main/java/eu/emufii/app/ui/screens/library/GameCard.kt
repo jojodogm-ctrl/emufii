@@ -1052,7 +1052,7 @@ internal fun CardLine(
             owner.turn = cycle.turn
             owner.onActivate = onClick
             base
-                .navTarget(owner = owner, preferred = preferred, enabled = enabled, shape = shape)
+                .navTarget(owner = owner, preferred = preferred, enabled = enabled, shape = shape, ringMax = 4.dp)
                 .clip(shape)
                 .tap(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = enabled, onClick = onClick)
         }
