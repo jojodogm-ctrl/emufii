@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -127,14 +128,22 @@ internal fun rememberClipPlayer(): ClipPlayer {
 
 @Composable
 internal fun FrameStrip(bitmap: ImageBitmap, ticks: List<Int>, modifier: Modifier, animate: Boolean) {
-    val time = if (animate) loopingTime() else null
-    val total = ticks.sum()
+    var index by remember(ticks, animate) { mutableIntStateOf(0) }
+    LaunchedEffect(ticks, animate) {
+        if (!animate || ticks.sum() <= 0) return@LaunchedEffect
+        var now = withFrameMillis { it }
+        var due = now
+        while (true) {
+            due = maxOf(due + ticks[index] * 1000L / 60, now)
+            delay(due - now)
+            // A frame of the screen's own: none come while the app is out of sight, and the strip stops with them.
+            now = withFrameMillis { it }
+            index = (index + 1) % ticks.size
+        }
+    }
     Canvas(modifier) {
         val width = bitmap.width / ticks.size
-        if (width <= 0 || total <= 0) return@Canvas
-        var position = ((time?.invoke() ?: 0L) * 60 / 1000 % total).toInt()
-        var index = 0
-        while (index < ticks.lastIndex && position >= ticks[index]) position -= ticks[index++]
+        if (width <= 0) return@Canvas
         val scale = minOf(size.width / width, size.height / bitmap.height)
         val w = (width * scale).toInt()
         val h = (bitmap.height * scale).toInt()
