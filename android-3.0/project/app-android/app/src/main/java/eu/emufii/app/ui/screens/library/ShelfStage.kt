@@ -486,8 +486,18 @@ internal class ShelfStage(private val context: Context, val animated: Boolean) {
     private var dirty = true
         set(value) {
             field = value
-            if (value) wake()
+            if (value) {
+                settledFrame = 0L
+                wake()
+            }
         }
+    /** The first frame drawn since the cases last changed, by its time; 0 until one is. */
+    private var settledFrame = 0L
+    private var lagTicks = 0
+    private val shownFrame get() = textureHost?.get()?.surfaceTexture?.timestamp ?: 0L
+
+    /** Two images queued while the GPU is late leave the view on the first, until a third comes. */
+    private val lagging get() = settledFrame != 0L && lagTicks < MAX_LAG_TICKS && shownFrame < settledFrame
     private var running = false
     private var released = false
 
@@ -593,8 +603,6 @@ internal class ShelfStage(private val context: Context, val animated: Boolean) {
         ui.isOpaque = false
         ui.renderCallback = object : UiHelper.RendererCallback {
             override fun onNativeWindowChanged(surface: Surface) {
-                drewCases = false
-                presentedCases = false
                 presented.clear()
                 for (slot in slots.values) if (slot.inScene) awaitingLatch[slot.key] = drawn
                 resetFrameTiming()
@@ -609,7 +617,7 @@ internal class ShelfStage(private val context: Context, val animated: Boolean) {
                     engine.flushAndWait()
                 }
                 swapChain = null
-                presentedCases = false
+                settledFrame = 0L
                 pausePrints()
             }
 
@@ -1048,9 +1056,12 @@ internal class ShelfStage(private val context: Context, val animated: Boolean) {
         val deadline = nanos + frameIntervalNanos - UI_SLACK_NS
         val uploadBudget = if (upload != null) minOf(frameIntervalNanos / 3, UPLOAD_SLACK_NS) else 0L
         // A motion-free switch keeps the outgoing surface buffer until the replacement row is ready.
-        if (!holdFrame && (moving || dirty)) draw(nanos, deadline - uploadBudget)
-        if (upload != null && (holdFrame || !dirty)) {
-            val late = rowPresence != 0f && deadline - System.nanoTime() < uploadBudget
+        val push = !moving && !dirty && lagging && ++lagTicks % PUSH_TICKS == 0
+        if (!holdFrame && (moving || dirty || push)) draw(nanos, deadline - uploadBudget)
+        // Under the loading screen no motion can stutter: the covers go up as fast as they are read.
+        val unseen = SplashGate.pending
+        if (upload != null && (holdFrame || unseen || !dirty)) {
+            val late = !unseen && rowPresence != 0f && deadline - System.nanoTime() < uploadBudget
             lateFrames = if (late) lateFrames + 1 else 0
             if (!late || !scrollingNow && lateFrames >= LATE_FRAMES) {
                 lateFrames = 0
@@ -1058,7 +1069,7 @@ internal class ShelfStage(private val context: Context, val animated: Boolean) {
             }
         }
         // Still, it waits for a wake: ticking on, every vsync read the row and woke the main thread, in the background too.
-        if (moving || ready && ((!holdFrame && dirty) || upload != null)) Choreographer.getInstance().postFrameCallback(tick)
+        if (moving || ready && ((!holdFrame && (dirty || lagging)) || upload != null)) Choreographer.getInstance().postFrameCallback(tick)
         else ticking = false
     }
 
@@ -1068,6 +1079,8 @@ internal class ShelfStage(private val context: Context, val animated: Boolean) {
         if (!renderer.beginFrame(chain, nanos)) {
             dirty = true
         } else {
+            // Names the image, for the view to tell which one it holds.
+            renderer.setPresentationTime(nanos)
             for (i in inkSlots.indices.reversed()) {
                 val slot = inkSlots[i]
                 val ink = slot.ink ?: continue
@@ -1091,7 +1104,10 @@ internal class ShelfStage(private val context: Context, val animated: Boolean) {
             }
             dirty = false
             drawn++
-            if (!presentedCases) drewCases = slots.values.any { it.inScene }
+            if (settledFrame == 0L && slots.values.any { it.inScene }) {
+                settledFrame = nanos
+                lagTicks = 0
+            }
         }
     }
 
@@ -1101,15 +1117,11 @@ internal class ShelfStage(private val context: Context, val animated: Boolean) {
     var latched = 0L
         private set
 
-    private var drewCases = false
-    private var presentedCases = false
-
     fun latch() {
         // TextureView applies its transform immediately after notifying us of the new buffer.
         textureMotion.latch()
         updateTextureOffset()
         latched++
-        if (drewCases) presentedCases = true
         if (awaitingLatch.isNotEmpty()) awaitingLatch.entries.removeAll { (key, before) ->
             if (drawn <= before) false else {
                 presented[key] = Unit
@@ -1127,7 +1139,11 @@ internal class ShelfStage(private val context: Context, val animated: Boolean) {
 
     private var iconsOnly = false
 
-    fun readyToReveal(): Boolean = iconsOnly || presentedCases && slots.values.none { it.showing && !it.inScene }
+    /** The view holds the row as it stands, no cover on its way to it. */
+    fun readyToReveal(): Boolean = iconsOnly || settledFrame != 0L && shownFrame >= settledFrame &&
+        slots.values.none { it.showing && (!it.inScene || awaitsFront(it.key)) }
+
+    private fun awaitsFront(key: String) = !hasFront(key) && (key in pending || feeds[key]?.checkedLocal == false)
 
     fun hasPresented(key: String) = key in presented
 
@@ -1482,6 +1498,7 @@ internal class ShelfStage(private val context: Context, val animated: Boolean) {
         val visible = slot.showing && (slot.ink != null || printed && !slot.firstPrint)
         if (slot.inScene == visible) return
         slot.inScene = visible
+        settledFrame = 0L
         if (visible) {
             scene.addEntities(slot.instance.entities)
             awaitingLatch[slot.key] = drawn
@@ -1622,6 +1639,8 @@ private const val HANDOVER_WAIT_NS = 8_000_000L
 private const val UI_SLACK_NS = 2_000_000L
 private const val UPLOAD_SLACK_NS = 4_000_000L
 private const val LATE_FRAMES = 3
+private const val PUSH_TICKS = 4
+private const val MAX_LAG_TICKS = 16
 private const val STILL_SPEED = 40f
 private const val MAX_COVERS = 24
 private const val MAX_COVER_BYTES = 96L * 1024 * 1024
