@@ -3,6 +3,7 @@ package eu.emufii.app.ui.screens.settings
 import android.content.Intent
 import android.os.Build
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -12,8 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -24,15 +25,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import eu.emufii.app.R
 import eu.emufii.app.ds.DsPlacementBar
 import eu.emufii.app.ds.DsPlacementEditor
@@ -48,8 +51,19 @@ import eu.emufii.app.library.EmulatorVariant
 import eu.emufii.app.retro.RetroCoreSettings
 import eu.emufii.app.retro.RetroSystem
 import eu.emufii.app.retro.hasCoreSettings
+import eu.emufii.app.ui.GlassPane
+import eu.emufii.app.ui.OnGlass
+import eu.emufii.app.ui.glass
+import eu.emufii.app.ui.nav.NavLayer
 import eu.emufii.app.ui.notify.Notices
 import eu.emufii.app.ui.screens.library.CardCycle
+import eu.emufii.app.ui.screens.library.overWholeScreen
+import eu.emufii.app.ui.sky.CanvasDialog
+import eu.emufii.app.ui.sky.HomePictureFace
+import eu.emufii.app.ui.sky.MenuRoom
+import eu.emufii.app.ui.sky.homePicture
+import eu.emufii.app.ui.theme.CardShape
+import eu.emufii.app.ui.theme.SurfaceNames
 import java.io.File
 
 @Composable
@@ -139,12 +153,7 @@ private fun CoreOptionRows(settings: RetroCoreSettings) {
         settings.hasCatalog() -> R.string.console_core_none
         else -> R.string.console_core_first_game
     }
-    Text(
-        stringResource(note),
-        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    PlateNote(stringResource(note))
     if (options.isEmpty()) return
     var values by remember(settings, options) { mutableStateOf(options.associate { it.key to settings.selected(it) }) }
     options.forEach { option ->
@@ -257,6 +266,18 @@ private fun ConsoleControlRows(host: SettingsHost, console: Console) {
 
 @Composable
 private fun ConsoleControlPlacement(store: DsTouchLayoutStore, profile: ControlProfile, close: () -> Unit) {
+    val host = LocalView.current
+    CanvasDialog(close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        remember(window) { window?.apply { overWholeScreen(host) } }
+        val room = rememberLayerBackdrop()
+        MenuRoom(SurfaceNames.PAGE_SETTINGS, room) { Box(it.fillMaxSize().background(MaterialTheme.colorScheme.surface)) }
+        GlassPane(room) { NavLayer(onBack = close) { PlacementStage(store, profile, close) } }
+    }
+}
+
+@Composable
+private fun PlacementStage(store: DsTouchLayoutStore, profile: ControlProfile, close: () -> Unit) {
     val editor = remember(store) { DsPlacementEditor() }
     val screenAspect = when (profile.gold) {
         GoldTouchProfile.Portrait -> 2f / 3
@@ -264,37 +285,36 @@ private fun ConsoleControlPlacement(store: DsTouchLayoutStore, profile: ControlP
         GoldTouchProfile.DualCompact, GoldTouchProfile.DualWide -> 4f / 3
         null -> RetroSystem.of(store.console)?.aspect ?: 2f / 3
     }
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).safeDrawingPadding()) {
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                val ratio = if (profile.portrait) 9f / 16 else 16f / 9
-                val width = minOf(maxWidth, maxHeight * ratio)
-                val height = width / ratio
-                val isDs = store.console == Console.DS
-                val viewport = if (isDs) null else store.value.viewport(store.pad, width, height, screenAspect, true, 0.dp)
-                val padHeight = viewport?.padHeight ?: if (profile.portrait) height * .42f else height
-                val pictureHeight = if (isDs && profile.portrait) height - padHeight else height
-                val gameWidth = viewport?.gameWidth ?: minOf(width, pictureHeight * screenAspect)
-                val side = (width - gameWidth) / 2
-                val scale = viewport?.padScale?.takeIf { it > 0f } ?: 1f
-                val density = LocalDensity.current
-                Box(Modifier.size(width, height).background(Color.Black).clipToBounds()) {
-                    Box(
-                        Modifier.align(if (isDs && profile.portrait) Alignment.TopCenter else Alignment.Center)
-                            .size(gameWidth, gameWidth / screenAspect)
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                    )
-                    CompositionLocalProvider(LocalDensity provides Density(density.density * scale, density.fontScale)) {
-                        DsTouchOverlay(
-                            Modifier.matchParentSize(), store, DpSize(width / scale, padHeight / scale), 0.dp,
-                            editor, tryingLayout = false, microphoneActive = false, button = { _, _ -> },
-                            side = if (profile.portrait) null else side / scale,
-                        ) {}
-                    }
+    val picture = homePicture(SurfaceNames.PAGE_SETTINGS)
+    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp), Arrangement.spacedBy(10.dp)) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            val ratio = if (profile.portrait) 9f / 16 else 16f / 9
+            val width = minOf(maxWidth, maxHeight * ratio)
+            val height = width / ratio
+            val isDs = store.console == Console.DS
+            val viewport = if (isDs) null else store.value.viewport(store.pad, width, height, screenAspect, true, 0.dp)
+            val padHeight = viewport?.padHeight ?: if (profile.portrait) height * .42f else height
+            val pictureHeight = if (isDs && profile.portrait) height - padHeight else height
+            val gameWidth = viewport?.gameWidth ?: minOf(width, pictureHeight * screenAspect)
+            val side = (width - gameWidth) / 2
+            val scale = viewport?.padScale?.takeIf { it > 0f } ?: 1f
+            val density = LocalDensity.current
+            Box(Modifier.size(width, height).clip(RoundedCornerShape(14.dp)).background(Color.Black)) {
+                Box(
+                    Modifier.align(if (isDs && profile.portrait) Alignment.TopCenter else Alignment.Center)
+                        .size(gameWidth, gameWidth / screenAspect)
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                ) { if (picture != null) HomePictureFace(picture) }
+                CompositionLocalProvider(LocalDensity provides Density(density.density * scale, density.fontScale)) {
+                    DsTouchOverlay(
+                        Modifier.matchParentSize(), store, DpSize(width / scale, padHeight / scale), 0.dp,
+                        editor, tryingLayout = false, microphoneActive = false, button = { _, _ -> },
+                        side = if (profile.portrait) null else side / scale,
+                    ) {}
                 }
             }
-            DsPlacementBar(Modifier.fillMaxWidth().height(56.dp), store, editor, close)
         }
+        OnGlass { DsPlacementBar(Modifier.fillMaxWidth().height(56.dp).glass(CardShape), store, editor, close) }
     }
 }
 

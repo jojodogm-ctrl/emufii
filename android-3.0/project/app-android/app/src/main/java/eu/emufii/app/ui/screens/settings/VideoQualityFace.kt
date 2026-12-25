@@ -2,18 +2,13 @@ package eu.emufii.app.ui.screens.settings
 
 import android.content.Context
 import android.os.Build
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import eu.emufii.app.R
 import eu.emufii.app.library.Console
 import eu.emufii.app.library.GameOverrides
@@ -65,12 +60,7 @@ private fun VideoQualityOptions(console: Console?, game: String? = null, enabled
         video = next
     }
 
-    Text(
-        stringResource(if (VideoSettings.supportsEffects) R.string.game_video_intro else R.string.game_video_legacy),
-        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    PlateNote(stringResource(if (VideoSettings.supportsEffects) R.string.game_video_intro else R.string.game_video_legacy))
     if (id != null) {
         VideoQualityLine(
             card = game != null,

@@ -50,6 +50,7 @@ import eu.emufii.app.R
 import eu.emufii.app.artwork.rememberHeroArt
 import eu.emufii.app.library.Console
 import eu.emufii.app.ui.FROST_FACE_WINDOW
+import eu.emufii.app.ui.LocalOnGlass
 import eu.emufii.app.ui.FROST_FACE_BARE
 import eu.emufii.app.ui.components.SlideTrack
 import eu.emufii.app.ui.components.drawChevronGlyph
@@ -330,7 +331,8 @@ private fun DockControlSettings(store: DsTouchLayoutStore, wide: Boolean, move: 
 
 @Composable
 internal fun DsPlacementBar(modifier: Modifier, store: DsTouchLayoutStore, editor: DsPlacementEditor, done: () -> Unit) {
-    Row(modifier.background(plateInk().copy(alpha = FROST_FACE_BARE)).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically,
+    val ground = if (LocalOnGlass.current) Modifier else Modifier.background(plateInk().copy(alpha = FROST_FACE_BARE))
+    Row(modifier.then(ground).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val hint = (editor.moving ?: editor.selection)?.let { stringResource(R.string.ds_player_drag_selected, it.label()) }
             ?: stringResource(R.string.ds_player_drag_hint)

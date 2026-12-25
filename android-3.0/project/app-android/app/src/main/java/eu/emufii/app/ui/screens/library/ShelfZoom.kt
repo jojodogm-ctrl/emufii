@@ -157,26 +157,27 @@ internal fun ShelfZoomWindow(rom: Rom, from: Rect?, open: Boolean, onClose: () -
     ) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         // Set while the dialog is first composed, ahead of its first layout: the window shows already this way.
-        remember(window) {
-            window?.run {
-                setWindowAnimations(0)
-                setDimAmount(0f)
-                clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-                host.context.activity()?.window?.attributes?.let { attributes = attributes.apply { layoutInDisplayCutoutMode = it.layoutInDisplayCutoutMode } }
-                // The focused window rules the bars: this one's, left at its default, shows Android's status bar over
-                // the art for as long as the zoom is up.
-                androidx.core.view.WindowCompat.getInsetsController(this, decorView).run {
-                    systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                    hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())
-                }
-            }
-            window
-        }
+        remember(window) { window?.apply { overWholeScreen(host) } }
         eu.emufii.app.ui.QuietSemantics()
         NavLayer(onBack = onClose, modifier = Modifier.fillMaxSize()) {
             NavShortcut(NavKey.R3) { onClose() }
             ShelfZoom(rom, from, open, onClose, onClosed, onPlay, host = host)
         }
+    }
+}
+
+/**
+ * A dialog's window as the app's own stands under it. The focused window rules the bars: a dialog's, left at its
+ * default, shows Android's status bar over the page for as long as it is up.
+ */
+internal fun android.view.Window.overWholeScreen(host: android.view.View) {
+    setWindowAnimations(0)
+    setDimAmount(0f)
+    clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+    host.context.activity()?.window?.attributes?.let { attributes = attributes.apply { layoutInDisplayCutoutMode = it.layoutInDisplayCutoutMode } }
+    androidx.core.view.WindowCompat.getInsetsController(this, decorView).run {
+        systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())
     }
 }
 
