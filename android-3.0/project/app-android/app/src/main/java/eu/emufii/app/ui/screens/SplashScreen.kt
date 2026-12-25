@@ -124,13 +124,14 @@ fun SplashScreen(ready: Boolean, onDone: () -> Unit, settled: Boolean = false, m
         else -> LaunchCream
     }
     val ink = if (dark) LaunchText else LaunchInkText
-    Box(
+    Column(
         Modifier
             .fillMaxSize()
             .background(field)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (ready) onDone() }
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (ready) onDone() },
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.weight(1f), Arrangement.Center, Alignment.CenterHorizontally) {
             Image(
                 painter = painterResource(R.drawable.emufii_logo_v3),
                 contentDescription = null,
@@ -176,7 +177,7 @@ fun SplashScreen(ready: Boolean, onDone: () -> Unit, settled: Boolean = false, m
                     }
             )
         }
-        if (settled) FirstLoadNote(ink, if (dark) Teal.bright else Teal.deep, Modifier.align(Alignment.BottomCenter).padding(bottom = 44.dp))
+        if (settled) FirstLoadNote(ink, if (dark) Teal.bright else Teal.deep, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 44.dp))
     }
 }
 
