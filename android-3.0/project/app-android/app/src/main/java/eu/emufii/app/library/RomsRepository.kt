@@ -435,9 +435,9 @@ class RomsRepository private constructor(private val context: Context) {
             console = console
         )
 
-        val data = pspReader.read(uri)
-        val ambiguous = name.substringAfterLast('.', "").lowercase() in DiscImage.AMBIGUOUS_EXTENSIONS
-        if (ambiguous && !data.recognised) return null
+        val ext = name.substringAfterLast('.', "").lowercase()
+        val data = pspReader.read(uri, chd = ext == "chd")
+        if (ext in DiscImage.AMBIGUOUS_EXTENSIONS && !data.recognised) return null
         val key = when {
             data.homebrew -> PSP_HOMEBREW_PREFIX + java.util.UUID.nameUUIDFromBytes(uri.toString().toByteArray())
             data.discId != null -> "PSP-${data.discId}"

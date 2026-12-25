@@ -1,5 +1,6 @@
 package eu.emufii.app.library.psp
 
+import eu.emufii.app.library.ChdImage
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -18,6 +19,19 @@ object UmdIso {
 
     fun interface Source {
         fun read(offset: Long, length: Int): ByteArray?
+    }
+
+    fun fromChd(source: Source): Source? {
+        val reader = ChdImage.open(object : ChdImage.Source {
+            override fun read(offset: Long, into: ByteArray, count: Int): Int {
+                val bytes = source.read(offset, count) ?: return 0
+                bytes.copyInto(into)
+                return count
+            }
+        }) ?: return null
+        return Source { offset, length ->
+            ByteArray(length).takeIf { reader.read(offset, it, length) == length }
+        }
     }
 
     data class Entry(val offset: Long, val size: Int)
