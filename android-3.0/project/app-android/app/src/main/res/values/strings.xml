@@ -287,10 +287,10 @@
     <string name="settings_launchbox">LaunchBox database</string>
     <string name="lb_missing">To download</string>
     <string name="lb_downloading">Downloading · %1$d%%</string>
-    <string name="lb_indexing">Indexing · %1$d games</string>
-    <string name="lb_ready">Ready · %1$d games</string>
+    <string name="lb_indexing">Indexing · %1$,d games</string>
+    <string name="lb_ready">Ready · %1$,d games</string>
     <string name="lb_failed">Failed · try again</string>
-    <string name="lb_body">LaunchBox\'s public games database: about 110 MB downloaded once, of which Emufii keeps only its consoles, about 40 MB on the device. No account needed. A updates it.</string>
+    <string name="lb_body">LaunchBox\'s public games database: about 110 MB downloaded once, of which Emufii keeps only its consoles, about 200 MB on the device. No account needed. A updates it.</string>
     <string name="settings_scrape_fields">What is fetched</string>
     <string name="settings_scrape_fields_body">The images and the information a pass looks for. What you wrote yourself is never replaced.</string>
     <string name="scrape_fields_all">Everything</string>
@@ -1341,7 +1341,7 @@
     <string name="settings_group_sources">Sources</string>
     <string name="settings_group_fetch">What a fetch does</string>
     <string name="set_sub_sources">Where images are looked for</string>
-    <string name="set_sub_launchbox">Offline games database, about 40 MB</string>
+    <string name="set_sub_launchbox">Offline games database, about 200 MB</string>
     <string name="set_sub_sgdb">Free key, for real box art</string>
     <string name="set_sub_fields">Images and information to fetch</string>
     <string name="set_sub_mode">Missing only, chosen fields or everything</string>

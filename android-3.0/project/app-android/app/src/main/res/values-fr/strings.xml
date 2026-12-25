@@ -281,10 +281,10 @@
     <string name="settings_launchbox">Base LaunchBox</string>
     <string name="lb_missing">À télécharger</string>
     <string name="lb_downloading">Téléchargement · %1$d %%</string>
-    <string name="lb_indexing">Indexation · %1$d jeux</string>
-    <string name="lb_ready">Prête · %1$d jeux</string>
+    <string name="lb_indexing">Indexation · %1$,d jeux</string>
+    <string name="lb_ready">Prête · %1$,d jeux</string>
     <string name="lb_failed">Échec · réessaie</string>
-    <string name="lb_body">La base publique de jeux de LaunchBox : environ 110 Mo téléchargés une fois, dont Emufii ne garde que ses consoles, environ 40 Mo sur l\'appareil. Aucun compte. A la met à jour.</string>
+    <string name="lb_body">La base publique de jeux de LaunchBox : environ 110 Mo téléchargés une fois, dont Emufii ne garde que ses consoles, environ 200 Mo sur l\'appareil. Aucun compte. A la met à jour.</string>
     <string name="settings_scrape_fields">Ce qu\'on récupère</string>
     <string name="settings_scrape_fields_body">Les images et les infos qu\'une récupération va chercher. Ce que tu as écrit toi-même n\'est jamais remplacé.</string>
     <string name="scrape_fields_all">Tout</string>
@@ -1342,7 +1342,7 @@
     <string name="settings_group_sources">Sources</string>
     <string name="settings_group_fetch">Ce que fait une récupération</string>
     <string name="set_sub_sources">Où chercher les images</string>
-    <string name="set_sub_launchbox">Base de jeux hors ligne, environ 40 Mo</string>
+    <string name="set_sub_launchbox">Base de jeux hors ligne, environ 200 Mo</string>
     <string name="set_sub_sgdb">Clé gratuite, pour de vraies jaquettes</string>
     <string name="set_sub_fields">Images et infos à récupérer</string>
     <string name="set_sub_mode">Le manquant, les champs choisis ou tout</string>
