@@ -491,10 +491,12 @@ internal class ShelfStage(private val context: Context, val animated: Boolean) {
                 wake()
             }
         }
-    /** The first frame drawn since the cases last changed, by its time; 0 until one is. */
+    /** The last image drawn for a change in the row; 0 until one shows the cases as they stand. */
     private var settledFrame = 0L
     private var lagTicks = 0
-    private val shownFrame get() = textureHost?.get()?.surfaceTexture?.timestamp ?: 0L
+
+    /** The image the view holds, by its number. A surface's first one can come out with the clock's time instead: it counts for none. */
+    private val shownFrame get() = textureHost?.get()?.surfaceTexture?.timestamp?.takeIf { it <= drawn } ?: 0L
 
     /** Two images queued while the GPU is late leave the view on the first, until a third comes. */
     private val lagging get() = settledFrame != 0L && lagTicks < MAX_LAG_TICKS && shownFrame < settledFrame
@@ -1057,7 +1059,7 @@ internal class ShelfStage(private val context: Context, val animated: Boolean) {
         val uploadBudget = if (upload != null) minOf(frameIntervalNanos / 3, UPLOAD_SLACK_NS) else 0L
         // A motion-free switch keeps the outgoing surface buffer until the replacement row is ready.
         val push = !moving && !dirty && lagging && ++lagTicks % PUSH_TICKS == 0
-        if (!holdFrame && (moving || dirty || push)) draw(nanos, deadline - uploadBudget)
+        if (!holdFrame && (moving || dirty || push)) draw(nanos, deadline - uploadBudget, again = push)
         // Under the loading screen no motion can stutter: the covers go up as fast as they are read.
         val unseen = SplashGate.pending
         if (upload != null && (holdFrame || unseen || !dirty)) {
@@ -1073,14 +1075,14 @@ internal class ShelfStage(private val context: Context, val animated: Boolean) {
         else ticking = false
     }
 
-    private fun draw(nanos: Long, handoverUntil: Long) {
+    private fun draw(nanos: Long, handoverUntil: Long, again: Boolean) {
         val chain = swapChain ?: return
         if (!ui.isReadyToRender || width == 0) return
         if (!renderer.beginFrame(chain, nanos)) {
             dirty = true
         } else {
-            // Names the image, for the view to tell which one it holds.
-            renderer.setPresentationTime(nanos)
+            // Numbers the image, for the view to tell which one it holds.
+            renderer.setPresentationTime(drawn + 1)
             for (i in inkSlots.indices.reversed()) {
                 val slot = inkSlots[i]
                 val ink = slot.ink ?: continue
@@ -1104,8 +1106,8 @@ internal class ShelfStage(private val context: Context, val animated: Boolean) {
             }
             dirty = false
             drawn++
-            if (settledFrame == 0L && slots.values.any { it.inScene }) {
-                settledFrame = nanos
+            if (!again && slots.values.any { it.inScene }) {
+                settledFrame = drawn
                 lagTicks = 0
             }
         }
