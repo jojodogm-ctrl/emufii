@@ -160,19 +160,26 @@ internal fun Seats(
     modifier: Modifier = Modifier,
     face: Dp = 56.dp,
     center: Boolean = false,
+    ready: Boolean? = null,
 ) {
     FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(14.dp, if (center) Alignment.CenterHorizontally else Alignment.Start),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Seat(playerDisplayName(you), yourPicture, stringResource(R.string.session_you), me = true, arrived = false, face = face, frame = eu.emufii.app.ui.components.ownFrame())
+        val youLabel = when (ready) {
+            true -> R.string.fp_seat_ready
+            false -> R.string.fp_seat_waiting
+            null -> R.string.session_you
+        }
+        Seat(playerDisplayName(you), yourPicture, stringResource(youLabel), me = true, arrived = false, face = face, frame = eu.emufii.app.ui.components.ownFrame())
         others.forEach { m ->
             key(m.id) {
                 Seat(
                     name = playerDisplayName(m.name),
                     picture = pictures[m.id],
                     line = when {
+                        ready != null -> stringResource(if (m.setup == true) R.string.fp_seat_ready else R.string.fp_seat_waiting)
                         m.host || m.name == hostName -> stringResource(R.string.finder_host)
                         m.forSeconds >= 60 -> stringResource(R.string.duration_minutes, m.forSeconds / 60)
                         else -> stringResource(R.string.sessions_connected)

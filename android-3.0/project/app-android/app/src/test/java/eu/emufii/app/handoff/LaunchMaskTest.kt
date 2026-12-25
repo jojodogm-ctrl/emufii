@@ -10,6 +10,20 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LaunchMaskTest {
+    @Test fun roomSetupDelaysTheFadeButNeverExtendsTheWatchdog() {
+        val mask = LaunchMaskTiming(1, 0)
+        assertTrue(mask.starting(1, 0))
+        assertTrue(mask.launched(1, 10))
+        assertFalse(mask.frame(1, 3_000, joining = true)!!.finished)
+        assertFalse(mask.frame(1, 3_050)!!.finished)
+        assertTrue(mask.frame(1, 4_000)!!.finished)
+
+        val stuck = LaunchMaskTiming(2, 0)
+        assertTrue(stuck.starting(2, 0))
+        assertTrue(stuck.launched(2, 10))
+        assertTrue(stuck.frame(2, LaunchMaskTiming.WATCHDOG_MILLIS, joining = true)!!.finished)
+    }
+
     private class Ticket(val waitForFrame: suspend () -> Boolean) : LaunchMaskTicket {
         override val displayId = 0
         var closed = false

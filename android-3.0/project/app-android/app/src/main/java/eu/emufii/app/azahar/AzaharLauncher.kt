@@ -59,12 +59,6 @@ class AzaharLauncher(private val context: Context) {
         if (plan != null && !NetplayUiSupport.isPresent(context, pkg)) {
             return LaunchResult.NoNetplayUi(installedVersionName(pkg))
         }
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(romUri, "application/octet-stream")
-            component = ComponentName(pkg, "org.citra.citra_emu.activities.EmulationActivity")
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
         return runCatching {
             val store = PlanStore(context)
             if (plan != null && isNetplayAutomationEnabled()) {
@@ -72,9 +66,19 @@ class AzaharLauncher(private val context: Context) {
             } else {
                 NetplayAutomation.clear(store)
             }
-            context.startEmulatorActivity(intent)
+            context.startEmulatorActivity(gameIntent(pkg, romUri))
             LaunchResult.Success
         }.getOrElse { LaunchResult.Error(it.message ?: "Unknown launch error") }
+    }
+
+    private fun gameIntent(pkg: String, uri: Uri) = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(uri, "application/octet-stream")
+        component = ComponentName(pkg, "org.citra.citra_emu.activities.EmulationActivity")
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+
+    internal fun launchJoinedGame(pkg: String, game: AzaharLaunch) {
+        context.startEmulatorActivity(gameIntent(pkg, game.uri), game.displayId)
     }
 
     /** Azahar joins the room from its main menu, before the game boots. */

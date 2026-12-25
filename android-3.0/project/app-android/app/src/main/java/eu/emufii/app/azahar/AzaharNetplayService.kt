@@ -333,7 +333,7 @@ class AzaharNetplayService : AccessibilityService() {
                 when (plan.azaharRoomAction(roomName, azaharLobbyOpened, joining != null)) {
                     AzaharRoomAction.Refresh -> return dismissAzaharLobby(root, pkg)
                     AzaharRoomAction.Ready -> true
-                    AzaharRoomAction.Wait -> return notJoined(pkg)
+                    AzaharRoomAction.Wait -> return notJoined(pkg, canRetry = false)
                     AzaharRoomAction.Leave -> false
                 }
             } else {
@@ -344,7 +344,7 @@ class AzaharNetplayService : AccessibilityService() {
             if (here && (azahar || joining != null)) {
                 Log.d(TAG, "$pkg is in this session's room")
                 store.clear()
-                joinSettled(null)
+                joinSettled(null, plan.azaharLaunch)
                 return true
             }
             if (leave == null) return false
@@ -495,11 +495,19 @@ class AzaharNetplayService : AccessibilityService() {
     }
 
     /** The form or the sheet is still there after the form was sent: failed once Eden's 5 s for an answer are up. */
-    private fun notJoined(pkg: String): Boolean {
+    private fun notJoined(pkg: String, canRetry: Boolean = true): Boolean {
         val sent = joining ?: return false
         val waited = SystemClock.uptimeMillis() - sent.sentAt
         if (waited < JOIN_ANSWER_MS) {
             handler.postDelayed({ if (joining === sent && NetplayAutomation.plan.value === sent.plan) stepNow(pkg) }, JOIN_ANSWER_MS - waited)
+            return true
+        }
+        val game = sent.plan.azaharLaunch
+        if (canRetry && game != null && !game.retried && sent.plan.role == NetplayPlan.Role.Guest) {
+            // A disconnected player's nickname can still be reserved on the relay for a few seconds.
+            game.retried = true
+            handler.removeCallbacks(sent.expired)
+            joining = null
             return true
         }
         Log.d(TAG, "$pkg did not get into the room")
@@ -507,10 +515,21 @@ class AzaharNetplayService : AccessibilityService() {
         return true
     }
 
-    private fun joinSettled(reason: String?) {
+    private fun joinSettled(reason: String?, game: AzaharLaunch? = null) {
         joining?.let { handler.removeCallbacks(it.expired) }
         joining = null
-        NetplayAutomation.report(if (reason == null) NetplayProgress.Done else NetplayProgress.Failed(reason))
+        if (game != null) {
+            val plan = NetplayAutomation.plan.value ?: return
+            if (plan.azaharLaunch !== game) return
+            try {
+                AzaharLauncher(this).launchJoinedGame(requireNotNull(plan.targetPackage), game)
+                NetplayAutomation.report(NetplayProgress.Done)
+                return
+            } catch (error: Exception) {
+                Log.w(TAG, "could not start the game after joining", error)
+                NetplayAutomation.report(NetplayProgress.Failed(getString(R.string.err_launch)))
+            }
+        } else NetplayAutomation.report(if (reason == null) NetplayProgress.Done else NetplayProgress.Failed(reason))
         comeBackToEmufii()
     }
 
@@ -579,6 +598,9 @@ class AzaharNetplayService : AccessibilityService() {
     override fun onKeyEvent(event: KeyEvent): Boolean = launchMask?.onKeyEvent(event) == true
 
     private fun disconnect() {
+        if (NetplayAutomation.plan.value?.azaharLaunch != null) {
+            NetplayAutomation.report(NetplayProgress.Failed(getString(R.string.netplay_automation_silent)))
+        }
         if (eu.emufii.app.party.PartyGameStopper.service === this) eu.emufii.app.party.PartyGameStopper.service = null
         if (LaunchMaskBridge.controller === launchMask) LaunchMaskBridge.controller = null
         launchMask?.destroy()

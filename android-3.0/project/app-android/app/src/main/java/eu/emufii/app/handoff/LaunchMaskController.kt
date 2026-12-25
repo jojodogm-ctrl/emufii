@@ -22,6 +22,10 @@ import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.FrameLayout
 import androidx.core.content.ContextCompat
 import androidx.core.view.doOnAttach
+import eu.emufii.app.R
+import eu.emufii.app.azahar.AzaharLaunch
+import eu.emufii.app.azahar.NetplayAutomation
+import eu.emufii.app.azahar.NetplayProgress
 import eu.emufii.app.library.Console
 import eu.emufii.app.library.launchPackages
 import kotlinx.coroutines.CompletableDeferred
@@ -69,6 +73,7 @@ internal class LaunchMaskController(private val service: AccessibilityService) {
         val visible = CompletableDeferred<Boolean>()
         val commits = LaunchMaskCommitGate(nonce, surfaces.map { it.displayId }.toSet())
         var job: Job? = null
+        var joining: AzaharLaunch? = null
         var returning = false
         var lastObserved = 0L
 
@@ -85,6 +90,7 @@ internal class LaunchMaskController(private val service: AccessibilityService) {
                 state = LaunchMaskState(service.packageName, target)
             }
             if (!timing.starting(nonce, SystemClock.uptimeMillis())) return false
+            joining = NetplayAutomation.plan.value?.takeIf { it.targetPackage == packageName }?.azaharLaunch
             return state.start(packageName)
         }
 
@@ -161,7 +167,8 @@ internal class LaunchMaskController(private val service: AccessibilityService) {
                             observeWindow(session)
                         }
                         if (active !== session) break
-                        val frame = session.timing.frame(session.nonce, now) ?: break
+                        val joining = session.joining != null && session.joining === NetplayAutomation.plan.value?.azaharLaunch
+                        val frame = session.timing.frame(session.nonce, now, joining) ?: break
                         if (frame.finished) {
                             close(cancel = frame.cancelLaunch || session.returning)
                             break
@@ -251,6 +258,9 @@ internal class LaunchMaskController(private val service: AccessibilityService) {
         if (receiverRegistered) {
             runCatching { service.unregisterReceiver(screenOff) }
             receiverRegistered = false
+        }
+        if (cancel && session.joining != null && session.joining === NetplayAutomation.plan.value?.azaharLaunch) {
+            NetplayAutomation.report(NetplayProgress.Failed(service.getString(R.string.err_launch)))
         }
         if (cancel) session.onCancel()
     }

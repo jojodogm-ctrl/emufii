@@ -32,6 +32,7 @@ import eu.emufii.app.retro.RetroSeats
 import eu.emufii.app.session.Session
 import eu.emufii.app.session.RoomTiming
 import eu.emufii.app.session.RoomWifiState
+import eu.emufii.app.session.azaharLobby
 import eu.emufii.app.session.classicNetplay
 import eu.emufii.app.session.supportsRoomWifi
 import eu.emufii.app.session.withRoomWifi
@@ -100,7 +101,10 @@ fun SessionScreen(
             if (event == Lifecycle.Event.ON_RESUME) state.onResumed()
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            state.cancelAzaharLaunch()
+        }
     }
 
     // Keep party auto-start and manual setup behind the same per-room decision.
@@ -268,6 +272,7 @@ fun SessionScreen(
                 onInvite = null,
                 face = faceSize,
                 center = true,
+                ready = ui.netplayPrepared.takeIf { session.azaharLobby },
             )
         },
         card = { compact, maxHeight -> SessionCard(model, shown, rom?.let { coverTone(it) }, compact = compact, maxHeight = maxHeight) },
@@ -340,14 +345,16 @@ private fun sessionSteps(
     onLaunchStep: () -> Unit,
 ): List<PanelStep> {
     val ps2Automatic = ui.ps2Automatic
+    val readyStep = session.azaharLobby && ui.manualAzaharSetup == null
     val netplayLabel = stringResource(
         when {
+            readyStep && ui.netplayPrepared -> R.string.fp_seat_ready
+            readyStep -> R.string.fp_ready
             ui.waitingForHost -> R.string.session_netplay_waiting_host
             ui.manualAzaharSetup == ManualAzaharSetup.Join -> R.string.session_azahar_confirm_join
             ui.manualAzaharSetup == ManualAzaharSetup.Rejoin -> R.string.session_azahar_confirm_rejoin
             ui.netplayDone -> R.string.session_netplay_done
             netplayBusy -> R.string.session_netplay_busy
-            session.managedAzahar && !ui.automationOn -> R.string.session_azahar_open_manual
             ui.netplayPrepared -> R.string.session_netplay_again
             else -> R.string.session_netplay_open
         },
@@ -357,17 +364,26 @@ private fun sessionSteps(
     val completedLabel = completedLaunchLabel(session.backend)
     val launchedLabel = stringResource(completedLabel ?: R.string.session_ps2_reopen)
     val waits = launchWaits(session, ps2Automatic, ui.waitingForHost)
-    val launch = launchLabel(session = session, directPs2 = ps2Automatic, waitingForHost = waits, gate = ui.launchGate)
+    val launch = when {
+        session.azaharLobby && netplayBusy -> stringResource(R.string.session_netplay_busy, session.backend.emulatorName)
+        ui.launchGate == LaunchGate.PlayersNotReady -> stringResource(
+            R.string.fp_ready_count, ui.others.count { it.setup == true } + if (ui.netplayPrepared) 1 else 0,
+            (ui.others.size + 1).coerceAtLeast(2),
+        )
+        readyStep && !ui.automationOn && !ui.netplayDone && ui.launchGate == LaunchGate.None ->
+            stringResource(R.string.session_azahar_open_manual)
+        else -> launchLabel(session = session, directPs2 = ps2Automatic, waitingForHost = waits, gate = ui.launchGate)
+    }
     return buildList {
         if (session.backend.hasNetplay && !ps2Automatic) {
             add(
                 PanelStep(
                     label = netplayLabel,
-                    done = ui.netplayDone,
-                    enabled = session.rom != null && !ui.waitingForHost && !netplayBusy,
+                    done = if (readyStep) ui.netplayPrepared else ui.netplayDone,
+                    enabled = session.rom != null && (readyStep || !ui.waitingForHost) && !netplayBusy,
                     onPress = onNetplayStep,
-                    busy = netplayBusy && !ui.netplayDone,
-                    waiting = ui.waitingForHost
+                    busy = !readyStep && netplayBusy && !ui.netplayDone,
+                    waiting = !readyStep && ui.waitingForHost
                 )
             )
         }
@@ -378,7 +394,9 @@ private fun sessionSteps(
             PanelStep(
                 label = if (ui.launched) launchedLabel else launch,
                 done = ui.launched && completedLabel != null,
-                enabled = launchEnabled(session, ui.netplayPrepared, ps2Automatic, waits, ui.pspConfigured, ui.launchGate),
+                busy = session.azaharLobby && netplayBusy,
+                enabled = (!session.azaharLobby || !netplayBusy) && ui.manualAzaharSetup == null &&
+                    launchEnabled(session, ui.netplayPrepared, ps2Automatic, waits, ui.pspConfigured, ui.launchGate),
                 onPress = onLaunchStep,
                 waiting = session.rom != null && (ui.launchGate != LaunchGate.None || waits)
             )
@@ -401,7 +419,8 @@ private fun PartyDriver(
     val partyGame = partyState.party?.games?.firstOrNull { partyState.memberId in it.players && it.sessionCode == session.code }
     var partyApplied by remember(session.code) { mutableStateOf("") }
     var partyPrepared by remember(session.code) { mutableStateOf("") }
-    val waitingForRoom = (session.classicNetplay || session.managedAzahar) && (!ui.hostReady || ui.waitingForHost)
+    val waitingForRoom = (session.managedAzahar || (session.classicNetplay && !session.azaharLobby)) &&
+        (!ui.hostReady || ui.waitingForHost)
     LaunchedEffect(partyGame?.id, partyGame?.generation, session.rom, ui.launched, ui.netplayPrepared, waitingForRoom) {
         if (waitingForRoom) {
             partyPrepared = ""
@@ -415,7 +434,7 @@ private fun PartyDriver(
         }
     }
     val partyReady = session.rom != null && !netplayBusy && !ui.offline && !waitingForRoom &&
-        (!session.classicNetplay || !ui.automationOn || ui.netplayDone) &&
+        (session.azaharLobby || !session.classicNetplay || !ui.automationOn || ui.netplayDone) &&
         (!session.backend.hasNetplay || ui.netplayPrepared || ui.ps2Automatic) &&
         (session.backend != Backend.PPSSPP || ui.pspConfigured)
     LaunchedEffect(partyGame?.id, partyReady) {

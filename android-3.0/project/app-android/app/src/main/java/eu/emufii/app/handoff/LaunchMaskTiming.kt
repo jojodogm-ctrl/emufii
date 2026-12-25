@@ -38,7 +38,7 @@ internal class LaunchMaskTiming(
         return true
     }
 
-    fun frame(sessionToken: Long, now: Long): LaunchMaskFrame? {
+    fun frame(sessionToken: Long, now: Long, joining: Boolean = false): LaunchMaskFrame? {
         if (sessionToken != token || closed) return null
         val started = startedAt
         val expired = if (started == null) now - preparedAt >= PREPARE_TIMEOUT_MILLIS else now - started >= WATCHDOG_MILLIS
@@ -46,6 +46,7 @@ internal class LaunchMaskTiming(
             closed = true
             return LaunchMaskFrame(0f, finished = true, cancelLaunch = dispatchedAt == null)
         }
+        if (joining && dispatchedAt != null) dispatchedAt = now
         val dispatched = dispatchedAt ?: return LaunchMaskFrame(1f)
         val elapsed = now - dispatched - SETTLE_MILLIS
         if (elapsed < 0) return LaunchMaskFrame(1f)

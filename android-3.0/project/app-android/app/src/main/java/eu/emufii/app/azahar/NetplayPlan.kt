@@ -1,11 +1,17 @@
 package eu.emufii.app.azahar
 
+import android.net.Uri
 import eu.emufii.app.dolphin.DolphinAttempt
 import eu.emufii.app.dolphin.DolphinTarget
 import eu.emufii.app.netplay.NetplayUi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+
+class AzaharLaunch internal constructor(val uri: Uri, val displayId: Int?) {
+    internal var retried = false
+    internal var result: NetplayProgress? = null
+}
 
 data class NetplayPlan(
     val role: Role,
@@ -20,6 +26,7 @@ data class NetplayPlan(
     val targetPackage: String? = null,
     val azaharCartridge: AzaharCartridge? = null,
     val forceAzaharRejoin: Boolean = false,
+    val azaharLaunch: AzaharLaunch? = null,
     // A one-time choice in a live lobby. It must not be restored from PlanStore.
     val dolphinBuffer: Int? = null,
     val dolphinTunnel: Long? = null,
@@ -71,7 +78,7 @@ object NetplayAutomation {
         _plan.value = plan
         _progress.value = NetplayProgress.OpeningMenu
         armedAtMs = System.currentTimeMillis()
-        store?.save(plan)
+        if (plan.azaharLaunch == null) store?.save(plan) else store?.clear()
     }
 
     fun clear(store: PlanStore? = null) {
@@ -107,6 +114,7 @@ object NetplayAutomation {
 
     internal fun report(progress: NetplayProgress) {
         if (progress is NetplayProgress.Done || progress is NetplayProgress.Failed) {
+            _plan.value?.azaharLaunch?.result = progress
             _plan.value?.dolphinAttempt?.result = progress
         }
         _progress.value = progress

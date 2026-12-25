@@ -1,7 +1,9 @@
 package eu.emufii.app.session
 
+import eu.emufii.app.library.Backend
 import eu.emufii.app.network.CoordinatorError
 import eu.emufii.app.network.CreatedSession
+import eu.emufii.app.network.Member
 import eu.emufii.app.network.RoomRef
 
 internal val Throwable?.isAzaharRelayUnavailable: Boolean
@@ -19,6 +21,37 @@ internal fun RoomRef.isAzaharEndpoint(code: String): Boolean =
     backend == null && port in 1..65535 && password == code && validAzaharHost(host)
 
 private const val AZAHAR_REPORT_LOSS_MS = 10_000L
+
+internal val Session.azaharLobby: Boolean
+    get() = managedAzahar || (classicNetplay && backend == Backend.AZAHAR)
+
+internal class AzaharReadyCheck {
+    private var group = emptySet<String>()
+    private var confirmedAt = 0L
+
+    fun reset() {
+        group = emptySet()
+    }
+
+    fun observe(members: List<Member>, me: String?, host: Boolean, hostLaunched: Boolean?, now: Long): Boolean {
+        val self = members.singleOrNull { it.id == me }
+        if (self == null || self.host != host || members.any { it.setup != true }) {
+            reset()
+            return false
+        }
+        val ids = members.mapTo(mutableSetOf()) { it.id }
+        if (ids.size >= 2 && members.any { it.host }) {
+            group = ids
+            confirmedAt = now
+            return true
+        }
+        if (!host && hostLaunched == true) return true
+        // Android can suspend Emufii in-game. The coordinator hides a silent member after 25 seconds.
+        if (group.containsAll(ids) && now - confirmedAt in 0..120_000L) return true
+        reset()
+        return false
+    }
+}
 
 internal enum class ManualAzaharSetup { Join, Rejoin }
 

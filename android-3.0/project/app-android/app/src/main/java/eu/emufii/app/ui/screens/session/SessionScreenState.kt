@@ -10,6 +10,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import eu.emufii.app.R
 import eu.emufii.app.azahar.AzaharCartridge
+import eu.emufii.app.azahar.AzaharLaunch
 import eu.emufii.app.azahar.AzaharLauncher
 import eu.emufii.app.azahar.LaunchResult
 import eu.emufii.app.azahar.NetplayAutomation
@@ -25,6 +26,7 @@ import eu.emufii.app.library.RomsRepository
 import eu.emufii.app.network.CoordinatorClient
 import eu.emufii.app.network.CoordinatorError
 import eu.emufii.app.network.Member
+import eu.emufii.app.network.RemoteSession
 import eu.emufii.app.network.RoomRef
 import eu.emufii.app.profile.Profile
 import eu.emufii.app.ps2.Ps2GameSettings
@@ -44,7 +46,9 @@ import eu.emufii.app.session.withRoomWifi
 import eu.emufii.app.session.HostedPspStatus
 import eu.emufii.app.wg.EmufiiWgManager
 import eu.emufii.app.session.netplayPlan
+import eu.emufii.app.session.AzaharReadyCheck
 import eu.emufii.app.session.AzaharRelayEndpoint
+import eu.emufii.app.session.azaharLobby
 import eu.emufii.app.session.isAzaharEndpoint
 import eu.emufii.app.session.ManualAzaharSetup
 import eu.emufii.app.session.LobbyPublisher
@@ -58,6 +62,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -68,7 +73,10 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val PRESENCE_MS = 5000L
@@ -98,9 +106,8 @@ internal data class SessionUiState(
     val launchGate: LaunchGate = LaunchGate.None,
 )
 
-/** Who Launch waits on: the host on every guest's setup, a guest on the host's launch. */
 internal enum class LaunchGate {
-    None, GuestsSettingUp, HostNotLaunched, RelayUnavailable, PspRelayUnavailable, PspRejoin, PspPresenceUnavailable, PspClosed,
+    None, PlayersNotReady, GuestsSettingUp, HostNotLaunched, RelayUnavailable, PspRelayUnavailable, PspRejoin, PspPresenceUnavailable, PspClosed,
 }
 
 private fun HostedPspStatus.launchGate(): LaunchGate = when (this) {
@@ -118,9 +125,14 @@ internal fun sessionLaunchGate(
     hostReady: Boolean,
     hostLaunched: Boolean?,
     guestsSettingUp: Boolean,
+    azaharReady: Boolean? = null,
 ): LaunchGate = when {
     managedAzahar && !hostReady -> LaunchGate.RelayUnavailable
-    role == Session.Role.HOST && !managedAzahar && guestsSettingUp -> LaunchGate.GuestsSettingUp
+    azaharReady == false -> LaunchGate.PlayersNotReady
+    managedAzahar -> LaunchGate.None
+    azaharReady == true && !hostReady -> LaunchGate.HostNotLaunched
+    azaharReady == true -> LaunchGate.None
+    role == Session.Role.HOST && guestsSettingUp -> LaunchGate.GuestsSettingUp
     role == Session.Role.GUEST && hostLaunched == false -> LaunchGate.HostNotLaunched
     else -> LaunchGate.None
 }
@@ -152,6 +164,11 @@ internal class SessionScreenState(
         val filename = rom.filename ?: rom.uri.lastPathSegment?.substringAfterLast('/')?.substringAfter(':')
         AzaharCartridge.forGame(rom.titleIdHex, filename)
     }
+    private val azaharReady = if (session.azaharLobby) AzaharReadyCheck() else null
+    private val _allReady = MutableStateFlow(azaharReady?.let { false })
+    private val presenceChanged = Channel<Unit>(Channel.CONFLATED)
+    private val azaharPoll = Mutex()
+    private var azaharLaunch: AzaharLaunch? = null
     private var waitingForRoom = false
     private var dolphinAttempt: DolphinAttempt? = null
     private var setupTimeout: Job? = null
@@ -160,6 +177,8 @@ internal class SessionScreenState(
     private val weHostTheRoom = hasHostStep && session.role == Session.Role.HOST && !session.managedAzahar
     private val classicRoom = session.classicNetplay
     private val trackRoom = classicRoom || session.managedAzahar
+    private val guestAttempt = session.tunnelAttempt?.takeIf { classicRoom && session.role == Session.Role.GUEST }
+    private val managedGuest = session.managedAzahar && session.role == Session.Role.GUEST
     private val handoff = LobbyHandoff(session.backend == Backend.AZAHAR)
     val dolphinCheck = if (classicRoom && weHostTheRoom && session.backend == Backend.DOLPHIN) DolphinRoomCheck() else null
     private val roomTunnel = (EmufiiWgManager.state.value as? WgState.Online)?.takeIf {
@@ -247,6 +266,7 @@ internal class SessionScreenState(
     private var launchInProgress = false
 
     private fun setupDone(): Boolean = when {
+        azaharReady != null -> _netplayPrepared.value
         session.backend.hasNetplay && !_ps2Automatic.value -> _netplayPrepared.value
         session.backend == Backend.PPSSPP -> _pspConfigured.value
         else -> true
@@ -259,7 +279,7 @@ internal class SessionScreenState(
         _status,
         combine(_members, _hostLaunched, _hostedPspGate, ::Triple),
         _myHandle,
-        _netplayPrepared,
+        combine(_netplayPrepared, _allReady, ::Pair),
         _netplayDone,
         _pspConfigured,
         _offline,
@@ -269,7 +289,7 @@ internal class SessionScreenState(
         _sessionArt,
         _confirmingLeave,
         _ps2Automatic,
-    ) { status, (members, hostLaunched, hostedPspGate), myHandle, netplayPrepared, netplayDone,
+    ) { status, (members, hostLaunched, hostedPspGate), myHandle, (netplayPrepared, allReady), netplayDone,
         pspConfigured, offline, (hostReady, azaharRoom, manualAzaharSetup), automationOn, launched,
         sessionArt, confirmingLeave, ps2Automatic ->
         SessionUiState(
@@ -292,7 +312,7 @@ internal class SessionScreenState(
             waitingForHost = (hasHostStep || dsGuestGated) &&
                 session.role == Session.Role.GUEST && !hostReady,
             launchGate = hostedPspGate ?: sessionLaunchGate(session.role, session.managedAzahar, hostReady, hostLaunched,
-                members.any { !it.host && it.id != myHandle && it.setup == false }),
+                members.any { !it.host && it.id != myHandle && it.setup == false }, allReady),
         )
     }.stateIn(
         scope = scope,
@@ -305,7 +325,7 @@ internal class SessionScreenState(
             ps2Automatic = _ps2Automatic.value,
             waitingForHost = (hasHostStep || dsGuestGated) && session.role == Session.Role.GUEST,
             launchGate = _hostedPspGate.value ?: sessionLaunchGate(session.role, session.managedAzahar, _hostReady.value,
-                _hostLaunched.value, guestsSettingUp = false),
+                _hostLaunched.value, guestsSettingUp = false, azaharReady = _allReady.value),
         ),
     )
 
@@ -315,6 +335,7 @@ internal class SessionScreenState(
                 if (trackRoom && !waitingForRoom) return@collect
                 if (p is NetplayProgress.Done || p is NetplayProgress.Failed) {
                     if (session.backend == Backend.DOLPHIN && dolphinAttempt?.result !== p) return@collect
+                    if (azaharReady != null && azaharLaunch?.result !== p) return@collect
                     setupTimeout?.cancel()
                 }
                 if (p is NetplayProgress.Done) {
@@ -324,6 +345,12 @@ internal class SessionScreenState(
                     }
                     waitingForRoom = false
                     _netplayDone.value = true
+                    if (azaharLaunch != null) {
+                        azaharLaunch = null
+                        markLaunched()
+                        _status.value = null
+                        presenceChanged.trySend(Unit)
+                    }
                 }
                 // The reason was worked out and shown nowhere: a setup that failed only read as not done.
                 if (p is NetplayProgress.Failed) setupFailed(p)
@@ -364,31 +391,19 @@ internal class SessionScreenState(
             }
         }
         scope.launch {
-            val guestAttempt = session.tunnelAttempt?.takeIf { classicRoom && session.role == Session.Role.GUEST }
             var gone = 0
             var mute = 0
             while (true) {
-                val managedGuest = session.managedAzahar && session.role == Session.Role.GUEST
-                val beat = when {
-                    hostedPsp != null -> EmufiiWgManager.hostedPspPresence.pulseRelaySession(
-                        session.code, profile.id, profile.name, relayRttMs(), setupDone())
-                    guestAttempt != null -> EmufiiWgManager.tunnelGuestPresence.pulse(
-                        guestAttempt, session.code, profile.id, profile.name, relayRttMs(), setupDone())
-                    managedGuest -> client.pulseAzaharSession(session.code, profile.id, profile.name, relayRttMs(), setupDone())
-                    else -> client.heartbeat(session.code, profile.id, profile.name, relayRttMs(), setupDone())
-                }
-                beat.onSuccess { result -> result.memberHandle?.let { _myHandle.value = it } }
-                val snapshot = client.getSession(session.code)
+                val beat = heartbeat()
+                val snapshot = if (azaharReady != null) pollAzahar(beat.getOrNull()?.memberHandle) else client.getSession(session.code)
                 hostedPsp?.let { updateHostedPspGate(it.status(snapshot, EmufiiWgManager.state.value, beat.getOrNull()?.memberHandle)) }
                 snapshot
                     .onSuccess {
-                        _members.value = it.members
-                        roomWifi.refresh()
-                        _hostLaunched.value = it.hostLaunched
-                        if (session.managedAzahar) {
-                            val endpoint = it.room?.takeIf { room -> it.code == session.code && it.hostedAzahar && room.isAzaharEndpoint(session.code) }
-                            observeAzaharRelay(endpoint, it.readyToJoin)
+                        if (azaharReady == null) {
+                            _members.value = it.members
+                            _hostLaunched.value = it.hostLaunched
                         }
+                        roomWifi.refresh()
                         if (session.role == Session.Role.HOST) {
                             if (session.managedAzahar) {
                                 val launched = _launched.value
@@ -403,12 +418,9 @@ internal class SessionScreenState(
                             }
                         }
                         eu.emufii.app.profile.AvatarSync.get(context).syncMembers(client, session.code, it.members)
-                        if (!session.managedAzahar) {
+                        if (azaharReady == null) {
                             if (classicRoom && !weHostTheRoom) {
-                                val same = it.code == session.code && it.hostIp == session.hostIp &&
-                                    (it.port ?: session.backend.defaultNetplayPort).toString() == session.port &&
-                                    it.roomBackend == null && it.room == null
-                                observeClassicHost(same && it.hostReady)
+                                observeClassicHost(it.matchesClassicRoom() && it.hostReady)
                             } else if (classicRoom) _hostReady.value = true
                             else if (!session.usesTunnel || session.room?.backend == "aemu") _hostReady.value = it.readyToJoin && it.room == session.room
                             else if (!dsGuestGated) _hostReady.value = it.hostReady
@@ -420,7 +432,6 @@ internal class SessionScreenState(
                         gone = 0; mute = 0; _offline.value = false
                     }
                     .onFailure { err ->
-                        if (session.managedAzahar) observeAzaharRelay(null, ready = false)
                         if (err is CoordinatorError.NotFound) gone++ else mute++
                     }
 
@@ -434,7 +445,7 @@ internal class SessionScreenState(
                     return@launch
                 }
                 if (mute >= MAX_PRESENCE_MISSES) _offline.value = true
-                delay(PRESENCE_MS.milliseconds)
+                withTimeoutOrNull(PRESENCE_MS) { presenceChanged.receive() }
             }
         }
 
@@ -451,6 +462,42 @@ internal class SessionScreenState(
             _ps2Automatic.value = session.rom != null && session.backend == Backend.ARMSX2 &&
                 Ps2GameSettings.canConfigureNow(context, session.rom)
         }
+    }
+
+    private suspend fun heartbeat() = when {
+        hostedPsp != null -> EmufiiWgManager.hostedPspPresence.pulseRelaySession(
+            session.code, profile.id, profile.name, relayRttMs(), setupDone())
+        guestAttempt != null -> EmufiiWgManager.tunnelGuestPresence.pulse(
+            guestAttempt, session.code, profile.id, profile.name, relayRttMs(), setupDone())
+        managedGuest -> client.pulseAzaharSession(session.code, profile.id, profile.name, relayRttMs(), setupDone())
+        else -> client.heartbeat(session.code, profile.id, profile.name, relayRttMs(), setupDone())
+    }.onSuccess { result -> result.memberHandle?.let { _myHandle.value = it } }
+
+    private fun RemoteSession.matchesClassicRoom(): Boolean =
+        code == session.code && hostIp == session.hostIp && roomBackend == null && room == null &&
+            (port ?: session.backend.defaultNetplayPort).toString() == session.port
+
+    private suspend fun pollAzahar(handle: String?): Result<RemoteSession> = azaharPoll.withLock {
+        val snapshot = client.getSession(session.code)
+        val room = snapshot.getOrNull()?.takeIf { it.code == session.code }
+        if (session.managedAzahar) {
+            val endpoint = room?.room?.takeIf { room.hostedAzahar && it.isAzaharEndpoint(session.code) }
+            observeAzaharRelay(endpoint, room?.readyToJoin == true)
+        }
+        if (room == null) {
+            _allReady.value = false
+            return@withLock snapshot
+        }
+        _members.value = room.members
+        _hostLaunched.value = room.hostLaunched
+        if (classicRoom) {
+            val same = room.matchesClassicRoom()
+            if (weHostTheRoom) _hostReady.value = same else observeClassicHost(same && room.hostReady)
+        }
+        _allReady.value = _netplayPrepared.value && azaharReady?.observe(
+            room.members, handle, session.role == Session.Role.HOST, room.hostLaunched, SystemClock.elapsedRealtime(),
+        ) == true
+        snapshot
     }
 
     private fun watchRoom() = scope.launch(Dispatchers.IO) {
@@ -509,7 +556,31 @@ internal class SessionScreenState(
         prepareNetplay(buffer)
     }
 
-    fun onNetplayStep() = prepareNetplay(null)
+    fun onNetplayStep() {
+        if (azaharReady == null || _manualAzaharSetup.value != null) {
+            prepareNetplay(null)
+            return
+        }
+        if (session.rom == null || launchInProgress || _netplayBusy.value) return
+        val ready = !_netplayPrepared.value
+        if (ready && classicRoom && !currentTunnel()) {
+            _status.value = warning(context.getString(R.string.session_tunnel_rejoin))
+            return
+        }
+        handoff.reset()
+        _automationOn.value = azahar.isNetplayAutomationEnabled()
+        _netplayPrepared.value = ready
+        _netplayDone.value = false
+        _launched.value = false
+        _status.value = null
+        resetAzaharReady()
+    }
+
+    private fun resetAzaharReady() {
+        azaharReady?.reset() ?: return
+        _allReady.value = false
+        presenceChanged.trySend(Unit)
+    }
 
     private fun prepareNetplay(buffer: Int?) {
         if (roomWifi.state.value == RoomWifiState.Checking) return
@@ -572,17 +643,23 @@ internal class SessionScreenState(
         waitingForRoom = trackRoom && _automationOn.value
         if (trackRoom) handoff.open(_automationOn.value)
         val cartridge = azaharCartridge?.takeIf { waitingForRoom }
-        if (trackRoom) _netplayPrepared.value = false
+        if (trackRoom && azaharReady == null) _netplayPrepared.value = false
         val msg = runPrepareNetplay(profile.name, cartridge, manualRoom && session.backend == Backend.AZAHAR, buffer)
         _status.value = msg?.let(::failure)
         val manualSetup = manualAzaharSetupAfterLaunch(
-            session.managedAzahar && manualRoom, forceAzaharRejoin, launched = msg == null
+            azaharReady != null && manualRoom, forceAzaharRejoin, launched = msg == null
         )
-        if (msg != null) waitingForRoom = false
-        else if (manualSetup != null) {
+        if (msg != null) {
+            waitingForRoom = false
+            azaharLaunch = null
+        } else if (manualSetup != null) {
             _manualAzaharSetup.value = manualSetup
-            val message = if (forceAzaharRejoin) R.string.session_azahar_rejoin_needed else R.string.session_azahar_manual_join
-            _status.value = warning(context.getString(message))
+            val message = when {
+                classicRoom -> context.getString(R.string.hint_azahar_manual).replace("*", "")
+                forceAzaharRejoin -> context.getString(R.string.session_azahar_rejoin_needed)
+                else -> context.getString(R.string.session_azahar_manual_join)
+            }
+            _status.value = warning(message)
         } else if (!waitingForRoom) {
             if (dolphinCheck != null) dolphinCheck.opened() else _netplayPrepared.value = true
         }
@@ -601,11 +678,22 @@ internal class SessionScreenState(
 
     suspend fun onLaunchStep(): Boolean {
         if (!canUseRoom() || (classicRoom && !_netplayPrepared.value)) return false
-        if (session.managedAzahar && (!_hostReady.value || !_netplayPrepared.value ||
-                (session.role == Session.Role.GUEST && _hostLaunched.value == false))) return false
-        if (launchInProgress) return false
+        if (launchInProgress || (azaharReady != null && _netplayBusy.value)) return false
         launchInProgress = true
         try {
+            if (azaharReady != null) {
+                if (_allReady.value != true || _manualAzaharSetup.value != null || session.rom == null) return false
+                val handle = heartbeat().getOrNull()?.memberHandle
+                if (pollAzahar(handle).isFailure || handle == null) {
+                    _status.value = warning(context.getString(R.string.session_offline_title))
+                    return false
+                }
+                if (_allReady.value != true || !_hostReady.value || !canUseRoom() || !scope.isActive) return false
+                if (!_netplayDone.value || _launched.value) {
+                    prepareNetplay(null)
+                    return waitingForRoom || _manualAzaharSetup.value != null
+                }
+            }
             session.rom?.let { _status.value = SessionNotice(context.getString(R.string.session_launching, it.displayName), SessionNotice.Kind.PROGRESS) }
             var started = false
             val text = runLaunch(
@@ -617,12 +705,7 @@ internal class SessionScreenState(
                 },
                 onLaunched = {
                     started = true
-                    _launched.value = true
-                    if (eu.emufii.app.party.PartyController.active) eu.emufii.app.party.PartyController.runningSessionCode = session.code
-                    if (session.role == Session.Role.HOST && !trackRoom) {
-                        launchAnnounced = true
-                        scope.launch { client.setHostLaunched(session.code, true, session.token) }
-                    }
+                    markLaunched()
                 }
             )
             _status.value = if (started) info(text) else failure(text)
@@ -632,6 +715,15 @@ internal class SessionScreenState(
             throw cancelled
         } finally {
             launchInProgress = false
+        }
+    }
+
+    private fun markLaunched() {
+        _launched.value = true
+        if (eu.emufii.app.party.PartyController.active) eu.emufii.app.party.PartyController.runningSessionCode = session.code
+        if (session.role == Session.Role.HOST && !trackRoom) {
+            launchAnnounced = true
+            scope.launch { client.setHostLaunched(session.code, true, session.token) }
         }
     }
 
@@ -680,10 +772,14 @@ internal class SessionScreenState(
         roomWifi.refresh()
         refreshPspSetup()
         _automationOn.value = !handoff.retryManually && azahar.isNetplayAutomationEnabled()
+        if (azaharReady != null) {
+            if (_returns.value > 0) presenceChanged.trySend(Unit)
+            if (waitingForRoom && ownsSetup()) fallbackToManual()
+        }
         if (session.backend == Backend.DOLPHIN && waitingForRoom && dolphinAttempt?.result == null &&
             !ownsSetup()) fallbackToManual()
         else if (NetplayAutomation.neverStarted() && ownsSetup()) fallbackToManual()
-        if (classicRoom && handoff.returned() && _netplayPrepared.value) _netplayDone.value = true
+        if (classicRoom && azaharReady == null && handoff.returned() && _netplayPrepared.value) _netplayDone.value = true
         dolphinCheck?.returned()
         _returns.value += 1
     }
@@ -698,18 +794,30 @@ internal class SessionScreenState(
         }
     }
 
-    private fun ownsSetup(): Boolean = session.backend != Backend.DOLPHIN ||
-        (dolphinAttempt != null && dolphinAttempt === NetplayAutomation.plan.value?.dolphinAttempt)
+    private fun ownsSetup(): Boolean = when {
+        azaharReady != null -> azaharLaunch != null && azaharLaunch === NetplayAutomation.plan.value?.azaharLaunch
+        session.backend == Backend.DOLPHIN -> dolphinAttempt != null && dolphinAttempt === NetplayAutomation.plan.value?.dolphinAttempt
+        else -> true
+    }
 
     private fun clearSetup() {
         if (ownsSetup()) NetplayAutomation.clear(PlanStore(context))
+        azaharLaunch = null
         dolphinAttempt = null
     }
 
     private fun setupFailed(p: NetplayProgress.Failed) {
         waitingForRoom = false
         _netplayBusy.value = false
-        if (trackRoom) {
+        if (azaharReady != null) {
+            azaharLaunch = null
+            _netplayDone.value = false
+            forceAzaharRejoin = true
+            if (p.retryManually) {
+                handoff.failed(true)
+                _automationOn.value = false
+            }
+        } else if (trackRoom) {
             val back = handoff.failed(p.retryManually)
             if (p.retryManually && session.backend == Backend.DOLPHIN) {
                 _automationOn.value = false
@@ -725,7 +833,7 @@ internal class SessionScreenState(
 
     private fun fallbackToManual() {
         val error = NetplayProgress.Failed(
-            context.getString(R.string.netplay_automation_silent), retryManually = session.backend == Backend.DOLPHIN,
+            context.getString(R.string.netplay_automation_silent), retryManually = trackRoom,
         )
         if (!ownsSetup()) {
             setupFailed(error)
@@ -733,6 +841,14 @@ internal class SessionScreenState(
         }
         if (trackRoom) PlanStore(context).clear()
         NetplayAutomation.report(error)
+    }
+
+    fun cancelAzaharLaunch() {
+        if (azaharLaunch == null) return
+        setupTimeout?.cancel()
+        waitingForRoom = false
+        _netplayBusy.value = false
+        clearSetup()
     }
 
     fun stopLobby() {
@@ -757,6 +873,7 @@ internal class SessionScreenState(
         if (trackRoom) clearSetup()
         waitingForRoom = false
         _manualAzaharSetup.value = null
+        resetAzaharReady()
         launchAnnounced = false
         if (session.role == Session.Role.HOST && !trackRoom) scope.launch {
             client.setHostLaunched(session.code, false, session.token)
@@ -783,6 +900,7 @@ internal class SessionScreenState(
             _netplayBusy.value = false
             waitingForRoom = false
             _launched.value = false
+            resetAzaharReady()
             clearSetup()
         }
         _hostReady.value = ready
@@ -925,7 +1043,13 @@ internal class SessionScreenState(
                 val result = if (manualAzahar) {
                     NetplayAutomation.clear(PlanStore(context))
                     azahar.launch()
-                } else azahar.openForNetplay(plan, cartridge)
+                } else {
+                    val game = if (azaharReady != null) session.rom?.let {
+                        AzaharLaunch(it.uri, eu.emufii.app.library.EmulatorLaunchGuard.displayId())
+                    } else null
+                    azaharLaunch = game
+                    azahar.openForNetplay(plan.copy(azaharLaunch = game), cartridge)
+                }
                 result to "Azahar"
             }
             Backend.EDEN -> eden.openForNetplay(plan) to "Eden"
@@ -963,7 +1087,8 @@ internal class SessionScreenState(
             _netplayDone.value = false
             _netplayBusy.value = false
             _launched.value = false
-            NetplayAutomation.clear(PlanStore(context))
+            resetAzaharReady()
+            clearSetup()
             _status.value = warning(context.getString(R.string.session_azahar_rejoin_needed))
         }
         _azaharRoom.value = relay.confirmed
