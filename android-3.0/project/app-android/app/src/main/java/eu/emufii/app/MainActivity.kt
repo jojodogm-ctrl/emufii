@@ -106,7 +106,7 @@ class MainActivity : ComponentActivity() {
 
     /** Ahead of Compose: with nothing focused, Compose's own traversal would grab the top-left control. */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean =
-        Nav.pre(event, window.decorView) || super.dispatchKeyEvent(event)
+        Nav.pre(event, window.decorView) || super.dispatchKeyEvent(event) || Nav.post(event, window.decorView)
 
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean =
         Nav.motion(ev, window.decorView) || super.dispatchGenericMotionEvent(ev)
