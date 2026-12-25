@@ -214,12 +214,11 @@ internal class ThemeArtStore private constructor(private val context: Context) {
         val flake = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888)
         val arm = listOf(7 to 1, 7 to 2, 7 to 3, 7 to 4, 7 to 5, 7 to 6, 6 to 3, 8 to 3, 5 to 2, 9 to 2,
             3 to 3, 4 to 4, 5 to 5, 6 to 6, 3 to 5, 5 to 3)
-        for ((x, y) in arm) {
-            flake.setPixel(x, y, 0xFFE9F9FF.toInt())
-            flake.setPixel(14 - x, 14 - y, 0xFFE9F9FF.toInt())
-            flake.setPixel(14 - y, x, 0xFFE9F9FF.toInt())
-            flake.setPixel(y, 14 - x, 0xFFE9F9FF.toInt())
+        val star = arm.flatMap { (x, y) -> listOf(x to y, 14 - x to 14 - y, 14 - y to x, y to 14 - x) }
+        for ((x, y) in star) {
+            for ((rx, ry) in listOf(x - 1 to y, x + 1 to y, x to y - 1, x to y + 1)) flake.setPixel(rx, ry, 0xFF4FB4E6.toInt())
         }
+        for ((x, y) in star) flake.setPixel(x, y, 0xFFE9F9FF.toInt())
         flake.setPixel(7, 7, 0xFF80DFFF.toInt())
         val asset = try { keep(preset, null, "emufii:workshop:winter:snowflake", flake) } finally { flake.recycle() }
         asset ?: return false
