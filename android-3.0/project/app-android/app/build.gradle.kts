@@ -314,6 +314,7 @@ dependencies {
     implementation(project(":discord-social"))
     implementation(project(":ds-hle-runtime"))
     implementation(project(":ds-nemul-runtime"))
+    implementation(project(":game-video"))
     implementation(platform(libs.androidx.compose.bom))
     // Without it baseline-prof.txt ships but is never applied.
     implementation(libs.androidx.profileinstaller)

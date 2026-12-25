@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_video_title">Qualité vidéo</string>
+    <string name="game_video_intro">Ces réglages s\'appliquent aux lecteurs intégrés à Emufii dès le prochain lancement d\'un jeu.</string>
+    <string name="game_video_legacy">Tu peux régler les bordures. La mise à l\'échelle et les filtres sont disponibles dès Android 13.</string>
+    <string name="game_video_override">Réglages propres à cette console</string>
+    <string name="game_video_scaling">Mise à l\'échelle</string>
+    <string name="game_video_original">D\'origine</string>
+    <string name="game_video_pixel">Pixels nets</string>
+    <string name="game_video_adaptive">Adaptative</string>
+    <string name="game_video_scaling_body">Le mode Pixels nets conserve des bords francs. Le mode adaptatif lisse l\'image en préservant les contours.</string>
+    <string name="game_video_filter">Filtre d\'écran</string>
+    <string name="game_video_no_filter">Aucun</string>
+    <string name="game_video_scanlines">Lignes de balayage</string>
+    <string name="game_video_lcd">Grille LCD</string>
+    <string name="game_video_crt">Masque CRT</string>
+    <string name="game_video_filter_strength">Intensité du filtre</string>
+    <string name="game_video_border">Bordures d\'écran</string>
+    <string name="game_video_border_black">Noir</string>
+    <string name="game_video_border_graphite">Graphite</string>
+    <string name="game_video_border_cabinet">Borne rétro</string>
+    <string name="game_video_reset">Rétablir les réglages vidéo</string>
+</resources>

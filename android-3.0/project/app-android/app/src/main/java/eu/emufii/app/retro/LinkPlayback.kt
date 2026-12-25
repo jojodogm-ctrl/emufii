@@ -4,11 +4,11 @@ import android.graphics.Bitmap
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
-import android.view.SurfaceHolder
+import eu.emufii.video.GameVideoSurface
 import java.io.Closeable
 import java.nio.ByteBuffer
 
-internal class LinkPlayback(private val holder: SurfaceHolder, advance: Boolean) : Closeable {
+internal class LinkPlayback(private val output: GameVideoSurface, advance: Boolean) : Closeable {
     private val image = if (advance) Bitmap.createBitmap(240, 160, Bitmap.Config.RGB_565)
         else Bitmap.createBitmap(160, 144, Bitmap.Config.RGB_565)
     private val audio = runCatching {
@@ -34,14 +34,9 @@ internal class LinkPlayback(private val holder: SurfaceHolder, advance: Boolean)
                 if (primed >= 2400 * 4) it.play()
             }
         }
-        if (!holder.surface.isValid) return
+        if (output.surface?.isValid != true) return
         image.copyPixelsFromBuffer(ByteBuffer.wrap(frame))
-        val canvas = holder.lockCanvas() ?: return
-        try {
-            canvas.drawBitmap(image, null, canvas.clipBounds, null)
-        } finally {
-            holder.unlockCanvasAndPost(canvas)
-        }
+        output.drawPixels { canvas -> canvas.drawBitmap(image, null, canvas.clipBounds, null) }
     }
 
     override fun close() {

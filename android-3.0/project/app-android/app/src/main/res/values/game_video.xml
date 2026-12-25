@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_video_title">Video quality</string>
+    <string name="game_video_intro">Applies to games opened in Emufii\'s built-in players from the next launch.</string>
+    <string name="game_video_legacy">Borders are available here. Upscaling and filters require Android 13 or later.</string>
+    <string name="game_video_override">Use settings for this console</string>
+    <string name="game_video_scaling">Upscaling</string>
+    <string name="game_video_original">Original</string>
+    <string name="game_video_pixel">Sharp pixels</string>
+    <string name="game_video_adaptive">Adaptive</string>
+    <string name="game_video_scaling_body">Sharp pixels keep hard edges. Adaptive scaling smooths the image while preserving contours.</string>
+    <string name="game_video_filter">Screen filter</string>
+    <string name="game_video_no_filter">None</string>
+    <string name="game_video_scanlines">Scanlines</string>
+    <string name="game_video_lcd">LCD grid</string>
+    <string name="game_video_crt">CRT mask</string>
+    <string name="game_video_filter_strength">Filter intensity</string>
+    <string name="game_video_border">Screen border</string>
+    <string name="game_video_border_black">Black</string>
+    <string name="game_video_border_graphite">Graphite</string>
+    <string name="game_video_border_cabinet">Retro cabinet</string>
+    <string name="game_video_reset">Restore video defaults</string>
+</resources>

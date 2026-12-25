@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
@@ -13,37 +12,53 @@ import android.media.AudioFormat
 import android.media.AudioTrack
 import android.net.Uri
 import android.os.Bundle
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
-import android.view.SurfaceHolder
-import android.view.SurfaceView
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.TextView
+import eu.emufii.video.GameVideoSurface
+import eu.emufii.video.VideoPreferences
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 
 /** An Emufii DSi edition (Mario Kart DS, Emufio Bros): straight into the game, whose own lobby picks the room and the players. */
-class NativeEditionActivity : Activity(), SurfaceHolder.Callback {
-    private lateinit var surface: SurfaceView
+class NativeEditionActivity : Activity() {
+    private lateinit var surface: GameVideoSurface
     private lateinit var status: TextView
     private val keys = AtomicInteger(0)
     @Volatile private var touch = false
     @Volatile private var touchX = 0
     @Volatile private var touchY = 0
     @Volatile private var running = false
-    @Volatile private var holder: SurfaceHolder? = null
     @Volatile private var screenRect = Rect()
     private var worker: Thread? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        surface = SurfaceView(this).also { it.holder.addCallback(this) }
+        val video = VideoPreferences(this).read("DS")
+        surface = object : GameVideoSurface(this, video = video) {
+            override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+                if (!hasEffects) {
+                    super.onMeasure(widthSpec, heightSpec)
+                    return
+                }
+                val w = minOf(MeasureSpec.getSize(widthSpec), MeasureSpec.getSize(heightSpec) * 2 / 3)
+                super.onMeasure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(w * 3 / 2, MeasureSpec.EXACTLY))
+            }
+        }
+        if (surface.hasEffects) {
+            surface.setBufferSize(256, 384)
+            surface.addOnLayoutChangeListener { _, l, t, r, b, _, _, _, _ -> screenRect = Rect(l, t, r, b) }
+        }
         status = TextView(this).apply { setTextColor(Color.WHITE); textSize = 18f; setPadding(48, 48, 48, 48) }
         setContentView(FrameLayout(this).apply {
-            setBackgroundColor(Color.BLACK)
-            addView(surface); addView(status)
+            setBackgroundColor(video.border.matte ?: Color.BLACK)
+            addView(surface, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
+            addView(status)
         })
         val dump = intent.getStringExtra(EXTRA_DUMP)?.let(Uri::parse) ?: return finish()
         val game = EditionGame.of(intent.getStringExtra(EXTRA_GAME)) ?: return finish()
@@ -70,6 +85,7 @@ class NativeEditionActivity : Activity(), SurfaceHolder.Callback {
         val profile = KartEditionRunner.runnerProfile(ready.profile) ?: return show("Profil réseau ${game.title} refusé.")
         val runner = try { KartEditionRunner.open(ready.rom.readBytes(), profile, save.absolutePath, work.absolutePath) }
             catch (e: Exception) { show(e.message ?: "Le jeu n’a pas démarré."); return }
+        val videoMatte = VideoPreferences(this).read("DS").border.matte ?: Color.BLACK
         var audio: AudioTrack? = null
         var failure: Throwable? = null
         try {
@@ -89,27 +105,18 @@ class NativeEditionActivity : Activity(), SurfaceHolder.Callback {
                 runner.error().takeIf { it.isNotEmpty() }?.let { show(it) }
                 val frames = runner.audio(samples)
                 if (frames > 0) audio.write(samples, 0, frames * 2, AudioTrack.WRITE_NON_BLOCKING)
-                holder?.let { h ->
-                    val canvas: Canvas? = h.lockCanvas()
-                    if (canvas != null) {
-                        var drawingFailure: Throwable? = null
-                        try {
-                            bitmap.setPixels(runner.screens, 0, 256, 0, 0, 256, 384)
-                            canvas.drawColor(Color.BLACK)
-                            val scale = minOf(canvas.width / 256f, canvas.height / 384f)
-                            val w = (256 * scale).toInt(); val hgt = (384 * scale).toInt()
-                            val rect = Rect((canvas.width - w) / 2, (canvas.height - hgt) / 2, (canvas.width + w) / 2, (canvas.height + hgt) / 2)
-                            screenRect = rect
-                            canvas.drawBitmap(bitmap, null, rect, paint)
-                        } catch (e: Throwable) {
-                            drawingFailure = e
-                            throw e
-                        } finally {
-                            try { h.unlockCanvasAndPost(canvas) } catch (e: Throwable) {
-                                val previous = drawingFailure
-                                if (previous == null) throw e else if (previous !== e) previous.addSuppressed(e)
-                            }
-                        }
+                surface.drawPixels { canvas ->
+                    bitmap.setPixels(runner.screens, 0, 256, 0, 0, 256, 384)
+                    if (surface.hasEffects) {
+                        canvas.drawBitmap(bitmap, null, canvas.clipBounds, paint)
+                    } else {
+                        canvas.drawColor(videoMatte)
+                        val scale = minOf(canvas.width / 256f, canvas.height / 384f)
+                        val w = (256 * scale).toInt()
+                        val h = (384 * scale).toInt()
+                        val rect = Rect((canvas.width - w) / 2, (canvas.height - h) / 2, (canvas.width + w) / 2, (canvas.height + h) / 2)
+                        screenRect = rect
+                        canvas.drawBitmap(bitmap, null, rect, paint)
                     }
                 }
                 next += FRAME_NS
@@ -169,10 +176,6 @@ class NativeEditionActivity : Activity(), SurfaceHolder.Callback {
         if (m == 0) return super.onKeyUp(keyCode, event)
         keys.updateAndGet { it and m.inv() }; return true
     }
-
-    override fun surfaceCreated(h: SurfaceHolder) { holder = h }
-    override fun surfaceChanged(h: SurfaceHolder, format: Int, width: Int, height: Int) { holder = h }
-    override fun surfaceDestroyed(h: SurfaceHolder) { holder = null }
 
     override fun onDestroy() {
         running = false

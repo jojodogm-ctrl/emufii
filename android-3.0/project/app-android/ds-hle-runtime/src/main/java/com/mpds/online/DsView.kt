@@ -2,14 +2,14 @@ package com.mpds.online
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
 import android.util.AttributeSet
-import android.view.SurfaceHolder
-import android.view.SurfaceView
+import android.view.Surface
 import java.util.concurrent.locks.LockSupport
 import eu.emufii.dshle.DsScreenArrangement
 import eu.emufii.dshle.DsScreenGeometry
+import eu.emufii.video.GameVideoSurface
+import eu.emufii.video.VideoPreferences
 
 /**
  * Renders the DS dual screen (two 256x192 panels stacked vertically, each scaled to view width) and runs
@@ -19,7 +19,7 @@ import eu.emufii.dshle.DsScreenGeometry
  * Button input (from the on-screen overlay in MainActivity) is merged in through [setButtons].
  */
 class DsView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
-    SurfaceView(context, attrs), SurfaceHolder.Callback {
+    GameVideoSurface(context, attrs, VideoPreferences(context).read("DS")), GameVideoSurface.Listener {
 
     companion object {
         const val DS_W = 256
@@ -51,7 +51,9 @@ class DsView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = 
             if (field == value) return
             field = value
             GameLink.setTouch(0, 0, false)
-            holder.setFixedSize(value.bufferWidth, value.bufferHeight)
+            setBufferSize(value.bufferWidth, value.bufferHeight)
+            synchronized(presentationLock) { forgetShown() }
+            presenter?.wake()
             post { requestLayout() }
         }
     var dualMode: Boolean
@@ -83,7 +85,7 @@ class DsView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = 
 
     init {
         defaultFocusHighlightEnabled = false
-        holder.addCallback(this)
+        listen(this)
         keepScreenOn = true
     }
 
@@ -142,14 +144,10 @@ class DsView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = 
 
     fun setButtons(mask: Int) { GameLink.overlay = mask }
 
-    override fun surfaceCreated(holder: SurfaceHolder) {
-        // Fix the surface buffer to the DS native dual-screen res (256x384). drawFrame then blits the two panels
-        // 1:1 -- no CPU upscale, no full-screen clear -- and SurfaceFlinger GPU-composites the upscale to the view.
-        // This moves ALL scaling off the CPU (lockHardwareCanvas was broken on this surface). onMeasure locks the
-        // view to the 256:384 aspect so the GPU upscale isn't distorted.
-        holder.setFixedSize(arrangement.bufferWidth, arrangement.bufferHeight)
-        // A 120 Hz panel then shows each 60 Hz console frame for exactly two vsyncs.
-        runCatching { holder.surface.setFrameRate(60f, android.view.Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE) }
+    override fun created(surface: Surface) {
+        setBufferSize(arrangement.bufferWidth, arrangement.bufferHeight)
+        // A 120 Hz panel can then show each 60 Hz console frame for exactly two vsyncs.
+        runCatching { surface.setFrameRate(60f, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE) }
         running = true
         val generation = ++renderGeneration
         synchronized(presentationLock) { forgetShown() }
@@ -167,17 +165,18 @@ class DsView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = 
         val availH = MeasureSpec.getSize(heightMeasureSpec)
         // height is set by the layout weight; lock width to the 256:384 dual-screen aspect (centered, black bars).
         val size = DsScreenGeometry.fit(arrangement, availW, availH)
-        setMeasuredDimension(size.width, size.height)
+        super.onMeasure(MeasureSpec.makeMeasureSpec(size.width, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(size.height, MeasureSpec.EXACTLY))
     }
 
-    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+    override fun changed(surface: Surface) {
         synchronized(presentationLock) { forgetShown() }
         presenter?.wake()
     }
 
     private fun forgetShown() { shownSeq = -1L }
 
-    override fun surfaceDestroyed(holder: SurfaceHolder) {
+    override fun destroyed() {
         running = false
         ++renderGeneration
         presenter?.close(); presenter = null
@@ -394,25 +393,20 @@ class DsView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = 
         }
     }
 
-    private fun drawFrame(top: Bitmap = topBmp, bottom: Bitmap = btmBmp): Boolean {
-        // surface is 256x384 -> blit the two panels 1:1 (the GPU compositor scales to the view). No scaling, no
-        // clear: the two bitmaps cover the whole buffer.
-        val c = holder.lockCanvas() ?: return false
-        try {
-            c.drawBitmap(top, 0f, 0f, null)
-            if (!dualMode) {
-                val sideBySide = c.width >= DS_W * 2
-                c.drawBitmap(bottom, if (sideBySide) DS_W.toFloat() else 0f,
-                    if (sideBySide) 0f else DS_H.toFloat(), null)
-            }
-        } finally {
-            holder.unlockCanvasAndPost(c)
+    private fun drawFrame(top: Bitmap = topBmp, bottom: Bitmap = btmBmp): Boolean = drawPixels { canvas ->
+        val layout = arrangement
+        if (canvas.width != layout.bufferWidth || canvas.height != layout.bufferHeight) {
+            canvas.scale(canvas.width.toFloat() / layout.bufferWidth, canvas.height.toFloat() / layout.bufferHeight)
         }
-        return true
+        canvas.drawBitmap(top, 0f, 0f, null)
+        if (layout != DsScreenArrangement.TOP_ONLY) {
+            val sideBySide = layout == DsScreenArrangement.SIDE_BY_SIDE
+            canvas.drawBitmap(bottom, if (sideBySide) DS_W.toFloat() else 0f,
+                if (sideBySide) 0f else DS_H.toFloat(), null)
+        }
     }
 
     private fun drawIdle() {
-        val c = holder.lockCanvas() ?: return
-        try { c.drawColor(Color.rgb(18, 18, 24)) } finally { holder.unlockCanvasAndPost(c) }
+        drawPixels { it.drawColor(Color.rgb(18, 18, 24)) }
     }
 }

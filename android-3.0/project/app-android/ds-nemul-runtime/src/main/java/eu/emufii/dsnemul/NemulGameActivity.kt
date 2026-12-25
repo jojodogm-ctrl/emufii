@@ -9,6 +9,10 @@ import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import eu.emufii.video.VideoEffect
+import eu.emufii.video.VideoPreferences
+import eu.emufii.video.VideoScaling
+import eu.emufii.video.decorate
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
@@ -507,7 +511,11 @@ class NemulGameActivity : ComponentActivity() {
 
     private inner class Screens(context: Context, private val lower: Boolean = false) : View(context) {
         private val pixels by lazy { IntArray(NemulRpc.PIXELS * 2) }
-        private val paint = Paint().apply { isFilterBitmap = false }
+        private val video = VideoPreferences(context).read("DS")
+        private val effect = VideoEffect(video)
+        private val paint = Paint().apply { isFilterBitmap = effect.available && video.scaling == VideoScaling.Adaptive }
+
+        init { video.border.decorate(this) }
         private val targetTop = RectF()
         private val targetBottom = RectF()
         private var lastSequence = 0L
@@ -535,6 +543,8 @@ class NemulGameActivity : ComponentActivity() {
             targetTop.set(x, y, x + 256 * scale, y + 192 * scale)
             targetBottom.set(targetTop)
             if (stacked) targetBottom.offset(0f, 192 * scale)
+            val picture = if (lower) targetBottom else targetTop
+            effect.apply(this, picture.width(), lines * scale, 256, lines, picture.left, picture.top)
             invalidate()
         }
         override fun onDraw(canvas: Canvas) {

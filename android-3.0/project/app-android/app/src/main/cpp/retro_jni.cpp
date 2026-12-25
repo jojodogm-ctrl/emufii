@@ -83,6 +83,7 @@ struct Retro {
   std::mutex winLock;
   ANativeWindow* window = nullptr;
   int winW = 0, winH = 0, winFmt = -1;
+  std::atomic<uint64_t> videoSize{0};
   std::atomic<uint64_t> surfaceGeneration{0};
   RetroVideo video;
   AudioOut audio;
@@ -145,6 +146,7 @@ void draw(Retro* r, const uint8_t* src, int w, int h, int pitch, int fmt, uint64
     r->winW = w;
     r->winH = h;
     r->winFmt = want;
+    r->videoSize.store((uint64_t(w) << 32) | uint32_t(h), std::memory_order_relaxed);
   }
   ANativeWindow_Buffer buf;
   if (ANativeWindow_lock(r->window, &buf, nullptr) != 0) return;
@@ -645,6 +647,10 @@ JNIEXPORT void JNICALL Java_eu_emufii_app_retro_RetroEngine_nativeSetPad(JNIEnv*
   Retro* r = self(h);
   std::lock_guard<std::mutex> lock(r->padLock);
   for (int i = 0; i < 4; i++) r->input[i] = uint8_t(uint32_t(bits) >> (8 * i));
+}
+
+JNIEXPORT jlong JNICALL Java_eu_emufii_app_retro_RetroEngine_nativeVideoSize(JNIEnv*, jclass, jlong h) {
+  return static_cast<jlong>(self(h)->videoSize.load(std::memory_order_relaxed));
 }
 
 JNIEXPORT void JNICALL Java_eu_emufii_app_retro_RetroEngine_nativeViewport(

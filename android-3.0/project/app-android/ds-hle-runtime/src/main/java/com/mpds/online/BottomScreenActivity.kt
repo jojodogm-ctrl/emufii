@@ -4,12 +4,12 @@ import android.graphics.Bitmap
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.MotionEvent
-import android.view.SurfaceHolder
-import android.view.SurfaceView
 import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.activity.addCallback
 import eu.emufii.dshle.DsRuntimeControls
+import eu.emufii.video.GameVideoSurface
+import eu.emufii.video.VideoPreferences
 
 /**
  * The DS BOTTOM screen, launched by [MainActivity] directly onto the Thor's lower panel via
@@ -27,7 +27,6 @@ class BottomScreenActivity : androidx.activity.ComponentActivity() {
     private lateinit var surface: AspectSurface
     private lateinit var panel: FrameLayout
     private var roomControls: DsRuntimeControls? = null
-    @Volatile private var ready = false
     private var ownedSink: ((Bitmap) -> Unit)? = null
     private val ui=android.os.Handler(android.os.Looper.getMainLooper())
     private val updateWaiting=object:Runnable {
@@ -37,14 +36,15 @@ class BottomScreenActivity : androidx.activity.ComponentActivity() {
         }
     }
 
-    class AspectSurface(ctx: android.content.Context) : SurfaceView(ctx) {
+    class AspectSurface(ctx: android.content.Context) : GameVideoSurface(ctx, video = VideoPreferences(ctx).read("DS")) {
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
             val aw = MeasureSpec.getSize(widthMeasureSpec)
             val ah = MeasureSpec.getSize(heightMeasureSpec)
             var h = ah
             var w = h * DsView.DS_W / DsView.DS_H
             if (w > aw) { w = aw; h = w * DsView.DS_H / DsView.DS_W }
-            setMeasuredDimension(w, h)
+            super.onMeasure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
         }
     }
 
@@ -55,12 +55,7 @@ class BottomScreenActivity : androidx.activity.ComponentActivity() {
         val owner = GameLink.runtimeUi ?: run { finish(); return }
         roomControls = owner
         surface = AspectSurface(this)
-        surface.holder.setFixedSize(DsView.DS_W, DsView.DS_H)
-        surface.holder.addCallback(object : SurfaceHolder.Callback {
-            override fun surfaceCreated(holder: SurfaceHolder) { ready = true }
-            override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {}
-            override fun surfaceDestroyed(holder: SurfaceHolder) { ready = false }
-        })
+        surface.setBufferSize(DsView.DS_W, DsView.DS_H)
         panel = FrameLayout(this).apply {
             addView(eu.emufii.dshle.DsHleRuntime.createUi(this@BottomScreenActivity, owner.onTouchDisplay(surface)))
         }
@@ -84,9 +79,7 @@ class BottomScreenActivity : androidx.activity.ComponentActivity() {
     }
 
     private fun blit(bmp: Bitmap) {
-        if (!ready) return
-        val c = surface.holder.lockCanvas() ?: return
-        try { c.drawBitmap(bmp, 0f, 0f, null) } finally { surface.holder.unlockCanvasAndPost(c) }
+        surface.drawPixels { canvas -> canvas.drawBitmap(bmp, null, canvas.clipBounds, null) }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {

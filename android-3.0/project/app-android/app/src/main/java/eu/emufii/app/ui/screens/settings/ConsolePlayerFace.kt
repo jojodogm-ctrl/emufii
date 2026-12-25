@@ -64,6 +64,14 @@ internal fun ConsolePlayerFace(host: SettingsHost, back: () -> Unit) {
     val core = system?.takeIf { it.hasCoreSettings }
 
     FaceHeader(stringResource(R.string.console_player_settings), console.displayName, back)
+    if (system != null || dsPlayer) {
+        SettingLine(
+            id = "console-video",
+            label = stringResource(R.string.game_video_title),
+            glyph = SettingGlyph.Screen,
+            opens = SettingsFace.ConsoleVideo,
+        )
+    }
     if (core != null) {
         val settings = remember(context, core) { RetroCoreSettings(context, core) }
         CoreOptionRows(settings)

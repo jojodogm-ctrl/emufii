@@ -119,6 +119,8 @@ internal fun ColumnScope.SettingsFaceContent(face: SettingsFace, host: SettingsH
         SettingsFace.Consoles -> ConsolesFace(host, back)
         SettingsFace.ConsoleDetail -> ConsoleDetail(host, back)
         SettingsFace.ConsolePlayer -> ConsolePlayerFace(host, back)
+        SettingsFace.ConsoleVideo -> VideoQualityFace(host.consoles.selected, back)
+        SettingsFace.GameVideo -> VideoQualityFace(null, back)
         SettingsFace.SoloEmulator, SettingsFace.MultiEmulator -> EmulatorFace(host, face, back)
         SettingsFace.Appearance -> AppearanceFace(host, back)
         SettingsFace.Artwork -> ArtworkFace(host, back)
@@ -563,6 +565,12 @@ private fun AppearanceFace(host: SettingsHost, back: () -> Unit) {
         opens = SettingsFace.Themes,
         value = themeMixName(),
         body = stringResource(R.string.themes_line_body),
+    )
+    SettingLine(
+        id = "game-video",
+        label = stringResource(R.string.game_video_title),
+        glyph = SettingGlyph.Screen,
+        opens = SettingsFace.GameVideo,
     )
     Caption(stringResource(R.string.settings_group_home))
     SettingLine(

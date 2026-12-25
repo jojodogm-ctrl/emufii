@@ -29,6 +29,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mpds.online.DsView
+import eu.emufii.video.VideoPreferences
 import eu.emufii.app.R
 import eu.emufii.app.settings.SettingsStore
 import eu.emufii.app.profile.ProfileStore
@@ -147,8 +148,10 @@ private fun HleRoom(runtime: DsRuntimeUiState, controls: DsRuntimeControls) {
 
 @Composable
 internal fun DsPlayerScene(state: DsRuntimeUiState, controls: DsRuntimeControls) {
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).windowInsetsPadding(WindowInsets.displayCutout),
-        contentAlignment = Alignment.Center) {
+    val context = LocalContext.current
+    val matte = remember(context) { VideoPreferences(context).read("DS").border.matte }
+    BoxWithConstraints(Modifier.fillMaxSize().background(matte?.let { Color(it) } ?: Color.Black)
+        .windowInsetsPadding(WindowInsets.displayCutout), contentAlignment = Alignment.Center) {
         val ownsTouch = controls.touchDisplay || !state.dualScreen
         val portrait = maxHeight > maxWidth
         val arrangement = when {
@@ -162,7 +165,6 @@ internal fun DsPlayerScene(state: DsRuntimeUiState, controls: DsRuntimeControls)
             portrait -> GoldTouchProfile.Portrait
             else -> GoldTouchProfile.Landscape
         }
-        val context = LocalContext.current
         val layout = remember(context, profile) { profile.layout(context) }
         var page by rememberSaveable { mutableStateOf(DockPage.Home) }
         var tryingLayout by rememberSaveable { mutableStateOf(false) }

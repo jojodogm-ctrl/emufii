@@ -31,6 +31,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":game-video"))
     implementation("androidx.activity:activity-ktx:1.13.0")
     implementation(libs.androidx.lifecycle.runtime.ktx)
     testImplementation(libs.junit)

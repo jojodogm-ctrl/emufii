@@ -6,7 +6,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.view.SurfaceView
+import eu.emufii.video.GameVideoSurface
 import android.view.View
 import android.widget.TextView
 import eu.emufii.app.BuildConfig
@@ -24,7 +24,7 @@ import java.util.concurrent.Executors
 
 internal class LinkPlay(
     private val activity: Activity,
-    private val surface: SurfaceView,
+    private val surface: GameVideoSurface,
     private val status: TextView,
     private val questions: QuestionHost,
     console: Console,
@@ -68,7 +68,7 @@ internal class LinkPlay(
     private fun text(vararg ids: Int) = ids.joinToString("\n\n") { activity.getString(it) }
 
     fun start(error: Int? = null) {
-        surface.holder.setFixedSize(if (advance) 240 else 160, if (advance) 160 else 144)
+        surface.setBufferSize(if (advance) 240 else 160, if (advance) 160 else 144)
         val padding = (12 * activity.resources.displayMetrics.density).toInt()
         status.setBackgroundColor(0xD0000000.toInt())
         status.setPadding(padding, padding / 2, padding, padding / 2)
@@ -153,7 +153,7 @@ internal class LinkPlay(
                     lastFrame = SystemClock.elapsedRealtime()
                     post { main.postDelayed(watch, 1000) }
                     val wire = LinkWire(room, socket, this)
-                    LinkPlayback(surface.holder, advance).use { output ->
+                    LinkPlayback(surface, advance).use { output ->
                         playback = output
                         check(link.active())
                         updated = if (host) wire.host(code, own) { guest ->

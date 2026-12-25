@@ -59,6 +59,8 @@ class RetroEngine private constructor(private var handle: Long) {
 
     internal fun viewport() = IntArray(6).also { nativeViewport(handle, it) }
 
+    internal fun videoSize() = nativeVideoSize(handle)
+
     internal fun companion(): FloatArray? = if (handle != 0L) nativeCompanion(handle) else null
 
     internal fun companionWorld(knownMesh: Long): ByteArray? = if (handle != 0L) nativeCompanionWorld(handle, knownMesh) else null
@@ -144,6 +146,7 @@ class RetroEngine private constructor(private var handle: Long) {
         @JvmStatic private external fun nativeCoreOptions(handle: Long): Array<String>
 
         @JvmStatic private external fun nativeViewport(handle: Long, rectangle: IntArray)
+        @JvmStatic private external fun nativeVideoSize(handle: Long): Long
 
         @JvmStatic private external fun nativeCaptureBootJingle(handle: Long, startMask: Int): ByteArray?
 

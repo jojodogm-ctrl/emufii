@@ -11,6 +11,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -28,6 +29,7 @@ import eu.emufii.app.R
 import eu.emufii.app.library.Console
 import eu.emufii.app.ui.OnGlass
 import eu.emufii.dsnemul.DsNemulRuntime
+import eu.emufii.video.VideoPreferences
 
 private val silverBackground = Brush.horizontalGradient(listOf(
     Color(0xFF1B1A28), Color(0xFF0D1017), Color(0xFF0D1017), Color(0xFF1B1A28),
@@ -83,7 +85,10 @@ internal fun HandheldPlayer(
         val x = maxOf(cutout.getLeft(density, direction), cutout.getRight(density, direction))
         WindowInsets(x, vertical, x, bottom)
     } else cutout
-    BoxWithConstraints(Modifier.fillMaxSize().background(silverBackground).windowInsetsPadding(insets)) {
+    val background = remember(context, console) {
+        VideoPreferences(context).read(console.name).border.matte?.let { SolidColor(Color(it)) } ?: silverBackground
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().background(background).windowInsetsPadding(insets)) {
         // Android can change display density while the pixel constraints stay the same.
         val width = with(density) { constraints.maxWidth.toDp() }
         val height = with(density) { constraints.maxHeight.toDp() }

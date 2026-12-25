@@ -14,8 +14,7 @@ import android.view.Gravity
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
-import android.view.SurfaceHolder
-import android.view.SurfaceView
+import android.view.Surface
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
@@ -43,6 +42,8 @@ import eu.emufii.app.settings.SettingsStore
 import eu.emufii.app.ui.components.Question
 import eu.emufii.app.ui.components.QuestionHost
 import eu.emufii.app.ui.sky.SkyButtonKind
+import eu.emufii.video.GameVideoSurface
+import eu.emufii.video.VideoPreferences
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.CountDownLatch
@@ -68,7 +69,7 @@ class RetroActivity : ComponentActivity() {
     private val questions by lazy { QuestionHost(this) }
     private var askingFresh = false
     private lateinit var system: RetroSystem
-    private lateinit var surface: SurfaceView
+    private lateinit var surface: GameVideoSurface
     private lateinit var status: TextView
     private val ticker = Handler(Looper.getMainLooper())
     private var keys = 0
@@ -108,7 +109,8 @@ class RetroActivity : ComponentActivity() {
         val console = runCatching { Console.valueOf(intent.getStringExtra(EXTRA_CONSOLE)!!) }.getOrNull()
         val found = console?.let(RetroSystem::of)
         val hasControls = found?.console?.touchPad != null
-        surface = SurfaceView(this)
+        val video = VideoPreferences(this).read(console?.name)
+        surface = GameVideoSurface(this, video = video)
         status = TextView(this).apply {
             setTextColor(Color.WHITE)
             setShadowLayer(6f, 0f, 0f, Color.BLACK)
@@ -121,7 +123,7 @@ class RetroActivity : ComponentActivity() {
                 if (!hasControls) fitSurface(r - l, b - t)
             }
         }
-        root.setBackgroundColor(Color.BLACK)
+        root.setBackgroundColor(video.border.matte ?: Color.BLACK)
         val statusLayout = FrameLayout.LayoutParams(-1, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
             topMargin = (24 * resources.displayMetrics.density).toInt()
         }
@@ -166,7 +168,9 @@ class RetroActivity : ComponentActivity() {
 
         if (found == null) return refuse(getString(R.string.retro_unknown_console))
         system = found
-        if (BuildConfig.WIIDS_COMPANION && system.dolphin) companionDisplay = CompanionDisplay(this, intent.getIntExtra(EXTRA_SEAT, 1), surface, ::trackGalaxyPointer)
+        if (BuildConfig.WIIDS_COMPANION && system.dolphin) {
+            companionDisplay = CompanionDisplay(this, intent.getIntExtra(EXTRA_SEAT, 1), surface.directSurface, ::trackGalaxyPointer)
+        }
         if (system == RetroSystem.WII) surface.setOnTouchListener { _, event -> pointWii(event) }
         status.text = getString(R.string.retro_loading)
         val room = intent.getStringExtra(EXTRA_LINK_ROOM)
@@ -245,7 +249,7 @@ class RetroActivity : ComponentActivity() {
                             companionDisplay?.ready(ready, companionResources, companionProfile, companionMessage)
                             companionButton.visibility = if (companionProfile != 0 || companionMessage != null) View.VISIBLE else View.GONE
                         }
-                        if (surface.holder.surface.isValid) ready.setSurface(surface.holder.surface)
+                        surface.surface?.takeIf { it.isValid }?.let(ready::setSurface)
                         pushPad()
                     },
                     onFailure = { refuse(it.message ?: it.javaClass.simpleName) },
@@ -253,15 +257,15 @@ class RetroActivity : ComponentActivity() {
             }
         }
 
-        surface.holder.addCallback(object : SurfaceHolder.Callback {
-            override fun surfaceCreated(holder: SurfaceHolder) {
+        surface.listen(object : GameVideoSurface.Listener {
+            override fun created(surface: Surface) {
                 surfaceReady.countDown()
-                engine?.setSurface(holder.surface)
+                engine?.setSurface(surface)
             }
-            override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
-                engine?.setSurface(holder.surface)
+            override fun changed(surface: Surface) {
+                engine?.setSurface(surface)
             }
-            override fun surfaceDestroyed(holder: SurfaceHolder) = engine?.setSurface(null) ?: Unit
+            override fun destroyed() { engine?.setSurface(null) }
         })
         ticker.post(object : Runnable {
             override fun run() {
@@ -355,8 +359,8 @@ class RetroActivity : ComponentActivity() {
             )
             runOnUiThread { if (!destroyed.get()) status.text = getString(R.string.retro_loading) }
         }
-        val initialSurface = if (system.dolphin) surface.holder.surface else null
-        if (destroyed.get() || initialSurface?.isValid == false) {
+        val initialSurface = if (system.dolphin) surface.surface else null
+        if (destroyed.get() || (system.dolphin && initialSurface?.isValid != true)) {
             rom.delete()
             error(getString(R.string.retro_surface_unavailable))
         }
@@ -437,6 +441,12 @@ class RetroActivity : ComponentActivity() {
 
     private fun showStatus() {
         val e = engine ?: return
+        if (surface.hasEffects && !system.dolphin) {
+            val size = e.videoSize()
+            val width = (size ushr 32).toInt()
+            val height = size.toInt()
+            if (width > 0 && height > 0) surface.setVideoSize(width, height)
+        }
         val s = e.status()
         if (s.phase == RetroEngine.Phase.CONFIRM_FRESH) {
             if (!askingFresh && !isFinishing && !destroyed.get()) {
