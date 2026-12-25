@@ -447,6 +447,16 @@ object Nav {
     /** From Compose's focus: the rear panel's window hands its first row focus by itself, which is not a move. */
     internal fun composeFocus(target: NavTarget, has: Boolean) {
         if (target.virtual || has && PanelLent.upperApp) return
+        // The first key after a touch: Android leaves touch mode by giving the window's first control focus, and keeps the
+        // key. Taken as a move, the cursor woke on the back button.
+        if (has && !keyboard && target !== expecting && target.layer.modes?.inputMode == InputMode.Keyboard) {
+            main.post {
+                if (keyboard) return@post
+                setKeyboard(true)
+                top?.let { wake(it, moving = false) }
+            }
+            return
+        }
         // The rail is entered by the navigator only: Android hands it focus as the window's first control when the
         // focused one goes (a popup closing), and taken as a move, the cursor stayed on the rail and opened it.
         if (has && keyboard && target.group?.chrome == true && target !== expecting) {

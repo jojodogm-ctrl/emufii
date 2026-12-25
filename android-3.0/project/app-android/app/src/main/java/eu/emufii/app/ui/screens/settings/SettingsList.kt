@@ -250,7 +250,8 @@ internal class LineOwner : NavOwner() {
     }
     // Ringed only while it holds the cursor: under the finger the navigator rests on the first list it finds, and a
     // line is not a list.
-    override fun origin(): Rect? = if (focused) containerBounds() else null
+    override val rests: Boolean get() = false
+    override fun origin(): Rect? = containerBounds()
     override fun activate(): Boolean {
         onActivate()
         return true
