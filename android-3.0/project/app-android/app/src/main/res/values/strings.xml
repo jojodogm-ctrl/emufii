@@ -502,7 +502,6 @@
     <string name="tile_menu_icon">Change artwork</string>
     <string name="tile_menu_edit">Edit game</string>
     <string name="tile_menu_move">Move</string>
-    <string name="library_moving">Moving %1$s · ← → then A</string>
     <string name="menu_favorite_add">Add to favourites</string>
     <string name="menu_favorite_remove">Remove from favourites</string>
     <string name="edit_game_title">Edit game</string>
@@ -1067,6 +1066,16 @@
     <string name="page_folder_rename">Rename</string>
     <string name="page_folder_delete">Delete the folder</string>
     <string name="page_folder_delete_again">Press again to delete</string>
+    <string name="row_name">Home shelf</string>
+    <string name="row_editing">Editing the shelf</string>
+    <string name="row_apps">Apps among them</string>
+    <string name="row_rest">Then</string>
+    <string name="row_rest_about">After the last played</string>
+    <string name="row_rest_nothing">Nothing else</string>
+    <string name="row_reset">Last played first</string>
+    <string name="row_leave">Remove from last played</string>
+    <string name="row_left">%1$s is off the last played games until you play it again.</string>
+    <string name="row_by_hand">Your games now stand in the order you give them.</string>
     <string name="library_friend_playing_now">%1$s is playing it now</string>
     <string name="library_friend_plays">%1$s plays it</string>
     <string name="library_friends_play_two">%1$s and %2$s play it</string>
@@ -1301,7 +1310,7 @@
     <string name="set_sub_sort">Order of the games</string>
     <string name="set_body_sort">How games are ordered in the library. Manual keeps the order you set yourself.</string>
     <string name="settings_recent_first">Last played first</string>
-    <string name="settings_recent_first_body">This many of the games you played last open the home row, the most recent first. The others follow in the order chosen above. Not in manual order.</string>
+    <string name="settings_recent_first_body">This many of the games you played last open the home row, the most recent first. The others follow in the order chosen above.</string>
     <string name="settings_row_size">Game size</string>
     <string name="settings_row_size_body">How large the games stand on the home row. The blocks of your page each have their own size, in their look.</string>
     <string name="settings_row_gap">Space between games</string>

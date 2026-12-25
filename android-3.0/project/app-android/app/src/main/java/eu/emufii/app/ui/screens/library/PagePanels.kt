@@ -86,9 +86,9 @@ import eu.emufii.app.ui.wallpaper.ArtPicture
 import eu.emufii.app.ui.wallpaper.rememberArtBank
 import kotlinx.coroutines.delay
 
-private enum class LineEnd { None, More, Chosen, Ticked, Unticked }
+internal enum class LineEnd { None, More, Chosen, Ticked, Unticked }
 
-private class PanelLine(
+internal class PanelLine(
     val key: Any,
     val title: String,
     val open: () -> Unit,
@@ -101,12 +101,30 @@ private class PanelLine(
 )
 
 @Composable
-internal fun BoxScope.PageSide(edit: PageEdit, ui: LibraryUiState, apps: List<LauncherApp>, actions: PageActions, start: Boolean, narrow: Boolean, live: Boolean, gutter: Dp) {
-    val open = edit.panel
-    val last = remember { arrayOfNulls<PagePanel>(1) }
+internal fun BoxScope.PageSide(edit: PageEdit, ui: LibraryUiState, apps: List<LauncherApp>, actions: PageActions, start: Boolean, narrow: Boolean, live: Boolean, gutter: Dp) =
+    SidePanel(edit.panel, start, gutter) { panel, now ->
+        val here = live && now
+        when (panel) {
+            PagePanel.Look -> edit.block?.let { block ->
+                val name = blockName(block, ui, apps)
+                val shows = if (block is PageBlock.Shortcuts) keyNames(block) else name
+                LookLines(block, name, shows, (block as? PageBlock.Picture)?.let { startName(it, ui) }, kindName(block.kind), edit, here)
+            }
+            PagePanel.Kinds -> KindLines(edit, here)
+            is PagePanel.Shows -> ShowsLines(panel, edit, ui, apps, actions, narrow, here)
+            PagePanel.Starts -> StartLines(edit, ui, here)
+            is PagePanel.Pile -> PileLines(panel.pile, edit, ui, actions.pile, here)
+            is PagePanel.Front -> FrontLines(panel.pile, edit, ui, here)
+            is PagePanel.Games -> GameLines(panel.folder, ui, here)
+        }
+    }
+
+@Composable
+internal fun <P : Any> BoxScope.SidePanel(open: P?, start: Boolean, gutter: Dp, content: @Composable (panel: P, now: Boolean) -> Unit) {
+    var last by remember { mutableStateOf(open) }
     val side = remember { booleanArrayOf(false) }
     if (open != null) {
-        last[0] = open
+        last = open
         side[0] = start
     }
     AnimatedVisibility(
@@ -115,7 +133,7 @@ internal fun BoxScope.PageSide(edit: PageEdit, ui: LibraryUiState, apps: List<La
         enter = slideInHorizontally(tween(IN_MS)) { if (side[0]) -it / 4 else it / 4 } + fadeIn(tween(IN_MS)),
         exit = fadeOut(tween(OUT_MS)),
     ) {
-        val shown = open ?: last[0] ?: return@AnimatedVisibility
+        val shown = open ?: last ?: return@AnimatedVisibility
         Box(
             Modifier
                 .padding(horizontal = gutter)
@@ -128,22 +146,7 @@ internal fun BoxScope.PageSide(edit: PageEdit, ui: LibraryUiState, apps: List<La
                 AnimatedContent(
                     shown, transitionSpec = { fadeIn(tween(IN_MS)) togetherWith fadeOut(tween(OUT_MS)) }, label = "page-panel",
                 ) { panel ->
-                    val here = live && edit.panel == panel
-                    NavGroup(contain = NavAxis.Both) {
-                        when (panel) {
-                            PagePanel.Look -> edit.block?.let { block ->
-                                val name = blockName(block, ui, apps)
-                                val shows = if (block is PageBlock.Shortcuts) keyNames(block) else name
-                                LookLines(block, name, shows, (block as? PageBlock.Picture)?.let { startName(it, ui) }, kindName(block.kind), edit, here)
-                            }
-                            PagePanel.Kinds -> KindLines(edit, here)
-                            is PagePanel.Shows -> ShowsLines(panel, edit, ui, apps, actions, narrow, here)
-                            PagePanel.Starts -> StartLines(edit, ui, here)
-                            is PagePanel.Pile -> PileLines(panel.pile, edit, ui, actions.pile, here)
-                            is PagePanel.Front -> FrontLines(panel.pile, edit, ui, here)
-                            is PagePanel.Games -> GameLines(panel.folder, ui, here)
-                        }
-                    }
+                    NavGroup(contain = NavAxis.Both) { content(panel, open == panel) }
                 }
             }
         }
@@ -163,7 +166,7 @@ internal fun PanelTitle(title: String, detail: String?, modifier: Modifier = Mod
 
 /** [lines] under their title, as one stop of the pad, which lands on the line [at]: there may be a whole library of them. */
 @Composable
-private fun PanelLines(title: String, detail: String?, lines: List<PanelLine>, live: Boolean, at: Int = 0) {
+internal fun PanelLines(title: String, detail: String?, lines: List<PanelLine>, live: Boolean, at: Int = 0) {
     var under by remember { mutableIntStateOf(at.coerceAtLeast(0)) }
     val index = under.coerceIn(0, (lines.size - 1).coerceAtLeast(0))
     val state = rememberLazyListState((at - 2).coerceAtLeast(0))
@@ -287,7 +290,7 @@ private fun KindLines(edit: PageEdit, live: Boolean) {
 }
 
 @Composable
-private fun KindMark(kind: BlockKind) {
+internal fun KindMark(kind: BlockKind) {
     val accent = accentUi()
     val tile = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f)
     Canvas(Modifier.size(FACE)) {
@@ -532,13 +535,13 @@ private fun GameLines(id: String, ui: LibraryUiState, live: Boolean) {
 }
 
 @Composable
-private fun GlyphMark(glyph: SettingGlyph, tint: Color = accentUi()) = SettingGlyphIcon(glyph, tint, size = 20.dp)
+internal fun GlyphMark(glyph: SettingGlyph, tint: Color = accentUi()) = SettingGlyphIcon(glyph, tint, size = 20.dp)
 
 @Composable
 private fun CaseMark(rom: Rom) = CoverArt(rom, Modifier.size(FACE), shape = RoundedCornerShape(3.dp), initialsSize = 8.sp)
 
 @Composable
-private fun PileMark(pile: Pile) {
+internal fun PileMark(pile: Pile) {
     val front = pile.front
     if (front == null) KindMark(BlockKind.Folder) else CaseMark(front)
 }

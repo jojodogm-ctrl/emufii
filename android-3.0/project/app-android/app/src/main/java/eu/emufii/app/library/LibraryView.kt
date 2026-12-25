@@ -29,14 +29,13 @@ private fun List<Rom>.sortedByFact(descending: Boolean, rank: (Rom) -> Long): Li
     return map { RankedGame(it, rank(it)) }.sortedWith(order.thenBy { it.game.sortName }).map { it.game }
 }
 
-internal fun movedGameOrder(games: List<Rom>, carried: Rom, to: Int, previous: List<String>): List<String> {
-    val keys = ArrayList<String>(games.size)
-    for (game in games) {
-        if (game.libraryKey != carried.libraryKey) keys.add(game.preferenceKey)
-    }
-    keys.add(to.coerceIn(0, keys.size), carried.preferenceKey)
-    val inView = keys.toHashSet()
-    return previous.filterNotTo(keys) { it in inView }
+/** The player's own order once [moved] is set down next to a game of its row: [shown] is every game in the order on show. */
+internal fun placedOrder(shown: List<String>, previous: List<String>, moved: String, after: String?, before: String?): List<String> {
+    val keys = shown.filterTo(ArrayList(shown.size + 1)) { it != moved }
+    val next = keys.indexOf(before)
+    keys.add(if (next >= 0) next else keys.indexOf(after).let { if (it >= 0) it + 1 else keys.size }, moved)
+    val held = keys.toHashSet()
+    return previous.filterNotTo(keys) { it in held }
 }
 
 fun List<Rom>.byConsole(order: List<Console> = emptyList()): List<Pair<Console, List<Rom>>> =

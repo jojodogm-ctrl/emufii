@@ -468,7 +468,6 @@ private fun LibraryFace(host: SettingsHost, back: () -> Unit) {
         glyph = SettingGlyph.Clock,
         cycle = enumCycle((0..SettingsStore.RECENT_FIRST_MAX).toList(), recentFirst, recentLabel, store::setRecentFirst),
         options = (0..SettingsStore.RECENT_FIRST_MAX).map { recentLabel(it) },
-        blocked = sort == LibrarySort.MANUAL,
         body = stringResource(R.string.settings_recent_first_body),
     )
     SettingLine(

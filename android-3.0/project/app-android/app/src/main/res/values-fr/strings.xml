@@ -520,7 +520,6 @@
     <string name="tile_menu_icon">Changer les images</string>
     <string name="tile_menu_edit">Modifier le jeu</string>
     <string name="tile_menu_move">Déplacer</string>
-    <string name="library_moving">Déplacer %1$s · ← → puis A</string>
     <string name="menu_favorite_add">Ajouter aux favoris</string>
     <string name="menu_favorite_remove">Retirer des favoris</string>
     <string name="edit_game_title">Modifier le jeu</string>
@@ -1066,6 +1065,16 @@
     <string name="page_folder_rename">Renommer</string>
     <string name="page_folder_delete">Supprimer le dossier</string>
     <string name="page_folder_delete_again">Rappuie pour supprimer</string>
+    <string name="row_name">Étagère d\'accueil</string>
+    <string name="row_editing">Tu composes l\'étagère</string>
+    <string name="row_apps">Applis parmi eux</string>
+    <string name="row_rest">Ensuite</string>
+    <string name="row_rest_about">Après les derniers joués</string>
+    <string name="row_rest_nothing">Rien d\'autre</string>
+    <string name="row_reset">Dernier joué en tête</string>
+    <string name="row_leave">Retirer des derniers joués</string>
+    <string name="row_left">%1$s quitte les derniers joués. Il y reviendra quand tu y joueras.</string>
+    <string name="row_by_hand">Tes jeux suivent maintenant l\'ordre que tu leur donnes.</string>
     <string name="library_friend_playing_now">%1$s y joue en ce moment</string>
     <string name="library_friend_plays">%1$s y joue</string>
     <string name="library_friends_play_two">%1$s et %2$s y jouent</string>
@@ -1302,7 +1311,7 @@
     <string name="set_sub_sort">Ordre des jeux</string>
     <string name="set_body_sort">L\'ordre des jeux dans la bibliothèque. Manuel garde l\'ordre que tu as choisi toi-même.</string>
     <string name="settings_recent_first">Derniers joués en premier</string>
-    <string name="settings_recent_first_body">Autant de jeux, parmi les derniers joués, ouvrent la rangée d\'accueil, le plus récent d\'abord. Les autres suivent dans l\'ordre choisi au-dessus. Pas en ordre manuel.</string>
+    <string name="settings_recent_first_body">Autant de jeux, parmi les derniers joués, ouvrent la rangée d\'accueil, le plus récent d\'abord. Les autres suivent dans l\'ordre choisi au-dessus.</string>
     <string name="settings_row_size">Taille des jeux</string>
     <string name="settings_row_size_body">La taille des jeux dans la rangée d\'accueil. Les blocs de ta page ont chacun la leur, dans leur apparence.</string>
     <string name="settings_row_gap">Espace entre les jeux</string>

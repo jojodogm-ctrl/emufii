@@ -325,7 +325,7 @@ internal fun LookLines(block: PageBlock, name: String, shows: String, starts: St
 }
 
 @Composable
-private fun LookPick(label: String, value: String, live: Boolean, preferred: Boolean = false, onOpen: () -> Unit) =
+internal fun LookPick(label: String, value: String, live: Boolean, preferred: Boolean = false, onOpen: () -> Unit) =
     LookField(live, onTurn = null, onActivate = onOpen, preferred = preferred) {
         LookLabel(label)
         Row(
@@ -338,7 +338,7 @@ private fun LookPick(label: String, value: String, live: Boolean, preferred: Boo
     }
 
 @Composable
-private fun LookSwitch(label: String, on: Boolean, live: Boolean, onPick: (Boolean) -> Unit) {
+internal fun LookSwitch(label: String, on: Boolean, live: Boolean, onPick: (Boolean) -> Unit) {
     LookField(live, onTurn = { onPick(!on) }, onActivate = { onPick(!on) }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             LookLabel(label, Modifier.weight(1f))
@@ -348,12 +348,12 @@ private fun LookSwitch(label: String, on: Boolean, live: Boolean, onPick: (Boole
 }
 
 @Composable
-private fun LookLabel(text: String, modifier: Modifier = Modifier, tint: Color = MaterialTheme.colorScheme.onSurface) {
+internal fun LookLabel(text: String, modifier: Modifier = Modifier, tint: Color = MaterialTheme.colorScheme.onSurface) {
     Text(text, modifier, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 @Composable
-private fun LookField(live: Boolean, onTurn: ((Int) -> Unit)?, onActivate: () -> Unit, preferred: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+internal fun LookField(live: Boolean, onTurn: ((Int) -> Unit)?, onActivate: () -> Unit, preferred: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     val owner = remember { CycleOwner() }
     owner.turn = onTurn ?: {}
     owner.onActivate = onActivate
@@ -373,9 +373,9 @@ private fun LookField(live: Boolean, onTurn: ((Int) -> Unit)?, onActivate: () ->
 }
 
 @Composable
-private fun LookSlider(
-    label: String, value: String, at: Float, zero: Float, live: Boolean, onTurn: (Int) -> Unit, onSlide: (Float) -> Unit,
-) = LookField(live, onTurn, { onTurn(1) }) {
+internal fun LookSlider(
+    label: String, value: String, at: Float, zero: Float, live: Boolean, onTurn: (Int) -> Unit, onSlide: (Float) -> Unit, preferred: Boolean = false,
+) = LookField(live, onTurn, { onTurn(1) }, preferred) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         LookLabel(label, Modifier.weight(1f))
         Text(value, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = accentUi(), maxLines = 1)

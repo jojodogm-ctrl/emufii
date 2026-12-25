@@ -2,6 +2,8 @@ package eu.emufii.app.ui.screens.library
 
 import eu.emufii.app.library.PlayLog
 import eu.emufii.app.library.GameOverrides
+import eu.emufii.app.library.LastPlayed
+import eu.emufii.app.library.LastPlayedHand
 import eu.emufii.app.library.GameFolder
 import eu.emufii.app.library.GameFolders
 import eu.emufii.app.library.PileFronts
@@ -28,6 +30,7 @@ import eu.emufii.app.library.LibrarySort
 import eu.emufii.app.library.Rom
 import eu.emufii.app.library.RomsRepository
 import eu.emufii.app.library.byConsole
+import eu.emufii.app.library.placedOrder
 import eu.emufii.app.library.rankIn
 import eu.emufii.app.library.sortedFor
 import eu.emufii.app.settings.SettingsStore
@@ -40,6 +43,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -49,7 +53,12 @@ internal data class ConsoleCount(val console: Console, val count: Int)
 
 private data class LibraryFilter(val hidden: Set<Console>, val hideBroken: Boolean, val compat: CompatDb, val order: List<Console>)
 
-private class RowOrder(val sort: LibrarySort, val recentFirst: Int)
+private class RowOrder(val sort: LibrarySort, val recentFirst: Int, val hand: LastPlayedHand, val rest: String) {
+    fun lastPlayed(games: List<Rom>): List<Rom> = hand.sorted(games, Rom::preferenceKey, PlayLog::lastAt)
+}
+
+/** The home row: the games and apps opened last, then the [rest], every other game unless they are [of] one pile. */
+private class HomeRow(val opening: List<ShelfEntry>, val rest: List<Rom>, val of: PileId? = null)
 
 private class Shelved(val piles: List<Pile>, val rows: Map<PileId?, List<Rom>>, val folders: List<GameFolder>)
 
@@ -67,9 +76,9 @@ internal data class LibraryUiState(
     val folderUri: Uri? = null,
     val loading: Boolean = false,
     val games: List<Rom> = emptyList(),
-    /** How many of [games] open the home row for having been played last. */
-    val recents: Int = 0,
     val row: List<ShelfEntry> = emptyList(),
+    val opening: Int = 0,
+    val rest: PileId? = null,
     /** Every game the filters let through, whatever the tab or the search. */
     val shown: List<Rom> = emptyList(),
     /** Consoles that have at least one shown game, in console order: the tabs. */
@@ -160,7 +169,10 @@ internal class LibraryScreenState(
         LibraryShelves(roms, shown, shown.filter(GameOverrides::isFavorite), consoles, filter, folders, fronts)
     }
 
-    private val sortOrder = combine(settings.librarySort, settings.recentFirst, PlayLog.revision) { sort, recent, _ -> RowOrder(sort, recent) }
+    private val sortOrder = combine(settings.librarySort, settings.recentFirst, LastPlayed.hand, settings.rowRest, PlayLog.revision) { sort, recent, hand, rest, _ ->
+        RowOrder(sort, recent, hand, rest)
+    }
+    private val recentApps = combine(AppRecents.last, settings.recentApps) { apps, among -> if (among) apps else emptyList() }
 
     private fun LibraryShelves.folder(pile: PileId.Folder): GameFolder? = folders.firstOrNull { it.id == pile.id }
 
@@ -176,25 +188,35 @@ internal class LibraryScreenState(
         }
     }
 
-    /**
-     * A pile's games in the order its row shows them. The home row opens on the ones played last, except in the
-     * player's own order, where a place in the row is the place they gave.
-     */
-    private fun LibraryShelves.row(pile: PileId?, order: RowOrder): List<Rom> {
+    private fun LibraryShelves.sorted(pile: PileId?, order: RowOrder): List<Rom> {
         val held = gamesOf(pile)
-        val sorted = when (order.sort) {
+        return when (order.sort) {
             LibrarySort.CONSOLE -> held.byConsole(filter.order).flatMap { it.second }
             LibrarySort.MANUAL -> {
                 val manual = GameOverrides.manualOrder().withIndex().associate { (i, key) -> key to i }
                 held.sortedFor(order.sort, SortFacts(manualIndex = { manual[it.preferenceKey] ?: Int.MAX_VALUE }))
             }
-            else -> held.sortedFor(order.sort, SortFacts(PlayLog::lastAt, PlayLog::totalMs))
+            LibrarySort.PLAYED -> held.sortedFor(LibrarySort.NAME).let { games -> startingOn(order.lastPlayed(games), games, Rom::libraryKey) }
+            else -> held.sortedFor(order.sort, SortFacts(playTotal = PlayLog::totalMs))
         }
-        return if (pile == null && order.sort != LibrarySort.MANUAL) homeRow(sorted, order.recentFirst, PlayLog::lastAt) else sorted
+    }
+
+    private fun LibraryShelves.home(order: RowOrder, apps: List<ShelfEntry.App>): HomeRow {
+        val games = sorted(null, order)
+        val opened = order.hand.sorted(games.map(ShelfEntry::Game) + apps, ShelfEntry::place, ShelfEntry::lastAt)
+        val opening = openingRow(opened, order.recentFirst, { it.rom != null }) { order.hand.placed(it.place, it.lastAt) }
+        val taken = opening.mapNotNullTo(HashSet()) { it.rom?.libraryKey }
+        val pile = PileId.of(order.rest)?.takeIf { it !is PileId.Folder || folder(it) != null }
+        val rest = when {
+            pile != null -> sorted(pile, order)
+            order.rest == RowRest.NOTHING && opening.isNotEmpty() -> emptyList()
+            else -> games
+        }
+        return HomeRow(opening, rest.filter { it.libraryKey !in taken }, pile)
     }
 
     private fun LibraryShelves.stand(pile: PileId, order: RowOrder): PileGames {
-        val games = row(pile, order)
+        val games = sorted(pile, order)
         val front = if (pile is PileId.Folder) folder(pile)?.front else fronts[pile.token]
         return PileGames(pile, games, front?.let(games::pinned))
     }
@@ -209,19 +231,22 @@ internal class LibraryScreenState(
         val stood = ids.map { shelf.stand(it, rowOrder) }
         val rows = HashMap<PileId?, List<Rom>>(stood.size + 1)
         stood.forEach { rows[it.id] = it.games }
-        rows[null] = shelf.row(null, rowOrder)
+        rows[null] = shelf.sorted(null, rowOrder).let { games -> startingOn(rowOrder.lastPlayed(games).take(rowOrder.recentFirst), games, Rom::libraryKey) }
         Shelved(shelfPiles(stood), rows, shelf.folders)
     }.flowOn(Dispatchers.Default)
 
-    private val rows = combine(shelves, _tab, _query, sortOrder, AppRecents.last) { shelf, tab, query, rowOrder, apps ->
+    private val rows = combine(shelves, _tab, _query, sortOrder, recentApps) { shelf, tab, query, rowOrder, apps ->
         val needle = query.trim()
-        val games = if (needle.isNotEmpty()) eu.emufii.app.library.GameSearch.find(shelf.source, needle) else shelf.row(tab.pile, rowOrder)
-        val recents = if (needle.isNotEmpty() || tab.pile != null || rowOrder.sort == LibrarySort.MANUAL) 0
-            else games.take(rowOrder.recentFirst).count { PlayLog.lastAt(it) > 0L }
+        val home = when {
+            needle.isNotEmpty() -> HomeRow(emptyList(), eu.emufii.app.library.GameSearch.find(shelf.source, needle))
+            tab.pile != null -> HomeRow(emptyList(), shelf.sorted(tab.pile, rowOrder))
+            else -> shelf.home(rowOrder, apps)
+        }
         shelf.source to LibraryUiState(
-            games = games,
-            recents = recents,
-            row = amongLastPlayed(games.map(ShelfEntry::Game), recents, apps, ShelfEntry::lastAt),
+            games = home.opening.mapNotNull { it.rom } + home.rest,
+            row = home.opening + home.rest.map(ShelfEntry::Game),
+            opening = home.opening.size,
+            rest = home.of,
             shown = shelf.shown,
             consoles = shelf.consoles,
             total = shelf.shown.size,
@@ -368,6 +393,15 @@ internal class LibraryScreenState(
         _loading.value = true
         refresh()
         return rom
+    }
+
+    /** [rom] set down by hand between two games of the row: the order on show becomes the player's own. */
+    fun place(rom: Rom, after: Rom?, before: Rom?) {
+        scope.launch(Dispatchers.Default) {
+            val shown = shelves.first().sorted(null, sortOrder.first()).map { it.preferenceKey }
+            GameOverrides.setManualOrder(placedOrder(shown, GameOverrides.manualOrder(), rom.preferenceKey, after?.preferenceKey, before?.preferenceKey))
+            settings.setLibrarySort(LibrarySort.MANUAL)
+        }
     }
 
     fun refresh() {

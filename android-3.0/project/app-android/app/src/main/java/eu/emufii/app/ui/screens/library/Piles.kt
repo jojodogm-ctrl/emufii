@@ -132,32 +132,24 @@ internal fun neighbourPile(piles: List<Pile>, id: PileId, step: Int): PileId? {
 internal const val PILE_DEPTH = 3
 
 /**
- * The home row: the [slots] games played last open it, the most recent first, and the others follow in the order
- * they came. A game stands once.
+ * What opens the home row, out of the games and apps [opened], the last first: up to [slots] games and the apps among
+ * them. An app after the last of those games has left the row, as the next game has, unless the player [placed] it there.
  */
-internal fun <T> homeRow(games: List<T>, slots: Int, playedAt: (T) -> Long): List<T> {
-    val at = games.map(playedAt)
-    val opening = lastPlayed(games.indices.toList(), slots) { at[it] }
-    if (opening.isEmpty()) return games
-    val taken = opening.toHashSet()
-    return opening.map(games::get) + games.filterIndexed { i, _ -> i !in taken }
+internal fun <T> openingRow(opened: List<T>, slots: Int, game: (T) -> Boolean, placed: (T) -> Boolean): List<T> {
+    var games = 0
+    val row = opened.takeWhile { !game(it) || ++games <= slots }
+    return if (games == 0 || slots == 0) emptyList() else row.dropLastWhile { !game(it) && !placed(it) }
 }
 
-/**
- * [row] with the [apps] opened lately among the [opening] games played last that open it, each at its time. An app
- * opened before all of those has left the row, as a game played before them has.
- */
-internal fun <T> amongLastPlayed(row: List<T>, opening: Int, apps: List<T>, at: (T) -> Long): List<T> {
-    if (opening == 0 || apps.isEmpty()) return row
-    val waiting = ArrayDeque(apps.sortedByDescending(at))
-    return buildList(row.size + apps.size) {
-        row.forEachIndexed { i, game ->
-            if (i < opening) while (waiting.isNotEmpty() && at(waiting.first()) > at(game)) add(waiting.removeFirst())
-            add(game)
-        }
-    }
+/** The [first] games, then the others of [games] in the order they came. */
+internal fun <T> startingOn(first: List<T>, games: List<T>, key: (T) -> Any): List<T> {
+    if (first.isEmpty()) return games
+    val taken = first.mapTo(HashSet(), key)
+    return first + games.filter { key(it) !in taken }
 }
 
-/** The [slots] games played last, the latest first. One never played is not among them, and a tie keeps the order given. */
-internal fun <T> lastPlayed(games: List<T>, slots: Int, playedAt: (T) -> Long): List<T> =
-    games.filter { playedAt(it) > 0L }.sortedByDescending(playedAt).take(slots.coerceAtLeast(0))
+/** What stands on the home row after the games played last: every other game, those of one pile, or nothing. */
+internal object RowRest {
+    const val ALL = ""
+    const val NOTHING = "-"
+}

@@ -148,7 +148,7 @@ private fun DrawScope.pageDots(ink: Color, from: Offset) {
     drawPoints(dots, PointMode.Points, ink, DOT.toPx(), StrokeCap.Round)
 }
 
-private fun DrawScope.blockFrame(accent: Color) {
+internal fun DrawScope.blockFrame(accent: Color) {
     fun ring(out: Dp, width: Dp, tint: Color) {
         val o = out.toPx()
         drawRoundRect(
@@ -218,7 +218,7 @@ private fun BlockTools(edit: PageEdit, pad: Boolean, spot: PageSpot) {
 }
 
 @Composable
-private fun Tool(key: String?, label: String, tint: Color = toolInk(), onClick: (() -> Unit)?) {
+internal fun Tool(key: String?, label: String, tint: Color = toolInk(), onClick: (() -> Unit)?) {
     Row(
         Modifier
             .then(if (onClick != null) Modifier.toolTap(onClick) else Modifier)
@@ -233,7 +233,7 @@ private fun Tool(key: String?, label: String, tint: Color = toolInk(), onClick: 
 }
 
 @Composable
-private fun ToolTurn(less: String, more: String, label: String, onLess: () -> Unit, onMore: () -> Unit) {
+internal fun ToolTurn(less: String, more: String, label: String, onLess: () -> Unit, onMore: () -> Unit) {
     Row(Modifier.height(TouchTarget), verticalAlignment = Alignment.CenterVertically) {
         for ((key, turn) in listOf(less to onLess, more to onMore)) Box(
             Modifier.toolTap(turn).height(TouchTarget).padding(horizontal = 3.5.dp), Alignment.Center,
@@ -251,7 +251,7 @@ private fun Modifier.toolTap(onClick: () -> Unit): Modifier =
     focusProperties { canFocus = false }.tap(remember { MutableInteractionSource() }, null, onClick = onClick)
 
 @Composable
-private fun Modifier.toolPlate(): Modifier = this
+internal fun Modifier.toolPlate(): Modifier = this
     .shadow(10.dp, ToolPill, clip = false, ambientColor = ShadowTone.ambient, spotColor = ShadowTone.spot)
     .background(toolFloor(), ToolPill)
     .then(if (LocalEmufiiDarkTheme.current) Modifier.toolEdge(if (oledInk()) Oled.hairline else Color.White.copy(alpha = 0.16f)) else Modifier)
@@ -270,7 +270,7 @@ internal fun toolFloor(): Color = if (oledInk()) Color.Black else themeColor("li
 internal fun toolInk(): Color = themeColor("library.page.tools-ink", 0xFFF3F1F6)
 
 @Composable
-private fun toolLit(): Color = themeColor("library.page.tools-lit", 0xFF7FE6D6)
+internal fun toolLit(): Color = themeColor("library.page.tools-lit", 0xFF7FE6D6)
 
 internal val BLOCK_GAP = 8.dp
 internal val BLOCK_CORNER = 13.dp

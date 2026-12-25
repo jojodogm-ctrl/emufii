@@ -165,6 +165,7 @@ internal class GameCardActions(
     val studio: StudioTabs,
     val box: (() -> Unit)?,
     val move: (() -> Unit)?,
+    val leave: (() -> Unit)?,
     val reveal: (() -> Unit)?,
     val name: NameEntry,
     val saveName: () -> Unit,
@@ -508,6 +509,7 @@ private fun ColumnScope.MainFace(
 
     Rule()
     Tiles(rom, enabled, actions, cameFrom)
+    actions.leave?.let { CardLine(stringResource(R.string.row_leave), { drawBinGlyph(it) }, it, enabled, plain = true) }
     }
     Spacer(Modifier.height(2.dp))
     if (together?.usable == true && !edition) {

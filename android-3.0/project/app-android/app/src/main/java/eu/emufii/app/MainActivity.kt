@@ -166,6 +166,7 @@ class MainActivity : ComponentActivity() {
         eu.emufii.app.library.GameOverrides.init(this)
         eu.emufii.app.library.GameFolders.init(this)
         eu.emufii.app.library.PileFronts.init(this)
+        eu.emufii.app.library.LastPlayed.init(this)
         eu.emufii.app.ui.screens.library.HomePages.init(this)
         eu.emufii.app.library.GameInfoStore.init(this)
         eu.emufii.app.artwork.LaunchBoxDb.init(this)

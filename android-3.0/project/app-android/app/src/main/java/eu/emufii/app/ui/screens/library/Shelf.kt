@@ -91,7 +91,8 @@ import kotlin.math.roundToInt
 /**
  * The game carousel: covers at 58 %, the selected one grown 15 % from its base and opaque, the row chasing one
  * target so the selection stays centred, clamped so the first game sits at the start unless [centredIn] is given. [caption] is drawn under
- * the selected cover and follows it; [onAnchor] reports that cover's window bounds (where a menu opens).
+ * the selected cover and follows it; [onAnchor] reports that cover's window bounds (where a menu opens). While its owner
+ * is [arranging] the row, its zones and its tools show with it.
  */
 @Composable
 internal fun Shelf(
@@ -116,6 +117,7 @@ internal fun Shelf(
     hold: ((NavDir) -> Boolean)? = null,
     stand: (() -> Stand)? = null,
     onOwner: ((ShelfOwner) -> Unit)? = null,
+    arranging: RowArranging? = null,
     caption: @Composable (Int) -> Unit = {},
 ) {
     val centred = centredIn.isSpecified
@@ -123,7 +125,7 @@ internal fun Shelf(
     // from the caller: a BoxWithConstraints here registers the row's stop after the panel menu's, and the cursor
     // lands on the hidden row instead of the menu.
     val side = if (centred) ((centredIn - cover) / 2f).coerceAtLeast(gutter) else gutter
-    ShelfRow(row, selected, onSelect, onActivate, onPress, onLongPress, cover, gap, side, modifier, enabled, captionEndReserve, centred, onAnchor, onFloor, navEpoch, presence, listKey, hold, stand, onOwner, caption)
+    ShelfRow(row, selected, onSelect, onActivate, onPress, onLongPress, cover, gap, side, modifier, enabled, captionEndReserve, centred, onAnchor, onFloor, navEpoch, presence, listKey, hold, stand, onOwner, arranging, caption)
 }
 
 @Composable
@@ -149,6 +151,7 @@ private fun ShelfRow(
     hold: ((NavDir) -> Boolean)?,
     stand: (() -> Stand)?,
     onOwner: ((ShelfOwner) -> Unit)?,
+    arranging: RowArranging?,
     caption: @Composable (Int) -> Unit,
 ) {
     val count = row.size + 1
@@ -162,7 +165,14 @@ private fun ShelfRow(
     owner.heightShare = { i -> row.getOrNull(i)?.let(::entryScale) ?: 1f }
     owner.count = count
     owner.selected = selected
-    owner.onSelect = onSelect
+    // A row keeps to its first case, wherever that one is carried or pushed: here it keeps to the place instead.
+    val stay = {
+        if (arranging?.edit?.hold == Hold.Move) listState.requestScrollToItem(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
+    }
+    owner.onSelect = { i ->
+        stay()
+        onSelect(i)
+    }
     owner.hold = hold
     owner.onActivate = { onActivate(owner.selected) }
     owner.grow = GROW
@@ -172,6 +182,8 @@ private fun ShelfRow(
     owner.sunk = presence
     onOwner?.invoke(owner)
 
+    val arranged = arranging?.edit?.on == true
+    val held = arranging?.edit?.hold
     val moving = rememberAnimationsEnabled()
     val drive = rememberRowDrive(owner, listState, count, listKey, onSelect)
     val focusOf = drive.focusOf
@@ -239,7 +251,7 @@ private fun ShelfRow(
         val lead = if (centred) cover * (1f - (row.firstOrNull()?.let { (it.rom?.let(::slotShare) ?: 1f) * entryScale(it) } ?: 1f)) / 2f else 0.dp
         LazyRow(
             state = listState,
-            userScrollEnabled = enabled,
+            userScrollEnabled = enabled && held == null,
             flingBehavior = drive.fling,
             // The add tile is 0.9 of a cover wide: centred, the end makes up the difference so it reaches the middle too.
             contentPadding = PaddingValues(start = side + lead, end = if (centred) side + cover * 0.05f else side, top = lift, bottom = ringRoom),
@@ -257,6 +269,7 @@ private fun ShelfRow(
                 .navTarget(
                     owner = owner, preferred = true, enabled = enabled, shape = ShelfRingShape, ringWidth = 4.dp, ringMax = 7.dp,
                     bar = true, renew = navEpoch, bounds = { it.copy(top = it.top + with(density) { lift.toPx() }) },
+                    focusIndicator = if (arranged) { _ -> Modifier } else null,
                 )
         ) {
             items(
@@ -268,7 +281,12 @@ private fun ShelfRow(
                 val rom = entry?.rom
                 val app = entry?.app
                 val on by remember(owner, i) { derivedStateOf { i == owner.selected } }
-                val tap = { if (on) press(i) else owner.onSelect(i) }
+                val tap = {
+                    if (on || held == Hold.Move) {
+                        stay()
+                        press(i)
+                    } else owner.onSelect(i)
+                }
                 val anchor = if (on) Modifier.onGloballyPositioned {
                     val bounds = it.boundsInWindow()
                     if (rom != null) {
@@ -306,6 +324,10 @@ private fun ShelfRow(
                     AddCover(cover, on, tap, anchor, Modifier.navItem(owner, i), follow = { focusOf(i) }, sunk = sunk)
                 }
             }
+        }
+        if (arranging != null) {
+            RowGlass(arranging, listState, gap, ringRoom - ZONE_FOOT)
+            RowTools(arranging, listState, owner, gap, ringRoom - ZONE_FOOT) { i -> row.getOrNull(i)?.let(::caseHeight) ?: 1f }
         }
         }
         if (centred) {
@@ -1085,8 +1107,15 @@ internal fun shelfScale(rom: Rom) = if (rom.console == eu.emufii.app.library.Con
 
 private fun entryScale(entry: ShelfEntry) = entry.rom?.let(::shelfScale) ?: MEDAL_SHARE
 
+/** What the case takes of its slot's height: one wider than tall is drawn to the slot's width. */
+private fun caseHeight(entry: ShelfEntry): Float {
+    val solid = entry.rom?.console?.takeUnless { it.usesShelfIcon } ?: return entryScale(entry)
+    return entryScale(entry) / FACE_ASPECT.getValue(shelfModel(solid)).coerceAtLeast(1f)
+}
+
 /** A medal's height, for a case's of one. */
 private const val MEDAL_SHARE = 0.8f
 
 private const val PS2_SLOT = 0.78f
+private val ZONE_FOOT = 8.dp
 private const val ROW_DEPTH = 2.5f

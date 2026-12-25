@@ -167,18 +167,42 @@ class SettingsStore private constructor(context: Context) {
     val librarySort: StateFlow<LibrarySort> = _librarySort.asStateFlow()
 
     fun setLibrarySort(sort: LibrarySort) {
-        prefs.edit { putString(KEY_SORT, sort.name) }
+        prefs.edit {
+            putString(KEY_SORT, sort.name)
+            putInt(KEY_RECENT_FIRST, _recentFirst.value)
+        }
         _librarySort.value = sort
     }
 
-    /** How many of the games played last open the home row, ahead of the chosen order. */
-    private val _recentFirst = MutableStateFlow(prefs.getInt(KEY_RECENT_FIRST, RECENT_FIRST_DEFAULT).coerceIn(0, RECENT_FIRST_MAX))
+    /**
+     * How many of the games played last open the home row, ahead of the chosen order. None for a row the player had put in
+     * their own order before the two could stand together.
+     */
+    private val _recentFirst = MutableStateFlow(
+        prefs.getInt(KEY_RECENT_FIRST, if (_librarySort.value == LibrarySort.MANUAL) 0 else RECENT_FIRST_DEFAULT).coerceIn(0, RECENT_FIRST_MAX)
+    )
     val recentFirst: StateFlow<Int> = _recentFirst.asStateFlow()
 
     fun setRecentFirst(count: Int) {
         val next = count.coerceIn(0, RECENT_FIRST_MAX)
         prefs.edit { putInt(KEY_RECENT_FIRST, next) }
         _recentFirst.value = next
+    }
+
+    private val _recentApps = MutableStateFlow(prefs.getBoolean(KEY_RECENT_APPS, true))
+    val recentApps: StateFlow<Boolean> = _recentApps.asStateFlow()
+
+    fun setRecentApps(among: Boolean) {
+        prefs.edit { putBoolean(KEY_RECENT_APPS, among) }
+        _recentApps.value = among
+    }
+
+    private val _rowRest = MutableStateFlow(prefs.getString(KEY_ROW_REST, null).orEmpty())
+    val rowRest: StateFlow<String> = _rowRest.asStateFlow()
+
+    fun setRowRest(shown: String) {
+        prefs.edit { putString(KEY_ROW_REST, shown) }
+        _rowRest.value = shown
     }
 
     /** The home row's cases, in percent of the size the screen gives them. */
@@ -522,7 +546,9 @@ class SettingsStore private constructor(context: Context) {
         private const val KEY_SORT = "library_sort"
         private const val KEY_RECENT_FIRST = "library_recent_first"
         private const val RECENT_FIRST_DEFAULT = 4
-        const val RECENT_FIRST_MAX = 8
+        const val RECENT_FIRST_MAX = 20
+        private const val KEY_RECENT_APPS = "library_recent_apps"
+        private const val KEY_ROW_REST = "library_row_rest"
         private const val KEY_ROW_SIZE = "library_row_size"
         private const val ROW_SIZE_DEFAULT = 100
         val ROW_SIZES = (70..130 step 10).toList()

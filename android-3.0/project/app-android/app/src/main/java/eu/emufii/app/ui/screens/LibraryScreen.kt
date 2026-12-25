@@ -172,6 +172,7 @@ import eu.emufii.app.ui.theme.accentUi
 import eu.emufii.app.ui.screens.library.GameCardFaces
 import eu.emufii.app.ui.screens.library.GameCardMultiplayer
 import eu.emufii.app.ui.screens.library.GameCardSheet
+import eu.emufii.app.library.LastPlayed
 import eu.emufii.app.ui.screens.library.CarouselOptionsCard
 import eu.emufii.app.ui.screens.library.rememberGameCardMultiplayer
 import eu.emufii.app.secondscreen.PanelLent
@@ -214,6 +215,13 @@ import eu.emufii.app.ui.screens.library.drawLensGlyph
 import eu.emufii.app.ui.screens.library.launchSolo
 import eu.emufii.app.ui.screens.library.DsSoloDialog
 import eu.emufii.app.ui.screens.library.LibraryScreenState
+import eu.emufii.app.ui.screens.library.Hold
+import eu.emufii.app.ui.screens.library.RowArranging
+import eu.emufii.app.ui.screens.library.RowEdit
+import eu.emufii.app.ui.screens.library.RowEditKeys
+import eu.emufii.app.ui.screens.library.RowPanel
+import eu.emufii.app.ui.screens.library.RowSide
+import eu.emufii.app.ui.screens.library.StoredMeasures
 import eu.emufii.app.ui.screens.library.tabOrder
 import eu.emufii.app.ui.screens.library.wellInk
 import eu.emufii.app.ui.sky.LocalShellNavigation
@@ -284,10 +292,27 @@ internal fun LibraryScreen(
     val settings = remember(context) { SettingsStore.get(context) }
     val dual = dualScreen()
     val stageLayout = library.layout == LibraryLayout.CAROUSEL || dual
-    // The apps opened lately stand on the carousel alone: a grid and a list are the games'.
-    val ui = remember(library, stageLayout, state.typed) {
-        library.copy(typed = state.typed, row = if (stageLayout) library.row else library.games.map(ShelfEntry::Game))
+    val rowEdit = remember {
+        RowEdit<ShelfEntry>(StoredMeasures(settings)) { row, opening, at ->
+            val rom = row[at].rom
+            if (at < opening) LastPlayed.place(row.take(opening).map { it.place }) else if (rom != null) {
+                if (settings.librarySort.value != LibrarySort.MANUAL) Notices.info(context.getString(R.string.row_by_hand))
+                state.place(rom, after = row.getOrNull(at - 1)?.takeIf { at > opening }?.rom, before = row.getOrNull(at + 1)?.rom)
+            }
+        }
     }
+    val carried = rowEdit.row
+    // The apps opened lately stand on the carousel alone: a grid and a list are the games'.
+    val ui = remember(library, stageLayout, state.typed, carried) {
+        library.copy(
+            typed = state.typed,
+            row = if (stageLayout) carried ?: library.row else library.games.map(ShelfEntry::Game),
+            games = carried?.mapNotNull { it.rom } ?: library.games,
+        )
+    }
+    LaunchedEffect(library.row) { rowEdit.settled() }
+    LaunchedEffect(active, ui.tab, ui.searchOpen) { rowEdit.end() }
+    LaunchedEffect(rowEdit.on) { if (rowEdit.on) Nav.landOnPage() }
 
     // The library's files are read for their identity only while it is in front: never under a game or another page.
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
@@ -309,10 +334,11 @@ internal fun LibraryScreen(
             }
         }
     }
-    val index = when (val key = selectedKey) {
-        ADD_KEY -> ui.row.size
+    val index = when {
+        rowEdit.hold == Hold.Size && ui.opening > 0 -> ui.opening - 1
+        selectedKey == ADD_KEY -> ui.row.size
         // On a game: an app opened after it stands before it, read a moment later.
-        else -> selectionIndices[key] ?: ui.row.indexOfFirst { it.rom != null }.coerceAtLeast(0)
+        else -> selectionIndices[selectedKey] ?: ui.row.indexOfFirst { it.rom != null }.coerceAtLeast(0)
     }
     val gameIndex = remember(ui.row, index) { ui.row.take(index).count { it.rom != null } }
     if (eu.emufii.app.ui.SplashGate.pending && ui.games.isNotEmpty()) {
@@ -320,8 +346,6 @@ internal fun LibraryScreen(
             eu.emufii.app.artwork.ArtworkPreload.openingShelf(ui.games, gameIndex)
         }
     }
-    // Manual order: while a game is being moved, a step carries it along instead of moving away from it.
-    var moving by remember { mutableStateOf<Rom?>(null) }
     var browseDirection by remember(ui.tab) { mutableIntStateOf(1) }
     var quietLanding by remember(musicReturnVisit) { mutableStateOf(musicReturnVisit != null) }
     var requestedTab by remember(musicReturnVisit) { mutableStateOf<LibraryTab?>(null) }
@@ -334,19 +358,30 @@ internal fun LibraryScreen(
     }
     val select: (Int) -> Unit = { i ->
         if (i != index) quietLanding = false
-        val carried = moving
-        if (carried != null && i < ui.games.size) {
-            val order = eu.emufii.app.library.GameOverrides.manualOrder()
-            eu.emufii.app.library.GameOverrides.setManualOrder(eu.emufii.app.library.movedGameOrder(ui.games, carried, i, order))
-            selectedKey = carried.libraryKey
-        } else {
+        if (rowEdit.hold == Hold.Move) rowEdit.carry(i) else {
             if (i != index && i in ui.row.indices) browseDirection = if (i > index) 1 else -1
             selectedKey = ui.row.getOrNull(i)?.key ?: ADD_KEY
         }
     }
-    NavBack(enabled = moving != null) { moving = null }
     val entry = ui.row.getOrNull(index)
     val hovered = entry?.rom
+    val takeOff: (ShelfEntry) -> Unit = { gone ->
+        if (gone == entry) selectedKey = (ui.row.getOrNull(if (index + 1 < ui.opening) index + 1 else index - 1) ?: ui.row.getOrNull(index + 1))?.key
+        gone.app?.let { eu.emufii.app.ui.screens.library.AppRecents.leave(context, it) }
+        gone.rom?.let {
+            LastPlayed.leave(it.preferenceKey, eu.emufii.app.library.PlayLog.lastAt(it))
+            Notices.info(context.getString(R.string.row_left, it.displayName))
+        }
+    }
+    fun arrange(i: Int) {
+        if (rowEdit.hold != null) {
+            rowEdit.carry(i)
+            rowEdit.drop()
+        } else ui.row.getOrNull(i)?.let {
+            selectedKey = it.key
+            rowEdit.grab(Hold.Move, ui.row, ui.opening, i)
+        }
+    }
 
     // A run of the d-pad would restart the art's crossfade and its load on every step; at a few steps a second it
     // still did, and the carousel lagged between a slow scroll and a held one.
@@ -610,7 +645,7 @@ internal fun LibraryScreen(
         quietLanding = false
         val pressed = ui.row.getOrNull(i)
         when {
-            moving != null -> moving = null
+            rowEdit.on -> arrange(i)
             pressed == null -> addGames()
             else -> {
                 pressed.rom?.let(playSolo)
@@ -620,9 +655,14 @@ internal fun LibraryScreen(
     }
     val menuAt: (Int) -> Unit = { i ->
         val pressed = ui.row.getOrNull(i)
-        pressed?.rom?.let { openCard(it, CardPage.Main) }
-        pressed?.app?.let(openAppMenu)
-        if (pressed == null) addGames()
+        when {
+            rowEdit.on -> arrange(i)
+            pressed == null -> addGames()
+            else -> {
+                pressed.rom?.let { openCard(it, CardPage.Main) }
+                pressed.app?.let(openAppMenu)
+            }
+        }
     }
     val actions = CollectionActions(
         activate = pressAt,
@@ -664,6 +704,7 @@ internal fun LibraryScreen(
     LaunchedEffect(state.homeAsked) {
         if (!state.homeAsked) return@LaunchedEffect
         state.homeAsked = false
+        rowEdit.end()
         pageOpen = false
         appsOpen = false
         state.closeSearch()
@@ -674,6 +715,7 @@ internal fun LibraryScreen(
     // B on the favourites goes back to every app first, as B on a console goes back to every game.
     NavBack(enabled = appsOpen && appsShelf.favoritesOnly) { appsShelf.favoritesOnly = false }
     NavBack(enabled = dual && appMenuOpen) { appMenuOpen = false }
+    NavBack(enabled = rowEdit.on) { rowEdit.back() }
     // Read ahead once the splash has lifted: the row opens on icons already decoded and uploaded.
     val appIconPx = eu.emufii.app.ui.screens.library.rememberAppIconPx()
     LaunchedEffect(lifecycle, appIconPx) {
@@ -694,7 +736,7 @@ internal fun LibraryScreen(
             onPick = { appsShelf.favoritesOnly = it },
         )
     }
-    val panelFree = openMenu == null && !appsOpen && !adding && !pageOpen && !appMenuOpen
+    val panelFree = openMenu == null && !appsOpen && !adding && !pageOpen && !appMenuOpen && !rowEdit.on
     val requestedGame = (openMenu as? OpenMenu.Game)?.rom
     val gameOpen = requestedGame != null
     val multiplayer = rememberGameCardMultiplayer(requestedGame ?: settled?.takeIf { foreground }, gameOpen)
@@ -726,8 +768,7 @@ internal fun LibraryScreen(
             filter = if (appsOpen) ({ appMenuOpen = false; appsShelf.favoritesOnly = !appsShelf.favoritesOnly }) else null,
             leave = if (appsOpen) null else ({
                 appMenuOpen = false
-                selectedKey = ui.row.getOrNull(index + 1)?.key
-                eu.emufii.app.ui.screens.library.AppRecents.leave(context, app)
+                entry?.takeIf { it.app?.key == app.key }?.let(takeOff)
             }),
             info = { appMenuOpen = false; context.openAppInfo(app) },
         )
@@ -774,14 +815,24 @@ internal fun LibraryScreen(
         if (appsOpen) showApps(false)
         if (ui.searchOpen) state.closeSearch() else state.openSearch()
     }
-    NavShortcut(NavKey.X, enabled = ui.hasEntries && panelFree) {
-        if (ui.searchOpen) state.closeSearch() else state.openSearch()
-    }
     // R3 holds the selected case up close; on two screens it stays on the panel, over the carousel it came from.
     var zoomed by remember { mutableStateOf<Rom?>(null) }
     var zoomOpen by remember { mutableStateOf(false) }
     val zoomable = hovered?.takeIf { stageLayout && physicalMediaWebViewAvailable && !it.console.usesShelfIcon }
-    NavShortcut(NavKey.R3, enabled = (zoomable != null || zoomed != null) && panelFree && moving == null) {
+    NavShortcut(NavKey.X, enabled = ui.games.isNotEmpty() && panelFree && zoomed == null) {
+        if (ui.searchOpen) state.closeSearch() else rowEdit.start()
+    }
+    val rowPress: (NavKey) -> Unit = { key ->
+        when (key) {
+            NavKey.X -> if (rowEdit.hold == Hold.Size) rowEdit.drop() else rowEdit.grab(Hold.Size, ui.row, ui.opening, index)
+            NavKey.R3 -> rowEdit.open(RowPanel.Look)
+            NavKey.Select -> entry?.takeIf { rowEdit.hold == null && index < ui.opening }?.let(takeOff)
+            else -> Unit
+        }
+    }
+    NavShortcut(NavKey.X, NavKey.R3, NavKey.Select, enabled = rowEdit.on && rowEdit.panel == null, onPress = rowPress)
+    NavShortcut(NavKey.Start, enabled = rowEdit.hold != null, priority = 2) { }
+    NavShortcut(NavKey.R3, enabled = (zoomable != null || zoomed != null) && panelFree) {
         quietLanding = false
         if (zoomed != null) zoomOpen = !zoomOpen else {
             zoomed = zoomable
@@ -794,7 +845,7 @@ internal fun LibraryScreen(
     val browsedRom = hovered?.takeIf {
         active && musicOn && musicVolume > 0 && mixer.gain(eu.emufii.app.audio.MixerChannel.MUSIC) > 0f &&
             deviceAudible && launcherVisible &&
-            panelFree && !ui.searchOpen && moving == null && !zoomOpen &&
+            panelFree && !ui.searchOpen && !zoomOpen &&
             !eu.emufii.app.ui.FriendsPopup.open && !eu.emufii.app.ui.MotionHold.held &&
             !eu.emufii.app.ui.SplashGate.pending
     }
@@ -885,14 +936,17 @@ internal fun LibraryScreen(
         if (step != 0) (index + step).takeIf { it in 0..ui.row.size }?.let(select)
     }
     // The panel's menu is not a layer of its own (the panel never takes keys): the cursor is sent to it.
-    if (dual) NavLanding(listOf(openMenu, zoomed != null, appMenuOpen, pageOpen, pageEdit.landing))
+    if (dual) NavLanding(listOf(openMenu, zoomed != null, appMenuOpen, pageOpen, pageEdit.landing, rowEdit.panel))
 
     // The card keeps the game and its options while it folds away.
     if (requestedGame != null) heldCard[0] = requestedGame to multiplayer
     val card = heldCard[0] ?: preparedCard
     val inspectBox = eu.emufii.app.ui.components.rememberPhysicalGameInspect()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val lastPlayed by LastPlayed.hand.collectAsStateWithLifecycle()
     val cardActions = card?.first?.let { rom ->
+        val onRow = stageLayout && !pageOpen && ui.query.isBlank() && hovered == rom
+        val playedLast = if (pageOpen) lastPlayed.at(rom.preferenceKey, eu.emufii.app.library.PlayLog.lastAt(rom)) > 0L else onRow && index < ui.opening
         GameCardActions(
             play = { playSolo(rom) },
             host = { private -> openMenu = null; onCreate(rom, private) },
@@ -914,7 +968,15 @@ internal fun LibraryScreen(
                     inspectBox(rom) { playSolo(rom) }
                 }
             }) else null,
-            move = if (ui.sort == LibrarySort.MANUAL) ({ openMenu = null; moving = rom }) else null,
+            move = if (onRow) ({
+                openMenu = null
+                selectedKey = rom.libraryKey
+                rowEdit.moveOne(ui.row, ui.opening, index)
+            }) else null,
+            leave = if (playedLast) ({
+                openMenu = null
+                takeOff(ShelfEntry.Game(rom))
+            }) else null,
             reveal = if (eu.emufii.app.library.RomFileLocation.available(rom)) ({
                 openMenu = null
                 scope.launch {
@@ -976,6 +1038,11 @@ internal fun LibraryScreen(
     }
     NavShortcut(NavKey.Start, enabled = pagePressed && pageEdit.hold != null, priority = 2) { }
 
+    val recentFirst by settings.recentFirst.collectAsStateWithLifecycle()
+    val arranging = RowArranging(
+        rowEdit, ui.opening, recentFirst.takeIf { ui.tab.pile == null }, ui.row.size, restName(ui),
+        pad = dual || LocalInputModeManager.current.inputMode == InputMode.Keyboard, rowPress,
+    )
     val artScene = rememberArtScene(
         hovered, settled, browseDirection, active,
         canBurst = active && !fingerDown && !appsOpen && !pageOpen && !gameOpen,
@@ -1018,7 +1085,7 @@ internal fun LibraryScreen(
                     },
                     onAnchor = { panelAnchor = it },
                     optionsHint = panelOptionsHint,
-                    moving = moving,
+                    arranging = arranging,
                     hold = holdForZoom,
                     zoomActive = zoomed != null,
                     page = homePage,
@@ -1051,7 +1118,7 @@ internal fun LibraryScreen(
         if (dual) NameStage(nameEntry, cardPage == CardPage.Name && gameOpen)
         if (dual) eu.emufii.app.ui.screens.library.AchievementStage(cardPage == CardPage.Achievements && gameOpen)
         val statusEnd = if (!dual && layout.hasRail) STATUS_BOX_WIDTH + eu.emufii.app.ui.sky.railMargin() else 0.dp
-        val statusTop = if (moving != null || (dual && ui.searchOpen)) 72.dp else 8.dp
+        val statusTop = if (dual && ui.searchOpen) 72.dp else 8.dp
         if (stageLayout || !ui.hasEntries) {
             eu.emufii.app.ui.screens.library.ScrapePill(
                 Modifier.align(Alignment.TopCenter).zIndex(10f).padding(
@@ -1060,8 +1127,6 @@ internal fun LibraryScreen(
                 )
             )
         }
-        MovePill(moving, Modifier.align(Alignment.TopCenter).padding(top = page.calculateTopPadding() + 10.dp).zIndex(10f))
-
         when {
             !ui.loading && ui.folderUri == null && !ui.hasEntries -> EmptyLibrary(
                 title = stringResource(R.string.lib_no_folder_title),
@@ -1112,6 +1177,7 @@ internal fun LibraryScreen(
                 onAppOptions = appOptions,
                 bottom = eu.emufii.app.ui.sky.railMargin() - CAPTION_INSET,
                 statusReserve = if (layout.hasRail) 0.dp else STATUS_BOX_WIDTH + 14.dp,
+                arranging = arranging,
                 page = homePage,
                 pageOpen = pageOpen,
                 landOn = leftPile,
@@ -1326,6 +1392,7 @@ private fun SingleStage(
     onAppOptions: () -> Unit,
     bottom: Dp,
     statusReserve: Dp,
+    arranging: RowArranging,
     page: eu.emufii.app.ui.screens.library.HomePage,
     pageOpen: Boolean,
     landOn: eu.emufii.app.ui.screens.library.PileId?,
@@ -1390,6 +1457,7 @@ private fun SingleStage(
         // page's blocks stand on.
         val paging = animateFloatAsState(if (pageOpen) 1f else 0f, eu.emufii.app.ui.beat(CONSOLE_IN_MS, androidx.compose.animation.core.LinearOutSlowInEasing), label = "page-rise")
         val rowPresence = remember(swap) { { swap.gamesPresence() * (1f - paging.value) } }
+        val arranged = animateFloatAsState(if (arranging.edit.on) 1f else 0f, Motion.enter(), label = "row-arranged")
         // The floor runs to the window's foot: its front edge and the line along it stay off screen.
         val lipY = with(density) { window.toPx() } + 1f
         val stripBackdrop = rememberLayerBackdrop()
@@ -1421,7 +1489,7 @@ private fun SingleStage(
                 contentAlignment = Alignment.Center
             ) {
                 val placement = eu.emufii.app.artwork.rememberLogoPlacement(art)
-                BoxWithConstraints(Modifier.themeBlock("home.logo").fillMaxSize().graphicsLayer { alpha = 1f - paging.value }) {
+                BoxWithConstraints(Modifier.themeBlock("home.logo").fillMaxSize().graphicsLayer { alpha = (1f - paging.value) * (1f - arranged.value) }) {
                     // The logo's room runs down past this band to just over the row's grown case: the band alone,
                     // squeezed by the row, left a logo filling its height no place to go up or down.
                     val below = LOGO_PAD + headroom - LOGO_OVER_ROW
@@ -1463,9 +1531,10 @@ private fun SingleStage(
                         navEpoch = swap.epoch,
                         presence = rowPresence,
                         listKey = swap.showing,
-                        hold = { dir -> gamesLive && swap.steady && !ui.searchOpen && leaveRow(dir, onPage, onApps) },
+                        hold = { dir -> gamesLive && swap.steady && !ui.searchOpen && if (arranging.edit.on) arranging.step(dir, index) else leaveRow(dir, onPage, onApps) },
                         stand = swap.gamesStand,
                         onOwner = { swap.gamesOwner = it },
+                        arranging = arranging,
                     )
                 }
                 // Under the games while they show: on top, its hidden icons took the taps meant for the cases.
@@ -1489,6 +1558,7 @@ private fun SingleStage(
             }
             HomeFoot(
                 ui = ui,
+                arranging = arranging,
                 chip = rowName(ui, index),
                 onPage = onPage,
                 onQuery = onQuery,
@@ -1531,6 +1601,11 @@ private fun SingleStage(
             gutter = FOOT_START,
             soft = soft != null && !crisp,
             modifier = Modifier.zIndex(4f).reachingBack(lead),
+        )
+        RowSide(
+            arranging.edit, ui,
+            PaddingValues(top = shell.calculateTopPadding() + if (layout.hasRail) PAGE_UNDER_STATUS else 8.dp, end = shell.calculateEndPadding(dir), bottom = under + FOOT_LINE),
+            gutter = FOOT_START, panel = false, Modifier.zIndex(4f),
         )
     }
 }
@@ -1641,14 +1716,10 @@ private fun leaveRow(dir: eu.emufii.app.ui.nav.NavDir, onPage: () -> Unit, onApp
 }
 
 @Composable
-private fun rowName(ui: LibraryUiState, index: Int): String {
-    val pile = ui.tab.pile
-    return when {
-        pile != null -> eu.emufii.app.ui.screens.library.pileName(pile, ui.folders)
-        index < ui.recents + ui.row.size - ui.games.size -> stringResource(R.string.page_recent)
-        else -> stringResource(R.string.library_tab_all)
-    }
-}
+private fun rowName(ui: LibraryUiState, index: Int): String = if (index < ui.opening) stringResource(R.string.page_recent) else restName(ui)
+
+@Composable
+private fun restName(ui: LibraryUiState): String = eu.emufii.app.ui.screens.library.pileName(ui.tab.pile ?: ui.rest, ui.folders)
 
 /**
  * The line under the row: what the row shows, the page under it and the apps over it, then the keys. The search field
@@ -1657,6 +1728,7 @@ private fun rowName(ui: LibraryUiState, index: Int): String {
 @Composable
 private fun HomeFoot(
     ui: LibraryUiState,
+    arranging: RowArranging,
     chip: String,
     onPage: () -> Unit,
     onQuery: (String) -> Unit,
@@ -1672,16 +1744,23 @@ private fun HomeFoot(
 ) {
     val pad = LocalInputModeManager.current.inputMode == InputMode.Keyboard
     FootLine(modifier, end = {
+        if (arranging.edit.on) return@FootLine RowEditKeys(arranging.edit, pad)
         if (ui.searchOpen || !appsShown && ui.games.isEmpty()) return@FootLine
+        if (!appsShown) RowEditKey(arranging.edit, pad, words)
         FootKey("Y".takeIf { pad }, stringResource(R.string.library_hint_multi), onOptions, Modifier.themeBlock("home.options"), word = words)
         if (pad && onOpen != null) FootKey("A", stringResource(if (appsShown || onApp) R.string.panel_hint_open else R.string.library_play), onOpen)
     }) {
         if (ui.searchOpen) SearchField(
             value = ui.typed, onValueChange = onQuery, onClose = onCloseSearch,
             modifier = Modifier.weight(1f).offset(y = -SEARCH_LIFT).aboveKeyboard(),
-        ) else RowWays(ui, chip, onPage, onApps, appsShown, appTabs, pad, words)
+        ) else if (arranging.edit.on) FootChip(stringResource(R.string.row_editing))
+        else RowWays(ui, chip, onPage, onApps, appsShown, appTabs, pad, words)
     }
 }
+
+@Composable
+private fun RowEditKey(edit: RowEdit<*>, pad: Boolean, word: Boolean) =
+    FootKey("X".takeIf { pad }, stringResource(R.string.page_edit), edit::start, glyph = eu.emufii.app.ui.screens.settings.SettingGlyph.Pen, word = word)
 
 /** What the row shows and the ways off it; while it shows the apps, their shelf and the way back to the games. */
 @Composable
@@ -1738,7 +1817,7 @@ private fun PanelCarousel(
     zoom: @Composable () -> Unit,
     onAnchor: (Rect) -> Unit,
     optionsHint: androidx.compose.runtime.MutableState<Rect?>,
-    moving: Rom?,
+    arranging: RowArranging,
     hold: ((eu.emufii.app.ui.nav.NavDir) -> Boolean)?,
     zoomActive: Boolean,
     page: eu.emufii.app.ui.screens.library.HomePage,
@@ -1766,7 +1845,7 @@ private fun PanelCarousel(
     val rounds = remember { intArrayOf(0, 0) }
     // A held-up case keeps the cursor on its own buttons: the shelf under it takes no move until it is back. Nor
     // while the apps stand in the games' place, or the page over the row.
-    val blocked = overlay || zoomActive || appsOpen || swap.apps || pageOpen
+    val blocked = overlay || zoomActive || appsOpen || swap.apps || pageOpen || arranging.edit.panel != null
     if (!blocked && rounds[1] == 1) rounds[0]++
     rounds[1] = if (blocked) 1 else 0
     val veil = remember(gameClock, appClock) {
@@ -1776,6 +1855,7 @@ private fun PanelCarousel(
     // Under the page the row is in the floor, its line and its keys gone: the page stands in their place.
     val paging = animateFloatAsState(if (pageOpen) 1f else 0f, eu.emufii.app.ui.beat(CONSOLE_IN_MS, androidx.compose.animation.core.LinearOutSlowInEasing), label = "page-rise")
     val rowPresence = remember(swap) { { swap.gamesPresence() * (1f - paging.value) } }
+    val arranged = animateFloatAsState(if (arranging.edit.on) 1f else 0f, Motion.enter(), label = "row-arranged")
     BoxWithConstraints(Modifier.fillMaxSize().sceneInput(LocalArtScene.current.input)) {
         // The Thor's panel is 538 x 468 dp: a 159 dp cover leaves the row's line and the keys theirs.
         val fit = rowFit()
@@ -1834,9 +1914,13 @@ private fun PanelCarousel(
                         navEpoch = rounds[0],
                         presence = rowPresence,
                         listKey = swap.showing,
-                        hold = { dir -> hold?.invoke(dir) == true || !blocked && swap.gamesLive && swap.steady && leaveRow(dir, onPage, onApps) },
+                        hold = { dir ->
+                            hold?.invoke(dir) == true || !blocked && swap.gamesLive && swap.steady &&
+                                if (arranging.edit.on) arranging.step(dir, index) else leaveRow(dir, onPage, onApps)
+                        },
                         stand = swap.gamesStand,
                         onOwner = { swap.gamesOwner = it },
+                        arranging = arranging,
                         caption = { Spacer(Modifier.height(PANEL_CAPTION)) }
                     )
                 }
@@ -1861,15 +1945,27 @@ private fun PanelCarousel(
                 )
             }
             Spacer(Modifier.weight(0.3f))
+            val beside = arranging.edit.panel != null
             Row(
-                Modifier.align(Alignment.CenterHorizontally).graphicsLayer { alpha = 1f - paging.value },
+                Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(end = if (beside) eu.emufii.app.ui.screens.library.PANEL_WIDTH + PANEL_GUTTER else 0.dp)
+                    .graphicsLayer { alpha = 1f - paging.value },
                 horizontalArrangement = Arrangement.spacedBy(13.dp),
                 verticalAlignment = Alignment.CenterVertically
-            ) { RowWays(ui, rowName(ui, index), onPage, onApps, appsOpen, appTabs, pad = true, words = true) }
+            ) {
+                if (arranging.edit.on) {
+                    if (!beside) FootChip(stringResource(R.string.row_editing))
+                    RowEditKeys(arranging.edit, pad = true)
+                } else {
+                    RowWays(ui, rowName(ui, index), onPage, onApps, appsOpen, appTabs, pad = true, words = true)
+                    if (!appsOpen && ui.games.isNotEmpty()) RowEditKey(arranging.edit, pad = true, word = true)
+                }
+            }
             Spacer(Modifier.height(10.dp))
             ShelfHints(
                 Modifier.fillMaxWidth(), onYHint = { yHint = it }, onAppsYHint = { appsYHint = it },
-                games = { swap.gamesShown() * (1f - paging.value) }, apps = swap.appsShown,
+                games = { swap.gamesShown() * (1f - paging.value) * (1f - arranged.value) }, apps = swap.appsShown,
                 onApp = swap.row.getOrNull(swap.index)?.app != null,
             )
         }
@@ -1889,6 +1985,7 @@ private fun PanelCarousel(
             epoch = rememberRounds(pageOpen && !overlay),
             modifier = if (out) Modifier.layerBackdrop(sheet) else Modifier,
         )
+        RowSide(arranging.edit, ui, PaddingValues(top = eu.emufii.app.ui.sky.PANEL_STATUS_CLEAR, bottom = 6.dp), gutter = PANEL_GUTTER, panel = true)
 
         ThemeArtBackdrop(ArtScreen.Panel, ArtSurface.Foreground, Modifier.matchParentSize())
         if (overlay || veiled || launchShade) Box(
@@ -1931,8 +2028,6 @@ private fun PanelCarousel(
                 content = appCard
             )
         }
-        // The order is changed down here: the banner that says how to set the game down is here too.
-        MovePill(moving, Modifier.align(Alignment.TopCenter).padding(top = 12.dp).zIndex(4f))
         if (zoomActive) Box(Modifier.matchParentSize().zIndex(5f)) { zoom() }
     }
 }
@@ -2014,30 +2109,6 @@ private fun HintAboveVeil(at: Rect?, clock: PopupClock, key: String, label: Stri
         // The veil is dark in both themes.
         if (LocalEmufiiDarkTheme.current) eu.emufii.app.ui.screens.library.PanelHint(key, label)
         else eu.emufii.app.ui.screens.library.PanelHint(key, label, ink = Color.White, floor = eu.emufii.app.ui.screens.library.PopupTokens.veilInk)
-    }
-}
-
-/** While a game is carried along the manual order: its name and how to set it down. */
-@Composable
-private fun MovePill(rom: Rom?, modifier: Modifier) {
-    val held = remember { arrayOfNulls<Rom>(1) }
-    if (rom != null) held[0] = rom
-    androidx.compose.animation.AnimatedVisibility(
-        visible = rom != null,
-        enter = androidx.compose.animation.fadeIn(tween(OVERLAY_IN_MS)) + androidx.compose.animation.slideInVertically(tween(OVERLAY_IN_MS)) { -it / 2 },
-        exit = androidx.compose.animation.fadeOut(tween(OVERLAY_OUT_MS)) + androidx.compose.animation.slideOutVertically(tween(OVERLAY_OUT_MS)) { -it / 2 },
-        modifier = modifier
-    ) {
-        Text(
-            stringResource(R.string.library_moving, held[0]?.displayName.orEmpty()),
-            fontSize = 13.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            modifier = Modifier
-                .labelPlate(PillShape)
-                .padding(horizontal = 18.dp, vertical = 9.dp)
-        )
     }
 }
 
@@ -2206,6 +2277,7 @@ private const val INSPECT_IDLE_MS = 5_000L
 private val STRIP = 40.dp
 private val CAPTION = 46.dp
 private val PANEL_CAPTION = 62.dp
+private val PANEL_GUTTER = 12.dp
 /** The row's ways and the pad's keys, at the panel's foot. */
 private val PANEL_KEYS = 92.dp
 

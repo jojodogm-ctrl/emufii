@@ -110,6 +110,7 @@ import eu.emufii.app.ui.wallpaper.rememberArtBank
 import eu.emufii.app.ui.wallpaper.rememberArtFrame
 import eu.emufii.app.artwork.ArtworkStore
 import eu.emufii.app.library.GameFolder
+import eu.emufii.app.library.LastPlayed
 import eu.emufii.app.library.PlayLog
 import eu.emufii.app.library.Rom
 import eu.emufii.app.settings.EmufiiOnline
@@ -555,8 +556,9 @@ private fun PageBlockFace(
             }
             is PageBlock.Shelf -> {
                 val held = ui.rows[block.source].orEmpty()
-                val games = remember(held, block.recent) {
-                    if (block.recent) homeRow(held, held.size, PlayLog::lastAt) else held
+                val hand by LastPlayed.hand.collectAsStateWithLifecycle()
+                val games = remember(held, block.recent, hand) {
+                    if (block.recent) startingOn(hand.sorted(held, Rom::preferenceKey, PlayLog::lastAt), held, Rom::libraryKey) else held
                 }
                 GameRow(games, block, actions) { under = it?.displayName }
             }
@@ -763,10 +765,14 @@ private fun BlockPlate(block: PageBlock, spot: PageSpot, title: @Composable () -
 }
 
 @Composable
-private fun Modifier.blockGlass(stops: PageStops, moved: () -> Float): Modifier {
+private fun Modifier.blockGlass(stops: PageStops, moved: () -> Float): Modifier = blockGlass(stops.soft, moved)
+
+/** Over a picture [soft] already, nothing is blurred twice; [moved] is what carries the plate over it. */
+@Composable
+internal fun Modifier.blockGlass(soft: Boolean, moved: () -> Float): Modifier {
     val frost = frost(SurfaceNames.CARD, FrostKind.Block) ?: return glass(BlockShape, BLOCK_LIFT, kind = FrostKind.Block)
     return liftShadow(BlockShape, BLOCK_LIFT, LocalEmufiiDarkTheme.current)
-        .frostFace(if (stops.soft) frost.still() else frost, BlockShape, moved = moved)
+        .frostFace(if (soft) frost.still() else frost, BlockShape, moved = moved)
 }
 
 /**

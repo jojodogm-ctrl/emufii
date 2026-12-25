@@ -128,46 +128,28 @@ class PilesTest {
         assertNull(LibraryTab.All.pile)
     }
 
-    @Test fun theGamesPlayedLastComeMostRecentFirst() {
-        val played = mapOf("old" to 10L, "new" to 30L, "mid" to 20L, "never" to 0L, "tie" to 20L)
-        val games = listOf("never", "old", "mid", "tie", "new")
-        assertEquals(listOf("new", "mid", "tie"), lastPlayed(games, 3) { played.getValue(it) })
-        assertEquals(listOf("new", "mid", "tie", "old"), lastPlayed(games, 12) { played.getValue(it) })
-        assertEquals(emptyList<String>(), lastPlayed(games, 0) { played.getValue(it) })
-        assertEquals(emptyList<String>(), lastPlayed(listOf("never"), 4) { 0L })
+    private fun opening(opened: String, slots: Int, vararg placed: String) =
+        openingRow(opened.split(' ').filter { it.isNotEmpty() }, slots, { it.first() != '+' }) { it in placed }.joinToString(" ")
+
+    @Test fun theHomeRowOpensOnTheGamesOpenedLastAndTheAppsAmongThem() {
+        assertEquals("d e", opening("d e b", 2))
+        assertEquals("d e b", opening("d e b", 8))
+        assertEquals("+chat d +web e", opening("+chat d +web e b", 2))
+        assertEquals("", opening("d e b", 0))
+        assertEquals("", opening("", 4))
     }
 
-    @Test fun theHomeRowOpensOnTheGamesPlayedLastThenKeepsItsOrder() {
-        val played = mapOf("a" to 0L, "b" to 30L, "c" to 0L, "d" to 50L, "e" to 40L)
-        val games = listOf("a", "b", "c", "d", "e")
-        assertEquals(listOf("d", "e", "a", "b", "c"), homeRow(games, 2) { played.getValue(it) })
-        assertEquals(listOf("d", "e", "b", "a", "c"), homeRow(games, 8) { played.getValue(it) })
-        assertEquals(games, homeRow(games, 0) { played.getValue(it) })
-        assertEquals(games, homeRow(games, 4) { 0L })
+    @Test fun anAppAfterTheLastOfThoseGamesLeavesTheRowUnlessItWasPutThere() {
+        assertEquals("a", opening("a +web b", 1))
+        assertEquals("a", opening("a +web", 4))
+        assertEquals("a +web", opening("a +web", 4, "+web"))
+        assertEquals("a +chat +web", opening("a +chat +web b", 1, "+web"))
+        assertEquals("", opening("+web +chat", 4))
     }
 
-    @Test fun twoEntriesThatLookAlikeBothStayInTheHomeRow() {
-        assertEquals(listOf("x", "x", "y"), homeRow(listOf("x", "x", "y"), 1) { 5L })
-        assertEquals(listOf("y", "x", "x"), homeRow(listOf("x", "x", "y"), 1) { if (it == "y") 9L else 5L })
-    }
-
-    @Test fun anAppStandsAtItsTimeAmongTheGamesPlayedLast() {
-        val at = mapOf("a" to 50L, "b" to 40L, "c" to 30L, "never" to 0L, "web" to 45L, "chat" to 60L, "older" to 10L, "same" to 40L)
-        val row = listOf("a", "b", "c", "never")
-        fun with(opening: Int, vararg apps: String) = amongLastPlayed(row, opening, apps.toList()) { at.getValue(it) }
-        assertEquals(listOf("a", "web", "b", "c", "never"), with(3, "web"))
-        assertEquals(listOf("chat", "a", "web", "b", "c", "never"), with(3, "web", "chat"))
-        assertEquals(listOf("a", "b", "same", "c", "never"), with(3, "same"))
-        assertEquals(row, with(3, "older"))
-        assertEquals(row, with(1, "web"))
-        assertEquals(row, with(0, "web", "chat"))
-        assertEquals(row, with(3))
-    }
-
-    @Test fun theGamesKeepTheirOrderAroundTheApps() {
-        val at = mapOf("x" to 5L, "y" to 5L, "z" to 0L, "app" to 9L)
-        assertEquals(listOf("app", "x", "y", "z"), amongLastPlayed(listOf("x", "y", "z"), 2, listOf("app")) { at.getValue(it) })
-        assertEquals(emptyList<String>(), amongLastPlayed(emptyList(), 0, listOf("app")) { at.getValue(it) })
+    @Test fun theOthersFollowInTheOrderTheyHad() {
+        assertEquals(listOf("d", "b", "a", "c"), startingOn(listOf("d", "b"), listOf("a", "b", "c", "d")) { it })
+        assertEquals(listOf("a", "b"), startingOn(emptyList(), listOf("a", "b")) { it })
     }
 
     @Test fun theWayBackLandsOnThePileLeft() {
