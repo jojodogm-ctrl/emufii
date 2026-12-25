@@ -74,7 +74,10 @@ android {
         if (testEnvironment) externalNativeBuild.cmake.arguments += "-DEMUFII_BROKER_TEST_TRACE=ON"
     }
     buildTypes {
-        create("preview") { initWith(getByName("release")) }
+        create("preview") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+        }
         configureEach {
             val preview = name == "preview"
             val test = testEnvironment || preview
