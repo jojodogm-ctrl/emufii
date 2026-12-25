@@ -1266,8 +1266,9 @@ internal class ShelfStage(private val context: Context, val animated: Boolean) {
     }
 
     private fun place(slot: Slot, item: ShelfItem, dt: Float): Boolean {
+        val placed = !slot.lastX.isNaN()
         // A case growing in place moves no centre: its size and foot count as a move too, or it is never redrawn.
-        val shifted = slot.lastX.isNaN() || abs(item.centerX - slot.lastX) > 0.01f ||
+        val shifted = !placed || abs(item.centerX - slot.lastX) > 0.01f ||
             item.size != slot.lastSize || item.bottom != slot.lastBottom
         slot.lastX = item.centerX
         slot.lastSize = item.size
@@ -1293,7 +1294,7 @@ internal class ShelfStage(private val context: Context, val animated: Boolean) {
             dt, item.selected, animated, if (steering) RightStick.x else 0f, if (steering) RightStick.y else 0f,
         )
 
-        if (!animated) {
+        if (!animated || !placed && !lifting) {
             slot.grow = growTarget; slot.roll = 0f; slot.yaw = yawTarget
             slot.growVelocity = 0f; slot.rollVelocity = 0f; slot.yawVelocity = 0f
         } else {
