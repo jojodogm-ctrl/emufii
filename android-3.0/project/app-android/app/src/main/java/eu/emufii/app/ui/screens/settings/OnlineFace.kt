@@ -174,6 +174,13 @@ private fun OnlineLines(host: SettingsHost) {
     val pspShown = Console.PSP !in hiddenConsoles
     val ps2Shown = Console.PS2 !in hiddenConsoles
     if (pspShown || ps2Shown) Caption(stringResource(R.string.settings_sec_emulators))
+    RoomEmulatorSetupRows(host, pspShown, ps2Shown)
+}
+
+@Composable
+internal fun RoomEmulatorSetupRows(host: SettingsHost, pspShown: Boolean, ps2Shown: Boolean) {
+    val ready = stringResource(R.string.settings_pill_ready)
+    val todo = stringResource(R.string.settings_pill_todo)
     val ppsspp = host.ppsspp
     if (pspShown) SettingLine(
         id = "ppsspp",

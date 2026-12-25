@@ -58,6 +58,7 @@ struct LibretroOptions {
   std::string saveDir = ".";
   HashSource hashSource = HashSource::State;
   bool quiet = true;
+  std::map<std::string, std::string> soloOptions;
 };
 
 /** A dynamically loaded libretro core; its globals mean one instance per loaded file. */
@@ -96,6 +97,13 @@ class LibretroCore : public Core, public SaveRam {
   unsigned serializationQuirks() const { return quirks_; }
   std::string effectiveOptions() const;
 
+  struct Variable {
+    std::string label;
+    std::string value;
+    std::vector<std::string> choices;
+  };
+  const std::map<std::string, Variable>& variables() const { return vars_; }
+
   // Callback entry points; public only so the C trampolines can reach them.
   bool env(unsigned cmd, void* data);
   void onVideo(const void* data, unsigned w, unsigned h, size_t pitch);
@@ -118,11 +126,7 @@ class LibretroCore : public Core, public SaveRam {
   double sampleRate_ = 48000.0;
   unsigned pixelFormat_ = 0;
   unsigned quirks_ = 0;
-  struct Var {
-    std::string value;
-    std::vector<std::string> choices;
-  };
-  std::map<std::string, Var> vars_;
+  std::map<std::string, Variable> vars_;
   std::vector<uint8_t> input_[kMaxSeats];
   std::vector<uint8_t> frame_;
   int w_ = 0, h_ = 0, pitch_ = 0;

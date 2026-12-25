@@ -158,12 +158,12 @@ internal fun DsPlayerScene(state: DsRuntimeUiState, controls: DsRuntimeControls)
         }
         val wideDock = maxWidth >= 480.dp && maxWidth >= maxHeight * 1.48f
         val profile = when {
-            controls.touchDisplay -> if (wideDock) "dual-wide" else "dual-compact"
-            portrait -> "single-portrait"
-            else -> "single-landscape"
+            controls.touchDisplay -> if (wideDock) GoldTouchProfile.DualWide else GoldTouchProfile.DualCompact
+            portrait -> GoldTouchProfile.Portrait
+            else -> GoldTouchProfile.Landscape
         }
         val context = LocalContext.current
-        val layout = remember(context, profile) { DsTouchLayoutStore(context, profile) }
+        val layout = remember(context, profile) { profile.layout(context) }
         var page by rememberSaveable { mutableStateOf(DockPage.Home) }
         var tryingLayout by rememberSaveable { mutableStateOf(false) }
         val editing = ownsTouch && state.menuOpen && page == DockPage.Placement

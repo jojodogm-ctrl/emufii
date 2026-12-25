@@ -92,13 +92,7 @@ internal fun HandheldPlayer(
         if (width <= 0.dp || height <= extra) return@BoxWithConstraints
         val portrait = height > width
         val layout = remember(context, console, portrait) {
-            val name = when {
-                console == Console.DS -> "silver"
-                console.usesGameLink -> "link-${console.name.lowercase()}"
-                else -> "retro-${console.name.lowercase()}"
-            }
-            val orientation = if (portrait) "portrait" else "landscape"
-            DsTouchLayoutStore(context, "$name-$orientation", DsTouchLayout(scale = 115, opacity = 80), console)
+            handheldTouchLayout(context, console, portrait)
         }
         var editing by remember(layout) { mutableStateOf(false) }
         val editor = if (editing) remember { DsPlacementEditor() } else null

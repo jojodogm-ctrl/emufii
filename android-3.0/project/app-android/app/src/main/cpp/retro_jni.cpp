@@ -362,7 +362,7 @@ extern "C" {
 JNIEXPORT jlong JNICALL Java_eu_emufii_app_retro_RetroEngine_nativeOpen(
     JNIEnv* env, jclass, jstring corePath, jstring system, jstring romPath, jstring systemDir,
     jstring saveDir, jobjectArray options, jint seats, jlong checksum, jobject initialSurface, jbyteArray gbaBios,
-    jobjectArray error) {
+    jobjectArray soloOptions, jobjectArray error) {
   auto r = std::make_unique<Retro>();
   std::string sys = str(env, system), err;
   auto refuse = [&](const std::string& why) {
@@ -370,12 +370,17 @@ JNIEXPORT jlong JNICALL Java_eu_emufii_app_retro_RetroEngine_nativeOpen(
     return jlong(0);
   };
   if (gbaBios && (sys != "gba" || env->GetArrayLength(gbaBios) != 16384)) return refuse("invalid GBA BIOS");
-  std::map<std::string, std::string> overrides;
-  for (jsize i = 0, n = options ? env->GetArrayLength(options) : 0; i < n; i++) {
-    auto kv = str(env, static_cast<jstring>(env->GetObjectArrayElement(options, i)));
-    auto eq = kv.find('=');
-    if (eq != std::string::npos) overrides[kv.substr(0, eq)] = kv.substr(eq + 1);
-  }
+  auto readOptions = [&](jobjectArray entries) {
+    std::map<std::string, std::string> result;
+    for (jsize i = 0, n = entries ? env->GetArrayLength(entries) : 0; i < n; i++) {
+      auto entry = static_cast<jstring>(env->GetObjectArrayElement(entries, i));
+      auto kv = str(env, entry);
+      env->DeleteLocalRef(entry);
+      auto eq = kv.find('=');
+      if (eq != std::string::npos) result[kv.substr(0, eq)] = kv.substr(eq + 1);
+    }
+    return result;
+  };
 
   if (sys == "gc" || sys == "wii") {
 #if EMUFII_DOLPHIN
@@ -413,6 +418,7 @@ JNIEXPORT jlong JNICALL Java_eu_emufii_app_retro_RetroEngine_nativeOpen(
     cfg.optionsPath = cfgPath;
     cfg.seats = seats;
     cfg.supportsEarlyDeinit = true;
+    if (sys == "n64") cfg.overrides = readOptions(soloOptions);
     if (sys == "n64-jingle") {
       cfg.overrides["mupen64plus-rsp-plugin"] = "parallel";
       for (const char* filter : {"vi-aa", "vi-bilinear", "divot-filter", "gamma-dither", "dither-filter"})
@@ -461,7 +467,8 @@ JNIEXPORT jlong JNICALL Java_eu_emufii_app_retro_RetroEngine_nativeOpen(
     r->classic = r->gameLink || sys == "nes" || sys == "snes" || sys == "sms" || sys == "md";
     opt.systemDir = str(env, systemDir);
     opt.saveDir = str(env, saveDir);
-    opt.options = overrides;
+    opt.options = readOptions(options);
+    if (!r->gameLink) opt.soloOptions = readOptions(soloOptions);
     if (sys == "nes" && seats > 2) {
       opt.portDevices[2] = lockstep::kRetroGamepad;
       opt.portDevices[3] = lockstep::kRetroGamepad;
@@ -490,6 +497,36 @@ JNIEXPORT jlong JNICALL Java_eu_emufii_app_retro_RetroEngine_nativeOpen(
        id.coreVersion.c_str(), id.romCrc, (unsigned long long)id.optionsHash,
        (unsigned long long)id.state0Hash, r->fps, r->rate);
   return reinterpret_cast<jlong>(r.release());
+}
+
+JNIEXPORT jobjectArray JNICALL Java_eu_emufii_app_retro_RetroEngine_nativeCoreOptions(
+    JNIEnv* env, jclass, jlong h) {
+  std::vector<std::string> entries;
+  const auto* r = self(h);
+  if (r->retro) {
+    for (const auto& [key, option] : r->retro->variables()) {
+      if (option.choices.size() < 2) continue;
+      entries.push_back(key);
+      entries.push_back(option.label);
+      std::string values;
+      for (const auto& choice : option.choices) {
+        if (!values.empty()) values += '|';
+        values += choice;
+      }
+      entries.push_back(std::move(values));
+    }
+  }
+  auto type = env->FindClass("java/lang/String");
+  if (!type) return nullptr;
+  auto result = env->NewObjectArray(static_cast<jsize>(entries.size()), type, nullptr);
+  if (!result) return nullptr;
+  for (jsize i = 0; i < static_cast<jsize>(entries.size()); i++) {
+    auto entry = env->NewStringUTF(entries[i].c_str());
+    if (!entry) return nullptr;
+    env->SetObjectArrayElement(result, i, entry);
+    env->DeleteLocalRef(entry);
+  }
+  return result;
 }
 
 /**

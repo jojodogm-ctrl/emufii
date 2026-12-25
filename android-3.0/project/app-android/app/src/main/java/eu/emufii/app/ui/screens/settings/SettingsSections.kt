@@ -118,6 +118,7 @@ internal fun ColumnScope.SettingsFaceContent(face: SettingsFace, host: SettingsH
         SettingsFace.Library -> LibraryFace(host, back)
         SettingsFace.Consoles -> ConsolesFace(host, back)
         SettingsFace.ConsoleDetail -> ConsoleDetail(host, back)
+        SettingsFace.ConsolePlayer -> ConsolePlayerFace(host, back)
         SettingsFace.SoloEmulator, SettingsFace.MultiEmulator -> EmulatorFace(host, face, back)
         SettingsFace.Appearance -> AppearanceFace(host, back)
         SettingsFace.Artwork -> ArtworkFace(host, back)
@@ -1584,7 +1585,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTick(color: and
 }
 
 @Composable
-private fun <T> enumCycle(entries: List<T>, current: T, label: @Composable (T) -> String, set: (T) -> Unit): CardCycle {
+internal fun <T> enumCycle(entries: List<T>, current: T, label: @Composable (T) -> String, set: (T) -> Unit): CardCycle {
     val at = entries.indexOf(current).coerceAtLeast(0)
     return CardCycle(label(current), at, entries.size.takeIf { it <= MAX_DOTS } ?: 0, entries.map { label(it) }) { step ->
         Sfx.click()

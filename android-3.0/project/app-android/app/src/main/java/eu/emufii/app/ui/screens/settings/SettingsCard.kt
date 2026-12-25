@@ -82,6 +82,7 @@ internal enum class SettingsFace(val parent: SettingsFace?, val lazy: Boolean = 
     Library(Home),
     Consoles(Home),
     ConsoleDetail(Consoles),
+    ConsolePlayer(ConsoleDetail),
     SoloEmulator(ConsoleDetail),
     MultiEmulator(ConsoleDetail),
     Appearance(Home),

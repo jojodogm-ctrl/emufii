@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="console_player_settings">Emulator settings</string>
+    <string name="console_player_external">External emulators</string>
+    <string name="console_player_open">Open %1$s</string>
+    <string name="console_player_external_body">Change this emulator\'s settings in its own app.</string>
+    <string name="console_player_open_failed">Could not open %1$s.</string>
+    <string name="console_core_solo">Core settings for solo play</string>
+    <string name="console_core_solo_body">Changes apply the next time you start a game with the built-in emulator in solo mode.</string>
+    <string name="console_core_first_game">Start a solo game with the built-in emulator to load its options.</string>
+    <string name="console_core_none">This core has no adjustable options here.</string>
+    <string name="console_core_default">Default</string>
+    <string name="console_core_reset">Reset core settings</string>
+    <string name="console_core_resolution">Internal resolution</string>
+    <string name="console_core_antialias">Video anti-aliasing</string>
+    <string name="console_core_bilinear">Bilinear filter</string>
+    <string name="console_core_divot">Divot filter</string>
+    <string name="console_core_gamma">Gamma dithering</string>
+    <string name="console_core_dither">Dither filter</string>
+    <string name="console_touch_title">Built-in touch controls</string>
+    <string name="console_touch_profile">Control layout</string>
+    <string name="console_touch_portrait">Portrait</string>
+    <string name="console_touch_landscape">Landscape</string>
+    <string name="console_touch_silver_portrait">Standard wireless · portrait</string>
+    <string name="console_touch_silver_landscape">Standard wireless · landscape</string>
+    <string name="console_touch_gold_portrait">Leap · portrait</string>
+    <string name="console_touch_gold_landscape">Leap · landscape</string>
+    <string name="console_touch_gold_dual_compact">Leap · compact dual screen</string>
+    <string name="console_touch_gold_dual_wide">Leap · wide dual screen</string>
+    <string name="console_touch_raised">Raise controls</string>
+    <string name="console_touch_mirrored">Swap left and right controls</string>
+    <string name="console_touch_reset">Reset touch controls</string>
+</resources>

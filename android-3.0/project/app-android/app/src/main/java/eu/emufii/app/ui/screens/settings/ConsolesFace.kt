@@ -179,6 +179,12 @@ internal fun ConsoleDetail(host: SettingsHost, back: () -> Unit) {
         ModeLine(host, choices, multiplayer = false)
         if (console.backend != Backend.NONE) ModeLine(host, choices, multiplayer = true)
     }
+    SettingLine(
+        id = "player-settings",
+        label = stringResource(R.string.console_player_settings),
+        glyph = SettingGlyph.Sliders,
+        opens = SettingsFace.ConsolePlayer,
+    )
     if (console in ConsoleSetup.consoles) {
         var setup by remember { mutableStateOf(false) }
         val summary = remember(setup, console) {

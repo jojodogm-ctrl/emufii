@@ -198,6 +198,25 @@ internal class DsTouchLayoutStore(
     }
 }
 
+internal enum class GoldTouchProfile(private val key: String) {
+    Portrait("single-portrait"),
+    Landscape("single-landscape"),
+    DualCompact("dual-compact"),
+    DualWide("dual-wide");
+
+    fun layout(context: Context) = DsTouchLayoutStore(context, key)
+}
+
+internal fun handheldTouchLayout(context: Context, console: Console, portrait: Boolean): DsTouchLayoutStore {
+    val name = when {
+        console == Console.DS -> "silver"
+        console.usesGameLink -> "link-${console.name.lowercase()}"
+        else -> "retro-${console.name.lowercase()}"
+    }
+    val orientation = if (portrait) "portrait" else "landscape"
+    return DsTouchLayoutStore(context, "$name-$orientation", DsTouchLayout(scale = 115, opacity = 80), console)
+}
+
 @Composable
 internal fun DsStylus(modifier: Modifier, stylus: (Int, Int, Boolean) -> Unit) {
     Box(modifier.testTag("ds-player-stylus").pointerInput(stylus) {

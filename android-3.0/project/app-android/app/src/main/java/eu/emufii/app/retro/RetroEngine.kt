@@ -47,6 +47,8 @@ class RetroEngine private constructor(private var handle: Long) {
 
     fun setPad(bits: Int) = nativeSetPad(handle, bits)
 
+    internal fun coreOptions() = nativeCoreOptions(handle)
+
     /** Run the core without starting a player session, in the isolated library preview worker. */
     internal fun captureBootJingle(startMask: Int = 1 shl 3): ByteArray? = nativeCaptureBootJingle(handle, startMask)
 
@@ -124,19 +126,22 @@ class RetroEngine private constructor(private var handle: Long) {
         internal fun open(
             corePath: String, inputMap: String, romPath: String, systemDir: String, saveDir: String,
             options: List<String>, seats: Int, checksum: Long = 0, surface: Surface? = null,
-            gbaBios: ByteArray? = null,
+            gbaBios: ByteArray? = null, soloOptions: List<String> = emptyList(),
         ): Result<RetroEngine> {
             val error = arrayOfNulls<String>(1)
             val h = nativeOpen(corePath, inputMap, romPath, systemDir, saveDir, options.toTypedArray(),
-                seats, checksum, surface, gbaBios, error)
+                seats, checksum, surface, gbaBios, soloOptions.toTypedArray(), error)
             return if (h != 0L) Result.success(RetroEngine(h))
             else Result.failure(IllegalStateException(error[0] ?: "core refused"))
         }
 
         @JvmStatic private external fun nativeOpen(
             corePath: String, system: String, romPath: String, systemDir: String, saveDir: String,
-            options: Array<String>, seats: Int, checksum: Long, surface: Surface?, gbaBios: ByteArray?, error: Array<String?>,
+            options: Array<String>, seats: Int, checksum: Long, surface: Surface?, gbaBios: ByteArray?,
+            soloOptions: Array<String>, error: Array<String?>,
         ): Long
+
+        @JvmStatic private external fun nativeCoreOptions(handle: Long): Array<String>
 
         @JvmStatic private external fun nativeViewport(handle: Long, rectangle: IntArray)
 

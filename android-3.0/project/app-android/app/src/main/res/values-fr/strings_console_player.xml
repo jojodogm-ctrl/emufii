@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="console_player_settings">Réglages de l\'émulateur</string>
+    <string name="console_player_external">Émulateurs externes</string>
+    <string name="console_player_open">Ouvrir %1$s</string>
+    <string name="console_player_external_body">Les réglages de cet émulateur se font dans son application.</string>
+    <string name="console_player_open_failed">Impossible d\'ouvrir %1$s.</string>
+    <string name="console_core_solo">Options du cœur en solo</string>
+    <string name="console_core_solo_body">Les changements s\'appliquent au prochain lancement d\'un jeu en solo avec l\'émulateur intégré.</string>
+    <string name="console_core_first_game">Lance un jeu en solo avec l\'émulateur intégré pour charger ses options.</string>
+    <string name="console_core_none">Ce cœur ne propose aucun réglage ici.</string>
+    <string name="console_core_default">Par défaut</string>
+    <string name="console_core_reset">Réinitialiser les options du cœur</string>
+    <string name="console_core_resolution">Résolution interne</string>
+    <string name="console_core_antialias">Anticrénelage vidéo</string>
+    <string name="console_core_bilinear">Filtre bilinéaire</string>
+    <string name="console_core_divot">Filtre Divot</string>
+    <string name="console_core_gamma">Tramage gamma</string>
+    <string name="console_core_dither">Filtre de tramage</string>
+    <string name="console_touch_title">Commandes tactiles intégrées</string>
+    <string name="console_touch_profile">Disposition des commandes</string>
+    <string name="console_touch_portrait">Portrait</string>
+    <string name="console_touch_landscape">Paysage</string>
+    <string name="console_touch_silver_portrait">Sans-fil standard · portrait</string>
+    <string name="console_touch_silver_landscape">Sans-fil standard · paysage</string>
+    <string name="console_touch_gold_portrait">Leap · portrait</string>
+    <string name="console_touch_gold_landscape">Leap · paysage</string>
+    <string name="console_touch_gold_dual_compact">Leap · double écran compact</string>
+    <string name="console_touch_gold_dual_wide">Leap · double écran large</string>
+    <string name="console_touch_raised">Remonter les commandes</string>
+    <string name="console_touch_mirrored">Inverser les commandes gauche et droite</string>
+    <string name="console_touch_reset">Réinitialiser les commandes tactiles</string>
+</resources>

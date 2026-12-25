@@ -366,10 +366,17 @@ class RetroActivity : ComponentActivity() {
             LinkMode.SINGLE -> listOf("emufii_link_mode=single")
             else -> emptyList()
         }
+        val preferences = system.takeIf { mode == MODE_SOLO && it.hasCoreSettings }
+            ?.let { RetroCoreSettings(this, it) }
         val opened = RetroEngine.open(File(applicationInfo.nativeLibraryDir, system.coreLibrary).path,
             system.inputMap, rom.path, (systemDir ?: dir).path, dir.path,
-            options, count, crc.value, initialSurface, gbaBios).getOrElse { rom.delete(); throw it }
+            options, count, crc.value, initialSurface, gbaBios, preferences?.overrides().orEmpty())
+            .getOrElse { rom.delete(); throw it }
         if (!link || !rom.delete()) opened.releaseRomOnClose(rom)
+        if (preferences != null && system != RetroSystem.N64) {
+            runCatching { preferences.storeCatalog(opened.coreOptions()) }
+                .onFailure { Log.w(TAG, "Core settings could not be saved", it) }
+        }
         val failure = opened.start(
             RetroEngine.Start(
                 sessionId = code?.let(RetroSystem::sessionId) ?: 0,

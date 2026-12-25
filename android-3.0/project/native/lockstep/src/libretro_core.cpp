@@ -7,12 +7,14 @@
 #include <dlfcn.h>
 #endif
 
+#include <algorithm>
 #include <atomic>
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
 #include <fstream>
 #include <iterator>
+#include <utility>
 
 #include "libretro_abi.h"
 #include "lockstep/util.h"
@@ -448,7 +450,8 @@ bool LibretroCore::env(unsigned cmd, void* data) {
         std::string spec = v->value ? v->value : "";
         auto semi = spec.find("; ");
         std::string list = semi == std::string::npos ? spec : spec.substr(semi + 2);
-        Var var;
+        Variable var;
+        var.label = semi == std::string::npos ? v->key : spec.substr(0, semi);
         size_t start = 0;
         while (start <= list.size()) {
           auto bar = list.find('|', start);
@@ -458,7 +461,11 @@ bool LibretroCore::env(unsigned cmd, void* data) {
         }
         auto ov = opt_.options.find(v->key);
         var.value = ov != opt_.options.end() ? ov->second : (var.choices.empty() ? "" : var.choices[0]);
-        vars_[v->key] = var;
+        auto solo = opt_.soloOptions.find(v->key);
+        if (solo != opt_.soloOptions.end() &&
+            std::find(var.choices.begin(), var.choices.end(), solo->second) != var.choices.end())
+          var.value = solo->second;
+        vars_[v->key] = std::move(var);
       }
       return true;
     }
