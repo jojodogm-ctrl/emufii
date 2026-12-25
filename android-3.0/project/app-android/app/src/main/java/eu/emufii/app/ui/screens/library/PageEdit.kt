@@ -44,17 +44,19 @@ import eu.emufii.app.ui.theme.accentUi
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
-internal enum class BlockKind { Shelf, Folder, Game, App, Shortcuts }
+internal enum class BlockKind { Shelf, Folder, Game, App, Picture, Shortcuts }
 
 internal val PageBlock.kind: BlockKind get() = when (this) {
     is PageBlock.Piles -> BlockKind.Folder
     is PageBlock.Shelf -> BlockKind.Shelf
     is PageBlock.Game -> BlockKind.Game
     is PageBlock.App, is PageBlock.Apps -> BlockKind.App
+    is PageBlock.Picture -> BlockKind.Picture
     is PageBlock.Shortcuts -> BlockKind.Shortcuts
 }
 
-internal val PageBlock.alone: Boolean get() = this is PageBlock.Game || this is PageBlock.App || this is PageBlock.Piles && piles.size == 1
+internal val PageBlock.alone: Boolean
+    get() = this is PageBlock.Game || this is PageBlock.App || this is PageBlock.Picture || this is PageBlock.Piles && piles.size == 1
 
 internal sealed interface PagePanel {
     data object Look : PagePanel
@@ -62,6 +64,8 @@ internal sealed interface PagePanel {
     data object Kinds : PagePanel
 
     data class Shows(val kind: BlockKind, val fresh: Boolean) : PagePanel
+
+    data object Starts : PagePanel
 
     data class Pile(val pile: PileId) : PagePanel
 
@@ -106,6 +110,9 @@ internal class PageEdit(private val store: (HomePage) -> Unit) {
     class Naming(val folder: GameFolder?, val then: (GameFolder) -> Unit)
 
     var naming by mutableStateOf<Naming?>(null)
+
+    /** Asked for a picture from the device, which it is given kept in the bank: the panel's window can open no picker. */
+    var picking by mutableStateOf<((String) -> Unit)?>(null)
 
     fun name(folder: GameFolder?, then: (GameFolder) -> Unit = {}) {
         naming = Naming(folder, then)
@@ -260,7 +267,7 @@ internal class PageEdit(private val store: (HomePage) -> Unit) {
  * a thing alone is spaced from nothing.
  */
 @Composable
-internal fun LookLines(block: PageBlock, name: String, shows: String, kind: String, edit: PageEdit, live: Boolean) {
+internal fun LookLines(block: PageBlock, name: String, shows: String, starts: String?, kind: String, edit: PageEdit, live: Boolean) {
     val look = block.look
     fun put(next: PageBlock) {
         if (next == block) return
@@ -279,16 +286,8 @@ internal fun LookLines(block: PageBlock, name: String, shows: String, kind: Stri
     }
     Column(Modifier.fadingScroll().padding(horizontal = 9.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         PanelTitle(name, stringResource(R.string.page_look_of, kind), Modifier.padding(start = 9.dp, end = 9.dp, bottom = 5.dp))
-        LookField(live, onTurn = null, onActivate = { edit.open(PagePanel.Shows(block.kind, fresh = false)) }, preferred = true) {
-            LookLabel(stringResource(R.string.page_shows))
-            Row(
-                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), RoundedCornerShape(8.dp)).padding(horizontal = 9.dp, vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(shows, Modifier.weight(1f), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("›", fontSize = 13.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
+        LookPick(stringResource(R.string.page_shows), shows, live, preferred = true) { edit.open(PagePanel.Shows(block.kind, fresh = false)) }
+        if (starts != null) LookPick(stringResource(R.string.page_starts), starts, live) { edit.open(PagePanel.Starts) }
         LookSlider(
             stringResource(R.string.page_tool_width), stringResource(R.string.page_look_width, block.span, HomePage.COLUMNS),
             (block.span - 1) / (HomePage.COLUMNS - 1f), 0f, live,
@@ -324,6 +323,19 @@ internal fun LookLines(block: PageBlock, name: String, shows: String, kind: Stri
         }
     }
 }
+
+@Composable
+private fun LookPick(label: String, value: String, live: Boolean, preferred: Boolean = false, onOpen: () -> Unit) =
+    LookField(live, onTurn = null, onActivate = onOpen, preferred = preferred) {
+        LookLabel(label)
+        Row(
+            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), RoundedCornerShape(8.dp)).padding(horizontal = 9.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(value, Modifier.weight(1f), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("›", fontSize = 13.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 
 @Composable
 private fun LookSwitch(label: String, on: Boolean, live: Boolean, onPick: (Boolean) -> Unit) {

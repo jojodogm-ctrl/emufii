@@ -3,6 +3,8 @@ package eu.emufii.app.theme
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.media.ExifInterface
 import android.net.Uri
 import android.provider.OpenableColumns
 import eu.emufii.app.R
@@ -109,7 +111,10 @@ internal class ThemeArtStore private constructor(private val context: Context) {
             val resolver = context.contentResolver
             val label = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
                 ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
-                ?.substringBeforeLast('.')?.take(100)?.takeIf(String::isNotBlank) ?: return@artworkResult null
+                ?.substringBeforeLast('.')?.take(100)?.takeIf(String::isNotBlank)
+                // Android's own picker names a photo by its number.
+                ?.let { name -> if (name.all(Char::isDigit)) context.getString(R.string.page_kind_picture) else name }
+                ?: return@artworkResult null
             dir.mkdirs()
             val staging = File.createTempFile("import-", ".part", dir)
             try {
@@ -121,7 +126,7 @@ internal class ThemeArtStore private constructor(private val context: Context) {
                             val count = source.read(buffer)
                             if (count < 0) break
                             total += count
-                            if (total > if (model) WorkshopModel.MAX_BYTES else MAX_BYTES) return@artworkResult null
+                            if (total > if (model) WorkshopModel.MAX_BYTES else MAX_PHOTO_BYTES) return@artworkResult null
                             out.write(buffer, 0, count)
                         }
                     }
@@ -136,14 +141,17 @@ internal class ThemeArtStore private constructor(private val context: Context) {
                 } else {
                     val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                     BitmapFactory.decodeFile(staging.path, options)
-                    if (options.outWidth !in 1..MAX_SIDE || options.outHeight !in 1..MAX_SIDE) return@artworkResult null
-                    when (options.outMimeType) {
+                    if (options.outWidth < 1 || options.outHeight < 1) return@artworkResult null
+                    val format = when (options.outMimeType) {
                         "image/png" -> "png"
                         "image/jpeg" -> "jpg"
                         "image/webp" -> "webp"
                         "image/gif" -> "gif"
                         else -> return@artworkResult null
                     }
+                    val fits = maxOf(options.outWidth, options.outHeight) <= MAX_SIDE && staging.length() <= MAX_BYTES
+                    if (fits && !(format == "jpg" && turned(staging))) format
+                    else if (format != "gif" && redraw(staging)) "webp" else return@artworkResult null
                 }
                 val id = staging.inputStream().use { input ->
                     val digest = java.security.MessageDigest.getInstance("SHA-256")
@@ -170,6 +178,19 @@ internal class ThemeArtStore private constructor(private val context: Context) {
                 staging.delete()
             }
         }.getOrNull()
+    }
+
+    /** A phone writes its photos as the sensor saw them, with the way up beside: only some of what draws them reads it. */
+    private fun turned(photo: File): Boolean =
+        ExifInterface(photo.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) > ExifInterface.ORIENTATION_NORMAL
+
+    private fun redraw(photo: File): Boolean {
+        val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(photo)) { decoder, info, _ ->
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            val fit = minOf(1f, MAX_SIDE / maxOf(info.size.width, info.size.height).toFloat())
+            decoder.setTargetSize((info.size.width * fit).toInt().coerceAtLeast(1), (info.size.height * fit).toInt().coerceAtLeast(1))
+        }
+        return try { saveArtworkBitmap(photo, bitmap, 92, replace = true) } finally { bitmap.recycle() }
     }
 
     suspend fun put(layer: ThemeArtLayer): Boolean = putLayers(listOf(layer))
@@ -366,6 +387,7 @@ internal class ThemeArtStore private constructor(private val context: Context) {
         private val IMAGE_FORMATS = setOf("png", "jpg", "webp", "gif", "obj", "wav")
         private const val MAX_SIDE = 2048
         private const val MAX_BYTES = 16 * 1024 * 1024
+        private const val MAX_PHOTO_BYTES = 64 * 1024 * 1024
         @Volatile private var instance: ThemeArtStore? = null
 
         fun backdrop(mix: Map<ThemePart, String>): String =

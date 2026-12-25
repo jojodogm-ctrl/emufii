@@ -123,6 +123,10 @@ object SettingsDeepLink {
         _face.value = SettingsFace.Library
     }
 
+    fun openGameArt() {
+        _face.value = SettingsFace.AssetGamePicker
+    }
+
     internal fun consume() {
         _face.value = null
     }

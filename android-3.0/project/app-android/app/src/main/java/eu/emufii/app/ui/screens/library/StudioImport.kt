@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,6 +22,7 @@ import eu.emufii.app.artwork.ArtworkStore
 import eu.emufii.app.artwork.GameArt
 import eu.emufii.app.artwork.artworkResult
 import eu.emufii.app.artwork.writeArtworkFile
+import eu.emufii.app.theme.ThemeArtStore
 import eu.emufii.app.ui.notify.Notices
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -60,6 +62,30 @@ internal fun rememberStudioImport(onImported: (String) -> Unit): StudioImport {
     return StudioImport(busy) {
         if (!busy) runCatching { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
             .onFailure { Notices.error(failed) }
+    }
+}
+
+/** The device's gallery for the page being arranged: the picture picked is kept in the asset bank, then handed to who asked for it. */
+@Composable
+internal fun PagePicker(edit: PageEdit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val failed = stringResource(R.string.studio_import_failed)
+    var asked by remember { mutableStateOf<((String) -> Unit)?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        val hand = asked
+        asked = null
+        if (uri != null && hand != null) scope.launch {
+            val asset = ThemeArtStore.get(context).importImage(uri)
+            if (asset == null) Notices.error(failed) else hand(asset.id)
+        }
+    }
+    val picking = edit.picking
+    LaunchedEffect(picking) {
+        if (picking == null) return@LaunchedEffect
+        edit.picking = null
+        asked = picking
+        runCatching { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }.onFailure { Notices.error(failed) }
     }
 }
 

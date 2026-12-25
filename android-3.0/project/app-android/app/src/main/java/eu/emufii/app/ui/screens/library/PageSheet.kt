@@ -1,6 +1,7 @@
 package eu.emufii.app.ui.screens.library
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -52,6 +53,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -100,8 +102,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.emufii.app.R
 import eu.emufii.app.theme.ArtScreen
 import eu.emufii.app.theme.ArtSurface
+import eu.emufii.app.theme.ThemeArtProject
+import eu.emufii.app.ui.wallpaper.ArtPicture
 import eu.emufii.app.ui.wallpaper.LocalArtScene
 import eu.emufii.app.ui.wallpaper.ThemeArtBackdrop
+import eu.emufii.app.ui.wallpaper.rememberArtBank
+import eu.emufii.app.ui.wallpaper.rememberArtFrame
 import eu.emufii.app.artwork.ArtworkStore
 import eu.emufii.app.library.GameFolder
 import eu.emufii.app.library.PlayLog
@@ -109,6 +115,7 @@ import eu.emufii.app.library.Rom
 import eu.emufii.app.settings.EmufiiOnline
 import eu.emufii.app.ui.FrostKind
 import eu.emufii.app.ui.LocalOnGlass
+import eu.emufii.app.ui.Motion
 import eu.emufii.app.ui.OnGlass
 import eu.emufii.app.ui.components.accented
 import eu.emufii.app.ui.components.fadingScroll
@@ -139,6 +146,7 @@ import eu.emufii.app.ui.theme.accentUi
 import eu.emufii.app.ui.theme.liftShadow
 import eu.emufii.app.ui.theme.themeColor
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.sign
 
 /** What the page's tiles do: a pile opens in the home row, a game plays, an app and one of Emufii's pages open, and a game held or on Y shows its card. */
@@ -150,6 +158,7 @@ internal class PageActions(
     val search: () -> Unit,
     val apps: () -> Unit,
     val tab: (ShellTab) -> Unit,
+    val gameArt: () -> Unit,
     val close: () -> Unit,
     val reset: () -> Unit,
 )
@@ -160,12 +169,16 @@ internal class PageCursor {
         private set
     var pile by mutableStateOf<PileId?>(null)
         private set
+    /** On a picture that starts nothing: A has nothing to say. */
+    var idle by mutableStateOf(false)
+        private set
     private var row: Any? = null
 
-    fun on(row: Any, rom: Rom?, pile: PileId?) {
+    fun on(row: Any, rom: Rom?, pile: PileId?, idle: Boolean) {
         this.row = row
         this.rom = rom
         this.pile = pile
+        this.idle = idle
     }
 
     fun off(row: Any) {
@@ -173,6 +186,7 @@ internal class PageCursor {
         this.row = null
         rom = null
         pile = null
+        idle = false
     }
 }
 
@@ -252,7 +266,8 @@ private fun PageFace(
 ) {
     val apps = rememberPageApps()
     val arranged = edit.page ?: page
-    val slots = remember(arranged, ui.rows, ui.piles, ui.shown, apps, edit.on) { arranged.slots { edit.on || it.holds(ui, apps) } }
+    val bank = rememberArtBank()
+    val slots = remember(arranged, ui.rows, ui.piles, ui.shown, apps, bank, edit.on) { arranged.slots { edit.on || it.holds(ui, apps, bank) } }
     val first = remember(slots, landOn, ui.piles) { landingBlock(slots, landOn, ui.piles) }
     // The block the cursor was last on: where it comes back once a card over the page has closed.
     var held by remember { mutableStateOf<String?>(null) }
@@ -298,7 +313,7 @@ private fun PageFace(
                     val inHand = slots.firstOrNull { it.block.id == edit.at }
                     // On the side the block leaves free, unless what it shows has yet to be a block.
                     val start = inHand != null && inHand.at > 0f && inHand.at + inHand.wide >= HomePage.COLUMNS - 0.01f && edit.panel.aboutBlock
-                    PageSide(edit, ui, apps, actions.pile, start, narrow = area.width < NARROW_PAGE, live, gutter)
+                    PageSide(edit, ui, apps, actions, start, narrow = area.width < NARROW_PAGE, live, gutter)
                 }
                 PageFoot(live, pad, page, slots.isEmpty(), cursor, edit, actions, Modifier.padding(start = gutter, end = gutter + FOOT_END - FOOT_START))
             }
@@ -326,7 +341,7 @@ private fun EmptyPage(stops: PageStops, modifier: Modifier, onAdd: () -> Unit) {
     }
 }
 
-private val PagePanel?.aboutBlock: Boolean get() = this == PagePanel.Look || this is PagePanel.Shows && !fresh
+private val PagePanel?.aboutBlock: Boolean get() = this == PagePanel.Look || this == PagePanel.Starts || this is PagePanel.Shows && !fresh
 
 @Composable
 private fun KeepInSight(edit: PageEdit, slots: List<PageSlot>, heights: List<Dp>, scroll: ScrollState) {
@@ -343,12 +358,13 @@ private fun KeepInSight(edit: PageEdit, slots: List<PageSlot>, heights: List<Dp>
     }
 }
 
-private fun PageBlock.holds(ui: LibraryUiState, apps: List<LauncherApp>): Boolean = when (this) {
+private fun PageBlock.holds(ui: LibraryUiState, apps: List<LauncherApp>, bank: ThemeArtProject): Boolean = when (this) {
     is PageBlock.Piles -> piles.isEmpty() || ui.piles.any { it.id in piles }
     is PageBlock.Shelf -> !ui.rows[source].isNullOrEmpty()
     is PageBlock.Game -> ui.shown.pinned(game) != null
     is PageBlock.Apps -> apps.isNotEmpty()
     is PageBlock.App -> apps.any { it.key == app }
+    is PageBlock.Picture -> bank.asset(asset) != null
     is PageBlock.Shortcuts -> tabs(EmufiiOnline.enabled.value).isNotEmpty()
 }
 
@@ -451,7 +467,7 @@ private fun PageFoot(live: Boolean, pad: Boolean, page: HomePage, empty: Boolean
             else -> {
                 FootKey("X".takeIf { pad }, stringResource(R.string.page_edit), { edit.start(page) }, glyph = SettingGlyph.Pen, stop = live)
                 if (pad && (rom != null || pile != null)) FootKey("Y", stringResource(R.string.library_hint_multi), { pageKey(NavKey.Y, page, cursor, edit, actions) })
-                if (pad && !empty) FootKey("A", stringResource(if (rom != null) R.string.library_play else R.string.pad_hint_confirm), null)
+                if (pad && !empty && !cursor.idle) FootKey("A", stringResource(if (rom != null) R.string.library_play else R.string.pad_hint_confirm), null)
             }
         }
     }) {
@@ -514,6 +530,7 @@ internal fun blockName(block: PageBlock, ui: LibraryUiState, apps: List<Launcher
     is PageBlock.Game -> ui.shown.pinned(block.game)?.displayName.orEmpty()
     is PageBlock.Apps -> stringResource(R.string.panel_apps)
     is PageBlock.App -> apps.firstOrNull { it.key == block.app }?.label.orEmpty()
+    is PageBlock.Picture -> rememberArtBank().asset(block.asset)?.label.orEmpty()
     is PageBlock.Shortcuts -> stringResource(R.string.page_kind_shortcuts)
 }
 
@@ -552,6 +569,7 @@ private fun PageBlockFace(
             is PageBlock.App -> Fitted(block, { it * MEDAL_SHARE }) { fitted ->
                 MedalRow(remember(apps, block.app) { apps.filter { it.key == block.app } }, fitted, actions) {}
             }
+            is PageBlock.Picture -> PictureRow(block, ui, actions)
             is PageBlock.Shortcuts -> KeyRow(block, actions)
         }
     }
@@ -579,6 +597,52 @@ private fun MedalRow(apps: List<LauncherApp>, block: PageBlock, actions: PageAct
     onUnder = onUnder,
     called = if (block.look.names) null else { app -> app.label },
 ) { app, _, drawn, _ -> MedalTile(app, CASE * block.look.size * MEDAL_SHARE, drawn) { actions.app(app) } }
+
+/** A picture on the page. One that starts nothing still answers: it hops. */
+@Composable
+private fun PictureRow(block: PageBlock.Picture, ui: LibraryUiState, actions: PageActions) {
+    val asset = rememberArtBank().asset(block.asset) ?: return
+    val frame = rememberArtFrame(asset) ?: return
+    val rom = block.game?.let { ui.shown.pinned(it) }
+    val scope = rememberCoroutineScope()
+    val hop = remember { Animatable(0f) }
+    val up = Motion.tween<Float>(HOP_MS)
+    val down = Motion.arrival<Float>()
+    val press: () -> Unit = {
+        if (rom != null) actions.play(rom) else scope.launch {
+            hop.animateTo(1f, up)
+            hop.animateTo(0f, down)
+        }
+    }
+    Fitted(block, { it * frame.aspect }) { fitted ->
+        val height = CASE * fitted.look.size
+        TileRow(
+            tiles = remember(asset) { listOf(asset) },
+            key = { it.id },
+            shape = RoundedCornerShape(CASE_CORNER),
+            ring = RING,
+            spacing = 0.dp,
+            block = fitted,
+            rom = { rom },
+            idle = rom == null,
+            onOpen = { press() },
+            called = if (rom == null || block.look.names) null else { _ -> rom.displayName },
+        ) { _, _, drawn, _ ->
+            val shape = RoundedCornerShape(CASE_CORNER)
+            ArtPicture(
+                asset,
+                drawn
+                    .size(height * frame.aspect, height)
+                    .graphicsLayer { translationY = -HOP.toPx() * hop.value }
+                    .then(if (frame.solid) Modifier.footShadow().clip(shape) else Modifier)
+                    .focusProperties { canFocus = false }
+                    .tapOrHold(remember { MutableInteractionSource() }, null, onLongClick = { if (rom != null) actions.card(rom) }, onClick = press),
+                blockName(block, ui, emptyList()),
+                pixels = frame.pixels,
+            )
+        }
+    }
+}
 
 @Composable
 private fun KeyRow(block: PageBlock.Shortcuts, actions: PageActions) {
@@ -834,6 +898,7 @@ private fun <T : Any> TileRow(
     startAt: Int = 0,
     rom: (T) -> Rom? = { null },
     pile: (T) -> PileId? = { null },
+    idle: Boolean = false,
     onUnder: (T?) -> Unit = {},
     named: Boolean = false,
     called: ((T) -> String)? = null,
@@ -857,9 +922,9 @@ private fun <T : Any> TileRow(
         stops.hold(block.id)
         bring?.bringIntoView()
     }
-    LaunchedEffect(under) {
+    LaunchedEffect(under, idle) {
         onUnder(under)
-        if (here) stops.cursor.on(owner, under?.let(rom), under?.let(pile)) else stops.cursor.off(owner)
+        if (here) stops.cursor.on(owner, under?.let(rom), under?.let(pile), idle) else stops.cursor.off(owner)
     }
     DisposableEffect(owner) { onDispose { stops.cursor.off(owner) } }
     LazyRow(
@@ -1140,6 +1205,8 @@ private val NAME_PILL = 17.dp
 private val NAME_REACH = 7.dp
 private const val LIT_RISE = 0.05f
 private const val LIT_MS = 130
+private val HOP = 11.dp
+private const val HOP_MS = 110
 private val ONLINE_PILL = 18.dp
 /** A title with less room than this keeps it all for the name. */
 private val COUNTED = 72.dp

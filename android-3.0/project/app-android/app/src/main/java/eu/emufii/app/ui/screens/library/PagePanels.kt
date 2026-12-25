@@ -82,6 +82,8 @@ import eu.emufii.app.ui.tap
 import eu.emufii.app.ui.theme.Lift
 import eu.emufii.app.ui.theme.LocalEmufiiDarkTheme
 import eu.emufii.app.ui.theme.accentUi
+import eu.emufii.app.ui.wallpaper.ArtPicture
+import eu.emufii.app.ui.wallpaper.rememberArtBank
 import kotlinx.coroutines.delay
 
 private enum class LineEnd { None, More, Chosen, Ticked, Unticked }
@@ -99,7 +101,7 @@ private class PanelLine(
 )
 
 @Composable
-internal fun BoxScope.PageSide(edit: PageEdit, ui: LibraryUiState, apps: List<LauncherApp>, onOpen: (PileId) -> Unit, start: Boolean, narrow: Boolean, live: Boolean, gutter: Dp) {
+internal fun BoxScope.PageSide(edit: PageEdit, ui: LibraryUiState, apps: List<LauncherApp>, actions: PageActions, start: Boolean, narrow: Boolean, live: Boolean, gutter: Dp) {
     val open = edit.panel
     val last = remember { arrayOfNulls<PagePanel>(1) }
     val side = remember { booleanArrayOf(false) }
@@ -131,11 +133,13 @@ internal fun BoxScope.PageSide(edit: PageEdit, ui: LibraryUiState, apps: List<La
                         when (panel) {
                             PagePanel.Look -> edit.block?.let { block ->
                                 val name = blockName(block, ui, apps)
-                                LookLines(block, name, shows = if (block is PageBlock.Shortcuts) keyNames(block) else name, kindName(block.kind), edit, here)
+                                val shows = if (block is PageBlock.Shortcuts) keyNames(block) else name
+                                LookLines(block, name, shows, (block as? PageBlock.Picture)?.let { startName(it, ui) }, kindName(block.kind), edit, here)
                             }
                             PagePanel.Kinds -> KindLines(edit, here)
-                            is PagePanel.Shows -> ShowsLines(panel, edit, ui, apps, narrow, here)
-                            is PagePanel.Pile -> PileLines(panel.pile, edit, ui, onOpen, here)
+                            is PagePanel.Shows -> ShowsLines(panel, edit, ui, apps, actions, narrow, here)
+                            PagePanel.Starts -> StartLines(edit, ui, here)
+                            is PagePanel.Pile -> PileLines(panel.pile, edit, ui, actions.pile, here)
                             is PagePanel.Front -> FrontLines(panel.pile, edit, ui, here)
                             is PagePanel.Games -> GameLines(panel.folder, ui, here)
                         }
@@ -251,6 +255,7 @@ internal fun kindName(kind: BlockKind): String = stringResource(
         BlockKind.Folder -> R.string.page_kind_folder
         BlockKind.Game -> R.string.page_kind_game
         BlockKind.App -> R.string.page_kind_app
+        BlockKind.Picture -> R.string.page_kind_picture
         BlockKind.Shortcuts -> R.string.page_kind_shortcuts
     }
 )
@@ -270,6 +275,7 @@ private fun KindLines(edit: PageEdit, live: Boolean) {
                     BlockKind.Folder -> R.string.page_kind_folder_about
                     BlockKind.Game -> R.string.page_kind_game_about
                     BlockKind.App -> R.string.page_kind_app_about
+                    BlockKind.Picture -> R.string.page_kind_picture_about
                     BlockKind.Shortcuts -> R.string.page_kind_shortcuts_about
                 }
             ),
@@ -299,17 +305,29 @@ private fun KindMark(kind: BlockKind) {
                 drawCircle(accent, 7.6f * u, style = Stroke(2.2f * u))
                 case(11.6f, 11.6f, 6.8f, 6.8f, accent)
             }
+            BlockKind.Picture -> {
+                drawRoundRect(accent, Offset(6.6f * u, 8.4f * u), Size(16.8f * u, 13.2f * u), CornerRadius(3f * u), Stroke(2.2f * u))
+                drawCircle(accent, 1.8f * u, Offset(11.6f * u, 12.8f * u))
+                drawLine(accent, Offset(11f * u, 19.6f * u), Offset(16.4f * u, 14.8f * u), 2.2f * u, StrokeCap.Round)
+                drawLine(accent, Offset(16.4f * u, 14.8f * u), Offset(20.8f * u, 18.6f * u), 2.2f * u, StrokeCap.Round)
+            }
             BlockKind.Shortcuts -> drawCircle(accent, 5.6f * u, style = Stroke(3f * u))
         }
     }
 }
 
-private class Choice(val line: Any, val name: String, val count: Int?, val taken: Boolean, val face: @Composable () -> Unit, val block: (PageBlock?, String) -> PageBlock)
+private class Choice(
+    val line: Any, val name: String, val count: Int?, val taken: Boolean, val face: @Composable () -> Unit, val detail: String? = null,
+    val block: (PageBlock?, String) -> PageBlock,
+)
 
 @Composable
-private fun ShowsLines(panel: PagePanel.Shows, edit: PageEdit, ui: LibraryUiState, apps: List<LauncherApp>, narrow: Boolean, live: Boolean) {
+private fun ShowsLines(panel: PagePanel.Shows, edit: PageEdit, ui: LibraryUiState, apps: List<LauncherApp>, actions: PageActions, narrow: Boolean, live: Boolean) {
     val held = edit.block.takeIf { !panel.fresh }
     val piles = ui.piles.map { it to pileName(it.id, ui.folders) }
+    fun showing(asset: String): (PageBlock?, String) -> PageBlock = { old, id ->
+        (old as? PageBlock.Picture)?.copy(asset = asset) ?: PageBlock.Picture(id, asset, span = if (narrow) 2 else 1, look = PictureLook)
+    }
     val choices = when (panel.kind) {
         BlockKind.Shelf -> {
             val shelf = held as? PageBlock.Shelf
@@ -318,9 +336,9 @@ private fun ShowsLines(panel: PagePanel.Shows, edit: PageEdit, ui: LibraryUiStat
                 PageBlock.Shelf(id, source, recent ?: was?.recent ?: false, was?.span ?: 3, was?.look ?: CasesLook)
             }
             listOf(
-                Choice("*all", stringResource(R.string.library_tab_all), ui.shown.size, shelf?.source == null && shelf?.recent == false, { KindMark(BlockKind.Shelf) }, of(null, false)),
-                Choice("*recent", stringResource(R.string.page_recent), null, shelf?.source == null && shelf?.recent == true, { GlyphMark(SettingGlyph.Clock) }, of(null, true)),
-            ) + piles.map { (pile, name) -> Choice(pile.id.token, name, pile.count, pile.id == shelf?.source, { PileMark(pile) }, of(pile.id, null)) }
+                Choice("*all", stringResource(R.string.library_tab_all), ui.shown.size, shelf?.source == null && shelf?.recent == false, { KindMark(BlockKind.Shelf) }, block = of(null, false)),
+                Choice("*recent", stringResource(R.string.page_recent), null, shelf?.source == null && shelf?.recent == true, { GlyphMark(SettingGlyph.Clock) }, block = of(null, true)),
+            ) + piles.map { (pile, name) -> Choice(pile.id.token, name, pile.count, pile.id == shelf?.source, { PileMark(pile) }, block = of(pile.id, null)) }
         }
         BlockKind.Folder -> {
             val folders = held as? PageBlock.Piles
@@ -354,6 +372,9 @@ private fun ShowsLines(panel: PagePanel.Shows, edit: PageEdit, ui: LibraryUiStat
                 PageBlock.App(id, app.key, old?.span ?: if (narrow) 2 else 1, old?.look ?: CasesLook)
             }
         }
+        BlockKind.Picture -> rememberArtBank().assets.asReversed().filter { it.ext != "wav" }.map { asset ->
+            Choice(asset.id, asset.label, null, (held as? PageBlock.Picture)?.asset == asset.id, { ArtPicture(asset, Modifier.size(FACE)) }, asset.source, showing(asset.id))
+        }
         BlockKind.Shortcuts -> {
             val keys = held as? PageBlock.Shortcuts
             KEYS.map { tab ->
@@ -373,6 +394,7 @@ private fun ShowsLines(panel: PagePanel.Shows, edit: PageEdit, ui: LibraryUiStat
                 else -> edit.show { choice.block(it, it.id) }
             }
         },
+        detail = choice.detail,
         value = choice.count?.toString(),
         end = when {
             several && choice.line != "*every" -> if (choice.taken) LineEnd.Ticked else LineEnd.Unticked
@@ -400,14 +422,34 @@ private fun ShowsLines(panel: PagePanel.Shows, edit: PageEdit, ui: LibraryUiStat
             edit.open(PagePanel.Games(folder.id))
         }
     })
-    val head = when (panel.kind) {
-        BlockKind.Shelf -> 2
-        BlockKind.Folder -> 1
-        else -> 0
+    val own = choices.map(::line)
+    val lines = when (panel.kind) {
+        BlockKind.Shelf -> own.take(2) + new + own.drop(2)
+        BlockKind.Folder -> own.take(1) + new + own.drop(1)
+        BlockKind.Picture -> listOf(
+            PanelLine("*import", stringResource(R.string.page_picture_import), face = { GlyphMark(SettingGlyph.Download) }, open = {
+                edit.picking = { asset -> if (panel.fresh) edit.add { showing(asset)(null, it) } else edit.show { showing(asset)(it, it.id) } }
+            }),
+            PanelLine("*game", stringResource(R.string.page_picture_game), actions.gameArt, face = { GlyphMark(SettingGlyph.Gamepad) }),
+        ) + own
+        else -> own
     }
-    val lines = choices.map(::line).let { if (head == 0) it else it.take(head) + new + it.drop(head) }
     val taken = choices.firstOrNull { it.taken }?.line
     PanelLines(kindName(panel.kind), stringResource(R.string.page_shows_ask), lines, live, at = lines.indexOfFirst { it.key == taken })
+}
+
+@Composable
+private fun startName(block: PageBlock.Picture, ui: LibraryUiState): String =
+    block.game?.let { ui.shown.pinned(it) }?.displayName ?: stringResource(R.string.page_starts_nothing)
+
+@Composable
+private fun StartLines(edit: PageEdit, ui: LibraryUiState, live: Boolean) {
+    val block = edit.block as? PageBlock.Picture ?: return
+    val started = block.game?.let { ui.shown.pinned(it) }
+    fun start(rom: Rom?) = edit.show { (it as? PageBlock.Picture)?.copy(game = rom?.preferenceKey) ?: it }
+    val lines = listOf(PanelLine("*nothing", stringResource(R.string.page_starts_nothing), { start(null) }, end = if (started == null) LineEnd.Chosen else LineEnd.None, face = { GlyphMark(SettingGlyph.Ban) })) +
+        ui.shown.map { rom -> PanelLine(rom.libraryKey, rom.displayName, { start(rom) }, end = if (rom == started) LineEnd.Chosen else LineEnd.None, face = { CaseMark(rom) }) }
+    PanelLines(stringResource(R.string.page_starts), blockName(block, ui, emptyList()), lines, live, at = ui.shown.indexOf(started) + 1)
 }
 
 private val KEYS = RAIL_TABS - ShellTab.Library
@@ -523,6 +565,7 @@ internal fun FolderNameDialog(naming: PageEdit.Naming, onDismiss: () -> Unit) {
 }
 
 private val CasesLook = BlockLook(size = 0.8f)
+internal val PictureLook = BlockLook(size = 0.8f, plate = false, names = false)
 private val LineShape = RoundedCornerShape(11.dp)
 private val FACE = 29.dp
 internal val PANEL_WIDTH = 194.dp

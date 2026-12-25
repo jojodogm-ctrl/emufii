@@ -15,7 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,8 +33,9 @@ import eu.emufii.app.theme.ThemeArtLayer
 import eu.emufii.app.theme.ThemeArtStore
 import eu.emufii.app.ui.notify.Notices
 import eu.emufii.app.ui.screens.library.CardCycle
-import eu.emufii.app.ui.wallpaper.ModelArt
-import eu.emufii.app.ui.wallpaper.SavedStrip
+import eu.emufii.app.ui.screens.library.HomePages
+import eu.emufii.app.ui.screens.library.PageBlock
+import eu.emufii.app.ui.wallpaper.ArtPicture
 import eu.emufii.app.ui.wallpaper.rememberClipPlayer
 import androidx.compose.material3.Text
 import kotlinx.coroutines.Dispatchers
@@ -67,9 +67,7 @@ internal fun AssetBank(host: SettingsHost, back: () -> Unit) {
         AssetGrid(assets.drop(page * ASSET_PAGE_SIZE).take(ASSET_PAGE_SIZE)) { asset ->
             @Composable fun picture(modifier: Modifier) {
                 if (asset.ext == "wav") Box(modifier, contentAlignment = androidx.compose.ui.Alignment.Center) { Text("♫") }
-                else if (asset.ticks.isNotEmpty()) SavedStrip(store.picture(asset), asset.ticks, modifier, eu.emufii.app.ui.rememberAnimationsEnabled())
-                else if (asset.ext == "obj") ModelArt(store.picture(asset), modifier)
-                else AsyncImage(store.picture(asset), null, modifier, filterQuality = FilterQuality.None)
+                else ArtPicture(asset, modifier)
             }
             SettingLine(asset.id, asset.label, SettingGlyph.Image, sub = asset.source ?: stringResource(R.string.asset_imported),
                 tile = { picture(Modifier.size(58.dp)) }, preview = { picture(Modifier.size(140.dp)) },
@@ -114,7 +112,9 @@ internal fun AssetBankItem(host: SettingsHost, back: () -> Unit) {
     val store = remember(host) { ThemeArtStore.get(host.context) }
     val theme = assetTheme()
     val project by store.project.collectAsStateWithLifecycle()
-    val used = project.layers.count { it.asset == asset.id || it.sound == asset.id }
+    val layered = project.layers.any { it.asset == asset.id || it.sound == asset.id }
+    val home by HomePages.page.collectAsStateWithLifecycle()
+    val pinned = home.blocks.any { it is PageBlock.Picture && it.asset == asset.id }
     val scope = rememberCoroutineScope()
     val failure = stringResource(R.string.asset_save_failed)
     FaceHeader(asset.label, asset.source, back)
@@ -124,16 +124,16 @@ internal fun AssetBankItem(host: SettingsHost, back: () -> Unit) {
             onClick = { player.play(store.picture(asset)) })
         PlateNote(stringResource(R.string.rack_bind))
     } else {
-        val frame = Modifier.fillMaxWidth().size(104.dp)
-        if (asset.ticks.isNotEmpty()) SavedStrip(store.picture(asset), asset.ticks, frame, eu.emufii.app.ui.rememberAnimationsEnabled())
-        else if (asset.ext == "obj") ModelArt(store.picture(asset), frame)
-        else AsyncImage(store.picture(asset), asset.label, frame, filterQuality = FilterQuality.None)
+        ArtPicture(asset, Modifier.fillMaxWidth().size(104.dp), asset.label)
         SettingLine("place", stringResource(R.string.asset_place), SettingGlyph.Layout, first = true, chevron = true,
             onClick = {
                 host.assets.layer = ThemeArtLayer(asset.label, theme, asset = asset.id)
                 host.assets.targetGame = null
                 host.nav.open(SettingsFace.AssetBankPlace, "place")
             })
+        val page = stringResource(R.string.asset_on_page_now)
+        SettingLine("page", stringResource(R.string.asset_put_on_page), SettingGlyph.Grid,
+            onClick = { if (HomePages.pin(asset.id)) Notices.success(page) else Notices.error(host.context.getString(R.string.page_add_full)) })
         SettingLine("game", stringResource(R.string.asset_use_in_game), SettingGlyph.Gamepad,
             opens = SettingsFace.AssetBankGame)
         if (asset.ext == "png" && asset.ticks.isEmpty()) {
@@ -186,8 +186,8 @@ internal fun AssetBankItem(host: SettingsHost, back: () -> Unit) {
             }
         }
     }
-    SettingLine("delete-asset", stringResource(R.string.asset_remove_from_bank), SettingGlyph.Trash, blocked = used != 0,
-        sub = if (used == 0) null else stringResource(R.string.asset_used_by_layer),
+    SettingLine("delete-asset", stringResource(R.string.asset_remove_from_bank), SettingGlyph.Trash, blocked = layered || pinned,
+        sub = if (layered) stringResource(R.string.asset_used_by_layer) else if (pinned) stringResource(R.string.asset_used_on_page) else null,
         onClick = { scope.launch { if (store.remove(asset)) back() else Notices.error(failure) } })
 }
 

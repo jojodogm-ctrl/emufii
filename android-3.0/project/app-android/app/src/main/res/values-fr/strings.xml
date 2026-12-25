@@ -1038,6 +1038,12 @@
     <string name="page_kind_game_about">Un jeu que tu épingles, seul</string>
     <string name="page_kind_app">App</string>
     <string name="page_kind_app_about">Une app ou toutes, en médailles</string>
+    <string name="page_kind_picture">Image</string>
+    <string name="page_kind_picture_about">Un sprite, une icône ou une photo, où tu veux</string>
+    <string name="page_picture_import">Importer une image</string>
+    <string name="page_picture_game">En prendre une dans un jeu</string>
+    <string name="page_starts">Lance</string>
+    <string name="page_starts_nothing">Rien</string>
     <string name="page_kind_shortcuts">Raccourcis</string>
     <string name="page_kind_shortcuts_about">Amis, sessions, musique, réglages</string>
     <string name="page_tool_move">Déplacer</string>

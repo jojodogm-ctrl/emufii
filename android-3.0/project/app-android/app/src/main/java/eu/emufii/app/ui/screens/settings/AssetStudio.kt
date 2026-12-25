@@ -56,6 +56,7 @@ import eu.emufii.app.theme.ThemeArtStore
 import eu.emufii.app.theme.ThemeStore
 import eu.emufii.app.ui.notify.Notices
 import eu.emufii.app.ui.screens.library.CardCycle
+import eu.emufii.app.ui.screens.library.HomePages
 import eu.emufii.app.ui.screens.library.saveSpine
 import eu.emufii.app.ui.wallpaper.ArtScenePreview
 import java.io.File
@@ -369,7 +370,9 @@ internal fun AssetUse(host: SettingsHost, back: () -> Unit) {
     var saving by remember(image) { mutableStateOf(false) }
     FaceHeader(image.label, rom.displayName, back)
     AssetThumbnail(image, Modifier.fillMaxWidth().size(104.dp).background(MaterialTheme.colorScheme.surfaceVariant))
-    fun keep(place: Boolean) {
+    val onPage = stringResource(R.string.asset_on_page_now)
+    val full = stringResource(R.string.page_add_full)
+    fun keep(then: (ThemeArtAsset) -> Unit) {
         saving = true
         scope.launch {
             try {
@@ -379,21 +382,24 @@ internal fun AssetUse(host: SettingsHost, back: () -> Unit) {
                 } finally {
                     bitmap.recycle()
                 }
-                if (savedAsset == null) Notices.error(failed)
-                else if (place) {
-                    state.layer = ThemeArtLayer(savedAsset.label, theme, asset = savedAsset.id)
-                    state.targetGame = rom
-                    host.nav.open(SettingsFace.AssetPlace, "place")
-                } else Notices.success(saved)
+                if (savedAsset == null) Notices.error(failed) else then(savedAsset)
             } finally {
                 saving = false
             }
         }
     }
     SettingLine("place", stringResource(R.string.asset_place), SettingGlyph.Layout, first = true, chevron = true, blocked = saving,
-        onClick = { keep(true) })
+        onClick = {
+            keep { asset ->
+                state.layer = ThemeArtLayer(asset.label, theme, asset = asset.id)
+                state.targetGame = rom
+                host.nav.open(SettingsFace.AssetPlace, "place")
+            }
+        })
+    SettingLine("page", stringResource(R.string.asset_put_on_page), SettingGlyph.Grid, blocked = saving,
+        onClick = { keep { if (HomePages.pin(it.id, rom.preferenceKey)) Notices.success(onPage) else Notices.error(full) } })
     SettingLine("keep", stringResource(R.string.asset_keep_in_bank), SettingGlyph.Download, blocked = saving,
-        onClick = { keep(false) })
+        onClick = { keep { Notices.success(saved) } })
     for (destination in ArtDestination.entries) {
         SettingLine(destination.name, stringResource(destination.label), SettingGlyph.Image, blocked = saving,
             onClick = {

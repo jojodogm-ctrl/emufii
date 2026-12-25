@@ -11,6 +11,9 @@
     <string name="asset_artworks">Game artwork</string>
     <string name="asset_keep_in_bank">Keep in the bank</string>
     <string name="asset_used_by_layer">Used by a scene layer</string>
+    <string name="asset_used_on_page">On your page</string>
+    <string name="asset_put_on_page">Put on my page</string>
+    <string name="asset_on_page_now">It is at the end of your page</string>
     <string name="asset_remove_from_bank">Remove from bank</string>
     <string name="asset_use_in_game">Use on a game</string>
     <string name="asset_game_layer">Add a layer to this game’s card</string>

@@ -11,6 +11,9 @@
     <string name="asset_artworks">Images de jeu</string>
     <string name="asset_keep_in_bank">Garder dans la banque</string>
     <string name="asset_used_by_layer">Utilisée par un calque</string>
+    <string name="asset_used_on_page">Sur ta page</string>
+    <string name="asset_put_on_page">Mettre sur ma page</string>
+    <string name="asset_on_page_now">Elle est au bout de ta page</string>
     <string name="asset_remove_from_bank">Retirer de la banque</string>
     <string name="asset_use_in_game">Utiliser pour un jeu</string>
     <string name="asset_game_layer">Ajouter un calque à la fiche de ce jeu</string>

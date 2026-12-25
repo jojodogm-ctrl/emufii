@@ -1039,6 +1039,12 @@
     <string name="page_kind_game_about">One game you pin, on its own</string>
     <string name="page_kind_app">App</string>
     <string name="page_kind_app_about">One app or all of them, as medals</string>
+    <string name="page_kind_picture">Picture</string>
+    <string name="page_kind_picture_about">A sprite, an icon or a photo, wherever you like</string>
+    <string name="page_picture_import">Import a picture</string>
+    <string name="page_picture_game">Take one from a game</string>
+    <string name="page_starts">Starts</string>
+    <string name="page_starts_nothing">Nothing</string>
     <string name="page_kind_shortcuts">Shortcuts</string>
     <string name="page_kind_shortcuts_about">Friends, sessions, music, settings</string>
     <string name="page_tool_move">Move</string>

@@ -961,6 +961,11 @@ internal fun LibraryScreen(
             pageOpen = false
             onTab(tab)
         },
+        gameArt = {
+            pageOpen = false
+            eu.emufii.app.ui.screens.settings.SettingsDeepLink.openGameArt()
+            onTab(eu.emufii.app.ui.sky.ShellTab.Settings)
+        },
         close = { pageOpen = false },
         reset = eu.emufii.app.ui.screens.library.HomePages::reset,
     )
@@ -1198,6 +1203,7 @@ internal fun LibraryScreen(
             eu.emufii.app.ui.screens.library.ShelfZoomWindow(rom, anchor, zoomOpen, closeZoom, zoomClosed) { zoomPlay(rom) }
         }
 
+        eu.emufii.app.ui.screens.library.PagePicker(pageEdit)
         Leaving(pageEdit.naming) { naming ->
             eu.emufii.app.ui.screens.library.FolderNameDialog(naming) { pageEdit.naming = null }
         }

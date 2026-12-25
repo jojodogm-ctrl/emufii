@@ -123,6 +123,18 @@ internal sealed interface PageBlock {
         override fun spanning(span: Int) = copy(span = span)
     }
 
+    /** A picture of the asset bank on its own, by its id there. It starts [game], named as in [Game], or nothing. */
+    data class Picture(
+        override val id: String,
+        val asset: String,
+        val game: String? = null,
+        override val span: Int = 1,
+        override val look: BlockLook = BlockLook(),
+    ) : PageBlock {
+        override fun looking(look: BlockLook) = copy(look = look)
+        override fun spanning(span: Int) = copy(span = span)
+    }
+
     /** Emufii's own pages, each as a round key: the [pages] named, or every one when none is. */
     data class Shortcuts(
         override val id: String,
@@ -291,6 +303,13 @@ internal object HomePages {
 
     fun forget(pile: PileId) = set(page.value.without(pile))
 
+    /** Puts a picture of the asset bank at the page's end, starting [game] if it is given one: false once the page is full. */
+    fun pin(asset: String, game: String? = null): Boolean {
+        val page = page.value
+        set(page.plus(PageBlock.Picture(page.newId(), asset, game, look = PictureLook)) ?: return false)
+        return true
+    }
+
     fun reset() {
         _page.value = HomePage.Shipped
         prefs?.edit { remove(PAGE) }
@@ -311,6 +330,7 @@ internal object HomePages {
                     is PageBlock.Game -> stored.put("kind", GAME).put("game", block.game)
                     is PageBlock.Apps -> stored.put("kind", APPS)
                     is PageBlock.App -> stored.put("kind", APP).put("app", block.app)
+                    is PageBlock.Picture -> stored.put("kind", PICTURE).put("asset", block.asset).put("game", block.game)
                     is PageBlock.Shortcuts -> stored.put("kind", SHORTCUTS).put("pages", JSONArray(block.pages))
                 }
                 put(stored)
@@ -349,6 +369,9 @@ internal object HomePages {
                 GAME -> block.optString("game").takeIf { it.isNotEmpty() }?.let { PageBlock.Game(id, it, span, look) }
                 APPS -> PageBlock.Apps(id, span, look)
                 APP -> block.optString("app").takeIf { it.isNotEmpty() }?.let { PageBlock.App(id, it, span, look) }
+                PICTURE -> block.optString("asset").takeIf { it.isNotEmpty() }?.let { asset ->
+                    PageBlock.Picture(id, asset, block.optString("game").ifEmpty { null }, span, look)
+                }
                 SHORTCUTS -> {
                     val pages = block.optJSONArray("pages")
                     PageBlock.Shortcuts(id, (0 until (pages?.length() ?: 0)).map { pages?.optString(it).orEmpty() }.filter { it.isNotEmpty() }.distinct(), span, look)
@@ -365,6 +388,7 @@ internal object HomePages {
     private const val GAME = "game"
     private const val APPS = "apps"
     private const val APP = "app"
+    private const val PICTURE = "picture"
     private const val SHORTCUTS = "shortcuts"
     private const val PREFS = "home_page"
     private const val PAGE = "page"

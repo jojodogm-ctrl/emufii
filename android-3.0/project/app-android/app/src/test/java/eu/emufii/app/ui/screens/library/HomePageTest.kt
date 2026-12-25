@@ -19,6 +19,8 @@ class HomePageTest {
             PageBlock.Apps("medals", span = 3, look = BlockLook(names = false)),
             PageBlock.App("browser", "org.example/.Main"),
             PageBlock.Shortcuts("ways", listOf("Friends", "Music"), span = 1),
+            PageBlock.Picture("sprite", "game-1a2b", game = "NTR-ADAE", look = BlockLook(size = 0.8f, plate = false, names = false)),
+            PageBlock.Picture("photo", "import-3c4d", span = 3),
         )
     )
 
@@ -41,6 +43,7 @@ class HomePageTest {
             {"id":"c","kind":"shelf","source":"*nowhere"},
             {"id":"d","kind":"game"},
             {"id":"g","kind":"app"},
+            {"id":"h","kind":"picture","game":"NTR-ADAE"},
             {"id":"e","kind":"shelf","span":0,"look":{"size":40,"spacing":-3,"spines":true}},
             "f"
         ]}"""
