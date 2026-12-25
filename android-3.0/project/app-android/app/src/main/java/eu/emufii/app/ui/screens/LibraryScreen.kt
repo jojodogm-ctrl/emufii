@@ -134,6 +134,7 @@ import eu.emufii.app.profile.Profile
 import eu.emufii.app.settings.SettingsStore
 import eu.emufii.app.ui.LocalCardRom
 import eu.emufii.app.ui.LocalSharedMotion
+import eu.emufii.app.ui.Motion
 import eu.emufii.app.ui.OnGlass
 import eu.emufii.app.ui.PageArt
 import eu.emufii.app.ui.glass
@@ -994,7 +995,7 @@ internal fun LibraryScreen(
                     gamePrepared = heldCard[0] == null && preparedCard != null,
                     gameCard = {
                         if (card != null && cardActions != null) {
-                            LibraryCardArt(ArtScreen.Panel, card.first, gameOpen) {
+                            LibraryCardArt(ArtScreen.Panel, card.first, gameOpen && cardPage == CardPage.Main) {
                                 GameCardFaces(card.first, cardPage, enabled = gameOpen, cardActions, card.second)
                             }
                         }
@@ -1181,7 +1182,7 @@ internal fun LibraryScreen(
                 carousel = ui.layout == LibraryLayout.CAROUSEL,
             ) {
                 if (card != null && cardActions != null) {
-                    LibraryCardArt(ArtScreen.Main, card.first, gameOpen) {
+                    LibraryCardArt(ArtScreen.Main, card.first, gameOpen && cardPage == CardPage.Main) {
                         GameCardFaces(card.first, cardPage, enabled = gameOpen, cardActions, card.second)
                     }
                 }
@@ -1248,13 +1249,20 @@ private fun rememberArtScene(
 
 @Composable
 private fun LibraryCardArt(
-    screen: ArtScreen, rom: Rom, open: Boolean,
+    screen: ArtScreen, rom: Rom, shown: Boolean,
     body: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     Box(Modifier.fillMaxWidth()) {
         Column(content = body)
-        if (open) CompositionLocalProvider(LocalArtScene provides LocalArtScene.current.copy(visible = true)) {
-            ThemeArtBackdrop(screen, ArtSurface.Card, Modifier.matchParentSize(), rom.preferenceKey)
+        androidx.compose.animation.AnimatedVisibility(
+            visible = shown,
+            modifier = Modifier.matchParentSize(),
+            enter = androidx.compose.animation.fadeIn(Motion.enter()),
+            exit = androidx.compose.animation.fadeOut(Motion.exit()),
+        ) {
+            CompositionLocalProvider(LocalArtScene provides LocalArtScene.current.copy(visible = shown)) {
+                ThemeArtBackdrop(screen, ArtSurface.Card, game = rom.preferenceKey)
+            }
         }
     }
 }
