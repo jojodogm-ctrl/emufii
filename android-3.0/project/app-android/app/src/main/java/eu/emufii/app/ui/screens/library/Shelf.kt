@@ -102,6 +102,7 @@ internal fun Shelf(
     onPress: (Int) -> Unit,
     onLongPress: (Int) -> Unit,
     cover: Dp,
+    gap: Dp,
     gutter: Dp,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
@@ -122,7 +123,7 @@ internal fun Shelf(
     // from the caller: a BoxWithConstraints here registers the row's stop after the panel menu's, and the cursor
     // lands on the hidden row instead of the menu.
     val side = if (centred) ((centredIn - cover) / 2f).coerceAtLeast(gutter) else gutter
-    ShelfRow(row, selected, onSelect, onActivate, onPress, onLongPress, cover, side, modifier, enabled, captionEndReserve, centred, onAnchor, onFloor, navEpoch, presence, listKey, hold, stand, onOwner, caption)
+    ShelfRow(row, selected, onSelect, onActivate, onPress, onLongPress, cover, gap, side, modifier, enabled, captionEndReserve, centred, onAnchor, onFloor, navEpoch, presence, listKey, hold, stand, onOwner, caption)
 }
 
 @Composable
@@ -134,6 +135,7 @@ private fun ShelfRow(
     onPress: (Int) -> Unit,
     onLongPress: (Int) -> Unit,
     cover: Dp,
+    gap: Dp,
     gutter: Dp,
     modifier: Modifier,
     enabled: Boolean,
@@ -154,9 +156,6 @@ private fun ShelfRow(
     // the row keeps that much free on every side, or the panel's edge cuts it on the first and last games.
     val ringRoom = shelfHeadroom(cover)
     val side = maxOf(gutter, ringRoom + cover * (GROW - 1f) / 2f)
-    // The gap clears the grown cover's overhang and the cursor's band, so the ring never lies on a neighbour; one
-    // screen spaces its row as the panel does.
-    val gap = cover * (GROW - 1f) / 2f + (cover * GROW * 0.12f).coerceIn(4.dp, 24.dp)
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = selected.coerceIn(0, count - 1))
     val density = LocalDensity.current
     val owner = remember(listState) { ShelfOwner(listState) }
@@ -1054,6 +1053,9 @@ internal fun shelfHeadroom(cover: Dp): Dp = ((cover * GROW) * 0.12f).coerceIn(4.
 
 /** The row's whole height for a [cover]: the selection grown, the cursor's band over it and under it. */
 internal fun shelfBand(cover: Dp): Dp = cover * GROW + shelfHeadroom(cover) * 2
+
+/** The largest cover whose row stands in [band]. */
+internal fun coverIn(band: Dp): Dp = (band - (24.dp + HALO) * 2) / GROW
 
 /** Tall retail cases leave less space between neighbouring covers. */
 private fun slotShare(rom: Rom) = when (shelfModel(rom.console)) {

@@ -181,6 +181,24 @@ class SettingsStore private constructor(context: Context) {
         _recentFirst.value = next
     }
 
+    /** The home row's cases, in percent of the size the screen gives them. */
+    private val _rowSize = MutableStateFlow(prefs.getInt(KEY_ROW_SIZE, ROW_SIZE_DEFAULT).takeIf { it in ROW_SIZES } ?: ROW_SIZE_DEFAULT)
+    val rowSize: StateFlow<Int> = _rowSize.asStateFlow()
+
+    fun setRowSize(percent: Int) {
+        prefs.edit { putInt(KEY_ROW_SIZE, percent) }
+        _rowSize.value = percent
+    }
+
+    /** What stands between two of them, in percent of a case. */
+    private val _rowGap = MutableStateFlow(prefs.getInt(KEY_ROW_GAP, ROW_GAP_DEFAULT).takeIf { it in ROW_GAPS } ?: ROW_GAP_DEFAULT)
+    val rowGap: StateFlow<Int> = _rowGap.asStateFlow()
+
+    fun setRowGap(percent: Int) {
+        prefs.edit { putInt(KEY_ROW_GAP, percent) }
+        _rowGap.value = percent
+    }
+
     /** Stored as hidden, not shown: the only default that cannot lose a game. */
     private val _hiddenConsoles = MutableStateFlow(readHiddenConsoles())
     val hiddenConsoles: StateFlow<Set<Console>> = _hiddenConsoles.asStateFlow()
@@ -505,6 +523,12 @@ class SettingsStore private constructor(context: Context) {
         private const val KEY_RECENT_FIRST = "library_recent_first"
         private const val RECENT_FIRST_DEFAULT = 4
         const val RECENT_FIRST_MAX = 8
+        private const val KEY_ROW_SIZE = "library_row_size"
+        private const val ROW_SIZE_DEFAULT = 100
+        val ROW_SIZES = (70..130 step 10).toList()
+        private const val KEY_ROW_GAP = "library_row_gap"
+        private const val ROW_GAP_DEFAULT = 20
+        val ROW_GAPS = (10..60 step 5).toList()
         private const val KEY_HIDDEN_CONSOLES = "hidden_consoles"
         private const val KEY_CONSOLE_ORDER = "console_order"
         const val TAB_ALL = "*all"

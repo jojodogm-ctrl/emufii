@@ -1302,6 +1302,10 @@
     <string name="set_body_sort">How games are ordered in the library. Manual keeps the order you set yourself.</string>
     <string name="settings_recent_first">Last played first</string>
     <string name="settings_recent_first_body">This many of the games you played last open the home row, the most recent first. The others follow in the order chosen above. Not in manual order.</string>
+    <string name="settings_row_size">Game size</string>
+    <string name="settings_row_size_body">How large the games stand on the home row. The blocks of your page each have their own size, in their look.</string>
+    <string name="settings_row_gap">Space between games</string>
+    <string name="settings_row_gap_body">The room between two games of the home row, as a share of a case.</string>
     <string name="set_sub_layout">How the library looks</string>
     <string name="set_body_layout">Grid, carousel or list: the same games, shown differently. Nothing changes in your folders.</string>
     <string name="set_sub_hidden">Games you removed from the menu</string>

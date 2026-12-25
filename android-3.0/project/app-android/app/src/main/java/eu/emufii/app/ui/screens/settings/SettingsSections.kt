@@ -547,6 +547,8 @@ private fun AppearanceFace(host: SettingsHost, back: () -> Unit) {
     val trackTitles by atmosphere.trackTitles.collectAsStateWithLifecycle()
     val volume by atmosphere.musicVolume.collectAsStateWithLifecycle()
     val wallpaper by store.libraryWallpaper.collectAsStateWithLifecycle()
+    val rowSize by store.rowSize.collectAsStateWithLifecycle()
+    val rowGap by store.rowGap.collectAsStateWithLifecycle()
     val home = stringResource(R.string.set_body_home)
     FaceHeader(stringResource(R.string.settings_page_appearance), stringResource(R.string.settings_sub_appearance), back)
     SettingLine(
@@ -627,6 +629,23 @@ private fun AppearanceFace(host: SettingsHost, back: () -> Unit) {
         },
         options = LogoMotion.entries.map { stringResource(it.labelRes) },
         body = stringResource(R.string.set_sub_logo_motion) + "\n" + home,
+    )
+    val percent: @Composable (Int) -> String = { stringResource(R.string.jingle_percent, it) }
+    SettingLine(
+        id = "row-size",
+        label = stringResource(R.string.settings_row_size),
+        glyph = SettingGlyph.Sliders,
+        cycle = enumCycle(SettingsStore.ROW_SIZES, rowSize, percent, store::setRowSize),
+        options = SettingsStore.ROW_SIZES.map { percent(it) },
+        body = stringResource(R.string.settings_row_size_body),
+    )
+    SettingLine(
+        id = "row-gap",
+        label = stringResource(R.string.settings_row_gap),
+        glyph = SettingGlyph.Sliders,
+        cycle = enumCycle(SettingsStore.ROW_GAPS, rowGap, percent, store::setRowGap),
+        options = SettingsStore.ROW_GAPS.map { percent(it) },
+        body = stringResource(R.string.settings_row_gap_body),
     )
     if (physicalMediaWebViewAvailable) {
         val boxOpening by store.boxOpening.collectAsStateWithLifecycle()

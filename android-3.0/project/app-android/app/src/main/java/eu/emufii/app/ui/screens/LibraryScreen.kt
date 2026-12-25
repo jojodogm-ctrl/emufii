@@ -1336,9 +1336,11 @@ private fun SingleStage(
         val stacked = !layout.isLandscape && maxWidth < 600.dp
         // Taller than 16:9, the art takes the extra height: the row keeps the size the Thor's height gives it.
         val rowRoom = minOf(h, ROW_ROOM)
-        val cover = if (stacked) (h * 0.13f).coerceIn(96.dp, 150.dp) else (rowRoom * 0.27f).coerceIn(76.dp, 250.dp)
+        val fit = rowFit()
+        val sized = if (stacked) (h * 0.13f).coerceIn(96.dp, 150.dp) else (rowRoom * 0.27f).coerceIn(76.dp, 250.dp)
+        val cover = sized * fit.size
         // The art's lower line stays where the earlier, smaller row put it: the larger row rises into the art instead.
-        val banner = if (stacked) cover else (rowRoom * 0.19f).coerceIn(76.dp, 200.dp)
+        val banner = if (stacked) sized else (rowRoom * 0.19f).coerceIn(76.dp, 200.dp)
         // The stage's share is of the page's height; laid out at the window's, the art keeps the same line. The window
         // as the layout knows it: the view's own height lagged a resize behind.
         val window = layout.height
@@ -1363,7 +1365,10 @@ private fun SingleStage(
         val band = eu.emufii.app.ui.screens.library.shelfBand(cover)
         // [bottom] is the rail's margin less the caption's inset: the letters end level with the rail's foot.
         val appsFeet = maxOf(headroom, eu.emufii.app.ui.screens.library.APPS_CAPTION + CAPTION_INSET)
-        val appsIcon = minOf(cover * APPS_SHARE_SINGLE, band - appsFeet - headroom).coerceAtLeast(APPS_ICON_MIN)
+        // Over a smaller row of games they keep their size, their row reaching up past it.
+        val appsCover = maxOf(cover, sized)
+        val appsBand = eu.emufii.app.ui.screens.library.shelfBand(appsCover)
+        val appsIcon = minOf(appsCover * APPS_SHARE_SINGLE, appsBand - appsFeet - eu.emufii.app.ui.screens.library.shelfHeadroom(appsCover)).coerceAtLeast(APPS_ICON_MIN)
         val raise = with(density) { (appsFeet - headroom).toPx() }
         val raised = animateFloatAsState(
             if (swap.apps) raise else 0f,
@@ -1441,6 +1446,7 @@ private fun SingleStage(
                         onPress = { if (swap.gamesLive) onActivate(it) },
                         onLongPress = { if (swap.gamesLive) onMenu(it) },
                         cover = cover,
+                        gap = cover * fit.gap,
                         gutter = layout.gutter,
                         enabled = gamesLive,
                         captionEndReserve = statusReserve,
@@ -1470,7 +1476,7 @@ private fun SingleStage(
                     onOwner = { swap.appsOwner = it },
                     onOpen = onOpenApp,
                     onMenu = onAppMenu,
-                    modifier = Modifier.matchParentSize().zIndex(if (swap.apps) 0f else -1f),
+                    modifier = Modifier.matchParentSize().zIndex(if (swap.apps) 0f else -1f).reachingUp(appsBand - band),
                 )
             }
             HomeFoot(
@@ -1521,10 +1527,27 @@ private fun SingleStage(
     }
 }
 
+/** The player's own measure of the home row, in shares of a case: how large it stands, and the gap to the next one. */
+private class RowFit(val size: Float, val gap: Float)
+
+@Composable
+private fun rowFit(): RowFit {
+    val settings = SettingsStore.get(LocalContext.current)
+    val size by settings.rowSize.collectAsStateWithLifecycle()
+    val gap by settings.rowGap.collectAsStateWithLifecycle()
+    return RowFit(size / 100f, gap / 100f)
+}
+
 private fun Modifier.reachingBack(by: Dp): Modifier = layout { measurable, constraints ->
     val extra = by.roundToPx()
     val wide = measurable.measure(constraints.copy(minWidth = 0, maxWidth = constraints.maxWidth + extra))
     layout(wide.width - extra, wide.height) { wide.placeRelative(-extra, 0) }
+}
+
+private fun Modifier.reachingUp(by: Dp): Modifier = layout { measurable, constraints ->
+    val extra = by.roundToPx()
+    val tall = measurable.measure(constraints.copy(minHeight = constraints.minHeight + extra, maxHeight = constraints.maxHeight + extra))
+    layout(tall.width, tall.height - extra) { tall.placeRelative(0, -extra) }
 }
 
 /** Lifted clear of a soft keyboard that would cover it, riding up with it; where it stands otherwise. */
@@ -1747,7 +1770,9 @@ private fun PanelCarousel(
     val rowPresence = remember(swap) { { swap.gamesPresence() * (1f - paging.value) } }
     BoxWithConstraints(Modifier.fillMaxSize().sceneInput(LocalArtScene.current.input)) {
         // The Thor's panel is 538 x 468 dp: a 159 dp cover leaves the row's line and the keys theirs.
-        val cover = (maxHeight * 0.34f).coerceIn(96.dp, 180.dp)
+        val fit = rowFit()
+        val cover = ((maxHeight * 0.34f).coerceIn(96.dp, 180.dp) * fit.size)
+            .coerceAtMost(eu.emufii.app.ui.screens.library.coverIn(maxHeight - PANEL_CAPTION - PANEL_KEYS))
         val width = maxWidth
         val band = eu.emufii.app.ui.screens.library.shelfBand(cover)
         // The apps cast their own shadows, each under its icon: the room's, as wide as a case, goes with the games.
@@ -1792,6 +1817,7 @@ private fun PanelCarousel(
                         onPress = { if (swap.gamesLive) onPress(it) },
                         onLongPress = { if (swap.gamesLive) onPress(it) },
                         cover = cover,
+                        gap = cover * fit.gap,
                         gutter = 20.dp,
                         enabled = !blocked,
                         centredIn = width,
@@ -2172,4 +2198,6 @@ private const val INSPECT_IDLE_MS = 5_000L
 private val STRIP = 40.dp
 private val CAPTION = 46.dp
 private val PANEL_CAPTION = 62.dp
+/** The row's ways and the pad's keys, at the panel's foot. */
+private val PANEL_KEYS = 92.dp
 
