@@ -3,6 +3,7 @@ package eu.emufii.app.ui.screens.settings
 import android.content.Intent
 import android.os.Build
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -64,6 +65,7 @@ import eu.emufii.app.ui.sky.MenuRoom
 import eu.emufii.app.ui.sky.homePicture
 import eu.emufii.app.ui.theme.CardShape
 import eu.emufii.app.ui.theme.SurfaceNames
+import eu.emufii.app.ui.theme.hairline
 import java.io.File
 
 @Composable
@@ -276,6 +278,8 @@ private fun ConsoleControlPlacement(store: DsTouchLayoutStore, profile: ControlP
     }
 }
 
+private val FrameShape = RoundedCornerShape(14.dp)
+
 @Composable
 private fun PlacementStage(store: DsTouchLayoutStore, profile: ControlProfile, close: () -> Unit) {
     val editor = remember(store) { DsPlacementEditor() }
@@ -299,11 +303,13 @@ private fun PlacementStage(store: DsTouchLayoutStore, profile: ControlProfile, c
             val side = (width - gameWidth) / 2
             val scale = viewport?.padScale?.takeIf { it > 0f } ?: 1f
             val density = LocalDensity.current
-            Box(Modifier.size(width, height).clip(RoundedCornerShape(14.dp)).background(Color.Black)) {
+            val edge = hairline()
+            Box(Modifier.size(width, height).clip(FrameShape).background(Color.Black).border(1.dp, edge, FrameShape)) {
                 Box(
                     Modifier.align(if (isDs && profile.portrait) Alignment.TopCenter else Alignment.Center)
                         .size(gameWidth, gameWidth / screenAspect)
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .border(1.dp, edge),
                 ) { if (picture != null) HomePictureFace(picture) }
                 CompositionLocalProvider(LocalDensity provides Density(density.density * scale, density.fontScale)) {
                     DsTouchOverlay(
