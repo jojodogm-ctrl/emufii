@@ -1041,7 +1041,7 @@ internal fun CardLine(
     }
     val labelInk = when {
         danger -> red
-        blocked -> ink.copy(alpha = 0.42f)
+        blocked -> ink.copy(alpha = BLOCKED_ALPHA)
         else -> ink
     }
     val base = modifier.fillMaxWidth().heightIn(min = ROW_HEIGHT)
@@ -1076,7 +1076,8 @@ internal fun CardLine(
         if (cycle != null) {
             CycleValue(
                 MenuEntry(label = label, glyph = glyph, onClick = onClick, value = cycle.value, step = cycle.step, steps = cycle.steps, values = cycle.values),
-                cycle.turn
+                cycle.turn,
+                enabled = !blocked
             )
         }
     }

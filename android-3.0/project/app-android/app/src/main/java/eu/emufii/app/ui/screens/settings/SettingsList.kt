@@ -42,6 +42,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -72,6 +73,7 @@ import eu.emufii.app.ui.nav.NavDir
 import eu.emufii.app.ui.nav.NavOwner
 import eu.emufii.app.ui.nav.navTarget
 import eu.emufii.app.ui.rememberElastic
+import eu.emufii.app.ui.screens.library.BLOCKED_ALPHA
 import eu.emufii.app.ui.screens.library.CardCycle
 import eu.emufii.app.ui.screens.library.CycleValue
 import eu.emufii.app.ui.screens.library.MenuEntry
@@ -107,9 +109,14 @@ internal class SettingsFocus {
     var info by mutableStateOf<RowInfo?>(null)
     var face by mutableStateOf(SettingsFace.Home)
 
-    fun show(on: SettingsFace, row: RowInfo) {
+    /** The line explained: the cursor's, or the last one a finger used. */
+    var line: NavOwner? = null
+        private set
+
+    fun show(on: SettingsFace, row: RowInfo, by: NavOwner? = null) {
         face = on
         info = row
+        line = by
     }
 }
 
@@ -302,14 +309,6 @@ internal fun SettingLine(
         cycle != null -> ({ cycle.turn(1) })
         else -> ({})
     }
-    val act: () -> Unit = {
-        if (opens == null) lines.nav.stay(id)
-        run()
-    }
-    val owner = remember { LineOwner() }
-    owner.turn = cycle?.turn
-    owner.onActivate = act
-
     val stateWord = when (toggle) {
         true -> androidx.compose.ui.res.stringResource(eu.emufii.app.R.string.settings_state_on)
         false -> androidx.compose.ui.res.stringResource(eu.emufii.app.R.string.settings_state_off)
@@ -317,6 +316,16 @@ internal fun SettingLine(
     }
     val info = RowInfo(label, cycle?.value ?: value ?: stateWord, listOfNotNull(sub, body).joinToString("\n").ifEmpty { null }, preview, glyph, tone, steps, options, console)
     val latest by rememberUpdatedState(info)
+    val owner = remember { LineOwner() }
+    val act: () -> Unit = {
+        if (opens == null) {
+            lines.nav.stay(id)
+            lines.focus.show(lines.face, latest, owner)
+        }
+        run()
+    }
+    owner.turn = cycle?.turn
+    owner.onActivate = act
     val bring = remember { BringIntoViewRequester() }
     var height by remember { mutableIntStateOf(0) }
     var width by remember { mutableIntStateOf(0) }
@@ -326,7 +335,7 @@ internal fun SettingLine(
         if (!lines.live) return@LaunchedEffect
         snapshotFlow { owner.focused }.collectLatest { on ->
             if (!on) return@collectLatest
-            lines.focus.show(lines.face, latest)
+            lines.focus.show(lines.face, latest, owner)
             lines.reveal(id, bring, width, height, margin)
         }
     }
@@ -334,7 +343,9 @@ internal fun SettingLine(
         if (blocked) lines.reach.tops.remove(id)
         onDispose { lines.reach.tops.remove(id) }
     }
-    LaunchedEffect(info.value, toggle, tone, sub, label) { if (lines.live && owner.focused) lines.focus.show(lines.face, info) }
+    LaunchedEffect(info.value, toggle, tone, sub, label) {
+        if (lines.live && lines.focus.line === owner) lines.focus.show(lines.face, info, owner)
+    }
 
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
@@ -346,7 +357,7 @@ internal fun SettingLine(
         else -> ink.copy(alpha = 0.8f)
     }
     val labelInk = when {
-        blocked -> ink.copy(alpha = 0.42f)
+        blocked -> ink.copy(alpha = BLOCKED_ALPHA)
         danger -> red
         else -> ink
     }
@@ -430,11 +441,15 @@ internal fun SettingLine(
         } else if (chevron && cycle == null && toggle == null) {
             Text("›", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = secondary)
         }
-        if (toggle != null) LineToggle(toggle)
+        if (toggle != null) LineToggle(toggle, if (blocked) Modifier.alpha(BLOCKED_ALPHA) else Modifier)
         if (cycle != null) {
             CycleValue(
                 MenuEntry(label = label, glyph = { drawSettingGlyph(glyph, it) }, onClick = act, value = cycle.value, step = cycle.step, steps = cycle.steps, values = cycle.values),
-                cycle.turn
+                { step ->
+                    lines.focus.show(lines.face, latest, owner)
+                    cycle.turn(step)
+                },
+                enabled = !blocked
             )
         }
     }
@@ -493,11 +508,11 @@ internal fun PlateNote(text: String, warn: Boolean = false) {
 
 /** The game card's switch, its thumb stretching toward where it goes. */
 @Composable
-internal fun LineToggle(on: Boolean) {
+internal fun LineToggle(on: Boolean, modifier: Modifier = Modifier) {
     val track by animateColorAsState(if (on) accentUi() else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f), Motion.tint(), label = "line-toggle")
     val knob = rememberElastic(if (on) 16.dp else 2.dp, 16.dp)
     val density = LocalDensity.current
-    Box(Modifier.size(width = 34.dp, height = 20.dp).clip(CircleShape).background(track), contentAlignment = Alignment.CenterStart) {
+    Box(modifier.size(width = 34.dp, height = 20.dp).clip(CircleShape).background(track), contentAlignment = Alignment.CenterStart) {
         Box(
             Modifier
                 .offset { IntOffset(with(density) { knob.start.roundToPx() }, 0) }

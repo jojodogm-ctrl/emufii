@@ -40,6 +40,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusProperties
@@ -339,7 +340,7 @@ internal val LocalCardRoom = androidx.compose.runtime.compositionLocalOf { Dp.Un
 
 /** The arrows are silent: [cycle] plays its own sound, the menu-sounds line the new pack's click. */
 @Composable
-internal fun CycleValue(entry: MenuEntry, cycle: (Int) -> Unit) {
+internal fun CycleValue(entry: MenuEntry, cycle: (Int) -> Unit, enabled: Boolean = true) {
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
     var last by remember { mutableIntStateOf(entry.step) }
     val forward = entry.step >= last || (last == entry.steps - 1 && entry.step == 0)
@@ -354,8 +355,12 @@ internal fun CycleValue(entry: MenuEntry, cycle: (Int) -> Unit) {
     }
     if (wanted > widest.floatValue) widest.floatValue = wanted
     val slot = with(density) { widest.floatValue.toDp() }.coerceIn(70.dp, VALUE_SLOT_MAX)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("‹", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = secondary, modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { cycle(-1) })
+    Row(
+        if (enabled) Modifier else Modifier.alpha(BLOCKED_ALPHA),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text("‹", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = secondary, modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = enabled) { cycle(-1) })
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             AnimatedContent(
                 targetState = entry.value.orEmpty(),
@@ -371,11 +376,12 @@ internal fun CycleValue(entry: MenuEntry, cycle: (Int) -> Unit) {
             }
             StepDots(entry.step, entry.steps, small = true)
         }
-        Text("›", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = secondary, modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { cycle(1) })
+        Text("›", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = secondary, modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = enabled) { cycle(1) })
     }
 }
 
 private val VALUE_SLOT_MAX = 170.dp
+internal const val BLOCKED_ALPHA = 0.42f
 
 @Composable
 internal fun StepDots(at: Int, of: Int, small: Boolean) {
