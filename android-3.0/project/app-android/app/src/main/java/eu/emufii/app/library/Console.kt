@@ -27,7 +27,7 @@ enum class Console(
 
     SWITCH(
         label = "Switch",
-        extensions = setOf("nsp", "xci"),
+        extensions = setOf("nsp", "xci", "nup"),
         backend = Backend.EDEN
     ),
 

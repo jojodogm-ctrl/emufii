@@ -6,7 +6,6 @@ import eu.emufii.app.azahar.LaunchResult
 import eu.emufii.app.eden.EdenLauncher
 import eu.emufii.app.library.Console
 import eu.emufii.app.library.EmulatorPick
-import eu.emufii.app.library.GameOverrides
 import eu.emufii.app.library.Rom
 import eu.emufii.app.ps2.Ps2Launcher
 import eu.emufii.app.psp.PpssppLauncher
@@ -18,8 +17,8 @@ import eu.emufii.app.wfc.MelonDs
  * would rejoin it; null for a console no emulator here can boot a game for.
  */
 internal suspend fun launchSolo(context: Context, rom: Rom): LaunchResult? {
-    EmulatorPick.forGame(rom.console, GameOverrides.keyOf(rom))
     return try {
+        if (!EmulatorPick.forSolo(context, rom)) return LaunchResult.NotInstalled
         if (EmulatorPick.soloPlayer(context, rom.console) != null) return eu.emufii.app.players.PlayerLauncher(context).launchGame(rom)
         when (rom.console) {
             Console.THREE_DS -> AzaharLauncher(context).launchGame(rom.uri)

@@ -2,6 +2,7 @@ package eu.emufii.app.library
 
 import android.content.Context
 import eu.emufii.app.eden.pickEden
+import eu.emufii.app.players.PlayerCatalog
 
 object EmulatorPick {
 
@@ -52,7 +53,14 @@ object EmulatorPick {
     }
 
     private fun pickFor(context: Context, console: Console, rom: Rom): String? =
-        GameOverrides.emulator(rom)?.takeIf { isInstalled(context, it) } ?: chosen(context, console) ?: defaultPackage(context, console)
+        GameOverrides.emulator(rom)?.takeIf { isInstalled(context, it) }
+            ?: if (rom.isNup) PlayerCatalog.PEANUTS else chosen(context, console) ?: defaultPackage(context, console)
+
+    fun forSolo(context: Context, rom: Rom): Boolean {
+        val key = pickFor(context, rom.console, rom)
+        gameOverride = key?.let { rom.console to it }
+        return key != PlayerCatalog.PEANUTS || isInstalled(context, key)
+    }
 
     /** False for a game Emufii plays inside itself: a session always, alone unless an emulator of the player's is picked. */
     fun leavesApp(context: Context, rom: Rom): Boolean {
@@ -100,9 +108,11 @@ object EmulatorPick {
         }
     }
 
-    fun variants(context: Context, console: Console): List<EmulatorVariant> {
+    fun variants(context: Context, console: Console, game: Rom? = null): List<EmulatorVariant> {
         val pm = context.packageManager
         val solo = eu.emufii.app.players.PlayerCatalog.playersFor(console).mapNotNull { player ->
+            // Peanuts opens a pack or a title already on its Home screen, never a console-wide default.
+            if (player.pkg == PlayerCatalog.PEANUTS && game?.isNup != true && game?.titleIdHex == null) return@mapNotNull null
             val info = installed(pm, player.pkg) ?: return@mapNotNull null
             EmulatorVariant(packageName = player.pkg, label = player.name, version = info.versionName, lastUpdate = info.lastUpdateTime, key = player.id)
         }

@@ -7,6 +7,7 @@ import eu.emufii.app.library.Console
  * none; a console Emufii plays itself keeps its own emulator ahead of them. Each launch contract is the emulator's own: read from its manifest.
  */
 object PlayerCatalog {
+    const val PEANUTS = "dev.nxnative.android.peanuts"
 
     fun playersFor(console: Console): List<ExternalPlayer> = table[console].orEmpty()
 
@@ -91,6 +92,7 @@ object PlayerCatalog {
         Console.WII to dolphins,
         // The consoles Emufii drives: these forks open a game alone, none of them is driven for a session.
         Console.SWITCH to listOf(
+            ExternalPlayer("Peanuts Native", PEANUTS, ".Launch", GamePass.ViewUri),
             ExternalPlayer("Citron", "org.citron.citron_emu", ".activities.EmulationActivity", GamePass.ViewUri, action = NFC),
             ExternalPlayer("Eden Duo", "dev.igawa6.edenduo", YUZU, GamePass.ViewUri, action = NFC),
             ExternalPlayer("Eden Nightly (Legacy)", "dev.legacy.eden_emulator.nightly", YUZU, GamePass.ViewUri, action = NFC),

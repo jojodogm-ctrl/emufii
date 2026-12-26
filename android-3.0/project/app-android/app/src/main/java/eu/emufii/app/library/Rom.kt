@@ -27,6 +27,7 @@ data class Rom(
     val groupPreferenceKey: String? = null,
     val dsGoldMedal: Boolean = false,
 ) {
+    val isNup: Boolean get() = console == Console.SWITCH && filename.endsWith(".nup", ignoreCase = true)
     private val pspHomebrew: Boolean get() = console == Console.PSP && productCode?.startsWith(PSP_HOMEBREW_PREFIX) == true
     val sessionId: String? get() = if (pspHomebrew) titleIdHex else titleIdHex ?: productCode
     internal val sessionTitles by lazy {

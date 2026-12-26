@@ -38,10 +38,13 @@ object GameOverrides {
 
     fun emulator(key: String): String? = prefs?.getString(EMULATOR + key, null)
 
-    fun emulator(rom: Rom): String? = emulator(keyOf(rom))
+    // A native pack and a conventional dump can share a title ID but use different players.
+    private fun emulatorKey(rom: Rom) = if (rom.isNup) rom.filename else keyOf(rom)
+
+    fun emulator(rom: Rom): String? = emulator(emulatorKey(rom))
 
     /** Null goes back to the console's own choice. */
-    fun setEmulator(rom: Rom, pkg: String?) = write { if (pkg == null) remove(EMULATOR + keyOf(rom)) else putString(EMULATOR + keyOf(rom), pkg) }
+    fun setEmulator(rom: Rom, pkg: String?) = write { if (pkg == null) remove(EMULATOR + emulatorKey(rom)) else putString(EMULATOR + emulatorKey(rom), pkg) }
 
     fun music(rom: Rom): android.net.Uri? = prefs?.getString(MUSIC + keyOf(rom), null)?.let(android.net.Uri::parse)
 

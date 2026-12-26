@@ -310,6 +310,7 @@ internal fun rememberGameCardMultiplayer(rom: Rom?, requested: Boolean): GameCar
 
 @Composable
 private fun rememberTogether(rom: Rom, ds: DsGameIdentity?, emulatorReady: Boolean): Together? {
+    if (rom.isNup) return null
     if (!rom.ownName && eu.emufii.app.ds.DsEdition.playable(rom) != null) return Together(null, null, null, usable = true, online = false,
         onlineUsable = false, onlineWhy = null, servers = false)
     val hleOnly = eu.emufii.app.ds.DsEdition.hleOnly(rom)
@@ -621,7 +622,7 @@ private fun ColumnScope.EditFace(rom: Rom, enabled: Boolean, actions: GameCardAc
     val context = LocalContext.current
     val revision by GameOverrides.revision.collectAsStateWithLifecycle()
     // This console's emulators only: every console's, icons drawn included, held the face's first frame.
-    val variants = remember(rom.console) { eu.emufii.app.library.EmulatorPick.variants(context, rom.console) }
+    val variants = remember(rom) { eu.emufii.app.library.EmulatorPick.variants(context, rom.console, rom) }
     val tracked = remember(revision, rom) { GameOverrides.tracksPlaytime(rom) }
     val emulator = remember(revision, rom) { GameOverrides.emulator(rom) }
     val music = remember(revision, rom) { GameOverrides.music(rom) }
@@ -649,17 +650,17 @@ private fun ColumnScope.EditFace(rom: Rom, enabled: Boolean, actions: GameCardAc
         plain = true,
         trailing = { MiniToggle(tracked) },
     )
-    if (variants.size >= 2) {
+    if (variants.size >= 2 || (rom.console == Console.SWITCH && variants.isNotEmpty())) {
         val options = listOf<eu.emufii.app.library.EmulatorVariant?>(null) + variants
         val at = options.indexOfFirst { it?.key == emulator }.coerceAtLeast(0)
         val picked = options[at]
         val label = picked?.let { listOfNotNull(it.label, eu.emufii.app.ui.screens.settings.onlineTag(it, variants)).joinToString(" · ") }
-            ?: stringResource(R.string.edit_emulator_default)
+            ?: stringResource(if (rom.isNup) R.string.edit_peanuts_default else R.string.edit_emulator_default)
         val turn: (Int) -> Unit = { step ->
             GameOverrides.setEmulator(rom, options[(at + step + options.size) % options.size]?.key)
         }
         CardLine(
-            stringResource(R.string.edit_emulator),
+            stringResource(if (rom.console == Console.SWITCH) R.string.edit_launch_with else R.string.edit_emulator),
             { drawSlidersGlyph(it) },
             { turn(1) },
             enabled,
