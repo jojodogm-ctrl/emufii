@@ -90,6 +90,12 @@ internal object PhysicalMediaArtwork {
         return urls.filterNot { EshopTemplates.known(context, it) } + urls.filter { EshopTemplates.known(context, it) }
     }
 
+    /** LaunchBox's fronts for this ROM, its own region's first. Call on IO. */
+    fun launchBoxFronts(context: Context, rom: Rom): List<String> =
+        rankPhysicalLots(LaunchBoxDb.physicalCandidates(rom), physicalReleaseCode(rom), physicalRomRegion(rom),
+            language = physicalLanguage(context), country = physicalCountry())
+            .flatMap { it["front"].orEmpty() }.map { it.url }.distinct()
+
     private val rankedFronts = java.util.concurrent.ConcurrentHashMap<List<Any?>, List<PhysicalAsset>>()
 
     /**

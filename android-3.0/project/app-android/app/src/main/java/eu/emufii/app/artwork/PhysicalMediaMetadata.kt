@@ -394,6 +394,10 @@ private fun borrowMissing(
         val backups = (near + farther).flatMap { it["back"].orEmpty() }
         if (backups.isNotEmpty()) result["back"] = (result.getValue("back") + backups).distinctBy { it.url }
     }
+    // A dead front falls back to the same region's next fronts before a borrowed wrap is cut into one.
+    if ("front" in lot && "full" !in lot && "full" in result) {
+        result["front"] = (lot.getValue("front") + lenders.filter(::samePrint).flatMap { it["front"].orEmpty() }).distinctBy { it.url }
+    }
     // A cartridge's label says its region on its face: never another region's.
     borrow("media", near)
     return result

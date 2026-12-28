@@ -93,15 +93,31 @@ object RomTagReader {
             val first = tag.split(',').firstOrNull()?.trim()?.uppercase()
             first?.let { NAME_REGIONS[it]?.let { region -> return region } }
         }
-        return null
+        return SHORT_TAG.findAll(filename.substringBeforeLast('.')).firstNotNullOfOrNull { SHORT_REGIONS[it.groupValues[1]] }
     }
-
 
     private fun tagsIn(filename: String): List<String> =
         TAG.findAll(filename.substringBeforeLast('.')).map { it.groupValues[1].ifEmpty { it.groupValues[2] } }.toList()
 
     // Braces escaped on purpose: Android's ICU regex rejects what the JVM accepts.
     private val TAG = Regex("""\(([^()]*)\)|\[([^\[\]]*)\]""")
+
+    // Whole and upper case only: `(Fr,De)` lists languages and `[f]` marks a fixed dump.
+    private val SHORT_TAG = Regex("""\(([A-Z]{1,2})\)""")
+
+    private val SHORT_REGIONS = mapOf(
+        "E" to "Europe",
+        "U" to "USA",
+        "J" to "Japan",
+        "F" to "France",
+        "FR" to "France",
+        "G" to "Germany",
+        "DE" to "Germany",
+        "S" to "Spain",
+        "ES" to "Spain",
+        "I" to "Italy",
+        "IT" to "Italy",
+    )
 
     private val NAME_REGIONS = mapOf(
         "USA" to "USA",

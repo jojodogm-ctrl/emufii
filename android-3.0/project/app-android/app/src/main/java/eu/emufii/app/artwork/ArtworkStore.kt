@@ -90,7 +90,8 @@ class ArtworkStore(context: Context) {
             val fromLaunchBox = {
                 if (launchbox) LaunchBoxDb.find(rom)?.let { g ->
                     LaunchBoxDb.images(g, "Square").firstOrNull { !MissingArtwork.contains(app, it) }
-                        ?: LaunchBoxDb.images(g, LaunchBoxDb.COVER).firstOrNull { !MissingArtwork.contains(app, it) }
+                        ?: (PhysicalMediaArtwork.launchBoxFronts(app, rom) + LaunchBoxDb.images(g, LaunchBoxDb.COVER))
+                            .firstOrNull { !MissingArtwork.contains(app, it) }
                 } else null
             }
             val gameTdbCover = if (gameTdb) {
