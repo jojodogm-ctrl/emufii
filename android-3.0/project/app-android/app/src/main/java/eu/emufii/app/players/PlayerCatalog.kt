@@ -117,7 +117,7 @@ object PlayerCatalog {
             ExternalPlayer("ARMSX2 Nightly", "com.armsx2.nightly", "com.armsx2.MainActivity", GamePass.ViewUri),
             ExternalPlayer("AetherSX2", "xyz.aethersx2.android", ".EmulationActivity", GamePass.ExtraUri, extra = "bootPath", action = ExternalPlayer.ACTION_MAIN),
             aether("NetherSX2", "xyz.aethersx2.tturnip"),
-        ),
+        ) + retroarch("pcsx2" to "LRPS2", "armsx2" to "ARMSX2", "pcee2" to "PCEE2"),
         Console.PSP to listOf(
             ExternalPlayer("PPSSPP Legacy", "org.ppsspp.ppsspplegacy", PPSSPP, GamePass.ViewUri, mime = OCTET),
             ExternalPlayer("PPSSPP Duo", "org.ppsspp.ppssppduo", PPSSPP, GamePass.ViewUri, mime = OCTET),

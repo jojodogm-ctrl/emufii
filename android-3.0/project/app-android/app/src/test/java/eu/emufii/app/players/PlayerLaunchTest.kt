@@ -19,4 +19,17 @@ class PlayerLaunchTest {
         assertEquals(uri, launch.data)
         assertEquals(uri, launch.grant)
     }
+
+    @Test fun retroArchPs2CoresOpenTheGameByItsPath() {
+        val path = "/storage/emulated/0/Games/Game.iso"
+        for ((core, name) in listOf("pcsx2" to "LRPS2", "armsx2" to "ARMSX2", "pcee2" to "PCEE2")) {
+            val player = requireNotNull(PlayerCatalog.player(Console.PS2, "com.retroarch.aarch64#$core"))
+            assertEquals("RetroArch 64 · $name", player.name)
+            assertFalse(player.pkg in Console.PS2.emulatorPackages)
+
+            val launch = requireNotNull(PlayerLaunch.spec(player, "content://game", path))
+            assertEquals(path, launch.strings["ROM"])
+            assertEquals("/data/data/com.retroarch.aarch64/cores/${core}_libretro_android.so", launch.strings["LIBRETRO"])
+        }
+    }
 }
