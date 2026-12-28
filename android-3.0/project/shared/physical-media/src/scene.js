@@ -277,13 +277,12 @@ export function detailedCase(profile, textures, model, shelf = false) {
       if (spec.packaging === 'cardboard' || profile.shape === 'retail') { textures[key].flipY = false; textures[key].needsUpdate = true; }
       if (shelf && key !== 'spine') cropToFace(textures[key], existing);
       existing.material = print(textures[key]);
+      if (spec.packaging !== 'cardboard') addReverse(existing);
     } else {
       const slot = spec[`${key}Plane`];
       if (shelf && key !== 'spine') cropTo(textures[key], slot.size[0] / slot.size[1]);
-      plane(model.getObjectByName(slot.parent), ...slot.size, print(textures[key]), ...slot.center, slot.normal === '-Z');
-      // White inner paper faces are visible through the actual OEM perforations.
-      // Covers are printed on one face: do not mirror cover art inside the case.
-      if (key !== 'spine' && !shelf) plane(model.getObjectByName(slot.parent), ...slot.size, plastic(0xe9e8e1, .85), slot.center[0], slot.center[1], slot.center[2] + .000015);
+      const face = plane(model.getObjectByName(slot.parent), ...slot.size, print(textures[key]), ...slot.center, slot.normal === '-Z');
+      addReverse(face);
     }
   }
   if (spec.packaging === 'cardboard') return cardboardCase(group, model, spec, scale, profile.returnTray);
@@ -300,6 +299,25 @@ export function detailedCase(profile, textures, model, shelf = false) {
       }
     },
   };
+}
+
+/** The unprinted back of a paper sleeve, seen through a case's windows: white, its print barely showing through. */
+function addReverse(face) {
+  const { map } = face.material;
+  const material = new THREE.MeshStandardMaterial({ color: 0xe9e8e1, roughness: .85, side: THREE.BackSide });
+  material.userData.sleeveReverse = true;
+  if (map && !map.userData.shelfInk) {
+    material.map = map;
+    material.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>',
+        `diffuseColor.rgb *= mix(vec3(1.), texture2D(map, vMapUv).rgb, ${SHOW_THROUGH});`);
+    };
+  }
+  const reverse = new THREE.Mesh(face.geometry, material);
+  reverse.position.copy(face.position);
+  reverse.quaternion.copy(face.quaternion);
+  reverse.scale.copy(face.scale);
+  face.parent.add(reverse);
 }
 
 /** The shelf's printed face: the scan's own colours, no light on it (KHR_materials_unlit there). */
@@ -328,6 +346,7 @@ function cropToFace(texture, mesh) {
 
 // DS, 3DS and keep cases are 135 mm wide; narrower handheld formats carry their own width.
 const CASE_WIDTH_M = .135;
+const SHOW_THROUGH = '.12';
 
 function emptyCase(profile, group) {
   return { group, modelScale: profile.width / (profile.caseWidthM ?? CASE_WIDTH_M), mediaHome: new THREE.Vector3(), setOpen() {} };

@@ -159,13 +159,13 @@ export async function createInspectScene(host, profile, payload, emit = () => {}
           if (adjusted.has(material)) continue;
           adjusted.add(material);
           if (material.name?.includes('sleeve')) material.opacity *= FILM_KEPT;
-          else if (material.color && !material.map && !material.userData.authoredTranslucency && !material.userData.keepWhite && !material.name?.startsWith('artwork_')) material.color.multiplyScalar(PLASTIC_TONE);
+          else if (material.color && (!material.map || material.userData.sleeveReverse) && !material.userData.authoredTranslucency && !material.userData.keepWhite && !material.name?.startsWith('artwork_')) material.color.multiplyScalar(PLASTIC_TONE);
           // shelf.mjs rewrites the models knowing only KHR_materials_unlit: their clearcoat and ior are dropped there.
           // Kept here, the clearcoat laid a white sheen over the PS2's blue that the shelf's case never had.
           if (material.isMeshPhysicalMaterial) { material.clearcoat = 0; material.ior = 1.5; material.needsUpdate = true; }
         }
         // The shelf prints its covers unlit, as paper (shelf.mjs): lit here, the same scan read 6 % brighter.
-        if (child.isMesh && !Array.isArray(child.material) && printed.has(child.material.map) && !child.material.map.userData.shelfInk) {
+        if (child.isMesh && !Array.isArray(child.material) && printed.has(child.material.map) && !child.material.userData.sleeveReverse && !child.material.map.userData.shelfInk) {
           const lit = child.material;
           child.material = new THREE.MeshBasicMaterial({
             map: lit.map, color: lit.color, transparent: lit.transparent, opacity: lit.opacity, side: lit.side, depthWrite: lit.depthWrite,
