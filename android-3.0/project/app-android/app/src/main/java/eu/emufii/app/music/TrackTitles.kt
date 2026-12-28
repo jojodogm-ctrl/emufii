@@ -97,24 +97,29 @@ internal object TrackTitles {
         return best
     }
 
-    /** Greedy pairing on the best scores; a title is used once. */
+    /**
+     * Pairs a track with a title that spells its name, closest lengths first; a title is used once. A name several
+     * titles spell needs a close length, and a track with no sure title keeps its file name.
+     */
     internal fun pair(ours: List<MusicTrack>, listed: List<Pair<String, Double>>): Map<String, String> {
-        val scored = mutableListOf<Triple<Double, Int, Int>>()
+        val titles = listed.map { (title, _) -> words(title) }
+        val matches = mutableListOf<Triple<Double, Int, Int>>()
         ours.forEachIndexed { i, track ->
-            val name = normal(track.name)
-            if (name.length < 3) return@forEachIndexed
-            listed.forEachIndexed { j, (title, seconds) ->
-                val alike = common(name, normal(title)).toDouble() / name.length
-                if (alike < 0.75) return@forEachIndexed
-                val length = if (seconds > 0) 1.0 - minOf(1.0, abs(seconds - track.seconds) / 40.0) else 0.5
-                scored += Triple(alike * 0.75 + length * 0.25, i, j)
+            val name = trackTitle(track.name).lowercase().filter { it.isLetterOrDigit() }
+            if (name.length < MIN_RUN) return@forEachIndexed
+            val spelled = titles.indices.filter { spells(name, titles[it]) }
+            val slack = if (spelled.size == 1) LENGTH_SLACK else SHARED_NAME_SLACK
+            for (j in spelled) {
+                val seconds = listed[j].second
+                val gap = if (seconds > 0) abs(seconds - track.seconds) else if (spelled.size == 1) 0.0 else continue
+                if (gap <= slack) matches += Triple(gap, i, j)
             }
         }
         val usedOurs = mutableSetOf<Int>()
         val usedListed = mutableSetOf<Int>()
         val out = mutableMapOf<String, String>()
-        for ((score, i, j) in scored.sortedByDescending { it.first }) {
-            if (score < 0.7 || i in usedOurs || j in usedListed) continue
+        for ((_, i, j) in matches.sortedBy { it.first }) {
+            if (i in usedOurs || j in usedListed) continue
             usedOurs += i
             usedListed += j
             out[key(ours[i])] = listed[j].first
@@ -122,21 +127,17 @@ internal object TrackTitles {
         return out
     }
 
-    /** Letters of a name that appear, in order, in the title: `rcruise` is all in `rainbowcruise`. */
-    private fun common(a: String, b: String): Int {
-        val row = IntArray(b.length + 1)
-        for (x in a) {
-            var diagonal = 0
-            for (j in 1..b.length) {
-                val above = row[j]
-                row[j] = if (x == b[j - 1]) diagonal + 1 else maxOf(row[j], row[j - 1])
-                diagonal = above
-            }
+    /** Whether [name] is made of the starts of [words], in order: `rcruise` spells "Rainbow Cruise". */
+    private fun spells(name: String, words: List<String>, longest: Int = 0): Boolean {
+        if (name.isEmpty()) return longest >= MIN_RUN
+        return words.indices.any { at ->
+            val run = name.commonPrefixWith(words[at]).length
+            (run downTo 1).any { spells(name.substring(it), words.subList(at + 1, words.size), maxOf(longest, it)) }
         }
-        return row[b.length]
     }
 
-    private fun normal(text: String) = trackTitle(text).lowercase().filter { it.isLetterOrDigit() }
+    private fun words(title: String) = title.lowercase().replace(Regex("['’]"), "")
+        .split(Regex("""[^\p{L}\p{N}]+""")).filter { it.isNotEmpty() }
 
     // Release-group dumps put a number in front, "0201 - Mario Kart DS": MusicBrainz knows the game by its name.
     private fun gameName(rom: Rom) = rom.displayName.replace(Regex("""\s*[(\[].*?[)\]]"""), "")
@@ -161,6 +162,9 @@ internal object TrackTitles {
     private fun cacheFile(context: Context, rom: Rom) =
         File(File(context.noBackupFilesDir, "music"), manualCacheKey(rom.console.wireName + ":" + rom.libraryKey) + ".titles")
 
-    private const val VERSION = "titles-2"
+    private const val VERSION = "titles-3"
+    private const val MIN_RUN = 3
+    private const val LENGTH_SLACK = 40.0
+    private const val SHARED_NAME_SLACK = 5.0
     private val USER_AGENT = "Emufii/${eu.emufii.app.BuildConfig.VERSION_NAME} (Android; track titles)"
 }
