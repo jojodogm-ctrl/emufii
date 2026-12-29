@@ -39,8 +39,8 @@ export function cardboardCase(group, model, spec, scale, returnTray = false) {
       const swing = phase(f, .12, .8) * 2.05;
       flap.rotation.y = swing;
       tuck.rotation.y = swing < clear ? -swing : -clear + (Math.PI / 2 + clear) * phase(swing, clear, clear + TUCK_UNFOLD_RAD);
-      upper.rotation.z = -phase(f, .48, 1) * 1.72;
-      lower.rotation.z = phase(f, .42, .94) * 1.72;
+      upper.rotation.z = phase(f, .66, 1) * 1.72;
+      lower.rotation.z = -phase(f, .62, .96) * 1.72;
       opened = phase(f, .12, .8);
       light();
     },
