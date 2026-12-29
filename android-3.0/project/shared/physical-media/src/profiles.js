@@ -29,6 +29,9 @@ export function profileFor(value) {
     || { name: 'Emufii', media: null, accent: '#0cabc4' };
 }
 
+// A Game Pak's flat sides catch their own shadow as stripes; a plastic case keeps the finer contact shadows.
+export const shadowNormalBias = profile => profile.shape === 'carton' ? .03 : .009;
+
 export const isRoundDisc = profile => profile.media === 'disc' || profile.media === 'mini-disc';
 
 export const DURATION = 3100;

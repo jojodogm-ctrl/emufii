@@ -32,7 +32,7 @@ import dsAsset from '../assets/models/ds-eu.glb';
 import threeDSAsset from '../assets/models/3ds-oem.glb';
 import dsCardAsset from '../assets/models/ds-card.glb';
 import threeDSCardAsset from '../assets/models/3ds-card.glb';
-import { isRoundDisc, frameAt, stackedFrameAt, stackedTimeline, bayFrameAt, cartridgeSeat, cartridgeFeel, cartridgeFrameAt, SINGLE_CARTRIDGE, safeTextureSource, wrapRegions, phase } from './profiles.js';
+import { isRoundDisc, shadowNormalBias, frameAt, stackedFrameAt, stackedTimeline, bayFrameAt, cartridgeSeat, cartridgeFeel, cartridgeFrameAt, SINGLE_CARTRIDGE, safeTextureSource, wrapRegions, phase } from './profiles.js';
 
 export const paper = (map) => new THREE.MeshStandardMaterial({ map, roughness: .66, metalness: .02 });
 export const plastic = (color, roughness = .35) => new THREE.MeshStandardMaterial({ color, roughness, metalness: .05 });
@@ -494,7 +494,7 @@ export async function createScene(host, profile, payload, signal) {
   key.castShadow = shadowed;
   key.shadow.mapSize.set(1024, 1024);
   Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: .1, far: 22 });
-  key.shadow.bias = -.00015; key.shadow.normalBias = .009;
+  key.shadow.bias = -.00015; key.shadow.normalBias = shadowNormalBias(profile);
   const fill = new THREE.DirectionalLight(0xa1dbff, 1.1);
   fill.position.set(5, 2, -3);
   scene.add(sky, key, fill);

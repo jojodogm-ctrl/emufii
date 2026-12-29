@@ -32,3 +32,10 @@ generator["build"](root / "assets/models", "/sources/nes_cartridge.glb", "/sourc
 ```
 
 The generator imports helpers from `tools/blender-retail.py`.
+
+A script then finishes the N64 cartridge, with Python alone: it rebuilds the
+shell normals and places the rear plate in its recess.
+
+```sh
+python3 tools/n64-card.py n64-card.glb assets/models/n64-card.glb
+```

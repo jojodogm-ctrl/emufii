@@ -1,4 +1,4 @@
-import { isRoundDisc, cartridgeSeat, cartridgeFeel, smoother } from './profiles.js';
+import { isRoundDisc, shadowNormalBias, cartridgeSeat, cartridgeFeel, smoother } from './profiles.js';
 import { GC_BOOKLET, matchedBooklet } from './gc-booklets.js';
 import * as THREE from 'three';
 import { cartridgeSlotScale, seatedCartridgeScale } from './cartridge-slot.js';
@@ -118,7 +118,7 @@ export async function createInspectScene(host, profile, payload, emit = () => {}
   key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
   Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: .1, far: 22 });
-  key.shadow.bias = -.00015; key.shadow.normalBias = .009;
+  key.shadow.bias = -.00015; key.shadow.normalBias = shadowNormalBias(profile);
   const fill = new THREE.DirectionalLight(0xa1dbff, 1.1);
   fill.position.set(5, 2, -3); scene.add(fill);
   const optical = isRoundDisc(profile) || profile.media === 'umd';
